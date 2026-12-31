@@ -130,6 +130,18 @@ select pg_temp.rol_yama('public.t2_nazorat_tekshiruv_yoz_v1(bigint,bigint,uuid,b
     if v_ij is distinct from ob.kompaniya_id$eski$, $yangi$    v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);
     if v_ij is distinct from ob.kompaniya_id$yangi$]]);
 
+-- Laboratoriya namunasi: obyekt faqat o'ziniki, «lab_protokol» bilan ochilgan yoki shu laboratoriyaga so'rov kelgan obyekt bo'ladi; aloqa ham o'ziniki. Ilgari istalgan raqam yozilardi.
+select pg_temp.rol_yama('public.t2_lab_namuna_yoz_v1', array[
+  array[$eski$  if nullif(mm->>'aloqa_id', '') is not null and not exists (select 1 from public.t2_tomon_aloqa a where a.id = (mm->>'aloqa_id')::bigint and p_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)) then
+    return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Aloqa topilmadi');
+  end if;
+  if nullif(mm->>'obyekt_id', '') is not null and not exists (select 1 from public.t2_obyekt o where o.id = (mm->>'obyekt_id')::bigint
+       and (o.kompaniya_id = p_kompaniya_id or public.t2_tomon_ruxsat_bor(p_kompaniya_id, o.kompaniya_id, 'lab_protokol', 'taqdim', o.id)
+            or exists (select 1 from public.t2_lab_sinov_sorov s where s.lab_kompaniya_id = p_kompaniya_id and s.obyekt_id = o.id))) then
+    return jsonb_build_object('ok', false, 'code', 'OBYEKT_YOPIQ', 'error', 'Bu obyekt sizga ochilmagan');
+  end if;
+  insert into public.t2_lab_namuna (kompaniya_id, aloqa_id, obyekt_id,$eski$, $yangi$  insert into public.t2_lab_namuna (kompaniya_id, aloqa_id, obyekt_id,$yangi$]]);
+
 -- Obyekt puli: moliya o'qish huquqi yetadi (darvozadagi qoida bilan bir xil, buxgalter). smeta, fakt va F-2 ruxsatlari avvalgidek so'raladi; shaxsiy taqiqni darvoza tekshiradi.
 select pg_temp.rol_yama('public.t2_object_financials_v1(bigint,bigint,bigint[])', array[
   array[$eski$if not public.t2_permission_allowed_v2(p_kompaniya_id,p_actor_id,'financial.read') then perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read'); end if;$eski$, $yangi$perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read');$yangi$]]);

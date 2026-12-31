@@ -9,7 +9,7 @@ const D = process.env.PGLITE_DIR; if (!D) throw new Error('PGLITE_DIR kerak');
 const { PGlite } = await import(pathToFileURL(`${D}/dist/index.js`)); const { pg_trgm } = await import(pathToFileURL(`${D}/dist/contrib/pg_trgm.js`));
 const NOM = '20270303150000_t2_rol_sikl_tuzatish_v1';
 const o = (q) => readFileSync(new URL(`../migrations/${NOM}${q}.sql`, import.meta.url), 'utf8');
-const FN = ['t2_ombor_tuzat_v1', 't2_zayavka_xarid_oldim_v1', 't2_zayavka_navbatim_v1', 't2_aosr_yoz_v2', 't2_aosr_yoz', 't2_nakrutka_koef_saqla_v1', 't2_f2_qoralama_preview_v1', 't2_tolov_tahrir', 't2_faktura_yoz', 't2_nazorat_tekshiruv_yoz_v1',
+const FN = ['t2_ombor_tuzat_v1', 't2_zayavka_xarid_oldim_v1', 't2_zayavka_navbatim_v1', 't2_aosr_yoz_v2', 't2_aosr_yoz', 't2_nakrutka_koef_saqla_v1', 't2_f2_qoralama_preview_v1', 't2_tolov_tahrir', 't2_faktura_yoz', 't2_nazorat_tekshiruv_yoz_v1', 't2_lab_namuna_yoz_v1',
   't2_object_financials_v1', 't2_object_ostatka_paket_v1', 't2_kesh_financials_v1', 't2_kesh_ostatka_paket_v1'];
 let xato = 0; const ok = (nom, s, izoh = '') => { if (!s) xato++; console.log(`${s ? 'PASS' : 'FAIL'} ${nom}${s ? '' : ' ' + izoh}`); };
 
@@ -19,7 +19,7 @@ const rasm = async () => (await db.query(`select oid::regprocedure::text f, pg_g
 const prod = await rasm(); const rad = await db.exec(o('')).then(() => '', (e) => e.message); await db.exec('rollback').catch(() => {});
 ok("20270212014500 dan oldin qo'llansa to'xtaydi", /ROL_SIKL_TARTIB/.test(rad) && JSON.stringify(await rasm()) === JSON.stringify(prod), rad);
 for (const f of fayllar.filter((x) => kutayotganmi(x) && x < NOM)) { await db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8')); await db.exec('reset role; set search_path = public'); }
-const eski = await rasm(); ok('14 funksiya prodda bitta nusxada', eski.length === FN.length, eski.map((x) => x.f).join());
+const eski = await rasm(); ok('15 funksiya prodda bitta nusxada', eski.length === FN.length, eski.map((x) => x.f).join());
 await db.exec(o('')); const yangi = await rasm();
 ok('hammasi yangilandi', yangi.every((x, i) => x.d !== eski[i].d), yangi.filter((x, i) => x.d === eski[i].d).map((x) => x.f).join());
 ok('grantlar saqlandi', yangi.every((x, i) => x.a === eski[i].a));

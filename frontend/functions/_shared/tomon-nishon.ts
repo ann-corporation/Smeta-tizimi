@@ -1,19 +1,55 @@
 /**
- * QARSHI TOMON YOZUVI (/api/tomon va /api/laboratoriya): qaysi so'rovda yozuv egasi kompaniyada a'zolik talab qilinmaydi.
+ * QARSHI TOMON YOZUVI (/api/tomon, /api/laboratoriya): ANIQ RO'YXAT.
  *
- * Bu ikki eshik ikki kompaniya orasida ishlaydi: buyurtmachi, texnik nazorat, subpudratchi va laboratoriya PUDRATCHINING obyekti, qatori va akti
- * bilan ishlaydi. Darvozaning umumiy qoidasi («yozuv egasi bo'lgan kompaniyada ham ruxsat bo'lsin») ularga doim 403 berardi.
- * Shu bois bu yerda ruxsat faqat chaqiruvchining bitta, aniq `kompaniya_id` sida tekshiriladi; faol aloqa, obyekt aloqa egasinikimi va grantni RPC
- * o'zi tekshiradi (p_actor_id — sessiyadan). Hamma amal va bo'lim bo'yicha begona kompaniya rad etilishini supabase/tests/rollar/begona-tomon.mjs sinaydi:
- * RPC tekshiruvi yo'q yangi amal shu sinovda yiqiladi.
+ * Darvozaning umumiy qoidasi: so'rovdagi obyekt, qator yoki akt egasi bo'lgan kompaniyada ham ruxsat bo'lsin. Buyurtmachi, texnik nazorat, subpudratchi va laboratoriya
+ * esa PUDRATCHINING obyekti bilan ishlaydi, shuning uchun ularga doim 403 chiqardi. Quyidagi amallarda (va faqat ko'rsatilgan kalitda) yozuv egasi so'ralmaydi: ruxsat
+ * chaqiruvchining bitta, aniq `kompaniya_id` sida tekshiriladi, obyekt va aloqani esa RPC ning o'zi tekshiradi. Ro'yxatda yo'q amal, kalit yoki yangi eshik — umumiy qoidada.
  *
- * Kompaniyasiz yoki bir nechta kompaniyali so'rov umumiy qoidada qoladi. `azolik_id` doim umumiy qoidada (o'z xodimi).
+ * Qo'shish sharti: RPC begona obyektni o'zi rad etadi VA supabase/tests/rollar/begona-tomon.mjs shu amalni ikki xil begona bilan (aloqasiz; o'z faol aloqasi bor, obyekt boshqaniki)
+ * haqiqiy yozuv ustida bosadi. O'sha sinov ro'yxatni shu fayldan o'qiydi: sinalmagan amal qo'shilsa yiqiladi.
  */
-const APILAR = new Set(['tomon', 'laboratoriya']);
-const sonmi = (v: unknown) => /^[1-9]\d{0,15}$/.test(String(v ?? ''));
+type Royxat = Readonly<Record<string, readonly string[]>>;
 
-export function qarshiTomonSorovi(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): boolean {
-  if (!APILAR.has(api)) return false;
-  if (method === 'GET') { const k = q.getAll('kompaniya_id'); return k.length === 1 && sonmi(k[0]); }
-  return sonmi(b.kompaniya_id) && !q.has('kompaniya_id');
+/** POST: amal → egasi so'ralmaydigan kalitlar. O'z obyektida qilinadigan amallar (sub_topshir, ulash, texnika_ijara_yarat, sorov_yarat) ataylab yo'q. */
+export const TOMON_YOZISH: Readonly<Record<string, Royxat>> = {
+  tomon: {
+    murojaat_yarat: ['obyekt_id', 'qator_id'], // aloqa faol + obyekt shu aloqa tomoniniki + «obyekt_holat» granti
+    tolov_xabar: ['obyekt_id'],                // to'lovchi obyekt egasi bilan faol aloqada
+    tekshiruv_yoz: ['obyekt_id'],              // aloqa faol + obyekt aloqa egasiniki + nazorat roli (20270303150000)
+    imzochi_saqla: ['obyekt_id'],              // «obyekt_holat» granti; faqat o'z tomonining imzochisi
+    vakolat_ber: ['obyekt_id'],                // buyurtmachi o'ziga ochilgan obyektga nazoratchini vakil qiladi
+    tayinlash: ['obyekt_id'],                  // «obyekt_holat» granti; faqat o'z xodimi
+    sub_akt_yoz: ['obyekt_id', 'akt_id'],      // «sub_ish» granti; akt_id — t2_sub_akt raqami (t2_akt emas)
+    sub_kun_qaror: ['qator_id'],               // qator_id — t2_sub_akt_qator raqami (t2_qator emas)
+    texnika_akt_amal: ['akt_id'],              // akt_id — t2_texnika_ijara_akt raqami (t2_akt emas)
+  },
+  laboratoriya: {
+    protokol_yukla: ['obyekt_id', 'qator_id'], // «lab_protokol» granti
+    namuna_yoz: ['obyekt_id'],                 // «lab_protokol» granti yoki shu obyektdan kelgan so'rov (20270303150000)
+  },
+};
+
+/** GET: bo'lim → egasi so'ralmaydigan kalitlar. RPC faqat ochilgan obyektni yoki shu kompaniyaning o'z yozuvlarini qaytaradi. */
+export const TOMON_OQISH: Readonly<Record<string, Royxat>> = {
+  tomon: {
+    obyektlar: ['obyekt_id'], hajm: ['obyekt_id'], sverka: ['obyekt_id'], nazorat_qabul: ['obyekt_id'], imzochilar: ['obyekt_id'], izohlar: ['akt_id'],
+    tekshiruvlar: ['obyekt_id'], nazorat_aosr_stol: ['obyekt_id'], eslatmalar: ['obyekt_id', 'qator_id'], sub_oy_xulosa: ['obyekt_id'],
+  },
+  laboratoriya: { royxat: ['obyekt_id'], natija_royxat: ['obyekt_id'], stol: ['obyekt_id'] },
+};
+
+const YOQ: ReadonlySet<string> = new Set();
+const sonmi = (v: unknown) => /^[1-9]\d{0,15}$/.test(String(v ?? ''));
+const ol = (r: Readonly<Record<string, Royxat>>, api: string, amal: unknown): ReadonlySet<string> => {
+  if (typeof amal !== 'string' || !Object.hasOwn(r, api) || !Object.hasOwn(r[api], amal)) return YOQ;
+  return new Set(r[api][amal]);
+};
+
+/** Shu so'rovda egasi so'ralmaydigan kalitlar; bo'sh to'plam — umumiy qoida. Kompaniyasiz yoki ikki xil kompaniyali so'rov doim umumiy qoidada. */
+export function qarshiTomonKalitlari(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): ReadonlySet<string> {
+  if (method === 'GET') {
+    const k = q.getAll('kompaniya_id'), bolim = q.getAll('bolim');
+    return k.length === 1 && sonmi(k[0]) && bolim.length === 1 ? ol(TOMON_OQISH, api, bolim[0]) : YOQ;
+  }
+  return method === 'POST' && sonmi(b.kompaniya_id) && !q.has('kompaniya_id') ? ol(TOMON_YOZISH, api, b.amal) : YOQ;
 }

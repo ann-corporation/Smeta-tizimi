@@ -1,21 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { qarshiTomonSorovi } from './tomon-nishon';
+import { qarshiTomonKalitlari, TOMON_OQISH, TOMON_YOZISH } from './tomon-nishon';
 
 const q = (s = '') => new URLSearchParams(s);
-describe('qarshi tomon so‘rovi (tomon, laboratoriya)', () => {
-  it('bitta aniq kompaniya bilan: yozuv egasi kompaniyada a‘zolik so‘ralmaydi', () => {
-    expect(qarshiTomonSorovi('tomon', 'GET', {}, q('bolim=hajm&kompaniya_id=7&obyekt_id=2'))).toBe(true);
-    expect(qarshiTomonSorovi('tomon', 'POST', { kompaniya_id: 7, obyekt_id: 2 }, q())).toBe(true);
-    expect(qarshiTomonSorovi('laboratoriya', 'POST', { kompaniya_id: '7' }, q())).toBe(true);
+const k = (...a: Parameters<typeof qarshiTomonKalitlari>) => [...qarshiTomonKalitlari(...a)];
+describe('qarshi tomon yozuvi: aniq ro‘yxat (tomon, laboratoriya)', () => {
+  it('ro‘yxatdagi amal va bo‘limda faqat ko‘rsatilgan kalit', () => {
+    expect(k('tomon', 'POST', { kompaniya_id: 7, amal: 'tolov_xabar', obyekt_id: 2 }, q())).toEqual(['obyekt_id']);
+    expect(k('tomon', 'GET', {}, q('bolim=izohlar&kompaniya_id=7&akt_id=2'))).toEqual(['akt_id']);
+    expect(k('laboratoriya', 'POST', { kompaniya_id: '7', amal: 'protokol_yukla' }, q())).toEqual(['obyekt_id', 'qator_id']);
   });
-  it('kompaniyasiz, ikki xil yoki yaroqsiz kompaniya: umumiy qoida qoladi', () => {
-    expect(qarshiTomonSorovi('tomon', 'GET', {}, q('obyekt_id=2'))).toBe(false);
-    expect(qarshiTomonSorovi('tomon', 'GET', {}, q('kompaniya_id=7&kompaniya_id=8'))).toBe(false);
-    expect(qarshiTomonSorovi('tomon', 'POST', { kompaniya_id: 7 }, q('kompaniya_id=8'))).toBe(false);
-    expect(qarshiTomonSorovi('tomon', 'POST', { kompaniya_id: [7, 8] }, q())).toBe(false);
-    expect(qarshiTomonSorovi('tomon', 'POST', {}, q())).toBe(false);
+  it('ro‘yxatda yo‘q amal, o‘z obyektida qilinadigan amal va noma‘lum nom: umumiy qoida', () => {
+    for (const amal of ['sub_topshir', 'ulash', 'texnika_ijara_yarat', 'yangi_amal', 'constructor', '__proto__', undefined, ['tolov_xabar']]) expect(k('tomon', 'POST', { kompaniya_id: 7, amal }, q())).toEqual([]);
+    expect(k('laboratoriya', 'POST', { kompaniya_id: 7, amal: 'sorov_yarat' }, q())).toEqual([]);
+    for (const bolim of ['sub_boshqaruv', 'ulashlar', 'f2_tekshiruv', 'aosr_qamrov']) expect(k('tomon', 'GET', {}, q(`bolim=${bolim}&kompaniya_id=7`))).toEqual([]);
   });
-  it('boshqa hech bir eshikka tegishli emas', () => {
-    for (const api of ['sb', 'sb-yoz', 'hujjat-ol', 'hujjat-nazorat', 'bitim', 'company']) expect(qarshiTomonSorovi(api, 'POST', { kompaniya_id: 7, obyekt_id: 2 }, q())).toBe(false);
+  it('kompaniyasiz, ikki xil yoki yaroqsiz kompaniya, takror bo‘lim, boshqa metod: umumiy qoida', () => {
+    for (const s of ['bolim=hajm&obyekt_id=2', 'bolim=hajm&kompaniya_id=7&kompaniya_id=8', 'bolim=hajm&bolim=ulashlar&kompaniya_id=7', 'bolim=hajm&kompaniya_id=7x']) expect(k('tomon', 'GET', {}, q(s))).toEqual([]);
+    expect(k('tomon', 'POST', { kompaniya_id: 7, amal: 'tolov_xabar' }, q('kompaniya_id=8'))).toEqual([]);
+    expect(k('tomon', 'POST', { kompaniya_id: [7, 8], amal: 'tolov_xabar' }, q())).toEqual([]);
+    expect(k('tomon', 'POST', { amal: 'tolov_xabar' }, q())).toEqual([]);
+    expect(k('tomon', 'PUT', { kompaniya_id: 7, amal: 'tolov_xabar' }, q())).toEqual([]);
+  });
+  it('boshqa hech bir eshikka tegishli emas; xodim, hujjat va loyiha kaliti hech qachon ochilmaydi', () => {
+    for (const api of ['sb', 'sb-yoz', 'hujjat-ol', 'hujjat-nazorat', 'bitim', 'company']) expect(k(api, 'POST', { kompaniya_id: 7, amal: 'tolov_xabar' }, q())).toEqual([]);
+    const hamma = [TOMON_YOZISH, TOMON_OQISH].flatMap((r) => Object.values(r)).flatMap((r) => Object.values(r)).flat();
+    expect([...new Set(hamma)].sort()).toEqual(['akt_id', 'obyekt_id', 'qator_id']);
   });
 });

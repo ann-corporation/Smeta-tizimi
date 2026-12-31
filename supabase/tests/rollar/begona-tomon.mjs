@@ -4,12 +4,13 @@
 // Yiqilsa: yangi amal RPC sida aloqa/egalik tekshiruvi yo'q. O'z ma'lumotiga tegishli amallar OZ ro'yxatida, sababi bilan.
 import { readFileSync } from 'node:fs';
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
+import { TOMON_OQISH, TOMON_YOZISH } from '../../../frontend/functions/_shared/tomon-nishon.ts';
 
 const manba = (f) => readFileSync(new URL(`../../../frontend/functions/api/${f}.ts`, import.meta.url), 'utf8');
 const royxat = (matn, nom) => [...matn.slice(matn.indexOf(`const ${nom}: Record<string, string> = {`)).split('\n};')[0].matchAll(/^\s+(\w+): '(t2_\w+)'/gm)].map((m) => [m[1], m[2]]);
 
 /** Rad aloqa, egalik yoki ruxsatdan bo'lgani: shakl yoki holat radi begona tekshiruvini isbotlamaydi. */
-const EGALIK = /TOPILMADI|NOT_FOUND|BEGONA|YOPIQ|ALOQA|AZO|RUXSAT|PERMISSION|OBYEKT_YOQ|OBYEKT|TOMON|DOIRA|FORBIDDEN|NOT_YOUR_SIDE|ROL|YOQ$/;
+const EGALIK = /TOPILMADI|NOT_FOUND|BEGONA|YOPIQ|ALOQA|AZO|RUXSAT|PERMISSION|OBYEKT_YOQ|OBYEKT|TOMON|DOIRA|FORBIDDEN|NOT_YOUR_SIDE|LAB_EMAS|ROL|YOQ$/;
 
 await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one, sql, uuid }) => {
   const K = S.K.id, al = S.aloqa; const boss = kim('K', 'boss'), T = '/api/tomon', L = '/api/laboratoriya';
@@ -38,15 +39,16 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   /** K ning hamma raqami bitta yukda: har amal o'ziga kerakligini oladi. */
   const yuk = (aloqa) => ({ aloqa_id: aloqa, obyekt_id: S.o, qator_id: S.ishA.id, akt_id: S.f2, f2_akt_id: S.f2, sub_akt_id: sa, qamrov_id: qm, topshiriq_id: tp, taqdim_id: tq, murojaat_id: m, tolov_id: tl, tekshiruv_id: te, aosr_id: ao, namuna_id: nm, izoh_id: iz, ijara_id: ij, grant_id: gr,
     shartnoma_id: S.sh, loyiha_id: S.loyiha, forma3_id: S.f3, egasi_kompaniya_id: K, vakil_kompaniya_id: S.X.id, foydalanuvchi_id: S.X.u.boss, id: null, manba_id: S.f2, resurs: 'f2', turi: 'savol', sarlavha: 'Begona savol', matn: 'begona matn', izoh: 'begona izoh', sabab: 'begona sabab',
-    qaror: 'qabul', javob: 'qabul', oy: '2026-11-01', sana: '2026-12-10', muddat: '2026-12-31', summa: 1000, rol: 'zakazchik', fio: 'Begona Odam', lavozim: 'rahbar', daraja: 'obyekt', kun_operation_id: kunOp, usul: 'koef', param: { k: 0.9 }, versiya: 1, raqam: 'X-1',
+    qaror: 'qabul', javob: 'qabul', oy: '2026-11-01', sana: '2026-12-10', muddat: '2026-12-31', summa: 1000, konstruksiya: 'Begona plita', quyish_sana: '2026-12-10', kub_soni: 3, rol: 'zakazchik', fio: 'Begona Odam', lavozim: 'rahbar', daraja: 'obyekt', kun_operation_id: kunOp, usul: 'koef', param: { k: 0.9 }, versiya: 1, raqam: 'X-1',
     qatorlar: [{ qator_id: S.ishA.id, hajm: 1, narx: 1, topshiriq_id: tp }], narxlar: [{ qator_id: S.ishA.id, narx: 1 }], resurslar: ['f2'], amallar: ['korish'], document_ids: [doc], bandlar: [{ kod: 'a', nom: 'Band', natija: 'mos' }], ish_turi: 'beton', yakunla: true, inn: S.K.inn, nom: 'x', birlik: 'soat', narx: 1,
     sinov_turi: 'beton_kub', kun: 28, namuna_amal: 'bekor', namuna_soni: 3, natija: 'mos', namuna: 'Kub 1', protokol_raqam: 'P-1', protokol_sana: '2026-12-21', maydon: { tavsif: 'x' } });
   /** Umumiy yuk yetmaydigan amallar: faqat farqi. */
   const FARQ = { holat: { harakat: 'yopish' }, grant_saqla: { grantlar: [{ resurs: 'f2', amallar: ['korish'], obyekt_id: S.o }] }, murojaat_yarat: { turi: 'remark' }, murojaat_hujjat: { document_id: doc }, murojaat_qaror: { qaror: 'yopish' }, tolov_qaror: { qaror: 'tasdiq' },
     qator_izoh: { manba_jadval: 't2_akt_qator', manba_id: aq }, qator_izoh_hal: { hal: true }, sub_kun_hisobot: { hajm: 1 }, sub_kun_qaror: { qator_id: kq }, texnika_ijara_yarat: { tarif_birlik: 'soat', boshlanish: '2026-12-01', mashina_nom: 'Kran' }, texnika_kun_yoz: { soat: 8 }, texnika_kun_imzo: { sanalar: ['2026-12-10'] },
     texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: { harakat: 'yubor', akt_id: ta ?? 1 }, sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: 1 }, vakolat_bekor: { id: 1 } };
+  const NISHONSIZ = { obyekt_id: undefined, qator_id: undefined, akt_id: undefined, loyiha_id: undefined };
   // O'z ma'lumotiga yozadigan yoki ommaviy katalogdan o'qiydigan amallar: begona yozuvga tegmaydi, muvaffaqiyati xato emas.
-  const OZ = new Set(['taklif', 'hamkor', 'faoliyat_saqla', 'hamkor_surash', 'loyiha_umumiy', 'sozlama_saqla', 'namuna_yoz', 'kod_qabul', 'nazorat_sozlama_saqla', 'ichki_sorov']); // ichki_sorov: o'z kompaniyasi navbatiga raqam yozadi, K ning yozuviga tegmaydi
+  const OZ = new Set(['taklif', 'hamkor', 'faoliyat_saqla', 'hamkor_surash', 'loyiha_umumiy', 'sozlama_saqla', 'kod_qabul', 'nazorat_sozlama_saqla', 'ichki_sorov']); // ichki_sorov: o'z kompaniyasi navbatiga raqam yozadi, K ning yozuviga tegmaydi
   // Hamkorlar ma'lumotining izlari: begona javobida bittasi ham bo'lmasin (ommaviy profil: nom va STIR ochiq).
   const IZ = [/K ning sirli savoli/, /K akti/, /K krani/, /P sirli akt/, /SIRLI-PP/, /Sirli (joy|namuna|izoh|konstruksiya)/, /Sinov obyekt/, /Beton quyish|Gisht terish/, /22560000|28550546|31976611/, /1000000000/];
   // Laboratoriyaga «obyekt holati» granti berilgan: obyekt va ish NOMI ko'rinadi, hajm va pul yo'q (pastda alohida tekshiriladi).
@@ -62,10 +64,12 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
       for (const aloqa of aloqalar) {
         for (const [amal] of yoz) {
           if (OZ.has(amal) || (nom[0] === 'l' && ['holat', 'javob', 'murojaat_yarat'].includes(amal) && aloqa === al.L)) continue; // o'z aloqasida haqli amal
-          const r = await w.yubor('/api/' + api, { ...yuk(aloqa), ...FARQ[amal], amal }); tekshirildi++; const matn = JSON.stringify(r.j);
+          // Ikki xil bosish: K ning obyekt/qator/akt raqami bilan va ularsiz (ularsiz darvoza egani so'ramaydi: yagona to'siq RPC).
+          for (const kalitsiz of [false, true]) { const y = { ...yuk(aloqa), ...(kalitsiz ? NISHONSIZ : {}), ...FARQ[amal], amal };
+          const r = await w.yubor('/api/' + api, y); tekshirildi++; const matn = JSON.stringify(r.j);
           (kodlar[amal] ??= new Set()).add(r.status === 403 ? 'RUXSAT' : String(r.j?.code ?? (r.status === 400 ? 'SHAKL: ' + String(r.j?.error).slice(0, 60) : matn.slice(0, 80))));
           const keyin = await holatK(); const farq = jadvallar.filter((j) => keyin[j] !== oldin[j]); if (farq.length) otdi.push(`${amal} (${farq}): ${matn.slice(0, 100)}`); oldin = keyin;
-          if (r.status >= 500) xato5.push(`${amal} ${r.status}`); if (IZ.some((x) => x.test(matn))) izlar.push(amal);
+          if (r.status >= 500) xato5.push(`${amal} ${r.status}`); if (IZ.some((x) => x.test(matn))) izlar.push(amal); }
         }
         for (const [b] of oqi) {
           const r = await w.ol('/api/' + api, { ...Object.fromEntries(Object.entries({ ...yuk(aloqa), id: te }).filter(([, v]) => typeof v !== 'object')), bolim: b }); tekshirildi++; if (r.status >= 500) xato5.push(`${b} ${r.status}`);
@@ -78,6 +82,29 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
       // (tolov_xabar_bekor begona va qaror chiqqan xabarni bitta HOLAT kodi bilan rad etadi; yozuv haqiqiy va «xabar» holatida, o'zgarmagani yuqorida tekshirilgan.)
       // Sinov o'zini tekshiradi: har amal aloqa/egalik radigacha yetib borgan (aks holda «yashil» hech narsani isbotlamaydi).
       teng(`${nom}, ${api}: har amal egalik tekshiruvigacha yetdi`, Object.entries(kodlar).filter(([a, k]) => !(a === 'tolov_xabar_bekor' && k.has('HOLAT')) && ![...k].some((x) => EGALIK.test(x) && !x.startsWith('SHAKL'))).map(([a, k]) => `${a}: ${[...k].join(' | ')}`), []);
+    }
+  }
+  // ── ANIQ RO'YXAT (_shared/tomon-nishon.ts): darvoza egani so'ramaydigan har amal. Begonaning O'Z faol aloqasi bor (boshqa kompaniya bilan, har rolda), obyekt esa K niki.
+  const x = kim('X', 'boss'), ozAloqa = [];
+  for (const [hamkor, rol, qrol] of [['P', 'buyurtmachi', 'pudratchi'], ['T', 'texnadzor', 'pudratchi'], ['B', 'laboratoriya', 'pudratchi'], ['L', 'subpudratchi', 'pudratchi'], ['P', 'pudratchi', 'texnadzor']]) {
+    const id = (await n(`X ning o'z aloqasi: ${rol}`, x, T, { amal: 'taklif', qabul_inn: S[hamkor].inn, taklif_rol: rol, qabul_rol: qrol, turi: 'shartnoma', nom: 'X ishi ' + rol })).id;
+    await n(`${hamkor} qabul qiladi`, kim(hamkor, 'boss'), T, { amal: 'javob', aloqa_id: id, qaror: 'qabul' }); ozAloqa.push(id);
+  }
+  for (const api of ['tomon', 'laboratoriya']) {
+    const yoz = Object.fromEntries(royxat(manba(api), 'YOZISH')), oqi = Object.fromEntries(royxat(manba(api), 'OQISH'));
+    teng(`${api}: ro'yxatdagi har nom haqiqiy amal`, [...Object.keys(TOMON_YOZISH[api]).filter((a) => !yoz[a]), ...Object.keys(TOMON_OQISH[api]).filter((b) => !oqi[b])], []);
+    for (const [amal, kalitlar] of Object.entries(TOMON_YOZISH[api])) {
+      const oldin = await holatK(), javob = []; const toza = Object.fromEntries(Object.keys(NISHONSIZ).filter((z) => !kalitlar.includes(z)).map((z) => [z, undefined]));
+      for (const aloqa of [...ozAloqa, al.B, al.P]) { const r = await x.yubor('/api/' + api, { ...yuk(aloqa), ...toza, ...FARQ[amal], amal }); javob.push(r.status >= 500 ? 'XATO' : r.j?.ok === true ? 'OTDI' : String(r.j?.code ?? 'SHAKL ' + r.j?.error)); }
+      const keyin = await holatK();
+      // PERMISSION_DENIED — darvozaning radi: ro'yxatdagi amalda u chiqsa RPC sinalmagan bo'ladi.
+      rost(`ro'yxat, yozish ${api}/${amal}: o'z aloqasi bor begonani RPC rad etadi, yozuv o'zgarmaydi`, javob.every((c) => EGALIK.test(c) && !/^(PERMISSION_DENIED|OTDI|XATO|SHAKL)/.test(c)) && jadvallar.every((j) => oldin[j] === keyin[j]), { javob, farq: jadvallar.filter((j) => oldin[j] !== keyin[j]) });
+    }
+    for (const [bolim, kalitlar] of Object.entries(TOMON_OQISH[api])) {
+      const javob = []; let sizdi = '';
+      for (const aloqa of [...ozAloqa, al.B, al.P]) { const { obyekt_id, qator_id, akt_id, loyiha_id, ...q } = yuk(aloqa), nishon = Object.fromEntries(kalitlar.map((z) => [z, { obyekt_id, qator_id, akt_id }[z]]));
+        const r = await x.ol('/api/' + api, { ...Object.fromEntries(Object.entries(q).filter(([, v]) => typeof v !== 'object')), ...nishon, bolim }); const matn = JSON.stringify(r.j); javob.push(r.status >= 500 ? 'XATO' : String(r.j?.code ?? r.status)); sizdi ||= String(IZ.find((z) => z.test(matn)) ?? ''); }
+      rost(`ro'yxat, o'qish ${api}/${bolim}: o'z aloqasi bor begonaga K ma'lumoti chiqmaydi`, !sizdi && !javob.some((c) => /^(PERMISSION_DENIED|XATO|400)/.test(c)), { javob, sizdi });
     }
   }
   const lab = kim('L', 'boss'); const lh = (await lab.ol(T, { bolim: 'hajm', aloqa_id: al.L, obyekt_id: S.o })).j; rost("laboratoriya ish nomini ko'radi, smeta, fakt va F-2 hajmini emas", lh.qatorlar?.length > 0 && lh.qatorlar.every((x) => x.smeta_hajm == null && x.fakt_hajm == null && x.joriy_hajm == null), lh);

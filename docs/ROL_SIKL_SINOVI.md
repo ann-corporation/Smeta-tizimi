@@ -18,7 +18,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - **Baza** (`supabase/tests/lib/quruvchi-bootstrap.mjs`): repo inventari, migratsiyalar, so'ng prod tuzilmasi (`supabase/baseline/inventory/prod_tuzilma_2026-12-30.json`, faqat tuzilma, ma'lumot yo'q). Prodga hali qo'llanmagan migratsiyalar prod tuzilmasi ustida butun fayl bo'lib qo'llanadi: bu ayni paytda ularning mashqi.
 - **Sahna** (`lib/rol-sahna.mjs`): K pudratchi (28 rol, har biri alohida odam), B buyurtmachi, T texnik nazorat, P subpudratchi, L laboratoriya, X begona kompaniya. Obyekt, shartnoma, smeta, ombor, F-2 va Forma-3 tayyor.
 - **Rol fayllari** (`supabase/tests/rollar/*.mjs`): `mumkin` (qila olishi shart), `taqiq` (rad etilishi shart; 5xx va shakl xatosi rad hisoblanmaydi), `radKod` (aniq biznes rad), `teng` (raqam qo'lda hisoblangan).
-- `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Darvoza bu ikki eshikda egalikni RPC ga qoldiradi (`_shared/tomon-nishon.ts`), shuning uchun yangi amal RPC sida aloqa tekshiruvi bo'lmasa shu yerda yiqiladi.
+- `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Obyekt egasi so'ralmaydigan amallar aniq ro'yxatda (`_shared/tomon-nishon.ts`, 11 ta yozuv). Sinov ro'yxatni shu fayldan o'qiydi va har birini o'z faol aloqasi bor begona nomidan ham, K ning haqiqiy yozuvi ustida bosadi: RPC rad etmasa yiqiladi. Yangi amal ro'yxatga yozilmaguncha umumiy qoidada (yopiq) turadi.
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi
@@ -33,9 +33,9 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 | Umumiy xarajat boshqa kompaniyaga yozilishi mumkin edi | `api/sb-yoz.ts` |
 | Texnika ijarasi aktini yuborib bo'lmasdi (400) | `api/tomon.ts`, `src/api/t2-texnika-ijara.ts` |
 | Storno va yangi hajmli F-2 ning ko'rigi chiqmasdi; Forma-3 radining sababi yo'qolardi | `api/f2-qoralama-preview.ts`, `api/hujjat-nazorat.ts` |
-| Ombor tuzatilsa narx yo'qolardi; kam kelgan mol zayavkasi qulflanib qolardi; nazoratchi qabul qilgan АОСР o'zgarardi; shartnoma koeffitsienti ikkinchi marta saqlanmasdi; to'lov tahrirda manfiy bo'lardi; faktura raqami begonaga qaytardi; laboratoriya sayt tekshiruvi yoza olardi | `20270303150000_t2_rol_sikl_tuzatish_v1` |
+| Ombor tuzatilsa narx yo'qolardi; kam kelgan mol zayavkasi qulflanib qolardi; nazoratchi qabul qilgan АОСР o'zgarardi; shartnoma koeffitsienti ikkinchi marta saqlanmasdi; to'lov tahrirda manfiy bo'lardi; faktura raqami begonaga qaytardi; laboratoriya sayt tekshiruvi yoza olardi; laboratoriya namunasiga istalgan begona obyekt raqami yozilardi | `20270303150000_t2_rol_sikl_tuzatish_v1` |
 
-Migratsiya mavjud funksiyalarning joriy ta'rifidagi faqat kerakli parchani almashtiradi: `t2_ombor_tuzat_v1`, `t2_zayavka_xarid_oldim_v1`, `t2_zayavka_navbatim_v1`, `t2_aosr_yoz_v2`, `t2_aosr_yoz`, `t2_nakrutka_koef_saqla_v1`, `t2_f2_qoralama_preview_v1`, `t2_tolov_tahrir`, `t2_faktura_yoz`, `t2_nazorat_tekshiruv_yoz_v1`, `t2_object_financials_v1`, `t2_object_ostatka_paket_v1`, `t2_kesh_financials_v1`, `t2_kesh_ostatka_paket_v1`.
+Migratsiya mavjud funksiyalarning joriy ta'rifidagi faqat kerakli parchani almashtiradi: `t2_ombor_tuzat_v1`, `t2_zayavka_xarid_oldim_v1`, `t2_zayavka_navbatim_v1`, `t2_aosr_yoz_v2`, `t2_aosr_yoz`, `t2_nakrutka_koef_saqla_v1`, `t2_f2_qoralama_preview_v1`, `t2_tolov_tahrir`, `t2_faktura_yoz`, `t2_nazorat_tekshiruv_yoz_v1`, `t2_lab_namuna_yoz_v1`, `t2_object_financials_v1`, `t2_object_ostatka_paket_v1`, `t2_kesh_financials_v1`, `t2_kesh_ostatka_paket_v1`.
 
 ## Ochiq qolgan nuqsonlar
 Ro'yxat sinovning o'zida: `grep -rho "R-[A-Z0-9-]*-[0-9]*" supabase/tests/rollar frontend/e2e/rollar | sort | uniq -c`. Guruhlari:
