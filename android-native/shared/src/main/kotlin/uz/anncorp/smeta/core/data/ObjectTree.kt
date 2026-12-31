@@ -35,6 +35,8 @@ data class HierarchySource(
     val loyihalar: List<HLoyiha> = emptyList(), val shartnomalar: List<HShartnoma> = emptyList(),
     val links: List<HLink> = emptyList(), val obyektLoyiha: Map<Long, Long> = emptyMap(),
     val razdellar: Map<Long, List<HRazdel>> = emptyMap(),
+    /** Sample (made-up) objects, see Namuna.kt: listed, but in no sum and no count. */
+    val namuna: Set<Long> = emptySet(),
 )
 
 // Same tables the website reads for it (all on the /api/sb allow-list, tenant-scoped): no new server path is needed.
@@ -73,8 +75,11 @@ fun parseIyerarxiya(body: JsonElement?): HierarchySource? {
     )
 }
 
+/** The grouping source plus the sample objects' ids ([namunaBilan]). */
+suspend fun fetchIyerarxiya(api: BffApi, companyId: Long): ApiResult = namunaBilan(api, companyId) { fetchDaraxt(api, companyId) }
+
 /** The single tree read first (kept under `d`); a server without it, or a refusal, falls back to [fetchHierarchy]. */
-suspend fun fetchIyerarxiya(api: BffApi, companyId: Long): ApiResult {
+private suspend fun fetchDaraxt(api: BffApi, companyId: Long): ApiResult {
     val bir = api.bff("/api/kesh", "POST", iyerarxiyaRequest(companyId))
     val body = bir.body
     if (bir.ok && body != null && parseIyerarxiya(body) != null) return ApiResult(200, buildJsonObject { put("d", body) })
@@ -94,8 +99,8 @@ suspend fun fetchHierarchy(api: BffApi, companyId: Long): ApiResult {
 
 fun parseHierarchyBody(body: JsonElement?): HierarchySource? {
     val o = body.obj() ?: return null
-    o["d"]?.let { return parseIyerarxiya(it) }
-    return parseHierarchy(o["l"], o["s"], o["b"], o["o"])
+    val src = o["d"]?.let { parseIyerarxiya(it) ?: return null } ?: parseHierarchy(o["l"], o["s"], o["b"], o["o"])
+    return src?.copy(namuna = javobdagiNamuna(o))
 }
 
 /**
@@ -124,6 +129,8 @@ fun parseHierarchy(loyiha: JsonElement?, shartnoma: JsonElement?, bog: JsonEleme
 data class ObjectLeaf(
     val id: Long, val name: String, val type: String? = null, val rows: Int? = null, val unpriced: Int? = null,
     val qqsBilan: Double? = null, val ustamali: Double? = null, val ustamasiz: Double? = null, val factPct: Double? = null, val f2Pct: Double? = null,
+    /** Set by [buildObjectTree] from [HierarchySource.namuna]. */
+    val namuna: Boolean = false,
 )
 
 /** Builds a leaf; without a server package only the direct cached amount is known (see [displayMoney]). */
@@ -132,15 +139,16 @@ fun objectLeaf(id: Long, name: String, type: String?, rows: Int?, unpriced: Int?
     return ObjectLeaf(id, name, type, rows, unpriced, d.vatIncl, d.withMarkup, d.withoutMarkup, money?.factPct, money?.f2Pct)
 }
 
-/** Sum of the known values per field; null when no object of the level has that value. [missing] = objects without the QQS-inclusive value. */
-data class SumAgg(val qqsBilan: Double?, val ustamali: Double?, val ustamasiz: Double?, val missing: Int, val total: Int) {
+/** Sum of the known values per field; null when no object of the level has that value. [missing] = objects without the QQS-inclusive value. [namuna] = sample objects left out of all of it. */
+data class SumAgg(val qqsBilan: Double?, val ustamali: Double?, val ustamasiz: Double?, val missing: Int, val total: Int, val namuna: Int = 0) {
     /** True when some objects of the level have no sum yet: the figure covers only the others. */
     val partial: Boolean get() = missing in 1 until total
 }
 
-fun aggregate(leaves: List<ObjectLeaf>): SumAgg {
+fun aggregate(hammasi: List<ObjectLeaf>): SumAgg {
+    val leaves = hammasi.filterNot { it.namuna }
     fun sum(f: (ObjectLeaf) -> Double?): Double? { val v = leaves.mapNotNull(f); return if (v.isEmpty()) null else v.sum() }
-    return SumAgg(sum { it.qqsBilan }, sum { it.ustamali }, sum { it.ustamasiz }, leaves.count { it.qqsBilan == null }, leaves.size)
+    return SumAgg(sum { it.qqsBilan }, sum { it.ustamali }, sum { it.ustamasiz }, leaves.count { it.qqsBilan == null }, leaves.size, hammasi.size - leaves.size)
 }
 
 // ---------- grouping ----------
@@ -163,7 +171,10 @@ data class LoyihaNode(val key: String, val loyihaId: Long?, val title: String?, 
 
 /** [roots] is the 3-level tree; [flat] is set instead when the hierarchy could not be read at all (plain list, like the website). */
 data class ObjectTree(val roots: List<LoyihaNode>, val flat: List<ObjectLeaf>?) {
-    val leafCount: Int get() = flat?.size ?: roots.sumOf { it.objects }
+    /** Objects on the screen, the sample included. */
+    val leafCount: Int get() = flat?.size ?: roots.sumOf { l -> l.contracts.sumOf { it.leaves.size } }
+    /** The company's own objects: the count to SHOW. */
+    val objects: Int get() = flat?.count { !it.namuna } ?: roots.sumOf { it.objects }
 }
 
 private fun shartnomaTitle(s: HShartnoma): String = buildString {
@@ -184,10 +195,11 @@ fun groupOf(objectId: Long, src: HierarchySource): Pair<Long?, Long?> {
 private fun matches(q: String, vararg texts: String?): Boolean = texts.any { it != null && normalizeSearch(it).contains(q) }
 
 /**
- * Groups [leaves]. The search keeps the tree: a hit on an object keeps its path, a hit on a contract or a project keeps everything under
+ * Groups [barglar]. The search keeps the tree: a hit on an object keeps its path, a hit on a contract or a project keeps everything under
  * it. Level sums cover the leaves that remain visible. Sorting: projects and contracts by title, the "without" groups last.
  */
-fun buildObjectTree(leaves: List<ObjectLeaf>, src: HierarchySource?, filter: TreeFilter = TreeFilter()): ObjectTree {
+fun buildObjectTree(barglar: List<ObjectLeaf>, src: HierarchySource?, filter: TreeFilter = TreeFilter()): ObjectTree {
+    val leaves = if (src == null || src.namuna.isEmpty()) barglar else barglar.map { if (it.id in src.namuna) it.copy(namuna = true) else it }
     val q = normalizeSearch(filter.query.trim())
     if (src == null) {
         val flat = leaves.filter { q.isEmpty() || matches(q, it.name, it.type) }.sortedBy { it.name.lowercase() }
@@ -246,7 +258,7 @@ fun flattenTree(tree: ObjectTree, expanded: Set<String>?, forceOpen: Boolean = f
         if (!lo) continue
         for (s in l.contracts) {
             val so = open(s.key)
-            out += GroupRow(s.key, 1, 1, s.title, null, s.leaves.size, s.agg, so, s.shartnomaId == null, s.leaves.size)
+            out += GroupRow(s.key, 1, 1, s.title, null, s.agg.total, s.agg, so, s.shartnomaId == null, s.leaves.size)
             if (so) s.leaves.forEach { out += LeafRow("O:${it.id}@${s.key}", 2, it) }
         }
     }

@@ -111,19 +111,8 @@ describe('tomon: sub_topshir, qator_izoh_hal, buyurtmachi hajm va sverka', () =>
       expect(sqlArg('20270302150000_t2_zakazchik_hajm_sverka_v1.sql', r.nom)).toEqual(expect.arrayContaining(Object.keys(r.body)));
     }
   });
-  it('haqiqiy buyurtmachi: obyekt va akt PUDRATCHINIKI (kompaniya 9) — hajm, sverka va F-2 izohlari o‘z kompaniyasidagi ruxsat bilan RPC ga yetadi', async () => {
-    egasi = 9; kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'document.read'] }];
-    expect((await bff('/api/tomon?bolim=hajm&kompaniya_id=8&aloqa_id=1&obyekt_id=3&limit=100&offset=0')).status).toBe(200);
-    expect((await bff('/api/tomon?bolim=sverka&kompaniya_id=8&aloqa_id=1&obyekt_id=3')).status).toBe(200);
-    expect((await bff('/api/tomon?bolim=izohlar&kompaniya_id=8&aloqa_id=1&akt_id=5')).status).toBe(200);
-    const nomlar = rpclar.map((r) => r.nom).filter((n) => /zakazchik|izohlar/.test(n));
-    expect(nomlar).toEqual(['t2_zakazchik_hajm_v1', 't2_zakazchik_sverka_v1', 't2_izohlar_v1']);
-    for (const r of rpclar.filter((x) => nomlar.includes(x.nom))) expect(r.body).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8, p_aloqa_id: 1 });
-    // Aloqa yoki taqdim yo'q: qarorni baza aytadi va u ilovaga o'zgarmay yetadi.
-    rpcJavob = (nom) => nom === 't2_zakazchik_hajm_v1' ? Response.json({ ok: false, code: 'TOPILMADI' }) : null;
-    expect(await (await bff('/api/tomon?bolim=hajm&kompaniya_id=8&aloqa_id=1&obyekt_id=3')).json()).toMatchObject({ ok: false, code: 'TOPILMADI' });
-  });
-  it('qarshi tomon yozuvi faqat shu uch o‘qishda: boshqa o‘qish va yozish, begona yoki noaniq kompaniya — rad', async () => {
+  // Obyekt/akt QARSHI tomonniki bo'lganda nima ochilishini ilova emas, umumiy darvoza hal qiladi (bitta ro'yxat). Bu yerda faqat har qanday ro'yxatda ham yopiq turishi shart bo'lgani.
+  it('yozuv boshqa kompaniyaniki: ish ajratish, begona yoki noaniq kompaniya va ruxsatsiz a’zo — rad', async () => {
     egasi = 9; kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'document.read', 'document.write', 'fakt.read', 'smeta.read'] }];
     expect((await bff('/api/tomon', 'POST', TOPSHIR)).status).toBe(403);
     expect((await bff('/api/tomon?bolim=sub_boshqaruv&kompaniya_id=8&obyekt_id=3')).status).toBe(403);
@@ -201,5 +190,29 @@ describe('hujjat-ol: faqat O‘ZI yuklagan surat', () => {
     hujjatlar = [H()];
     expect((await bff('/api/hujjat-royxat?kompaniya_id=8&obyekt_id=5&limit=10')).status).toBe(403);
     expect((await bff('/api/hujjat-ol?id=50', 'POST', {})).status).toBe(400);
+  });
+});
+
+describe('namuna obyekt: ilovalar jamiga kirmasligi uchun belgi o‘qishi (Kotlin: Namuna.kt, Approvals.kt)', () => {
+  const kt = (f: string) => readFileSync(resolve(process.cwd(), '../android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/' + f), 'utf8');
+  /** Bazaga ketgan jadval so'rovlari. */
+  const bazaga = (jadval: string) => vi.mocked(fetch).mock.calls.map(([u]) => decodeURIComponent(String(u))).filter((u) => u.includes(`/rest/v1/${jadval}?`));
+  it('belgi va qoralama sanog‘i qurilma darvozasidan o‘tadi, filtr bazaga o‘zgarmay yetadi; ustun main migratsiyasida', async () => {
+    kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'object.read', 'smeta.read', 'f2.read', 'fakt.read', 'document.read'] }];
+    expect(kt('Namuna.kt')).toContain('"kompaniya_id=eq.$companyId&namuna=is.true"');
+    expect(kt('Approvals.kt')).toContain('&obyekt_id=not.in.(${namuna.sorted().joinToString(",")})');
+    expect((await bff('/api/sb', 'POST', { jadval: 't2_obyekt', filtr: 'kompaniya_id=eq.8&namuna=is.true', ustunlar: 'id,namuna', limit: 200 })).status).toBe(200);
+    expect(bazaga('t2_obyekt').some((u) => u.includes('namuna=is.true') && u.includes('kompaniya_id=eq.8'))).toBe(true);
+    for (const tur of ['f2', 'fakt']) {
+      expect((await bff('/api/sb', 'POST', { jadval: 't2_akt', filtr: `kompaniya_id=eq.8&tur=eq.${tur}&lifecycle_status=eq.draft&obyekt_id=not.in.(5,9)`, ustunlar: 'id', limit: 1000 })).status, tur).toBe(200);
+      const urls = bazaga('t2_akt').filter((u) => u.includes(`tur=eq.${tur}&`));
+      expect(urls.length, tur).toBeGreaterThan(0); expect(urls.every((u) => u.includes('obyekt_id=not.in.(5,9)') && u.includes('kompaniya_id=eq.8')), tur).toBe(true);
+    }
+    expect(readFileSync(resolve(process.cwd(), '../supabase/migrations/20270212004960_t2_faollashtirish_v1.sql'), 'utf8')).toMatch(/alter table public\.t2_obyekt add column if not exists namuna boolean not null default false/);
+  });
+  it('begona kompaniya belgisi o‘qilmaydi', async () => {
+    kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'object.read', 'smeta.read', 'document.read'] }];
+    expect((await bff('/api/sb', 'POST', { jadval: 't2_obyekt', filtr: 'kompaniya_id=eq.9&namuna=is.true', ustunlar: 'id,namuna', limit: 200 })).status).toBe(403);
+    expect(bazaga('t2_obyekt')).toEqual([]);
   });
 });

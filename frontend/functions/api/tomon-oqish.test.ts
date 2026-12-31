@@ -26,25 +26,24 @@ afterEach(() => vi.unstubAllGlobals());
 
 const t = (bolim: string, qolgan = '&obyekt_id=101') => `/api/tomon?bolim=${bolim}&kompaniya_id=${BIZ}${qolgan}`;
 
-describe('tashqi tomon pudratchining obyektini o‘qiydi', () => {
-  it.each([
-    t('obyektlar', '&obyekt_id=101&ustama=1'), t('hajm', '&aloqa_id=1&obyekt_id=101'), t('sverka', '&aloqa_id=1&obyekt_id=101'), t('nazorat_qabul', '&aloqa_id=1&obyekt_id=101'),
-    t('izohlar', '&akt_id=5'), t('imzochilar'), t('nazorat_aosr_stol'), t('tekshiruvlar'), t('eslatmalar'),
-  ])('%s — rahbar va inspektor uchun ochiq', async (yol) => {
-    expect([await yurgiz('boss', 'GET', yol), await yurgiz('inspektor', 'GET', yol)]).toEqual(['otdi', 'otdi']);
+/** Birlashtirishda jim yo'qolmasin: qoida fayli ham, _middleware.ts dagi chaqiruv ham kerak (biri olib tashlansa shu yerda 403). */
+const OCHIQ: [string, string][] = [
+  ['foto lenta', `/api/foto-dalil?kompaniya_id=${BIZ}&obyekt_id=101`],
+  ['grafikning tomon ko‘rinishi', `/api/grafik?kompaniya_id=${BIZ}&obyekt_id=101&beruvchi_kompaniya_id=${PUDRATCHI}`],
+];
+describe('tashqi tomon pudratchining obyektini o‘qiydi: foto va grafik', () => {
+  it.each(OCHIQ)('%s ochiq: qoida va uning _middleware.ts dagi chaqiruvi joyida', async (nom, yol) => {
+    expect(await yurgiz('boss', 'GET', yol), `${nom}: _shared/tomon-oqish.ts yoki _middleware.ts dagi ozKompaniyaOqishi chaqiruvi yo‘qolgan`).toBe('otdi');
   });
-  it('foto lenta va grafikning tomon ko‘rinishi — rahbar uchun ochiq', async () => {
-    expect(await yurgiz('boss', 'GET', `/api/foto-dalil?kompaniya_id=${BIZ}&obyekt_id=101`)).toBe('otdi');
-    expect(await yurgiz('boss', 'GET', `/api/grafik?kompaniya_id=${BIZ}&obyekt_id=101&beruvchi_kompaniya_id=${PUDRATCHI}`)).toBe('otdi');
-  });
+  it.each(OCHIQ)('%s: o‘z kompaniyasida ruxsati yo‘q xodimga ochilmaydi', async (_nom, yol) => { expect(await yurgiz('haydovchi', 'GET', yol)).toBe('403'); });
   it.each([
     ['egasining rejasi', `/api/grafik?kompaniya_id=${BIZ}&obyekt_id=101`], ['egasining kalendari', `/api/grafik?kompaniya_id=${BIZ}&obyekt_id=101&beruvchi_kompaniya_id=1&kalendar=1`],
-    ['ro‘yxatda yo‘q o‘qish', t('ulashlar')], ['pudratchi nomidan', `/api/tomon?bolim=nazorat_qabul&kompaniya_id=${PUDRATCHI}&aloqa_id=1&obyekt_id=101`],
-    ['ikki kompaniya', t('nazorat_qabul', `&kompaniya_id=${PUDRATCHI}&obyekt_id=101`)], ['ikki bo‘lim', t('hajm', '&bolim=ulashlar&obyekt_id=101')],
-    ['kompaniyasiz', '/api/tomon?bolim=nazorat_qabul&obyekt_id=101'], ['begona hujjatlar', `/api/hujjat-royxat?kompaniya_id=${BIZ}&obyekt_id=101`],
+    ['foto pudratchi nomidan', `/api/foto-dalil?kompaniya_id=${PUDRATCHI}&obyekt_id=101`], ['ikki kompaniya', `/api/foto-dalil?kompaniya_id=${BIZ}&kompaniya_id=${PUDRATCHI}&obyekt_id=101`],
+    ['ikki obyekt', `/api/foto-dalil?kompaniya_id=${BIZ}&obyekt_id=101&obyekt_id=102`], ['kompaniyasiz', '/api/foto-dalil?obyekt_id=101'],
+    ['yana boshqa yozuv bilan', `/api/foto-dalil?kompaniya_id=${BIZ}&obyekt_id=101&document_id=5`],
+    ['ulashlar', t('ulashlar')], ['begona hujjatlar', `/api/hujjat-royxat?kompaniya_id=${BIZ}&obyekt_id=101`],
   ])('%s — yopiq', async (_nom, yol) => { expect(await yurgiz('boss', 'GET', yol)).toBe('403'); });
-  it('o‘z kompaniyasida ruxsati yo‘q xodimga ochilmaydi', async () => {
-    expect(await yurgiz('haydovchi', 'GET', t('nazorat_qabul', '&aloqa_id=1&obyekt_id=101'))).toBe('403');
-    expect(await yurgiz('haydovchi', 'GET', `/api/foto-dalil?kompaniya_id=${BIZ}&obyekt_id=101`)).toBe('403');
+  it('yozish yopiq: suratni begona obyektga bog‘lab bo‘lmaydi', async () => {
+    expect(await yurgiz('boss', 'POST', '/api/foto-dalil', { amal: 'bogla', kompaniya_id: BIZ, obyekt_id: 101, document_id: 5, manba_turi: 'obyekt' })).toBe('403');
   });
 });

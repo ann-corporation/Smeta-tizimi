@@ -38,4 +38,6 @@
     <string name="ier_d_close">Yopish</string>
     <string name="ier_today_title">Bosh sahifa</string>
     <string name="ier_today_go">Ochish</string>
+    <string name="ier_namuna">Namuna</string>
+    <string name="ier_namuna_izoh">Namuna obyekt jamiga kirmaydi.</string>
 </resources>
