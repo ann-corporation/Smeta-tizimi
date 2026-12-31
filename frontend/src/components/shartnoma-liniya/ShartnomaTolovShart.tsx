@@ -9,7 +9,7 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { pulMatni } from '../../lib/format-yagona';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { yangiOperationId } from '../../api/supabase';
+import { useAmalId } from './useAmalId';
 import { shartnomaHisobiOl, tolovParamOl, tolovParamYoz, yakuniyQabulOl, yakuniyQabulYoz, type ShartNatija, type ShartYozish } from '../../api/t2-tolov-shart';
 import {
   avansKatak, avansQoldiqKatak, paramFarqi, qabulXatosi, qaytarishVaqtiKatak, shaklQur, ushlanmaJamiKatak, zachetKatak,
@@ -89,12 +89,6 @@ function Hisob({ h }: { h: ShartnomaHisob }) {
         </details>)}
     </section>
   );
-}
-
-/** operation_id mazmunga bog'langan: xuddi shu yozuv qayta yuborilsa id bir xil, tahrirlansa — yangi. */
-function useAmalId() {
-  const o = useRef<{ kalit: string; id: string } | null>(null);
-  return (yuk: unknown): string => { const kalit = JSON.stringify(yuk); if (o.current?.kalit !== kalit) o.current = { kalit, id: yangiOperationId() }; return o.current.id; };
 }
 
 export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, onVersiya }: {

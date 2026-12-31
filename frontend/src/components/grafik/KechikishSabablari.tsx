@@ -12,6 +12,7 @@ import { davoMatni, davrXulosasi, kechikishBoshi, kechikishSabablari, kechikkanl
 import type { GrafikNatija } from '../../lib/grafik/reja';
 import { JAVOBGAR_NOMI, PROSTOY_SABAB_NOMI } from '../../lib/quruvchi/maydon';
 import { isoMi, kunQosh } from '../../lib/quruvchi/umumiy';
+import { PretenziyaQoralama } from '../pretenziya/PretenziyaQoralama';
 
 const KORINADI = 20;
 const son = (x: number) => String(x).replace('.', ',');
@@ -72,6 +73,7 @@ export function KechikishSabablari({ natija, bugun, kompaniyaId, obyektId, obyek
 
   const ishlar = useMemo(() => (m?.ok ? kechikishSabablari({ kechikkan, toxtash: m.toxtash, razdel: m.razdel, bugun, oqilganDan: m.oqilganDan }) : []), [m, kechikkan, bugun]);
   const jami = useMemo(() => (m?.ok ? davrXulosasi(m.toxtash, dan, gacha) : null), [m, dan, gacha]);
+  const davrToxtash = useMemo(() => (m?.ok ? m.toxtash.filter((q) => q.holat === 'faol' && q.sana >= dan && q.sana <= gacha) : []), [m, dan, gacha]);
   const havola = `/admin/maydon?obyekt=${obyektId}&tab=bugun`;
   const sababsiz = ishlar.filter((i) => i.ozi.soni === 0).length;
 
@@ -104,6 +106,7 @@ export function KechikishSabablari({ natija, bugun, kompaniyaId, obyektId, obyek
               ? <p className="m-0 mt-2 text-text-mute">{t('Bu davrda to‘xtalish yozilmagan.')}</p>
               : <div className="mt-2"><Guruhlar j={jami} />
                 <div className="flex justify-between border-t border-border py-1 font-semibold" data-testid="toxtash-jami"><span>{t('Jami')} ({t('{n} ta yozuv', { n: jami.soni })})</span><span className="tabular-nums">{t('{soat} soat · {kun} kun', { soat: son(jami.soat), kun: jami.kun })}</span></div></div>}
+            {dan <= gacha && jami.soni > 0 && <div className="mt-2"><PretenziyaQoralama key={`${obyektId}|${dan}|${gacha}`} kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} toxtash={davrToxtash} /></div>}
             {dan < m.oqilganDan && <p className="m-0 mt-1 text-[11.5px] text-warn">{t('{sana} dan oldingi yozuvlar o‘qilmadi va xulosaga kirmagan.', { sana: m.oqilganDan })}</p>}
           </section>
 
