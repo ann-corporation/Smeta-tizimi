@@ -1,5 +1,7 @@
 /**
  * hujjat-maydoni.ts - Hujjat maydoni (Hujjatlarim / Kompaniya diski) umumiy yordamchilari.
+ * Darvoza: /api/hujjat-maydoni* SCOPED_APIS da ataylab yo'q (shaxsiy disk kompaniyasiz ham ochiladi, ulashilgan fayl boshqa kompaniyaniki bo'lishi mumkin);
+ * kompaniya diskining ruxsati (document.read / document.write, ish haqi va kadr hujjatlari) har RPC ichida: _t2_hm_daraja_v1, _t2_hm_yopiq_v1.
  * Qoida: aktor FAQAT sessiyadan (body'dagi actor_id hech qachon ishonilmaydi); ruxsat va kvota RPC ichida (service_role);
  * baytlar FAQAT R2 da (r2Yoz); Postgres'da metama'lumot.
  */
@@ -62,6 +64,7 @@ const KODLAR: Record<string, [number, string]> = {
   KVOTA_TUGADI: [413, 'Disk to‘ldi. Joy bo‘shating yoki Tokenlar va obuna sahifasida disk rejasini oshiring.'],
   HAVOLA_YOQILMAGAN: [403, 'Tashqi havola ulashish kompaniyada yoqilmagan (kompaniya admini yoqadi).'],
   TOKEN_YETMAYDI: [402, 'Tokenlar yetarli emas.'], ALOQA_YOQ: [403, 'Bu kompaniya bilan faol aloqa yo‘q.'],
+  TAQDIM_MAXFIY: [403, 'Papkada sizga yopiq hujjat bor (ish haqi, kadr yoki buxgalteriya). Kerakli fayllarni alohida taqdim qiling.'],
   TAQDIM_ALOQA_YOQ: [404, 'Faol aloqa topilmadi.'], TAQDIM_SHAXSIY: [400, 'Shaxsiy fayl taqdim qilinmaydi: avval kompaniya diskiga ko‘chiring.'], TAQDIM_BOSH: [400, 'Taqdim qilinadigan fayl topilmadi.'], TAQDIM_KO_P: [413, 'Papkada 200 tadan ko‘p fayl bor: kichikroq papka tanlang.'], TAQDIM_TOPILMADI: [404, 'Taqdim topilmadi.'], TAQDIMDA: [409, 'Fayl taqdim qilingan: avval taqdimni qaytaring.'],
   YUKLA_YAROQSIZ: [400, 'Yuklash sessiyasi yaroqsiz yoki muddati tugagan.'], QISM_NOTOGRI: [400, 'Qism hajmi yoki raqami noto‘g‘ri.'], QISMLAR_YETMAYDI: [400, 'Barcha qismlar yuborilmagan.'], SHA_MOS_EMAS: [422, 'Fayl butunligi tekshiruvidan o‘tmadi. Qayta yuklang.'], HAJM_MOS_EMAS: [422, 'Yuklangan hajm e‘lon qilinganiga mos emas. Qayta yuklang.'],
   EMPTY_FILE: [400, 'Fayl bo‘sh.'], FILE_TOO_LARGE: [413, 'Fayl juda katta.'], MIME_REJECTED: [415, 'Bu turdagi faylni yuklab bo‘lmaydi.'],

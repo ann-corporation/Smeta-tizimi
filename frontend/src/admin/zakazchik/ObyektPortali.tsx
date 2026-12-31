@@ -21,6 +21,7 @@ import QabulTayyorlik from './QabulTayyorlik';
 import { aktQabuli, bajarilishFoizi, foizMatni, holatYigindisi } from './obyekt-portali-yordam';
 import { oyMatn, pul, rolMatni, sana } from './tomon-yordam';
 import AktQatorlari from './AktQatorlari';
+import KelganHisobotlar from './KelganHisobotlar';
 import { YuklashXatosi } from './YuklashXatosi';
 import { raqamTozala } from '../../lib/raqam-belgi';
 
@@ -103,6 +104,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
           </section>
           {!qobiq && <MijozXulosa kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />}
           <QatorHajmlari kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />
+          <KelganHisobotlar kompaniyaId={kompaniyaId} obyektId={obyektId} />
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
           {foiz != null && (
             <section className="fz-panel" aria-label={t('Bajarilish')}>

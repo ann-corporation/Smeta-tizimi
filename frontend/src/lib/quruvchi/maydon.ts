@@ -41,7 +41,8 @@ export type MMaterial = {
   id: number; sana: string; ish_qator_id: number; ish: string | null; nomi: string; birlik: string | null; miqdor: number; kerak_sana: string | null;
   zayavka_id: number; holat: string | null; keldi: number | null;
 };
-export type MImzo = { naryad_id: number; rol: 'master' | 'brigadir'; imzoladi_actor_id: number; imzolandi: string; naryad_holat: string; naryad_versiya: number; izoh: string | null };
+export type MImzo = { naryad_id: number; rol: 'master' | 'brigadir'; imzoladi_actor_id: number; imzolandi: string; naryad_holat: string; naryad_versiya: number; izoh: string | null;
+  /** true - imzodan keyin naryad hajmi yoki narxi o'zgargan; null - eski yozuv, noma'lum. */ ozgargan?: boolean | null };
 
 /* ───── P1: obyekt tabeli qoralamasi («bir marta kiritish») ───── */
 export type TabelManba = 'yozuv' | 'oldingi' | null;
@@ -143,7 +144,7 @@ export type ImzoHolat = { master: MImzo | null; brigadir: MImzo | null; toliq: b
 export function naryadImzolari(imzolar: readonly MImzo[], naryadId: number): ImzoHolat {
   const master = imzolar.find((i) => i.naryad_id === naryadId && i.rol === 'master') ?? null;
   const brigadir = imzolar.find((i) => i.naryad_id === naryadId && i.rol === 'brigadir') ?? null;
-  return { master, brigadir, toliq: !!master && !!brigadir };
+  return { master, brigadir, toliq: !!master && !!brigadir && !master.ozgargan && !brigadir.ozgargan };
 }
 /** Imzolash mumkin bo'lgan naryad holatlari (server ham shuni tekshiradi). */
 export const IMZOLANADIGAN_HOLATLAR = ['bajarildi', 'qabul', 'hisoblandi'] as const;

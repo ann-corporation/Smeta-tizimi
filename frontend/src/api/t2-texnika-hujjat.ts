@@ -1,10 +1,10 @@
 /**
- * api/t2-texnika-hujjat.ts — texnika/transport hujjatlari uchun reyslarni o'qish (FAQAT o'qish, FAQAT miqdor ustunlari).
- * Narx/xarajat ustunlari (yoqilgi_narx_fakt, yol_haqi, narx_qqs_siz, tannarx ...) so'ralmaydi — hujjatda pul yo'q.
- * Manba — transport moduli (t2_tr_*), ya'ni reys yozilgan reyestr; t2_yb_* va t2_texnika_* ga tegilmaydi.
- * Har javob chegarada tekshiriladi: ro'yxat massiv bo'lmasa yoki server «to'liq emas» desa — oddiy xato (qisman ma'lumot ustida hisob yo'q).
+ * api/t2-texnika-hujjat.ts — texnika/transport hujjatlari uchun reyslarni o'qish (FAQAT o'qish, FAQAT miqdor maydonlari).
+ * Manba — mavjud `transport_ol_v1` (park + reyslar): t2_tr_* jadvallari /api/sb jadval ro'yxatida yo'q, to'g'ridan so'ralganda «Jadval ochiq emas» qaytardi
+ * va yo'l varag'i, raport, GSM, maydon ekrani texnika bo'limi hech qachon ochilmasdi. Narx/xarajat maydoni kelsa ham bu yerdan o'tmaydi — hujjatda pul yo'q.
+ * Har javob chegarada tekshiriladi: ro'yxat massiv bo'lmasa yoki reyslar chegaraga yetsa — oddiy xato (qisman ma'lumot ustida hisob yo'q).
  */
-import { sbOqi, type SbJavob } from './supabase';
+import { vaqtliOqish } from './vaqtli-fetch';
 import type { BekatQator, HaydovchiQator, MashinaQator, ReysQator } from '../lib/texnika-hujjat/hisob';
 
 export type TexnikaMalumot = { mashinalar: MashinaQator[]; haydovchilar: HaydovchiQator[]; reyslar: ReysQator[]; bekatlar: BekatQator[] };
@@ -18,18 +18,8 @@ const son = (v: unknown): number | null => {
 const matn = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
 const butun = (v: unknown): number | null => { const n = son(v); return n != null && Number.isInteger(n) ? n : null; };
 
-/** Javobni tekshiradi: massiv bo'lmasa yoki to'liq bo'lmasa — xato matni, aks holda null. */
-function javobXatosi(r: SbJavob<Record<string, unknown>> | null | undefined, nom: string): string | null {
-  if (!r || r.ok !== true) return (r && typeof r.error === 'string' && r.error) || `${nom}: ma’lumotni o‘qib bo‘lmadi.`;
-  if (!Array.isArray(r.qatorlar)) return `${nom}: server javobi noto‘g‘ri (ro‘yxat kelmadi).`;
-  if (r.toliq === false) return `${nom}: ma’lumot to‘liq o‘qilmadi — davrni qisqartiring.`;
-  return null;
-}
-
-const MASHINA_USTUN = 'id,nomi,davlat_raqami,turi,yoqilgi_turi,norma_100km,norma_motosoat,haydovchi_id';
-const HAYDOVCHI_USTUN = 'id,ism,telefon';
-const REYS_USTUN = 'id,raqam,holat,sana,mashina_id,haydovchi_id,km_boshi,km_oxiri,fakt_km,moto_boshi,moto_oxiri,ish_soat,boshlandi,tugadi,kutish_daqiqa,yoqilgi_sarfi_l,yoqilgi_quyildi_l,norma_koef,izoh';
-const BEKAT_USTUN = 'reys_id,tartib,turi,nom,obyekt_id';
+/** Server bir so'rovda shundan ko'p reys bermaydi: yetib qolsa — ro'yxat to'liq deb hisoblanmaydi. */
+const REYS_CHEGARA = 500;
 
 export const normMashina = (x: Record<string, unknown>): MashinaQator | null => {
   const id = butun(x.id); const nomi = matn(x.nomi);
@@ -58,25 +48,36 @@ const toza = <T,>(q: unknown[], f: (x: Record<string, unknown>) => T | null): T[
 
 const SANA = /^\d{4}-\d{2}-\d{2}$/;
 
+type Xom = Record<string, unknown>;
+async function transportOl(kompaniyaId: number, bolim: 'park' | 'reyslar', filtr: Xom, nom: string): Promise<{ ok: true; d: Xom } | { ok: false; error: string }> {
+  let j: { ok?: boolean; error?: string; natija?: Xom } | null;
+  try {
+    const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'transport_ol_v1', kompaniya_id: kompaniyaId, bolim, filtr }) });
+    j = await r.json();
+  } catch (e) { return { ok: false, error: e instanceof Error && e.message ? `${nom}: ${e.message}` : `${nom}: ma’lumotni o‘qib bo‘lmadi.` }; }
+  if (!j || j.ok !== true) return { ok: false, error: (j && typeof j.error === 'string' && j.error) || `${nom}: ma’lumotni o‘qib bo‘lmadi.` };
+  if (!j.natija || typeof j.natija !== 'object') return { ok: false, error: `${nom}: server javobi noto‘g‘ri (ro‘yxat kelmadi).` };
+  return { ok: true, d: j.natija };
+}
+
 /** Davr (dan..gacha, ikkalasi ham kiritilgan) bo'yicha mashinalar, haydovchilar, reyslar va ularning bekatlari. */
 export async function texnikaMalumotOl(kompaniyaId: number, dan: string, gacha: string): Promise<TexnikaNatija> {
   if (!SANA.test(dan) || !SANA.test(gacha) || dan > gacha) return { ok: false, error: 'Davr noto‘g‘ri: boshlanish sanasi tugash sanasidan keyin bo‘lmasligi kerak.' };
-  const k = `kompaniya_id=eq.${kompaniyaId}`;
-  const [m, h, r] = await Promise.all([
-    sbOqi({ jadval: 't2_tr_mashina', filtr: k, ustunlar: MASHINA_USTUN, tartib: 'id.asc', limit: 5000 }),
-    sbOqi({ jadval: 't2_tr_haydovchi', filtr: k, ustunlar: HAYDOVCHI_USTUN, tartib: 'id.asc', limit: 5000 }),
-    sbOqi({ jadval: 't2_tr_reys', filtr: `${k}&sana=gte.${dan}&sana=lte.${gacha}`, ustunlar: REYS_USTUN, tartib: 'sana.asc,id.asc', limit: 20000 }),
-  ]);
-  const xato = javobXatosi(m, 'Mashinalar') ?? javobXatosi(h, 'Haydovchilar') ?? javobXatosi(r, 'Reyslar');
-  if (xato) return { ok: false, error: xato };
-  const reyslar = toza(r.qatorlar as unknown[], normReys);
+  const [p, r] = await Promise.all([transportOl(kompaniyaId, 'park', {}, 'Mashinalar'), transportOl(kompaniyaId, 'reyslar', { dan, gacha, limit: REYS_CHEGARA }, 'Reyslar')]);
+  if (!p.ok) return p;
+  if (!r.ok) return r;
+  const { mashinalar, haydovchilar } = p.d; const xom = r.d.reyslar;
+  if (!Array.isArray(mashinalar)) return { ok: false, error: 'Mashinalar: server javobi noto‘g‘ri (ro‘yxat kelmadi).' };
+  if (!Array.isArray(haydovchilar)) return { ok: false, error: 'Haydovchilar: server javobi noto‘g‘ri (ro‘yxat kelmadi).' };
+  if (!Array.isArray(xom)) return { ok: false, error: 'Reyslar: server javobi noto‘g‘ri (ro‘yxat kelmadi).' };
+  if (xom.length >= REYS_CHEGARA) return { ok: false, error: 'Reyslar: ma’lumot to‘liq o‘qilmadi — davrni qisqartiring.' };
+  // Server yangi sanadan eskisiga beradi; hujjatda kun tartibi — eskidan yangiga.
+  const reyslar = toza(xom, normReys).sort((a, b) => a.sana.localeCompare(b.sana) || a.id - b.id);
   const bekatlar: BekatQator[] = [];
-  const idlar = reyslar.map((x) => x.id);
-  for (let i = 0; i < idlar.length; i += 200) {
-    const b = await sbOqi({ jadval: 't2_tr_bekat', filtr: `${k}&reys_id=in.(${idlar.slice(i, i + 200).join(',')})`, ustunlar: BEKAT_USTUN, tartib: 'reys_id.asc,tartib.asc', limit: 20000 });
-    const bx = javobXatosi(b, 'Bekatlar');
-    if (bx) return { ok: false, error: bx };
-    bekatlar.push(...toza(b.qatorlar as unknown[], normBekat));
+  for (const x of xom as Xom[]) {
+    if (!x || normReys(x) == null) continue;
+    if (!Array.isArray(x.bekatlar)) return { ok: false, error: 'Bekatlar: server javobi noto‘g‘ri (ro‘yxat kelmadi).' };
+    bekatlar.push(...toza(x.bekatlar.map((b) => (b && typeof b === 'object' ? { ...(b as Xom), reys_id: x.id } : b)), normBekat));
   }
-  return { ok: true, mashinalar: toza(m.qatorlar as unknown[], normMashina), haydovchilar: toza(h.qatorlar as unknown[], normHaydovchi), reyslar, bekatlar };
+  return { ok: true, mashinalar: toza(mashinalar, normMashina), haydovchilar: toza(haydovchilar, normHaydovchi), reyslar, bekatlar };
 }

@@ -71,7 +71,7 @@ describe('Jarvis amal oqimi (niyat -> ko‘rinish -> ijro), API klientlari mock'
     expect(m.tolov).not.toHaveBeenCalled();
   });
   it('arxivla: ikki tasdiq, mavjud sbArxivla(obyekt, id)', async () => {
-    const r = await oqim('obyektni arxivla', ctx({ permissions: ['smeta.write'] }));
+    const r = await oqim('obyektni arxivla', ctx({ permissions: ['object.write'] }));
     if (r.t) expect(r.t).toMatchObject({ tur: 'aniq', amal: { kalit: 'arxiv.obyekt' } });
     expect(m.arxiv).toHaveBeenCalledWith('obyekt', 11);
   });

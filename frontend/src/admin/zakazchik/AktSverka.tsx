@@ -53,7 +53,7 @@ export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: 
               <table><thead><tr><th>{t('Sana')}</th><th>{t('Summa')}</th></tr></thead>
                 <tbody>{d.forma3.map((x, i) => <tr key={i}><td>{x.sana ?? '—'}</td><td>{pul(x.summa)}</td></tr>)}</tbody></table></>)}
           <h3 style={{ fontWeight: 700, marginTop: 12 }}>{t('To‘lovlar')}</h3>
-          {d.tolovlar == null ? <p>{t('Pudratchi to‘lov holatini sizga ochmagan.')}</p> : d.tolovlar.length === 0 ? <p>{t('To‘lov yozuvi yo‘q')}</p> : (
+          {d.tolovlar == null ? <p>{t('To‘lov holati sizga ochilmagan.')}</p> : d.tolovlar.length === 0 ? <p>{t('To‘lov yozuvi yo‘q')}</p> : (
             <table><thead><tr><th>{t('Sana')}</th><th>{t('Hujjat raqami')}</th><th>{t('Summa')}</th></tr></thead>
               <tbody>
                 {d.tolovlar.map((x, i) => <tr key={i}><td>{x.sana ?? '—'}</td><td>{x.raqam ?? '—'}</td><td>{pul(x.summa)}</td></tr>)}

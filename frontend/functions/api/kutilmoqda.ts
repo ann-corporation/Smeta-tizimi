@@ -9,6 +9,7 @@
  * «O'qildi» belgisi bu yerda YOZILMAYDI: mavjud /api/hujjat-aylanish (amal=bildirishnoma_oqildi) ishlatiladi.
  *
  *   GET /api/kutilmoqda?kompaniya_id=7[&limit=50][&offset=0][&obyekt_id=31]
+ *   GET /api/kutilmoqda?kompaniya_id=7&korinish=texnik[&tur=f2][&limit=50][&offset=0]   -> t2_texnik_qaror_navbat_v1 (f2.approve yoki quality.decide bazada)
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -18,6 +19,9 @@ type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string
 type Yuk = Record<string, unknown>;
 
 export const RPC_NOMI = 't2_kutilmoqda_v1';
+/** Texnik qarorlar navbati (bosh muhandis): shu navbat + ichki nazorat, AOSR qoralama, predpisaniya nazorati, chizma taklifi, smeta o'zgarishi. */
+export const RPC_TEXNIK = 't2_texnik_qaror_navbat_v1';
+const TEXNIK_TURLAR = new Set(['f2', 'hujjat', 'aosr', 'chizma', 'savol', 'predpisaniya', 'zamena']);
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
 
 /** Tekshirilgan RPC parametrlari yoki xato matni. */
@@ -33,6 +37,16 @@ export function kutilmoqdaYuki(q: URLSearchParams): Yuk | string {
     p_offset: off ? Math.min(Number(off), 500) : 0,
     p_obyekt_id: ob ? Number(ob) : null,
   };
+}
+
+/** `korinish=texnik` parametrlari: tur filtri va sahifa. */
+export function texnikYuki(q: URLSearchParams): Yuk | string {
+  const y = kutilmoqdaYuki(q);
+  if (typeof y === 'string') return y;
+  const tur = q.get('tur');
+  if (tur && !TEXNIK_TURLAR.has(tur)) return 'tur noto‘g‘ri';
+  const off = Number(q.get('offset') ?? 0);
+  return { p_kompaniya_id: y.p_kompaniya_id, p_tur: tur || null, p_limit: y.p_limit, p_offset: Math.min(off, 2000) };
 }
 
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
@@ -52,13 +66,18 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (!sess) return Response.json({ ok: false, error: 'Kirish talab qilinadi' }, { status: 401 });
   const actor = sess.foydalanuvchi_id as number;
   if (!Number.isSafeInteger(actor) || actor <= 0) return Response.json({ ok: false, error: 'Sessiyada foydalanuvchi yo‘q' }, { status: 401 });
-  const yuk = kutilmoqdaYuki(new URL(ctx.request.url).searchParams);
+  const q = new URL(ctx.request.url).searchParams;
+  const texnik = q.get('korinish') === 'texnik';
+  const yuk = texnik ? texnikYuki(q) : kutilmoqdaYuki(q);
   if (typeof yuk === 'string') return Response.json({ ok: false, error: yuk }, { status: 400 });
-  const r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + RPC_NOMI, {
+  const r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + (texnik ? RPC_TEXNIK : RPC_NOMI), {
     method: 'POST', headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_actor_id: actor, ...yuk }),
   });
   const text = await r.text();
-  if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
+  if (!r.ok) {
+    if (texnik && /PGRST202/.test(text)) return Response.json({ ok: false, code: 'SERVER_YANGILANMAGAN', error: 'Bu navbat serverda hali yoqilmagan' }, { status: 503, ...JAVOB });
+    if (texnik && /PERMISSION_DENIED/.test(text)) return Response.json({ ok: false, code: 'RUXSAT_YOQ', error: 'Texnik qaror chiqarish huquqi yo‘q' }, { status: 403, ...JAVOB });
+    const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   try { return Response.json(JSON.parse(text), JAVOB); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }
 };

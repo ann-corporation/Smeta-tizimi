@@ -36,6 +36,7 @@ describe('brigadadan chiqarish', () => {
     expect((sorov.mock.calls[0] as unknown as [string])[0]).toContain('Aliyev');
     expect(screen.queryByRole('button', { name: 'Chiqqanni brigadadan chiqarish' })).toBeNull();
     expect(BUGUN).toBe('2026-12-26');
+    expect(screen.queryByText('Naryadlar va taqsimot')).toBeNull(); // smeta.read yo'q odamda (kadrlar xodimi) rad etiladigan naryad qismi chizilmaydi
   });
   it('brigada yopiladi (versiya bilan)', async () => {
     sinovUlagichOrnat({ tasdiq: () => true });

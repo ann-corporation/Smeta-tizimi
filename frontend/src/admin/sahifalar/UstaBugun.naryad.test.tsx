@@ -85,6 +85,22 @@ describe('Usta «Bugun» + naryad', () => {
     expect(usta.navbatYozuviniYubor).not.toHaveBeenCalled();
   });
 
+  it('oflayn surat «Bajardim» bilan bitta yozuvda turadi va internet kelganda birga ketadi', async () => {
+    const asl = globalThis.createImageBitmap; Reflect.set(globalThis, 'createImageBitmap', undefined);
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    await ochish(); fireEvent.click(await screen.findByRole('button', { name: 'Bajardim' }));
+    expect(screen.queryByTestId('foto-dalil')).toBeNull();
+    const kirit = [...document.querySelectorAll('input[type=file]')].at(-1)!;
+    fireEvent.change(kirit, { target: { files: [new File([new Uint8Array([255, 216, 255])], 'ish.jpg', { type: 'image/jpeg' })] } });
+    await screen.findByText('Foto bor: ish bilan birga ketadi');
+    fireEvent.click(await screen.findByRole('button', { name: 'Yuborish' })); await screen.findByTestId('usta-navbat');
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true }); fireEvent(window, new Event('online'));
+    await waitFor(() => expect(usta.navbatYozuviniYubor).toHaveBeenCalledTimes(1));
+    const y = usta.navbatYozuviniYubor.mock.calls[0][0];
+    expect(y.tur).toBe('naryad'); expect(y.foto).toBeInstanceOf(Blob); expect(y.fotoOperationId).toBeTruthy(); expect(y.fotoOperationId).not.toBe(y.id);
+    Reflect.set(globalThis, 'createImageBitmap', asl);
+  });
+
   it('«bu oy ishlab topganim» HR «Mening oyligim» manbasidan o‘qiladi (ikkinchi jami hisoblanmaydi)', async () => {
     await ochish();
     const blok = await screen.findByTestId('usta-oy-daromadi');

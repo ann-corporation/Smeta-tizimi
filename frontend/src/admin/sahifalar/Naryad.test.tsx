@@ -13,6 +13,7 @@ vi.mock('../../api/t2-naryad', async (orig) => ({
 vi.mock('../../api/t2-ish-kartasi', async (orig) => ({ ...(await orig<typeof import('../../api/t2-ish-kartasi')>()), kartalarOl: m.kartalar }));
 vi.mock('../../api/t2-nakrutka', () => ({ t2ObyektNakrutka: m.nak }));
 vi.mock('../../api/t2-nakrutka-podval', () => ({ sbPodvallarOl: m.pod, podvalTanla: () => null }));
+vi.mock('../../components/foto-dalil/FotoDalil', () => ({ FotoDalil: (p: { obyektId: number; manba: { turi: string; id: number }; yozish: boolean }) => <div data-testid="foto-dalil">{`${p.obyektId}:${p.manba.turi}:${p.manba.id}:${p.yozish}`}</div> }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriyId: 1, joriy: { id: 1 } }) }));
 vi.mock('../../umumiy/kontekst/PTOWorkspaceContext', () => ({ usePTOWorkspace: () => ({ scope: { objectId: 10 }, objects: [{ id: 10, nom: 'Sinov obyekt' }] }) }));
@@ -44,6 +45,12 @@ describe('Naryad sahifasi', () => {
     render(<Naryad />);
     fireEvent.click(await screen.findByText('N-2026-0005'));
     expect((await screen.findByTestId('naryad-usta-izoh')).textContent).toContain('ertalab quyildi');
+  });
+
+  it('usta bajarganda qo‘shgan surat qabul ekranida ko‘rinadi (faqat o‘qish)', async () => {
+    tayyorla(); render(<Naryad />);
+    fireEvent.click(await screen.findByText('N-2026-0005'));
+    expect((await screen.findByTestId('foto-dalil')).textContent).toBe('10:naryad:5:false');
   });
 
   it('chuqur havola ?id=5: shu naryad darhol ochiladi (prorab «Qabul» havolasi)', async () => {
