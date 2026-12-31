@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
@@ -137,6 +138,8 @@ export function NazoratForma({ kompaniyaId, obyektId, q, yoqilgan, onSaqlandi, o
   const [ish, setIsh] = useState<number | ''>(''); const [protokol, setProtokol] = useState<number | ''>('');
   const [fayl, setFayl] = useState<File | null>(null); const [band, setBand] = useState(false);
   const [tanlov, setTanlov] = useState<Tanlov | null>(tanlovTayyor ?? null);
+  /* Fayl yuklash alohida ruxsat: inspektor va sifat xodimida u yo'q, natijani esa yoza oladi. */
+  const faylYuklaydi = useRuxsat('document.write');
   useEffect(() => { if (tanlovTayyor) return; let b = false; void nazoratTanlovOl({ kompaniyaId, obyektId }).then((x) => { if (!b) setTanlov(x); }); return () => { b = true; }; }, [kompaniyaId, obyektId, tanlovTayyor]);
   const muddatOtgan = !!amal && amal < tSana;
   const sababKerak = natija === 'izohli' || natija === 'rad';
@@ -178,7 +181,7 @@ export function NazoratForma({ kompaniyaId, obyektId, q, yoqilgan, onSaqlandi, o
         <label className={lbl}>{t('Sanasi')}<input type="date" className={inp} value={sSana} max={tSana} onChange={(e) => setSSana(e.target.value)} /></label>
         <label className={lbl}>{t('Amal qilish muddati')}<input type="date" className={inp} value={amal} onChange={(e) => setAmal(e.target.value)} />{muddatOtgan && <span className="text-[11px] text-danger">{t('Muddati o‘tgan')}</span>}</label>
         <label className={`${lbl} sm:col-span-2`}>{t('Kim bergan (ishlab chiqaruvchi / organ)')}<input className={inp} value={bergan} onChange={(e) => setBergan(e.target.value)} maxLength={300} /></label>
-        <label className={`${lbl} sm:col-span-2`}>{t('Sifat hujjati fayli (skan, PDF)')}<input type="file" accept=".pdf,image/*" className="mt-1 block min-h-[40px] text-[13px]" onChange={(e) => setFayl(e.target.files?.[0] ?? null)} /></label>
+        {faylYuklaydi && <label className={`${lbl} sm:col-span-2`}>{t('Sifat hujjati fayli (skan, PDF)')}<input type="file" accept=".pdf,image/*" className="mt-1 block min-h-[40px] text-[13px]" onChange={(e) => setFayl(e.target.files?.[0] ?? null)} /></label>}
         <label className={lbl}>{t('Yetkazuvchi hujjati (TTN, yuk xati)')}<input className={inp} value={ttn} onChange={(e) => setTtn(e.target.value)} maxLength={200} /></label>
         <label className={lbl}>{t('Uning sanasi')}<input type="date" className={inp} value={ttnSana} onChange={(e) => setTtnSana(e.target.value)} /></label>
         {sababKerak && <label className={`${lbl} sm:col-span-2`}>{t('Sabab / izoh (majburiy)')}<textarea className={`${inp} min-h-[60px] py-1`} value={izoh} onChange={(e) => setIzoh(e.target.value)} maxLength={1000} /></label>}

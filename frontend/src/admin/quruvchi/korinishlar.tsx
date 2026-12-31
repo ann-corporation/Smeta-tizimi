@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { bugunManbaOl, brigadaManbaOl, haftalikManbaOl, ijroManbaOl, kirimlarOl, kuzatuvManbaOl } from '../../api/t2-quruvchi';
 import { texnikaMalumotOl } from '../../api/t2-texnika-hujjat';
@@ -189,6 +190,7 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
   const qt = useYukla(() => qaytarishlarOl(kompaniyaId, obyektId), [kompaniyaId, obyektId]);
   const [ochiq, setOchiq] = useState<number | null>(null);
   const faqatOqish = useFaqatOqish();
+  const omborKoradi = useRuxsat('warehouse.read');
   const nazorat = nz.data;
   const qaytarishlar = qt.data?.ok ? qt.data.qaytarishlar : [];
   const xarita = useMemo(() => (nazorat?.ok ? new Map(nazorat.data.yozuvlar.map((y) => [y.harakatId, y] as const)) : null), [nazorat]);
@@ -201,7 +203,7 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
   /* Qaytarish kirimning o'zini ham o'zgartiradi (qolgani yangi qator): uchalasi birga o'qiladi. */
   const yangila = () => { setOchiq(null); nz.qayta(); r.qayta(); qt.qayta(); };
   return (
-    <Bolim sarlavha="Materiallarni kirish nazorati jurnali" soni={j.qatorlar.length} manba="Ombor kirimlari (prixod) — qayta kiritilmaydi; ko‘rik natijasi va sifat hujjati — kirish nazorati yozuvidan" havola="/admin/logistika" testId="maydon-kirish">
+    <Bolim sarlavha="Materiallarni kirish nazorati jurnali" soni={j.qatorlar.length} manba="Ombor kirimlari (prixod) — qayta kiritilmaydi; ko‘rik natijasi va sifat hujjati — kirish nazorati yozuvidan" havola={omborKoradi ? '/admin/logistika' : undefined} testId="maydon-kirish">
       {nazorat ? <KirishNazoratXulosa nazorat={nazorat} obyektNom={obyektNom} son={j.nazoratSon} /> : <SifatYoqOgoh sabab={nz.xato ?? SIFAT_YOQ_SABAB} />}
       {!yoqilgan && <div className="mb-2 text-[12px] text-text-mute">{t('Sertifikat (pasport) raqami va ko‘rik natijasi hali o‘qilmadi — «noma’lum» deb ko‘rsatiladi, «mos» deb emas.')}</div>}
       <div className="mb-2 text-[13px]">{t('Jami')}: <b>{jamiMatn(j.jami)}</b>{j.ogohSoni > 0 && <> · <Chip rang="warn">{t('{n} ta yozuvda kamchilik', { n: j.ogohSoni })}</Chip></>}</div>

@@ -27,6 +27,9 @@ begin
   select count(*) into n from public.t2_outbox_mavzu_ruxsat where mavzu_naqsh in ('taminot.kechikdi', 'buyurtma.kechikdi', 'buyurtma.topshirish_kechikdi');
   if n <> 3 then raise exception 'mavzu ruxsatlari to''liq emas: %', n; end if;
   if not ('yetkazish' = any (public._t2_bildirishnoma_guruhlar_v1())) then raise exception 'bildirishnoma guruhi yo''q: yetkazish'; end if;
+  select count(*) into n from pg_proc where pronamespace = 'public'::regnamespace and proname in ('t2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', 't2_yetkazuvchiga_qaytar_v1')
+     and prosrc like '%''quality.decide''%' and prosrc like '%''document.write''%';
+  if n <> 3 then raise exception 'rad va qaytarish ruxsati: 3 o''rniga %', n; end if;
   if to_regprocedure('public.t2_versiya_xabardorlik_audit_v1()') is not null then
     select count(*) into n from public.t2_versiya_xabardorlik_audit_v1();
     if n <> 0 then raise exception 'versiya qo''riqchisi % ta yozuv qaytardi', n; end if;

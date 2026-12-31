@@ -28,6 +28,7 @@ const RUX = {
   14: [1, ['self.work.write']],
   15: [1, ['document.write', 'document.read']], // yurist, ekspert, loyihachi
   16: [1, ['document.write', 'quality.inspect']], // laborant
+  17: [1, ['document.read', 'quality.read', 'quality.inspect', 'quality.decide']], // inspektor, sifat: document.write yo'q
   21: [2, ['warehouse.receive', 'warehouse.write', 'document.write', 'document.read', 'fakt.write']],
 };
 
@@ -57,7 +58,8 @@ try {
   await db.exec(await tanasi(MIG + '.sql'));
   await db.exec(await tanasi(MIG + '.acceptance.sql'));
   const keyinFn = new Map((await db.query(`select p.oid::regprocedure::text n, md5(p.prosrc) h from pg_proc p where pronamespace='public'::regnamespace`)).rows.map(x => [x.n, x.h]));
-  for (const f of oldinFn) if (f.n !== '_t2_bildirishnoma_guruhlar_v1()') assert.equal(keyinFn.get(f.n), f.h, `mavjud funksiya o'zgarmagan: ${f.n}`);
+  const RAD = /^(_t2_bildirishnoma_guruhlar_v1|t2_sklad_kirish_nazorat_yo[zp]_v1)\(/;
+  for (const f of oldinFn) if (!RAD.test(f.n)) assert.equal(keyinFn.get(f.n), f.h, `mavjud funksiya o'zgarmagan: ${f.n}`);
   await db.exec(await tanasi(MIG + '.sql'));   // qayta qo'llash xavfsiz
 
   await db.exec(`insert into public.t2_kompaniya values (1,'Quruvchi'),(2,'Begona'),(3,'Yetkazuvchi MChJ');
@@ -144,6 +146,27 @@ try {
   assert.equal((await qaytar(n7, {}, op(), 21, 2)).code, 'TOPILMADI'); assert.equal((await r(`public.t2_yetkazuvchi_qaytarish_royxat_v1(21,2,100)`)).code, 'OBYEKT_BEGONA'); await xato(`select public.t2_yetkazuvchi_qaytarish_royxat_v1(14,1,100)`, [], /PERMISSION_DENIED/);
   assert.equal((await qaytar(n7, { yetkazuvchi: 'Zavod', yuk_xati: 'ТТН 77', yuk_xati_sana: '2026-01-05', sabab: 'Singan', sana: String((await q1(`select (now() at time zone 'Asia/Tashkent')::date::text d`)).d) })).ok, true); assert.equal(await qoldiq('G\'isht'), 90);
   assert.deepEqual((await q1(`select yetkazuvchi, yuk_xati, sabab, talab from public.t2_yetkazuvchi_qaytarish where nazorat_id=$1`, [n7])), { yetkazuvchi: 'Zavod', yuk_xati: 'ТТН 77', sabab: 'Singan', talab: 'kelishiladi' });
+
+  // Sifat qarori egasi (document.write siz) rad etadi, qaytaradi va belgini yopadi; omborchi, yurist va begona rol qila olmaydi.
+  const radYoz = (a, h, m = 2) => [`select public.t2_sklad_kirish_nazorat_yoz_v1($1,1,100,$2,null,null,null,$3,$4) j`, [a, h, JSON.stringify({ natija: 'rad', izoh: 'Yoriq', rad_miqdor: String(m) }), op()]];
+  const h17 = await toqri('Panel', 20); for (const a of [12, 14, 13]) await xato(...radYoz(a, h17), /PERMISSION_DENIED/);
+  const n17 = Number((await q1(...radYoz(17, h17))).j.id); assert.equal((await qaytar(n17, { sabab: 'Yoriq' }, op(), 17)).ok, true); assert.equal(await qoldiq('Panel'), 18);
+  const h18 = await toqri('Oyna', 5); const n18 = Number((await q1(...radYoz(17, h18, 1))).j.id); await xato(`select public.t2_sklad_kirish_nazorat_yop_v1(12,1,$1,'bekor','Xato yozildi',$2)`, [n18, op()], /PERMISSION_DENIED/);
+  assert.equal((await r(`public.t2_sklad_kirish_nazorat_yop_v1(17,1,$1,'bekor','Xato yozildi',$2)`, [n18, op()])).ok, true);
+  // 20270303210800 (soha tekshiruvi) bu yamadan oldin ham, keyin ham kelishi mumkin: natija bir xil, orqaga qaytarish ham ishlaydi.
+  await db.exec('savepoint soha'); await db.exec(`create function public._t2_yozuv_soha_talab_v1(p_kompaniya_id bigint, p_actor_id bigint, p_soha text) returns void language plpgsql as $f$ begin
+    if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.write') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.inspect')) then raise exception 'PERMISSION_DENIED: %', p_soha using errcode = '42501'; end if; end $f$;`);
+  const LANGAR = `perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');`, SOHA = LANGAR + ` perform public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'kirish_nazorati');`;
+  const FN = ['public.t2_sklad_kirish_nazorat_yoz_v1(bigint,bigint,bigint,bigint,bigint,bigint,bigint,jsonb,uuid)', 'public.t2_sklad_kirish_nazorat_yop_v1(bigint,bigint,bigint,text,text,uuid)'];
+  const defs = async () => Promise.all(FN.map(async f => (await q1(`select pg_get_functiondef($1::regprocedure) d`, [f])).d));
+  const almash = async (a, b) => { for (const d of await defs()) { assert.equal(d.split(a).length, 2, 'langar aynan bir marta'); await db.exec(d.replace(a, () => b)); } };
+  const yama = (await tanasi(MIG + '.sql')).match(/do \$yama\$[\s\S]*?end \$yama\$;/)[0], qayta = (await tanasi(MIG + '.rollback.sql')).match(/do \$yama\$[\s\S]*?end \$yama\$;/)[0];
+  const sinov = async () => { await db.exec('savepoint s2'); const h = await toqri('Sinov', 9); assert.equal((await q1(...radYoz(17, h))).j.ok, true); await db.exec('rollback to savepoint s2'); const h2 = await toqri('Sinov', 9); await xato(...radYoz(15, h2), /PERMISSION_DENIED: kirish_nazorati/); await db.exec('rollback to savepoint s2'); };
+  await almash(LANGAR, SOHA); const keyin = await defs(); await sinov();                                   // avval bu yama, keyin soha
+  await db.exec(qayta); const faqatSoha = await defs(); assert.ok(faqatSoha.every(d => d.includes(SOHA) && !d.includes('quality.decide')));
+  await db.exec(yama); await db.exec(yama); assert.deepEqual(await defs(), keyin, 'tartib ahamiyatsiz'); await sinov();
+  await almash(SOHA, LANGAR); await db.exec(yama); await db.exec(qayta); assert.ok((await defs()).every(d => !d.includes('quality.decide') && !d.includes('soha_talab')));
+  await db.exec('rollback to savepoint soha');
 
   // ── 6. Omborchi «Keldi»: kirim so'rovga tushadi (faqat omborchi ruxsati bilan)
   const kirim = async (nomi, m, birlik, izoh, manba = 'ombor_prixod_v1') => Number((await q1(`insert into public.t2_sklad_harakat (kompaniya_id, operatsiya, turi, sana, nomi, birligi, obyomi, postavshik, izoh, manba, holat, c11_sklad_id)

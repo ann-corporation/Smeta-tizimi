@@ -81,7 +81,7 @@ comment on column public.t2_zayavka_xarid.storno_tarix is
   'Bekor bo''lgan kirimlar: harakat_id, miqdor, kim/qachon qabul qilgan, sabab, kim/qachon. t2_zayavka_xarid_storno_v1 (xato kirim) va t2_yetkazuvchiga_qaytar_v1 (qaytarish_id bilan) qo''shadi.';
 
 -- ===================================================================== 2. Qaytarish
--- Ruxsat: document.write va yana fakt.write, quality.inspect yoki quality.decide dan biri (rad qarori va «Qaytarildi» belgisi ham 20270303210800 dan keyin shunday). Qulf tartibi 20270303131000 bilan bir xil: xarid(lar) -> so'rov -> kirim -> qoldiq.
+-- Ruxsat: quality.decide YOKI (document.write va fakt.write | quality.inspect). Rad qarori va «Qaytarildi» belgisi ham shunday (8-bo'lim va 20270303210800). Qulf tartibi 20270303131000 bilan bir xil: xarid(lar) -> so'rov -> kirim -> qoldiq.
 create or replace function public.t2_yetkazuvchiga_qaytar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_nazorat_id bigint, p_malumot jsonb, p_operation_id uuid)
 returns jsonb language plpgsql security definer set search_path to 'public', 'pg_temp'
 as $function$
@@ -93,11 +93,13 @@ declare
 begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
-  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
-  -- Mol qoldig'ini o'zgartiradi: hujjat yozuvchi, lekin maydon yoki sifatga aloqasi yo'q rol (yurist, ekspert, loyihachi) qaytara olmaydi. 20270303210800 dagi 'kirish_nazorati' sohasi bilan bir xil.
-  if not (coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.write'), false) or coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.inspect'), false)
-       or coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide'), false)) then
-    raise exception 'PERMISSION_DENIED: kirish_nazorati' using errcode = '42501'; end if;
+  -- Sifat qarori egasi (inspektor, sifat) o'zi qaytaradi. Boshqalarga document.write va maydon yoki sifat ruxsati kerak: mol qoldig'i o'zgaradi, hujjat yozuvchi,
+  -- lekin maydonga aloqasi yo'q rol (yurist, ekspert, loyihachi) qaytara olmaydi. 20270303210800 dagi 'kirish_nazorati' sohasi bilan mos.
+  if not coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide'), false) then
+    perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
+    if not (coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.write'), false) or coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.inspect'), false)) then
+      raise exception 'PERMISSION_DENIED: kirish_nazorati' using errcode = '42501'; end if;
+  end if;
   if jsonb_typeof(m) <> 'object' then return jsonb_build_object('ok', false, 'code', 'FORMAT'); end if;
   v_iz := md5(jsonb_build_object('a', p_actor_id, 'n', p_nazorat_id, 'm', m)::text);
   perform pg_advisory_xact_lock(hashtextextended('yetkazuvchi_qaytarish:' || p_kompaniya_id, 0));
@@ -266,7 +268,7 @@ begin
     'zayavka_holat', (select t.status from public.t2_erp_taminot t where t.id = v_zid), 'tolangan', d.tolangan);
 end $function$;
 comment on function public.t2_yetkazuvchiga_qaytar_v1(bigint, bigint, bigint, jsonb, uuid) is
-  'Rad etilgan partiyani yetkazuvchiga qaytarish: qoldiq kamayadi (sarf emas), kirim qolganiga almashadi, xarid va so''rov qolgani bo''yicha, dalolatnoma ВП-n yoziladi. Ruxsat document.write va (fakt.write, quality.inspect yoki quality.decide).';
+  'Rad etilgan partiyani yetkazuvchiga qaytarish: qoldiq kamayadi (sarf emas), kirim qolganiga almashadi, xarid va so''rov qolgani bo''yicha, dalolatnoma ВП-n yoziladi. Ruxsat quality.decide yoki document.write bilan (fakt.write yoki quality.inspect).';
 
 -- ===================================================================== 3. Dalolatnomalar ro'yxati (o'qish, narxsiz)
 create or replace function public.t2_yetkazuvchi_qaytarish_royxat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
@@ -466,5 +468,24 @@ do $grant$ declare f text; begin
   end loop;
 end $grant$;
 revoke all on function public._t2_qaytarish_kirim_qoriq_trg() from public, anon, authenticated;
+
+-- ===================================================================== 8. Rad qarori: sifat qarori egasi (quality.decide) ham yozadi
+-- Yamalgan (jonli ta'rifdan, langar aynan 1 marta): t2_sklad_kirish_nazorat_yoz_v1, t2_sklad_kirish_nazorat_yop_v1. Faqat ruxsat sharti: document.write talabi quality.decide egasidan so'ralmaydi.
+-- 20270303210800 oldin ham, keyin ham qo'llanishi mumkin: uning soha tekshiruvi (bo'lsa) shart ichida qoladi, langari o'zgarmaydi.
+do $yama$
+declare f regprocedure; d text; v_shart text;
+  c_langar constant text := $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$;
+  c_soha constant text := $s$ perform public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'kirish_nazorati');$s$;
+  c_bosh constant text := $s$if not coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide'), false) then $s$;
+begin
+  foreach f in array array['public.t2_sklad_kirish_nazorat_yoz_v1(bigint,bigint,bigint,bigint,bigint,bigint,bigint,jsonb,uuid)'::regprocedure,
+    'public.t2_sklad_kirish_nazorat_yop_v1(bigint,bigint,bigint,text,text,uuid)'::regprocedure] loop
+    d := pg_get_functiondef(f);
+    if position(c_bosh in d) > 0 then continue; end if;
+    if (length(d) - length(replace(d, c_langar, ''))) / length(c_langar) <> 1 then raise exception '20270303132000: % ruxsat sharti kutilgandek emas', f; end if;
+    v_shart := case when position(c_langar || c_soha in d) > 0 then c_langar || c_soha else c_langar end;
+    execute replace(d, v_shart, c_bosh || v_shart || ' end if;');
+  end loop;
+end $yama$;
 notify pgrst, 'reload schema';
 commit;

@@ -242,10 +242,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   lab_protokol_bekor: 'document.write',
   lab_protokol_bog_saqla: 'document.write',
   /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjat, bekor — RPC ham document.write ni tekshiradi. */
-  sklad_kirish_nazorat_yoz_v1: 'document.write',
-  sklad_kirish_nazorat_yop_v1: 'document.write',
-  /* Rad partiyani yetkazuvchiga qaytarish (20270303132000): rad qarori bilan bir xil ruxsat. */
-  yetkazuvchiga_qaytar_v1: 'document.write',
+  /* Rad qarori va yetkazuvchiga qaytarish (20270303132000): sifat qarori egasi (inspektor, sifat) document.write siz ham yozadi; RPC ham shunday. */
+  sklad_kirish_nazorat_yoz_v1: 'document.write|quality.decide',
+  sklad_kirish_nazorat_yop_v1: 'document.write|quality.decide',
+  yetkazuvchiga_qaytar_v1: 'document.write|quality.decide',
   aosr_ijro_sxema_yoz_v1: 'document.write',
   aosr_ijro_geodez_yoz_v1: 'document.write',
   aosr_ijro_bekor_v1: 'document.write',

@@ -2,6 +2,22 @@
 -- DIQQAT: t2_yetkazuvchi_qaytarish dagi dalolatnomalar yo'qoladi (oldin eksport qiling). Qaytarishning natijasi (qoldiq, kirim yozuvlari, xarid, so'rov) QOLADI;
 -- xarid orqali kelmagan qaytarilgan kirim yana korzinkada ko'rinadi: uni tiklash qoldiqni ikki marta qo'shadi.
 begin;
+-- Rad qarori ruxsati eski shartiga qaytadi (20270303210800 ning soha tekshiruvi bo'lsa, joyida qoladi).
+do $yama$
+declare f regprocedure; d text; v_shart text;
+  c_langar constant text := $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$;
+  c_soha constant text := $s$ perform public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'kirish_nazorati');$s$;
+  c_bosh constant text := $s$if not coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide'), false) then $s$;
+begin
+  foreach f in array array['public.t2_sklad_kirish_nazorat_yoz_v1(bigint,bigint,bigint,bigint,bigint,bigint,bigint,jsonb,uuid)'::regprocedure,
+    'public.t2_sklad_kirish_nazorat_yop_v1(bigint,bigint,bigint,text,text,uuid)'::regprocedure] loop
+    d := pg_get_functiondef(f);
+    if position(c_bosh in d) = 0 then continue; end if;
+    v_shart := case when position(c_langar || c_soha in d) > 0 then c_langar || c_soha else c_langar end;
+    if position(c_bosh || v_shart || ' end if;' in d) = 0 then raise exception 'rollback 20270303132000: % ruxsat sharti kutilgandek emas', f; end if;
+    execute replace(d, c_bosh || v_shart || ' end if;', v_shart);
+  end loop;
+end $yama$;
 do $cron$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     if exists (select 1 from cron.job where jobname = 't2-yetkazish-kechikish-kunlik') then perform cron.unschedule('t2-yetkazish-kechikish-kunlik'); end if;

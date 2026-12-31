@@ -60,8 +60,12 @@ describe('sifat-yuk', () => {
     for (const m of [undefined, {}, { talab: 'x' }]) expect(typeof sifatYuk('yetkazuvchiga_qaytar_v1', { ...asos, malumot: m }, 42)).toBe('string');
   });
 
-  it('ruxsat: gateway va buyruq reyestri bir xil (document.write), o‘qish document.read', () => {
-    for (const a of ['sklad_kirish_nazorat_yoz_v1', 'sklad_kirish_nazorat_yop_v1', 'yetkazuvchiga_qaytar_v1', 'aosr_ijro_sxema_yoz_v1', 'aosr_ijro_geodez_yoz_v1', 'aosr_ijro_bekor_v1']) {
+  it('ruxsat: gateway va buyruq reyestri bir xil, o‘qish document.read; rad qarori va qaytarishni quality.decide ham yozadi', () => {
+    for (const a of ['sklad_kirish_nazorat_yoz_v1', 'sklad_kirish_nazorat_yop_v1', 'yetkazuvchiga_qaytar_v1']) {
+      expect(dataPermission(a, true)).toBe('document.write|quality.decide');
+      expect(writeCommandPermission(a)).toBe('document.write|quality.decide');
+    }
+    for (const a of ['aosr_ijro_sxema_yoz_v1', 'aosr_ijro_geodez_yoz_v1', 'aosr_ijro_bekor_v1']) {
       expect(dataPermission(a, true)).toBe('document.write');
       expect(writeCommandPermission(a)).toBe('document.write');
     }
