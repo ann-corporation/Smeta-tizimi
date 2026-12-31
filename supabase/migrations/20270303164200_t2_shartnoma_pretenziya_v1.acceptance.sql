@@ -3,7 +3,7 @@ with f as (select p.oid, p.proname, p.prosecdef, p.proconfig, p.prosrc from pg_p
             where n.nspname = 'public' and (p.proname like 't2\_shartnoma\_pretenziya\_%' or p.proname like '\_t2\_shartnoma\_pretenziya\_%')),
      j as (select c.oid, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relname in ('t2_shartnoma_pretenziya', 't2_shartnoma_pretenziya_dalil', 't2_shartnoma_pretenziya_tarix'))
-select 'funksiyalar' as tekshiruv, count(*) = 12 and bool_and(prosecdef and proconfig is not null) as ok from f
+select 'funksiyalar' as tekshiruv, count(*) = 13 and bool_and(prosecdef and proconfig is not null) as ok from f
 union all
 select 'faqat service_role', coalesce(bool_and(not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute') and has_function_privilege('service_role', oid, 'execute')), false) from f
 union all

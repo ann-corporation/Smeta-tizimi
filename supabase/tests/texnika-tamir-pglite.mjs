@@ -333,8 +333,81 @@ await rad('ALREADY_REVERSED', 'tamir_bekor', { id: T2.id, versiya: 2, sabab: 'ya
   await rad('DOIRA_YOQ', 'tamir_tahrir', { id: z.id, versiya: 1, obyekt_id: 18 }, d15);
   assert.equal((await mashina(sam)).tamirlar.find((x) => x.id === z.id).yopiq, false);
   await ok('tamir_bekor', { id: y.id, versiya: 1, sabab: 'sinov tugadi' });
+  // Obyektsiz ta'mir hammaga ochiq, lekin unga ketgan qism (ombor yozuvi) - o'z obyekti va ombor ruxsati bo'yicha
+  const w = await ok('tamir_och', { mashina_id: sam, buzilgan_sana: kun(0), tavsif: 'Umumiy ta’mir' });
+  await ok('qism_bogla', { id: w.id, harakat_idlar: [2, 20, 21] });
+  const qism = async (actor) => (await ol('mashina', { id: sam }, { actor })).tamirlar.find((t) => t.id === w.id).qismlar;
+  assert.deepEqual((await qism(10)).map((x) => [x.nomi, x.miqdor, x.yopiq]), [['Масло гидравлическое', 20, false], ['Ремень', 1, false], ['Свеча', 4, false]]);
+  assert.deepEqual((await qism(15)).map((x) => [x.nomi, x.miqdor, x.birligi, x.harakat_id, x.yopiq]), [['Масло гидравлическое', 20, 'л', 2, false], [null, null, null, null, true], ['Свеча', 4, 'шт', 21, false]]);
+  for (const a of [13, 14]) { const l = await qism(a); assert.deepEqual([l.length, l.every((x) => x.yopiq && x.nomi === null && x.miqdor === null && x.ombor === null)], [3, true], 'ombor ruxsatisiz ' + a); }
+  const yopiqId = (await qism(10))[1].id;
+  await rad('DOIRA_YOQ', 'qism_ajrat', { id: yopiqId }, d15); await rad('OMBOR_RUXSAT_YOQ', 'qism_ajrat', { id: yopiqId }, { actor: 13 });
+  await ok('qism_ajrat', { id: yopiqId }); await ok('tamir_bekor', { id: w.id, versiya: 1, sabab: 'sinov tugadi' });
 }
-assert.equal((await q("select count(*)::int as n from public.t2_audit_log where modul = 'texnika' and amal_turi = 'texnika_tamir_bekor'"))[0].n, 3);
+assert.equal((await q("select count(*)::int as n from public.t2_audit_log where modul = 'texnika' and amal_turi = 'texnika_tamir_bekor'"))[0].n, 4);
+
+// --- Karta ko'rsatkichi: eng yangi amaldagi qayddan; orqa sanali qiymat va bekor qilish zanjiri
+{
+  const yangi = async (nomi, km) => { const id = (await tr('t2_tr_mashina_saqla_v1', { nomi, turi: 'yuk', odometr_km: km })).id;
+    const q = []; for (const x of ['A', 'B', 'C', 'D']) q.push((await ok('qoida_saqla', { mashina_id: id, nom: 'TO ' + x, interval_km: 1000 })).id); return { id, q }; };
+  const to = (m, i, sana, km) => ok('to_bajarildi', { mashina_id: m.id, qoida_idlar: [m.q[i]], sana, km });
+  const oxTo = async (m, km) => (await mashina(m.id)).yozuvlar.find((x) => x.km === km && x.holat === 'amalda').id;
+  const bekor = async (m, km) => ok('to_bekor', { id: await oxTo(m, km), sabab: 'xato kiritilgan' });
+  const km = async (m) => (await karta(m.id)).km;
+  const qolda = async (m, d) => yoz('hisoblagich', { mashina_id: m.id, versiya: (await karta(m.id)).versiya, ...d });
+
+  // Bekor qilish zanjiri (karta 5000, TO 6000, TO 7000): qaysi tartibda bekor qilinsa ham 5000 ga qaytadi
+  for (const tartib of [[6000, 7000], [7000, 6000]]) {
+    const m = await yangi('Zanjir ' + tartib[0], 5000);
+    await to(m, 0, kun(-2), 6000); await to(m, 1, kun(-1), 7000); assert.equal(await km(m), 7000);
+    await bekor(m, tartib[0]); assert.equal(await km(m), tartib[0] === 6000 ? 7000 : 6000);
+    await bekor(m, tartib[1]); assert.equal(await km(m), 5000, 'zanjir ' + tartib);
+    await to(m, 2, kun(0), 5400); assert.equal(await km(m), 5400); await bekor(m, 5400); assert.equal(await km(m), 5000, 'keyingi yozuvdan ham 5000');
+  }
+  { // orada karta qo'lda tahrirlangan: o'sha qiymat asos bo'ladi
+    const m = await yangi('Tahrir', 5000); await to(m, 0, kun(-2), 6000);
+    await tr('t2_tr_mashina_saqla_v1', { id: m.id, versiya: (await karta(m.id)).versiya, nomi: 'Tahrir', turi: 'yuk', odometr_km: 6500 });
+    await to(m, 1, kun(-1), 7000); await bekor(m, 7000); assert.equal(await km(m), 6500); await bekor(m, 6000); assert.equal(await km(m), 6500, 'tahrir TO dan emas');
+  }
+  // Orqa sanali qiymat: keyingi sanada ko'rsatkich bor - karta o'zgarmaydi, qayd tarixda qoladi
+  const m = await yangi('Orqa sana', 5000);
+  await to(m, 0, kun(-1), 7000);
+  assert.equal((await to(m, 1, kun(-5), 7500)).faqat_tarix, true); assert.equal(await km(m), 7000);
+  assert.equal((await mashina(m.id)).yozuvlar.some((x) => x.km === 7500 && x.holat === 'amalda'), true, 'yozuv tarixda');
+  const x1 = await ok('tamir_och', { mashina_id: m.id, buzilgan_sana: kun(-4), tavsif: 'Balon teshildi', km: 7600 }); assert.equal(x1.faqat_tarix, true); assert.equal(await km(m), 7000);
+  await ok('qoida_saqla', { mashina_id: m.id, nom: 'TO E', interval_km: 1000, oxirgi_sana: kun(-9), km: 9000 }); assert.equal(await km(m), 7000);
+  { const v = (await karta(m.id)).versiya, r = await qolda(m, { sana: kun(-3), km: 6800 }); // o'sha kuni haqiqatan kichik bo'lgan: sabab so'ralmaydi, karta turadi
+    assert.deepEqual([r.ok, r.faqat_tarix, r.versiya, await km(m)], [true, true, v, 7000]); }
+  assert.equal((await qolda(m, { sana: kun(0), km: 6800 })).code, 'SABAB_KERAK');
+  // Keyingisi bekor qilinsa - qolganlaridan eng yangisi (-3 kungi 6800) kuchga kiradi, -5 kungi 7500 emas
+  await bekor(m, 7000); assert.equal(await km(m), 6800);
+  { const r = await to(m, 2, kun(0), 7010); assert.deepEqual([r.faqat_tarix, await km(m)], [undefined, 7010]); }
+  // Hisoblagich almashdi: undan oldingi sanadagi (eski hisoblagichdagi) qiymat kartani ko'tarmaydi
+  assert.equal((await qolda(m, { sana: kun(-1), km: 5 })).faqat_tarix, true, 'bugungi TO bor - kechagi sana bilan almashtirib bo‘lmaydi');
+  await bekor(m, 7010);
+  assert.equal((await qolda(m, { sana: kun(-1), km: 5, sabab: 'yangi hisoblagich' })).ok, true); assert.equal(await km(m), 5);
+  await to(m, 2, kun(-2), 7100); assert.equal(await km(m), 5); await ok('tamir_och', { mashina_id: m.id, buzilgan_sana: kun(-2), tavsif: 'Tormoz', km: 7100 }); assert.equal(await km(m), 5);
+  assert.equal((await to(m, 2, kun(-1), 7120)).faqat_tarix, true); assert.equal(await km(m), 5, 'almashgan kunning o‘zida eski hisoblagich qiymati');
+  await to(m, 3, kun(-1), 8); assert.equal(await km(m), 8, 'yangi hisoblagich qiymati o‘tadi');
+  await bekor(m, 8); assert.equal(await km(m), 5);
+  { // karta sahifasida kamaytirilgan (sanasi yo'q): undan oldingi kun bilan yozilgan katta qiymat ko'tarmaydi, bugungisi ko'taradi
+    const y = await yangi('Karta', 5000); await to(y, 0, kun(0), 5100);
+    await tr('t2_tr_mashina_saqla_v1', { id: y.id, versiya: (await karta(y.id)).versiya, nomi: 'Karta', turi: 'yuk', odometr_km: 7 });
+    await bekor(y, 5100); assert.equal(await km(y), 7);
+    await to(y, 1, kun(-1), 5050); assert.equal(await km(y), 7); await to(y, 2, kun(0), 9); assert.equal(await km(y), 9);
+  }
+  { // reys: tugagan reysning kiritilgan km si - keyingi ko'rsatkich; km kiritilmagan reys (kartadan ko'chirilgan bosh km) - emas
+    const y = await yangi('Reysli', 5000), hd = (await tr('t2_tr_haydovchi_saqla_v1', { ism: 'Haydovchi 2' })).id;
+    const reys = async (sana, d) => { const r = await tr('t2_tr_reys_saqla_v1', { mashina_id: y.id, haydovchi_id: hd, sana, bekatlar: [{ nom: 'A' }, { nom: 'B' }] }, { actor: 14 });
+      await tr('t2_tr_reys_yurish_v1', { id: r.id, versiya: r.versiya, harakat: 'boshla' }, { actor: 14 }); await db.exec(`update public.t2_tr_bekat set holat = 'bajarildi' where reys_id = ${r.id}`);
+      await tr('t2_tr_reys_yurish_v1', { id: r.id, versiya: r.versiya + 1, harakat: 'yetkaz', ...d }, { actor: 14 }); };
+    await reys(kun(-1), {}); await to(y, 0, kun(-3), 5200); assert.equal(await km(y), 5200, 'km si yozilmagan reys to‘smaydi');
+    await reys(kun(-1), { km: 5300 }); assert.equal(await km(y), 5300);
+    await to(y, 1, kun(-2), 5900); assert.equal(await km(y), 5300, 'keyingi kungi reysda 5300 - 5900 xato');
+    await to(y, 2, kun(0), 5400); await reys(kun(0), { km: 5400 }); await bekor(y, 5400); assert.equal(await km(y), 5400, 'reys ham shu qiymatni tasdiqlagan');
+    await bekor(y, 5200); assert.equal(await km(y), 5400);
+  }
+}
 
 // --- Rollback: yozuv bor - jadval qoladi; bo'sh bo'lsa o'chadi
 await qabul();

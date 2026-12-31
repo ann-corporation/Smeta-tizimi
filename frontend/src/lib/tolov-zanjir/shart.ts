@@ -4,6 +4,7 @@
  * mavjud yadro yig'indisi (yigindi2Qatiy) bilan guruhlanadi. null = «belgilanmagan»/«noma'lum», hech qachon 0 emas.
  */
 import { yigindi2Qatiy } from '../hisob-yadro';
+import { toshkentSana } from '../yuk-tashish/bitim-hujjat';
 
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 const royxat = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.map(obj).filter((q): q is Record<string, unknown> => q != null) : []);
@@ -135,7 +136,7 @@ export function yakuniyQabulTekshir(x: unknown): YakuniyQabul | null {
     obyektSanalari: royxat(q.obyekt_sanalari).flatMap((o) => { const s = sana(o.sana); const id = son(o.obyekt_id); return s && id != null ? [{ obyektId: id, nom: matn(o.nom) ?? String(id), sana: s }] : []; }),
     tarix: royxat(q.tarix).flatMap((r): QabulTarix[] => { const id = son(r.id); const amal = r.amal;
       return id != null && (amal === 'yozildi' || amal === 'tuzatildi' || amal === 'bekor')
-        ? [{ id, amal, sana: sana(r.sana), hujjatRef: matn(r.hujjat_ref), oldingiSana: sana(r.oldingi_sana), sabab: matn(r.sabab), kim: matn(r.kim), yaratildi: sana(r.yaratildi) }] : []; }),
+        ? [{ id, amal, sana: sana(r.sana), hujjatRef: matn(r.hujjat_ref), oldingiSana: sana(r.oldingi_sana), sabab: matn(r.sabab), kim: matn(r.kim), yaratildi: toshkentSana(matn(r.yaratildi)) }] : []; }),
   };
 }
 export type QabulShakl = { sana: string; hujjat: string; sabab: string };

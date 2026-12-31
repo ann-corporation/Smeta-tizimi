@@ -37,6 +37,7 @@ try {
     create table public.t2_kompaniya (id bigint primary key, nom text, faol boolean not null default true);
     create table public.t2_foydalanuvchi (id bigint primary key, ism text, holat text not null default 'faol');
     create table public.t2_azolik (id bigint generated always as identity primary key, foydalanuvchi_id bigint, kompaniya_id bigint, holat text not null default 'faol', rol text);
+    create table public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id bigint, foydalanuvchi_id bigint, holat text not null default 'faol');
     create table public.t2_azolik_ruxsat_qoshimcha (azolik_id bigint, ruxsat text, berilgan boolean);
     create table public.t2_obyekt (id bigint primary key, kompaniya_id bigint references public.t2_kompaniya(id), nom text);
     create table public.t2_kontragent (id bigint primary key); create table public.t2_qator (id bigint primary key); create table public.t2_xarajat (id bigint primary key);
@@ -57,7 +58,7 @@ try {
   for (const n of ['t2_shartnoma_tomon', 't2_shartnoma_qoshimcha_bog', 't2_shartnoma_hujjat', 't2_maydon_prostoy', 't2_foto_dalil', 't2_tomon_murojaat_turi', 't2_tomon_murojaat', 't2_sub_topshiriq', 't2_sub_akt', 't2_sub_akt_qator',
     't2_onboarding_command_log', 't2_outbox', 't2_outbox_kursor', 't2_bildirishnoma', 't2_outbox_mavzu_ruxsat']) await db.exec(jadvalDDL(n)[0].sql);
   await db.exec(iboralar(fayllar.find(f => f.includes('t2_tomon_murojaat_v1'))).find(s => /^insert into public\.t2_tomon_murojaat_turi/i.test(s)));
-  for (const [n, a] of [['t2_permission_catalog_v2', 0], ['t2_role_permissions_v2', 1], ['t2_azolik_permissions_v2', 1], ['t2_permission_allowed_v2', 3], ['t2_require_permission_v2', 3], ['t2_outbox_yoz', 11], ['t2_outbox_ishlov_v1', 2]])
+  for (const [n, a] of [['t2_permission_catalog_v2', 0], ['t2_role_permissions_v2', 1], ['t2_azolik_permissions_v2', 1], ['t2_permission_allowed_v2', 3], ['t2_require_permission_v2', 3], ['t2_outbox_yoz', 11], ['t2_outbox_ishlov_v1', 2], ['_t2_obyekt_doira_ok', 3], ['_t2_topshiriq_doira', 3]])
     await db.exec(songiTarif(n, a).sql);
   await db.exec(songiTarif('t2_hujjat_eslatma_v1', 1, { gacha: '20270303164200' }).sql);
   const eskiEslatma = (await q1(`select prosrc s from pg_proc where proname = 't2_hujjat_eslatma_v1'`)).s;
@@ -259,6 +260,55 @@ try {
   // 12. Manba yozuvi keyin bekor qilinsa - dalil qoladi, «amalda emas» deb belgilanadi
   await db.exec(`update public.t2_maydon_prostoy set holat = 'bekor', bekor_sabab = 'xato' where id = 1`);
   assert.equal((await ol(P)).dalillar.find(d => d.tur === 'prostoy' && d.manba_id === 1).malumot.amalda, false);
+
+  // 12a. Obyekt doirasi: CHEK - PTO, faqat 101-obyekt biriktirilgan. 100-obyekt pretenziyasini na ko'radi, na o'zgartiradi; dalil har doim o'z obyekti bo'yicha
+  {
+    const CHEK = 7, CHBUX = 8;
+    await db.exec(`insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (7,1,'pto'),(8,1,'bugalter'); insert into public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id, foydalanuvchi_id) values (101,7),(101,8);
+      update public.t2_maydon_prostoy set holat = 'faol', bekor_sabab = null where id = 1;
+      insert into public.t2_foto_dalil (kompaniya_id,obyekt_id,document_id,actor_id,sana) values (1,101,901,2,'2026-12-02');`);
+    const f101 = Number((await q1(`select max(id) n from public.t2_foto_dalil`)).n);
+    const p100 = (await saqla(PTO, M({ obyekt_id: 100, matn: 'Faqat yuzinchi obyekt' }), { d: D('prostoy', 1) })).id, p101 = (await saqla(PTO, M({ obyekt_id: 101 }), { d: D('prostoy', 2) })).id;
+    const umumiy = (await saqla(PTO, M(), { d: [{ tur: 'prostoy', id: 1 }, { tur: 'prostoy', id: 2 }, { tur: 'akt', id: 500 }, { tur: 'murojaat', id: 1 }, { tur: 'foto', id: 1 }, { tur: 'hujjat', id: 900 }] })).id;
+    // yopiq obyekt pretenziyasi: o'qish, tuzatish, holat, dalil, summa - rad
+    assert.equal((await ol(p100, CHEK)).code, 'DOIRA_YOQ'); assert.equal((await ol(p100, PTO)).ok, true);
+    assert.equal(await kod(CHEK, M({ obyekt_id: 100, matn: 'yangi matn' }), { id: p100, v: 1 }), 'DOIRA_YOQ'); assert.equal((await holat(CHEK, p100, 'bekor', 1, {}, 'kerak emas')).code, 'DOIRA_YOQ');
+    assert.equal((await dalil(CHEK, p100, D('hujjat', 900))).code, 'DOIRA_YOQ'); assert.equal((await summa(CHBUX, p100, 'talab', 5, 1)).code, 'DOIRA_YOQ');
+    assert.equal(await kod(CHEK, M({ obyekt_id: 100 })), 'DOIRA_YOQ'); assert.equal((await manba(10, 100, CHEK)).code, 'DOIRA_YOQ'); assert.equal((await manba(null, 100, CHEK)).code, 'DOIRA_YOQ');
+    // o'z obyekti va obyektsiz pretenziya - ishlaydi; ro'yxat va jami yopig'ini qo'shmaydi, sonini aytadi
+    assert.equal((await ol(p101, CHEK)).ok, true); assert.equal((await saqla(CHEK, M({ obyekt_id: 101, matn: 'Aniqlangan matn' }), { id: p101, v: 1 })).versiya, 2); assert.equal((await summa(CHBUX, p101, 'talab', 700, 2)).ok, true);
+    const hamma = await royxat(10), y = await royxat(10, CHEK);
+    assert.deepEqual([hamma.yopiq_soni, y.yopiq_soni, hamma.soni - y.soni, y.qatorlar.some(q => q.id === p100), y.qatorlar.some(q => q.id === p101), y.qatorlar.some(q => q.id === umumiy)], [0, 1, 1, false, true, true]);
+    assert.equal(y.jami.reduce((n, q) => n + q.soni, 0), y.soni); assert.doesNotMatch(JSON.stringify(y), /yuzinchi/);
+    // obyektsiz pretenziyada yopiq obyekt dalili: bor, lekin mazmunsiz
+    const dal = async a => Object.fromEntries((await ol(umumiy, a)).dalillar.map(q => [q.tur + q.manba_id, q.malumot]));
+    const c = await dal(CHEK), b2 = await dal(BOSS);
+    assert.deepEqual([c.prostoy1, c.akt500, c.murojaat1, c.foto1], [{ yopiq: true }, { yopiq: true }, { yopiq: true }, { yopiq: true }]);
+    assert.deepEqual([c.prostoy2.obyekt, c.hujjat900.fayl, b2.prostoy1.obyekt, b2.akt500.raqam], ['O-101', 'pretenziya.pdf', 'O-100', '5']); assert.doesNotMatch(JSON.stringify(c), /O-100|Yoriq/);
+    // yopiq obyekt yozuvini biriktirib ham, olib ham bo'lmaydi; o'zinikini - mumkin
+    const p2 = (await saqla(CHEK, M({ matn: 'Obyektsiz' }))).id;
+    for (const q of [D('prostoy', 1), D('akt', 500), D('murojaat', 1), D('foto', 1)]) { assert.equal((await dalil(CHEK, p2, q)).code, 'DALIL_DOIRA_YOQ', q[0].tur); assert.equal(await kod(CHEK, M(), { d: q }), 'DALIL_DOIRA_YOQ'); }
+    assert.equal((await dalil(CHEK, p2, [{ tur: 'prostoy', id: 2 }, { tur: 'foto', id: f101 }, { tur: 'hujjat', id: 900 }])).qoshildi, 3);
+    const yopiqId = (await ol(umumiy)).dalillar.find(q => q.tur === 'akt').id; assert.equal((await dalil(CHEK, umumiy, null, [yopiqId])).code, 'DALIL_DOIRA_YOQ'); assert.equal((await dalil(PTO, umumiy, null, [yopiqId])).olindi, 1);
+    const n = await manba(10, null, CHEK);
+    assert.deepEqual([n.shartnomalar[0].obyektlar.map(q => q.id), n.dalillar.prostoy.map(q => q.id), n.dalillar.akt, n.dalillar.murojaat, n.dalillar.foto.map(q => q.id), n.dalillar.hujjat.length], [[101], [2], [], [], [f101], 2]);
+    assert.doesNotMatch(JSON.stringify(n), /O-100|Yoriq/);
+  }
+
+  // 12b. Shartnoma bekor qilingan: yangi pretenziya yo'q, ochig'i esa to'liq ishlaydi
+  {
+    const a = (await saqla(PTO, M({ yonalish: 'bizga', obyekt_id: 101, sana: b.on_kun }))).id, c = (await saqla(PTO, M())).id;
+    await db.exec(`update public.t2_shartnoma set holat = 'bekor' where id = 10`);
+    assert.equal(await kod(PTO, M()), 'SHARTNOMA_BEKOR');
+    const n = await manba(10, null, PTO); assert.deepEqual([n.shartnomalar.map(q => [q.id, q.bekor]), n.dalillar.prostoy.length > 0, n.azolar.length > 0], [[[10, true]], true, true]);
+    assert.deepEqual((await manba(null, 101, PTO)).shartnomalar, []);                                // obyekt bo'yicha yangi qoralama uchun - taklif qilinmaydi
+    assert.equal((await manba(11, null, PTO)).shartnomalar[0].bekor, false);
+    assert.equal((await saqla(PTO, M({ obyekt_id: 101, sana: b.on_kun, matn: 'Tuzatilgan matn' }), { id: a, v: 1, sabab: 'Imlo' })).versiya, 2);
+    assert.equal((await dalil(PTO, a, D('prostoy', 2))).qoshildi, 1);
+    assert.equal((await holat(PTO, a, 'javob', 2, { natija: 'rad', sana: b.kecha, document_id: 901 })).holat, 'javob_berildi'); assert.equal((await holat(PTO, a, 'yop', 3, {}, 'Kelishildi')).holat, 'yopildi');
+    assert.equal((await holat(PTO, c, 'bekor', 1, {}, 'Kerak emas')).holat, 'bekor');
+    await db.exec(`update public.t2_shartnoma set holat = 'faol' where id = 10`);
+  }
 
   // 13. Shlyuz o'qishni GET (read only) bilan chaqiradi
   await db.exec('commit; begin transaction read only;');

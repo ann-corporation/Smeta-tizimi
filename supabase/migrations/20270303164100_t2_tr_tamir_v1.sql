@@ -4,12 +4,14 @@
 -- MASHINA: yangi mashina jadvali YO'Q. Kanonik mashina - t2_tr_mashina (domen.ts OXSHASHLAR); eski t2_texnika_mustaqil unga t2_tr_mashina.texnika_id orqali bog'lanadi.
 -- KO'RSATKICH (odometr/moto-soat): manba - mashina kartasi (t2_tr_mashina.odometr_km / motosoat; reys tugaganda o'zi oshadi), karta bo'sh bo'lsa oxirgi bajarilgan reys.
 --   Karta qiymati 0 NOMA'LUM deb olinadi: t2_tr_reys_yurish_v1 faqat bitta hisoblagich kiritilganda ikkinchisiga (NULL edi) 0 yozib qo'yadi - 0 "yangi mashina" ekanini isbotlamaydi.
+--   Orqa sanali TO / ta'mir / qo'lda qiymat undan keyingi sanadagi ko'rsatkichni va almashgan hisoblagichni bosib ketmaydi; bekor qilinsa karta qolgan
+--   eng yangi qayddan qayta chiqariladi (_t2_tr_hisoblagich_hisobla_v1).
 -- MUDDAT: _t2_tr_to_muddat_v1 (frontend lib/texnika-tamir/model.ts bilan bir xil; ikkalasi bitta namunalar faylidan tekshiriladi). Oraliq va "yaqin" chegarasini faqat
 --   foydalanuvchi kiritadi - tizim me'yor o'ylab topmaydi. Oxirgi TO yoki ko'rsatkich yo'q bo'lsa holat "nomalum".
 -- EHTIYOT QISM: ikkinchi ombor hisobi YO'Q. Ta'mirga mavjud ombor CHIQIM qatori bog'lanadi; nom, birlik, miqdor har doim o'sha qatordan o'qiladi. Bitta chiqim - bitta ta'mir.
 -- PUL YO'Q: narx, summa, xarajat bu yerda yo'q (egasi qarori kerak).
 -- TA'MIRDAGI MASHINA: to'xtagan ta'mir ochilsa mavjud t2_tr_mashina.holat 'remontda' bo'ladi, tugasa 'faol' ga qaytadi - logistika doskasi buni allaqachon ko'rsatadi.
--- Ruxsat: yozish machinery.write; o'qish machinery.read yoki logistics.read; ombor chiqimlari ro'yxati qo'shimcha warehouse.read yoki document.read. Faqat service_role.
+-- Ruxsat: yozish machinery.write; o'qish machinery.read yoki logistics.read; ombor chiqimlari (ro'yxat ham, ta'mirga bog'langan qismning nomi va miqdori ham) qo'shimcha warehouse.read yoki document.read. Faqat service_role.
 -- OBYEKT DOIRASI: ruxsati ayrim obyektlar bilan cheklangan odam (_t2_topshiriq_doira) boshqa obyektdagi ta'mirni yozolmaydi va tafsilotini ko'rmaydi: faqat kunlari
 --   va "yopiq" belgisi keladi (mashina ta'mirda ekani yashirilmaydi). Obyektsiz ta'mir, TO va ko'rsatkich - butun park (kompaniya) darajasida.
 -- Rollback: .rollback.sql (yozuv bo'lsa jadvallar qoladi). Og'irlik: kichik jadvallar, o'qish bitta kompaniya bo'yicha.
@@ -134,6 +136,10 @@ create table if not exists public.t2_tr_hisoblagich (
   motosoat numeric(12,1) check (motosoat >= 0),
   eski_km numeric(12,1),
   eski_motosoat numeric(12,1),
+  karta_km numeric(12,1),
+  karta_motosoat numeric(12,1),
+  reys_keyin_km boolean not null default false,
+  reys_keyin_soat boolean not null default false,
   manba text not null check (manba in ('qolda', 'to', 'tamir')),
   manba_id bigint,
   izoh text check (izoh is null or length(izoh) <= 500),
@@ -141,7 +147,10 @@ create table if not exists public.t2_tr_hisoblagich (
   actor_id bigint not null,
   yaratildi timestamptz not null default now()
 );
-comment on table public.t2_tr_hisoblagich is 'Mashina kartasidagi ko''rsatkichni kim, qachon, nimadan nimaga o''zgartirgani. Joriy qiymat - t2_tr_mashina da (bitta haqiqat), bu faqat qayd.';
+comment on table public.t2_tr_hisoblagich is 'Ko''rsatkich qaydlari (qo''lda, TO, ta''mir). Joriy qiymat - t2_tr_mashina da (bitta haqiqat); u shu qaydlardan _t2_tr_hisoblagich_hisobla_v1 bilan chiqariladi.';
+comment on column public.t2_tr_hisoblagich.eski_km is 'Qayd yozilgan paytdagi karta qiymati. Undan oldingi qayddagi karta_km dan farq qilsa - orada reys yoki karta tahriri o''zgartirgan.';
+comment on column public.t2_tr_hisoblagich.karta_km is 'Shu qayddan keyingi karta qiymati (bekor qilishda oxirgi qaydda yangilanadi). km dan farq qilsa - qayd faqat tarixda.';
+comment on column public.t2_tr_hisoblagich.reys_keyin_km is 'Yozilgan paytda bundan keyingi sanada tugagan reysning kiritilgan km si bor edi: orqa sanali qiymat kartani o''zgartirmaydi.';
 create index if not exists t2_tr_hisoblagich_m_idx on public.t2_tr_hisoblagich (mashina_id, sana desc, id desc);
 
 do $rls$
@@ -219,43 +228,74 @@ language sql stable set search_path = public, pg_temp as $$
    where m.kompaniya_id = p_kompaniya_id
 $$;
 
--- TO / ta'mir yozuvida ko'rilgan ko'rsatkich kartadagidan katta bo'lsa karta ko'tariladi (reys bilan bir xil qoida: faqat o'sadi) va qayd qoladi.
-create or replace function public._t2_tr_hisoblagich_kotar_v1(p_kompaniya_id bigint, p_mashina_id bigint, p_actor_id bigint, p_sana date, p_km numeric, p_soat numeric, p_manba text, p_manba_id bigint)
-returns void language plpgsql set search_path = public, pg_temp as $$
-declare m public.t2_tr_mashina; v_km numeric; v_soat numeric;
+-- KARTA KO'RSATKICHI bitta joyda chiqariladi (yozishda ham, bekor qilishda ham): qaydlar yozilgan tartibda ko'riladi, bekor qilingani tashlanadi.
+--   * bundan KEYINGI sanali ko'rsatkich bor (qayd yoki km si kiritilgan tugagan reys) - orqa sanali qiymat faqat tarixda;
+--   * hisoblagich almashgan (qo'lda kamaytirilgan) kundan oldingi, o'sha kunning o'zida esa eski hisoblagichdagidan kichik bo'lmagan qiymat - faqat tarixda;
+--   * TO / ta'mir ko'rsatkichi kartani faqat oshiradi, qo'lda yozilgani almashtiradi;
+--   * orada reys yoki karta tahriri o'zgartirgan bo'lsa (eski_* oldingi karta_* ga teng emas) - o'sha qiymat yangi asos.
+-- p_yangi_id - hozirgina yozilgan qayd (true: u kamida bitta hisoblagichda faqat tarixda qoldi); null - bekor qilingandan keyingi qayta hisob.
+create or replace function public._t2_tr_hisoblagich_hisobla_v1(p_mashina_id bigint, p_yangi_id bigint)
+returns boolean language plpgsql set search_path = public, pg_temp as $$
+declare
+  m public.t2_tr_mashina; h record; v_nima text; v_joriy numeric; v_oldingi numeric; v_oldingi_kun date; v_asos timestamptz; v_max date; v_dan date; v_gacha date; v_chegara numeric; v_reys numeric;
+  v_karta numeric; v_otdi boolean; v_tarix boolean := false; v_km numeric; v_soat numeric; v_oxirgi bigint;
 begin
-  if p_km is null and p_soat is null then return; end if;
-  select * into m from public.t2_tr_mashina where id = p_mashina_id and kompaniya_id = p_kompaniya_id;
-  if p_km > coalesce(m.odometr_km, 0) then v_km := p_km; end if;
-  if p_soat > coalesce(m.motosoat, 0) then v_soat := p_soat; end if;
-  insert into public.t2_tr_hisoblagich (kompaniya_id, mashina_id, sana, km, motosoat, eski_km, eski_motosoat, manba, manba_id, actor_id)
-    values (p_kompaniya_id, p_mashina_id, p_sana, p_km, p_soat, m.odometr_km, m.motosoat, p_manba, p_manba_id, p_actor_id);
-  if v_km is not null or v_soat is not null then
-    update public.t2_tr_mashina x set odometr_km = coalesce(v_km, x.odometr_km), motosoat = coalesce(v_soat, x.motosoat), versiya = x.versiya + 1, yangilandi = now() where x.id = p_mashina_id;
+  select * into m from public.t2_tr_mashina where id = p_mashina_id;
+  v_km := m.odometr_km; v_soat := m.motosoat;
+  select max(x.id) into v_oxirgi from public.t2_tr_hisoblagich x where x.mashina_id = p_mashina_id;
+  if v_oxirgi is null then return false; end if;
+  foreach v_nima in array array['km', 'soat'] loop
+    v_karta := case v_nima when 'km' then m.odometr_km else m.motosoat end;
+    v_asos := null; v_joriy := null; v_oldingi := null; v_max := null; v_dan := null; v_gacha := null; v_chegara := null;
+    for h in select x.id, x.sana, x.manba, x.holat, x.yaratildi, (x.yaratildi at time zone 'Asia/Tashkent')::date as kun, case v_nima when 'km' then x.km else x.motosoat end as qiymat,
+                    case v_nima when 'km' then x.eski_km else x.eski_motosoat end as eski, case v_nima when 'km' then x.karta_km else x.karta_motosoat end as karta,
+                    case v_nima when 'km' then x.reys_keyin_km else x.reys_keyin_soat end as reys_keyin
+               from public.t2_tr_hisoblagich x where x.mashina_id = p_mashina_id order by x.id loop
+      if v_asos is null or h.eski is distinct from v_oldingi then
+        if v_asos is not null and h.eski < v_oldingi then v_dan := v_oldingi_kun; v_gacha := h.kun - 1; v_chegara := v_oldingi; end if;   -- kartada kamaytirilgan: aniq kuni noma'lum
+        v_joriy := h.eski; v_asos := h.yaratildi;
+      end if;
+      if h.holat = 'amalda' and h.qiymat is not null then
+        v_otdi := h.reys_keyin or coalesce(v_max > h.sana, false) or coalesce(h.sana < v_dan, false) or (h.manba <> 'qolda' and coalesce(h.sana <= v_gacha and h.qiymat >= v_chegara, false));
+        if not v_otdi and h.manba = 'qolda' then
+          if h.qiymat < v_joriy then v_dan := h.sana; v_gacha := h.sana; v_chegara := v_joriy; end if;
+          v_joriy := h.qiymat;
+        elsif not v_otdi and h.qiymat > coalesce(v_joriy, 0) then v_joriy := h.qiymat;
+        end if;
+        if h.id = p_yangi_id and v_otdi then v_tarix := true; end if;
+        v_max := greatest(v_max, h.sana);
+      end if;
+      v_oldingi := h.karta; v_oldingi_kun := h.kun;
+    end loop;
+    if p_yangi_id is null then
+      if v_oldingi is distinct from v_karta then continue; end if;   -- oxirgi qayddan keyin reys yoki karta tahriri o'zgartirgan: tegilmaydi
+      if coalesce(v_joriy, 0) < v_karta then   -- tugagan reysning kiritilgan km si ham ko'rsatkich: undan pastga tushmaydi
+        select max(x.v) into v_reys from (select case v_nima when 'km' then r.km_oxiri else r.moto_oxiri end as v, r.sana, r.yaratildi from public.t2_tr_reys r
+            where r.mashina_id = p_mashina_id and r.holat in ('yetkazildi', 'yopildi')) x where x.v <= v_karta and (x.v = v_karta or x.yaratildi >= v_asos) and (v_gacha is null or x.sana > v_gacha);
+        if v_reys > coalesce(v_joriy, 0) then v_joriy := v_reys; end if;
+      end if;
+    end if;
+    if v_nima = 'km' then v_km := v_joriy; update public.t2_tr_hisoblagich x set karta_km = v_joriy where x.id = v_oxirgi and x.karta_km is distinct from v_joriy;
+    else v_soat := v_joriy; update public.t2_tr_hisoblagich x set karta_motosoat = v_joriy where x.id = v_oxirgi and x.karta_motosoat is distinct from v_joriy; end if;
+  end loop;
+  if v_km is distinct from m.odometr_km or v_soat is distinct from m.motosoat then
+    update public.t2_tr_mashina x set odometr_km = v_km, motosoat = v_soat, versiya = x.versiya + 1, yangilandi = now() where x.id = p_mashina_id;
   end if;
+  return v_tarix;
 end $$;
 
--- Yozuv bekor qilinsa: karta aynan shu yozuv ko'targan qiymatda turgan bo'lsa - avvalgi qiymatga qaytadi; keyin boshqa manba o'zgartirgan bo'lsa tegilmaydi.
-create or replace function public._t2_tr_hisoblagich_qaytar_v1(p_mashina_id bigint, p_manba text, p_manba_id bigint)
-returns void language plpgsql set search_path = public, pg_temp as $$
-declare h public.t2_tr_hisoblagich; m public.t2_tr_mashina; v_km boolean; v_soat boolean;
+-- Yangi ko'rsatkich qaydi (TO, ta'mir, qo'lda). true - keyingi sanada ko'rsatkich bor: karta o'zgarmadi, qiymat tarixda.
+create or replace function public._t2_tr_hisoblagich_qayd_v1(p_kompaniya_id bigint, p_mashina_id bigint, p_actor_id bigint, p_sana date, p_km numeric, p_soat numeric, p_manba text, p_manba_id bigint, p_izoh text)
+returns boolean language plpgsql set search_path = public, pg_temp as $$
+declare v_id bigint;
 begin
-  update public.t2_tr_hisoblagich x set holat = 'bekor' where x.mashina_id = p_mashina_id and x.manba = p_manba and x.manba_id = p_manba_id and x.holat = 'amalda' returning * into h;
-  if not found then return; end if;
-  -- Bitta TO da bir nechta qoida yozilsa qiymat bir xil: "avvalgisi qancha edi" qolgan yozuvga o'tadi, hammasi bekor bo'lgandagina karta qaytadi.
-  update public.t2_tr_hisoblagich x set eski_km = h.eski_km where x.mashina_id = p_mashina_id and x.holat = 'amalda' and x.manba <> 'qolda' and x.km = h.km and x.eski_km = h.km and h.km > coalesce(h.eski_km, 0);
-  update public.t2_tr_hisoblagich x set eski_motosoat = h.eski_motosoat where x.mashina_id = p_mashina_id and x.holat = 'amalda' and x.manba <> 'qolda' and x.motosoat = h.motosoat and x.eski_motosoat = h.motosoat and h.motosoat > coalesce(h.eski_motosoat, 0);
-  select * into m from public.t2_tr_mashina where id = p_mashina_id;
-  v_km := h.km > coalesce(h.eski_km, 0) and m.odometr_km = h.km
-    and not exists (select 1 from public.t2_tr_hisoblagich x where x.mashina_id = p_mashina_id and x.holat = 'amalda' and x.km = h.km)
-    and not exists (select 1 from public.t2_tr_reys r where r.mashina_id = p_mashina_id and r.holat <> 'bekor' and h.km in (r.km_oxiri, r.km_boshi));
-  v_soat := h.motosoat > coalesce(h.eski_motosoat, 0) and m.motosoat = h.motosoat
-    and not exists (select 1 from public.t2_tr_hisoblagich x where x.mashina_id = p_mashina_id and x.holat = 'amalda' and x.motosoat = h.motosoat)
-    and not exists (select 1 from public.t2_tr_reys r where r.mashina_id = p_mashina_id and r.holat <> 'bekor' and h.motosoat in (r.moto_oxiri, r.moto_boshi));
-  if coalesce(v_km, false) or coalesce(v_soat, false) then
-    update public.t2_tr_mashina x set odometr_km = case when v_km then h.eski_km else x.odometr_km end, motosoat = case when v_soat then h.eski_motosoat else x.motosoat end,
-      versiya = x.versiya + 1, yangilandi = now() where x.id = p_mashina_id;
-  end if;
+  if p_km is null and p_soat is null then return false; end if;
+  insert into public.t2_tr_hisoblagich (kompaniya_id, mashina_id, sana, km, motosoat, eski_km, eski_motosoat, reys_keyin_km, reys_keyin_soat, manba, manba_id, izoh, actor_id)
+    select p_kompaniya_id, m.id, p_sana, p_km, p_soat, m.odometr_km, m.motosoat, coalesce(r.km, false), coalesce(r.soat, false), p_manba, p_manba_id, p_izoh, p_actor_id
+      from public.t2_tr_mashina m cross join lateral (select bool_or(z.km_oxiri > 0) as km, bool_or(z.moto_oxiri > 0) as soat from public.t2_tr_reys z
+             where z.mashina_id = m.id and z.sana > p_sana and z.holat in ('yetkazildi', 'yopildi')) r
+     where m.id = p_mashina_id and m.kompaniya_id = p_kompaniya_id returning id into v_id;
+  return public._t2_tr_hisoblagich_hisobla_v1(p_mashina_id, v_id);
 end $$;
 
 -- Mashina kartasi holati: to'xtagan ochiq ta'mir bor -> remontda; oxirgisi yopilsa -> faol. nofaol mashinaga tegilmaydi.
@@ -309,7 +349,7 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare
   v_amal text := p_data->>'amal'; v_hash text; v_old record; v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_natija jsonb; v_xato text; v_kons text;
   m public.t2_tr_mashina; q public.t2_tr_to_qoida; y public.t2_tr_to_yozuv; t public.t2_tr_tamir; v_mid bigint; v_id bigint; v_ids bigint[]; v_sana date; v_km numeric; v_soat numeric;
-  v_ver integer; v_sabab text; v_obyekt bigint; v_prostoy bigint; v_dan date; v_gacha date; v_tur text; v_h text; r record; v_n integer; v_soni integer := 0;
+  v_ver integer; v_sabab text; v_obyekt bigint; v_prostoy bigint; v_dan date; v_gacha date; v_tur text; v_h text; r record; v_n integer; v_soni integer := 0; v_tarix boolean := false;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'machinery.write');
@@ -368,7 +408,7 @@ begin
         if v_sana = v_bugun and (v_km < coalesce(m.odometr_km, 0) or v_soat < coalesce(m.motosoat, 0)) then raise exception 'KOD:KORSATKICH_KICHIK'; end if;
         if v_sana is not null then
           insert into public.t2_tr_to_yozuv (kompaniya_id, mashina_id, qoida_id, sana, km, motosoat, boshlangich, actor_id) values (p_kompaniya_id, m.id, q.id, v_sana, v_km, v_soat, true, p_actor_id) returning id into v_id;
-          perform public._t2_tr_hisoblagich_kotar_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'to', v_id);
+          v_tarix := public._t2_tr_hisoblagich_qayd_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'to', v_id, null);
         end if;
       else
         update public.t2_tr_to_qoida x set nom = coalesce(public._t2_tr_matn(p_data, 'nom', 120), ''), interval_km = public._t2_tr_son(p_data, 'interval_km'), interval_soat = public._t2_tr_son(p_data, 'interval_soat'),
@@ -393,25 +433,26 @@ begin
       for r in select x.id from public.t2_tr_to_qoida x where x.id = any(v_ids) order by x.id loop
         insert into public.t2_tr_to_yozuv (kompaniya_id, mashina_id, qoida_id, sana, km, motosoat, bajaruvchi, izoh, actor_id)
           values (p_kompaniya_id, m.id, r.id, v_sana, v_km, v_soat, public._t2_tr_matn(p_data, 'bajaruvchi', 200), public._t2_tr_matn(p_data, 'izoh', 1000), p_actor_id) returning id into v_id;
-        perform public._t2_tr_hisoblagich_kotar_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'to', v_id);
+        v_tarix := public._t2_tr_hisoblagich_qayd_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'to', v_id, null);
       end loop;
       v_natija := jsonb_build_object('ok', true, 'mashina_id', m.id, 'soni', v_n);
 
     elsif v_amal = 'to_bekor' then
       if y.holat = 'bekor' then raise exception 'KOD:ALREADY_REVERSED'; end if;
       update public.t2_tr_to_yozuv set holat = 'bekor', bekor_sabab = v_sabab, bekor_actor_id = p_actor_id, bekor_vaqt = now() where id = y.id;
-      perform public._t2_tr_hisoblagich_qaytar_v1(m.id, 'to', y.id);
+      update public.t2_tr_hisoblagich x set holat = 'bekor' where x.mashina_id = m.id and x.manba = 'to' and x.manba_id = y.id and x.holat = 'amalda';
+      if found then perform public._t2_tr_hisoblagich_hisobla_v1(m.id, null); end if;
       v_natija := jsonb_build_object('ok', true, 'id', y.id, 'mashina_id', m.id);
 
     elsif v_amal = 'hisoblagich' then
       v_sana := coalesce(public._t2_tr_sana(p_data, 'sana'), v_bugun);
       if v_sana > v_bugun then raise exception 'KOD:DATE_IN_FUTURE'; end if;
       if v_km is null and v_soat is null or v_km = 0 or v_soat = 0 then raise exception 'KOD:INVALID_INPUT'; end if;
-      -- Kamaytirish faqat sabab bilan (hisoblagich almashgan yoki avval xato kiritilgan)
-      if (v_km < m.odometr_km or v_soat < m.motosoat) and (v_sabab is null or length(v_sabab) < 3) then raise exception 'KOD:SABAB_KERAK'; end if;
-      insert into public.t2_tr_hisoblagich (kompaniya_id, mashina_id, sana, km, motosoat, eski_km, eski_motosoat, manba, izoh, actor_id)
-        values (p_kompaniya_id, m.id, v_sana, v_km, v_soat, m.odometr_km, m.motosoat, 'qolda', v_sabab, p_actor_id) returning id into v_id;
-      update public.t2_tr_mashina x set odometr_km = coalesce(v_km, x.odometr_km), motosoat = coalesce(v_soat, x.motosoat), versiya = x.versiya + 1, yangilandi = now() where x.id = m.id returning * into m;
+      v_tarix := public._t2_tr_hisoblagich_qayd_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'qolda', null, v_sabab);
+      select max(x.id) into v_id from public.t2_tr_hisoblagich x where x.mashina_id = m.id;
+      -- Kartani kamaytirish faqat sabab bilan (hisoblagich almashgan yoki avval xato kiritilgan); sababsiz bo'lsa shu blokdagi yozuv qaytadi
+      if (v_sabab is null or length(v_sabab) < 3) and exists (select 1 from public.t2_tr_mashina x where x.id = m.id and (x.odometr_km < m.odometr_km or x.motosoat < m.motosoat)) then raise exception 'KOD:SABAB_KERAK'; end if;
+      select * into m from public.t2_tr_mashina x where x.id = m.id;
       v_natija := jsonb_build_object('ok', true, 'id', v_id, 'mashina_id', m.id, 'versiya', m.versiya);
 
     elsif v_amal in ('tamir_och', 'tamir_tahrir', 'tamir_tugat') then
@@ -436,7 +477,7 @@ begin
         insert into public.t2_tr_tamir (kompaniya_id, mashina_id, obyekt_id, prostoy_id, buzilgan_sana, xabar_bergan, tavsif, km, motosoat, toxtagan_dan, bajaruvchi_turi, bajaruvchi, holat, actor_id)
           values (p_kompaniya_id, m.id, v_obyekt, v_prostoy, v_sana, public._t2_tr_matn(p_data, 'xabar_bergan', 200), coalesce(public._t2_tr_matn(p_data, 'tavsif', 2000), ''), v_km, v_soat, v_dan,
             v_tur, public._t2_tr_matn(p_data, 'bajaruvchi', 200), v_h, p_actor_id) returning * into t;
-        perform public._t2_tr_hisoblagich_kotar_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'tamir', t.id);
+        v_tarix := public._t2_tr_hisoblagich_qayd_v1(p_kompaniya_id, m.id, p_actor_id, v_sana, v_km, v_soat, 'tamir', t.id, null);
       else
         if v_amal = 'tamir_tugat' then
           if public._t2_tr_sana(p_data, 'tugagan_sana') is null then raise exception 'KOD:SANA_KERAK'; end if;
@@ -460,7 +501,8 @@ begin
       if t.holat = 'bekor' then raise exception 'KOD:ALREADY_REVERSED'; end if;
       update public.t2_tr_tamir x set holat = 'bekor', bekor_sabab = v_sabab, versiya = x.versiya + 1, yangilandi = now() where x.id = t.id;
       update public.t2_tr_tamir_qism set holat = 'ajratildi' where tamir_id = t.id and holat = 'faol';   -- chiqim boshqa ta'mirga bog'lanishi mumkin bo'lsin
-      perform public._t2_tr_hisoblagich_qaytar_v1(m.id, 'tamir', t.id);
+      update public.t2_tr_hisoblagich x set holat = 'bekor' where x.mashina_id = m.id and x.manba = 'tamir' and x.manba_id = t.id and x.holat = 'amalda';
+      if found then perform public._t2_tr_hisoblagich_hisobla_v1(m.id, null); end if;
       perform public._t2_tr_tamir_karta_v1(m.id, t.id, true);
       v_natija := jsonb_build_object('ok', true, 'id', t.id, 'mashina_id', m.id);
 
@@ -475,13 +517,17 @@ begin
       insert into public.t2_tr_tamir_qism (kompaniya_id, tamir_id, harakat_id, actor_id) select p_kompaniya_id, t.id, i, p_actor_id from unnest(v_ids) i order by i;
       v_natija := jsonb_build_object('ok', true, 'id', t.id, 'mashina_id', m.id, 'soni', v_n);
 
-    else  -- qism_ajrat
+    else  -- qism_ajrat: ko'ra olmaydigan ombor yozuvini ajratib ham bo'lmaydi
+      if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.read')) then raise exception 'KOD:OMBOR_RUXSAT_YOQ'; end if;
+      if exists (select 1 from public.t2_tr_tamir_qism p join public.t2_sklad_harakat h on h.id = p.harakat_id where p.id = public._t2_tr_tamir_id_v1(p_data, 'id')
+           and not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, coalesce(h.obyekt_id, h.c11_hedef_obyekt_id))) then raise exception 'KOD:DOIRA_YOQ'; end if;
       update public.t2_tr_tamir_qism set holat = 'ajratildi' where id = public._t2_tr_tamir_id_v1(p_data, 'id') and holat = 'faol';
       get diagnostics v_soni = row_count;
       if v_soni = 0 then raise exception 'KOD:YOZUV_TOPILMADI'; end if;
       v_natija := jsonb_build_object('ok', true, 'id', t.id, 'mashina_id', m.id);
     end if;
 
+    if v_tarix then v_natija := v_natija || jsonb_build_object('faqat_tarix', true); end if;   -- ko'rsatkich yozildi, lekin karta o'zgarmadi (keyingi sanada bor)
     insert into public.t2_tr_operation (kompaniya_id, operation_id, amal, natija) values (p_kompaniya_id, p_operation_id, 'tamir_' || v_hash, v_natija);
     perform public.t2_audit_yoz(p_kompaniya_id, 'texnika_' || v_amal, 'texnika', t.obyekt_id,
       format('mashina_id=%s; id=%s; operation_id=%s', m.id, coalesce(v_natija->>'id', array_to_string(v_ids, ',')), p_operation_id), 'actor:' || p_actor_id, null);
@@ -508,7 +554,8 @@ end $$;
 
 -- 4. O'qish ---------------------------------------------------------------------------------------------------------------------------------
 -- Doiradan tashqari obyektdagi ta'mir: faqat kunlar va holat (yopiq = true); tavsif, odam ismi, obyekt, qismlar berilmaydi.
-create or replace function public._t2_tr_tamir_json_v1(t public.t2_tr_tamir, p_bugun date, p_doira bigint[])
+-- Ehtiyot qism - ombor yozuvi: p_ombor (warehouse.read yoki document.read) bo'lmasa yoki chiqim boshqa (yopiq) obyektniki bo'lsa nom, miqdor, ombor berilmaydi - faqat borligi (yopiq = true).
+create or replace function public._t2_tr_tamir_json_v1(t public.t2_tr_tamir, p_bugun date, p_doira bigint[], p_ombor boolean)
 returns jsonb language sql stable set search_path = public, pg_temp as $$
   with j as (select to_jsonb(t) - 'kompaniya_id' - 'karta_ozgardi' - 'actor_id' as asl, t.obyekt_id is not null and not (t.obyekt_id = any(p_doira)) as yopiq,
     case when t.toxtagan_dan is null or t.holat = 'bekor' then null when t.toxtagan_gacha is not null then t.toxtagan_gacha - t.toxtagan_dan + 1 else greatest(p_bugun - t.toxtagan_dan + 1, 1) end as kunlar)
@@ -518,8 +565,9 @@ returns jsonb language sql stable set search_path = public, pg_temp as $$
     'obyekt', (select o.nom from public.t2_obyekt o where o.id = t.obyekt_id),
     'prostoy', (select jsonb_build_object('id', p.id, 'sana', p.sana, 'soat', p.soat, 'holat', p.holat) from public.t2_maydon_prostoy p where p.id = t.prostoy_id),
     'toxtagan_kun', j.kunlar,
-    'qismlar', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'harakat_id', q.harakat_id, 'sana', c.sana, 'nomi', c.nomi, 'birligi', c.birligi, 'miqdor', c.miqdor, 'qaytgan', c.qaytgan,
-        'ombor', (select s.nomi from public.t2_sklad_mustaqil s where s.id = c.sklad_id), 'yoq', c.id is null, 'bekor', coalesce(c.bekor, false)) order by q.id)
+    'qismlar', coalesce((select jsonb_agg(case when not p_ombor or (c.obyekt_id is not null and not (c.obyekt_id = any(p_doira))) then jsonb_build_object('id', q.id, 'harakat_id', null, 'sana', null, 'nomi', null, 'birligi', null,
+        'miqdor', null, 'qaytgan', null, 'ombor', null, 'yoq', false, 'bekor', false, 'yopiq', true) else jsonb_build_object('yopiq', false, 'id', q.id, 'harakat_id', q.harakat_id, 'sana', c.sana, 'nomi', c.nomi, 'birligi', c.birligi, 'miqdor', c.miqdor, 'qaytgan', c.qaytgan,
+        'ombor', (select s.nomi from public.t2_sklad_mustaqil s where s.id = c.sklad_id), 'yoq', c.id is null, 'bekor', coalesce(c.bekor, false)) end order by q.id)
       from public.t2_tr_tamir_qism q left join public._t2_tr_tamir_chiqim_v1(t.kompaniya_id, (select array_agg(z.harakat_id) from public.t2_tr_tamir_qism z where z.tamir_id = t.id and z.holat = 'faol' and z.harakat_id is not null)) c on c.id = q.harakat_id
      where q.tamir_id = t.id and q.holat = 'faol'), '[]'::jsonb)) end from j
 $$;
@@ -537,13 +585,14 @@ $$;
 -- p_bolim: royxat (park: qoidalar + ochiq ta'mirlar) | mashina {id} (to'liq karta) | bandlik {dan,gacha} (to'xtagan kunlar) | chiqimlar {qidir} | prostoylar {id}
 create or replace function public.t2_tr_tamir_ol_v1(p_kompaniya_id bigint, p_actor_id bigint, p_bolim text, p_filtr jsonb default '{}'::jsonb)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare f jsonb := coalesce(p_filtr, '{}'::jsonb); v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_id bigint; v_dan date; v_gacha date; v_q text; v_natija jsonb; v_doira bigint[];
+declare f jsonb := coalesce(p_filtr, '{}'::jsonb); v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_id bigint; v_dan date; v_gacha date; v_q text; v_natija jsonb; v_doira bigint[]; v_ombor boolean;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'machinery.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'logistics.read')) then
     raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
   v_id := public._t2_tr_tamir_id_v1(f, 'id');
   v_doira := public._t2_tr_tamir_doira_v1(p_kompaniya_id, p_actor_id);
+  v_ombor := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.read');
 
   if p_bolim in ('royxat', 'mashina') then
     if p_bolim = 'mashina' and v_id is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'maydon', 'id'); end if;
@@ -558,12 +607,12 @@ begin
     if p_bolim = 'royxat' then return jsonb_build_object('ok', true, 'bugun', v_bugun, 'mashinalar', coalesce(v_natija, '[]'::jsonb)); end if;
     if v_natija is null then return jsonb_build_object('ok', false, 'code', 'MASHINA_TOPILMADI'); end if;
     return jsonb_build_object('ok', true, 'bugun', v_bugun, 'mashina', v_natija->0,
-      'tamirlar', coalesce((select jsonb_agg(public._t2_tr_tamir_json_v1(t, v_bugun, v_doira) order by t.buzilgan_sana desc, t.id desc) from (select * from public.t2_tr_tamir x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id order by x.buzilgan_sana desc, x.id desc limit 100) t), '[]'::jsonb),
+      'tamirlar', coalesce((select jsonb_agg(public._t2_tr_tamir_json_v1(t, v_bugun, v_doira, v_ombor) order by t.buzilgan_sana desc, t.id desc) from (select * from public.t2_tr_tamir x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id order by x.buzilgan_sana desc, x.id desc limit 100) t), '[]'::jsonb),
       'tamirlar_jami', (select count(*) from public.t2_tr_tamir x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id),
       'yozuvlar', coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'qoida_id', y.qoida_id, 'nom', y.nom, 'sana', y.sana, 'km', y.km, 'motosoat', y.motosoat, 'boshlangich', y.boshlangich, 'bajaruvchi', y.bajaruvchi, 'izoh', y.izoh, 'holat', y.holat, 'bekor_sabab', y.bekor_sabab) order by y.sana desc, y.id desc)
           from (select x.*, q.nom from public.t2_tr_to_yozuv x join public.t2_tr_to_qoida q on q.id = x.qoida_id where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id order by x.sana desc, x.id desc limit 100) y), '[]'::jsonb),
       'yozuvlar_jami', (select count(*) from public.t2_tr_to_yozuv x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id),
-      'hisoblagich', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'sana', h.sana, 'km', h.km, 'motosoat', h.motosoat, 'eski_km', nullif(h.eski_km, 0), 'eski_motosoat', nullif(h.eski_motosoat, 0), 'izoh', h.izoh) order by h.id desc)
+      'hisoblagich', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'sana', h.sana, 'km', h.km, 'motosoat', h.motosoat, 'eski_km', nullif(h.eski_km, 0), 'eski_motosoat', nullif(h.eski_motosoat, 0), 'karta_km', h.karta_km, 'karta_motosoat', h.karta_motosoat, 'izoh', h.izoh) order by h.id desc)
           from (select * from public.t2_tr_hisoblagich x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id and x.manba = 'qolda' order by x.id desc limit 20) h), '[]'::jsonb));
 
   elsif p_bolim = 'bandlik' then
@@ -575,7 +624,7 @@ begin
      where t.kompaniya_id = p_kompaniya_id and t.holat <> 'bekor' and t.toxtagan_dan <= v_gacha and (t.toxtagan_gacha is null or t.toxtagan_gacha >= v_dan)), '[]'::jsonb));
 
   elsif p_bolim = 'chiqimlar' then
-    if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.read')) then
+    if not v_ombor then
       return jsonb_build_object('ok', false, 'code', 'OMBOR_RUXSAT_YOQ'); end if;
     v_q := public.t2_ombor_kalit_v1(public._t2_tr_matn(f, 'qidir', 100));
     with c as materialized (select x.* from public._t2_tr_tamir_chiqim_v1(p_kompaniya_id, null) x
@@ -603,8 +652,8 @@ declare f text;
 begin
   foreach f in array array['public._t2_tr_tamir_id_v1(jsonb,text)', 'public._t2_tr_to_mezon_v1(text,numeric,numeric,numeric,numeric)',
     'public._t2_tr_to_muddat_v1(numeric,numeric,numeric,numeric,numeric,numeric,date,numeric,numeric,numeric,numeric,date)', 'public._t2_tr_korsatkich_v1(bigint)',
-    'public._t2_tr_hisoblagich_kotar_v1(bigint,bigint,bigint,date,numeric,numeric,text,bigint)', 'public._t2_tr_hisoblagich_qaytar_v1(bigint,text,bigint)', 'public._t2_tr_tamir_karta_v1(bigint,bigint,boolean)',
-    'public._t2_tr_tamir_chiqim_v1(bigint,bigint[])', 'public._t2_tr_tamir_json_v1(public.t2_tr_tamir,date,bigint[])', 'public._t2_tr_tamir_doira_v1(bigint,bigint)', 'public._t2_tr_to_qoidalar_v1(bigint,bigint,numeric,numeric,date)',
+    'public._t2_tr_hisoblagich_qayd_v1(bigint,bigint,bigint,date,numeric,numeric,text,bigint,text)', 'public._t2_tr_hisoblagich_hisobla_v1(bigint,bigint)', 'public._t2_tr_tamir_karta_v1(bigint,bigint,boolean)',
+    'public._t2_tr_tamir_chiqim_v1(bigint,bigint[])', 'public._t2_tr_tamir_json_v1(public.t2_tr_tamir,date,bigint[],boolean)', 'public._t2_tr_tamir_doira_v1(bigint,bigint)', 'public._t2_tr_to_qoidalar_v1(bigint,bigint,numeric,numeric,date)',
     'public.t2_tr_tamir_yoz_v1(bigint,bigint,uuid,jsonb)', 'public.t2_tr_tamir_ol_v1(bigint,bigint,text,jsonb)'] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
     if f not like 'public.\_%' then execute format('grant execute on function %s to service_role', f); end if;

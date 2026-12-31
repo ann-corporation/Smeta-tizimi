@@ -5,6 +5,9 @@
 --    fayl = mavjud t2_document_registry id) + t2_aosr_ijro_ppr_ish - qaysi ishlarga (joriy smeta versiyasidagi 'bl' qatorlar).
 --    Holat: qoralama -> tasdiqlangan -> almashtirilgan (yangi reviziya tasdiqlanganda) | bekor (sabab bilan). Tasdiqlangan hujjat rekviziti o'zgarmaydi:
 --    o'zgarish = yangi reviziya. Eski reviziya yangisi kuchga kirgan kungacha amal qiladi (amal_tugash).
+--    Bitta hujjatning reviziyalari - bitta ZANJIR (zanjir_id = birinchi yozuv); bitta zanjirda ko'pi bilan BITTA 'tasdiqlangan' (unikal indeks). Tasdiqda zanjirda
+--    hozir amaldagisi almashtiriladi, kim oldingisi bo'lganidan qat'i nazar. Yangi reviziya amaldagisi kuchga kirgan kundan OLDIN boshlanmaydi (AMAL_OLDINGIDAN_ERTA):
+--    tizim hujjatni jim «hech qachon amal qilmagan» qilib qo'ymaydi - kerak bo'lsa odam oldingisini sabab bilan bekor qiladi.
 --    PPR yo'qligi FAKT KIRITISHNI TO'SMAYDI - faqat ko'rsatiladi (trigger yo'q).
 -- 2. SIFAT REJASI: t2_aosr_ijro_nuqta - ish bo'yicha nazorat nuqtasi: nima tekshiriladi, turi, mas'ul, kutilayotgan dalil. Norma, dopusk va davriylik -
 --    foydalanuvchi yozadigan ERKIN MATN (tizim taklif qilmaydi). Bajarilgani SAQLANMAYDI: dalil turi ko'rsatilgan nuqta mavjud yozuvlardan hisoblanadi
@@ -43,6 +46,7 @@ create table if not exists public.t2_aosr_ijro_ppr (
   amal_boshi date,
   amal_tugash date,
   oldingi_id bigint references public.t2_aosr_ijro_ppr(id),
+  zanjir_id bigint references public.t2_aosr_ijro_ppr(id),
   almashtirdi_id bigint references public.t2_aosr_ijro_ppr(id),
   document_id bigint references public.t2_document_registry(id),
   izoh text check (izoh is null or length(izoh) <= 1000),
@@ -53,11 +57,14 @@ create table if not exists public.t2_aosr_ijro_ppr (
   yangilandi timestamptz not null default now(),
   constraint t2_aosr_ijro_ppr_tasdiq_chk check (holat in ('qoralama', 'bekor') or (tasdiqladi_fio is not null and tasdiq_sana is not null and amal_boshi is not null)),
   constraint t2_aosr_ijro_ppr_almash_chk check ((holat = 'almashtirilgan') = (almashtirdi_id is not null)),
+  constraint t2_aosr_ijro_ppr_amal_chk check (amal_tugash is null or amal_tugash >= amal_boshi),
   constraint t2_aosr_ijro_ppr_bekor_chk check ((holat = 'bekor') = (bekor_sabab is not null))
 );
 create unique index if not exists t2_aosr_ijro_ppr_raqam_uq on public.t2_aosr_ijro_ppr (obyekt_id, tur, lower(btrim(raqam)), lower(btrim(coalesce(reviziya, '')))) where holat <> 'bekor';
 create unique index if not exists t2_aosr_ijro_ppr_oldingi_uq on public.t2_aosr_ijro_ppr (oldingi_id) where oldingi_id is not null and holat <> 'bekor';
+create unique index if not exists t2_aosr_ijro_ppr_amalda_uq on public.t2_aosr_ijro_ppr (coalesce(zanjir_id, id)) where holat = 'tasdiqlangan';
 comment on table public.t2_aosr_ijro_ppr is 'PPR va texnologik kartalar reestri (rekvizit va fayl id). Pul yo''q. Faqat t2_aosr_ijro_ppr_yoz_v1 yozadi.';
+comment on column public.t2_aosr_ijro_ppr.zanjir_id is 'Shu hujjatning birinchi yozuvi (reviziyalar zanjiri). NULL - o''zi birinchi. Zanjirda bittadan ortiq «tasdiqlangan» bo''lmaydi.';
 comment on column public.t2_aosr_ijro_ppr.amal_tugash is 'Faqat almashtirilganda: yangi reviziya kuchga kirgan kun (shu kundan eskisi amal qilmaydi).';
 
 create table if not exists public.t2_aosr_ijro_ppr_ish (
@@ -196,7 +203,7 @@ create or replace function public.t2_aosr_ijro_ppr_yoz_v1(
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   m jsonb := coalesce(p_malumot, '{}'::jsonb); v_iz text; v_takror jsonb; v_err text; p public.t2_aosr_ijro_ppr; v_id bigint; v_n jsonb; v_ids bigint[]; v_x bigint;
-  v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_tsana date; v_boshi date; v_versiya integer; v_tiklandi bigint; v_qosh integer := 0; v_ayir integer := 0;
+  v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_tsana date; v_boshi date; v_versiya integer; v_tiklandi bigint; a public.t2_aosr_ijro_ppr; v_qosh integer := 0; v_ayir integer := 0;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
@@ -245,8 +252,8 @@ begin
       if p.holat <> 'tasdiqlangan' then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'holat', p.holat); end if;
       if _t2_aosr_ijro_matn_v1(m, 'reviziya') is null then return jsonb_build_object('ok', false, 'code', 'REVIZIYA_KERAK'); end if;
       if exists (select 1 from public.t2_aosr_ijro_ppr x where x.oldingi_id = p.id and x.holat <> 'bekor') then return jsonb_build_object('ok', false, 'code', 'REVIZIYA_BOR'); end if;
-      insert into public.t2_aosr_ijro_ppr (kompaniya_id, obyekt_id, tur, nom, raqam, reviziya, oldingi_id, document_id, izoh, actor_id)
-        values (p_kompaniya_id, p_obyekt_id, p.tur, _t2_aosr_ijro_matn_v1(m, 'nom'), p.raqam, _t2_aosr_ijro_matn_v1(m, 'reviziya'), p.id, p_document_id, _t2_aosr_ijro_matn_v1(m, 'izoh'), p_actor_id)
+      insert into public.t2_aosr_ijro_ppr (kompaniya_id, obyekt_id, tur, nom, raqam, reviziya, oldingi_id, zanjir_id, document_id, izoh, actor_id)
+        values (p_kompaniya_id, p_obyekt_id, p.tur, _t2_aosr_ijro_matn_v1(m, 'nom'), p.raqam, _t2_aosr_ijro_matn_v1(m, 'reviziya'), p.id, coalesce(p.zanjir_id, p.id), p_document_id, _t2_aosr_ijro_matn_v1(m, 'izoh'), p_actor_id)
         returning id, versiya into v_id, v_versiya;
       if v_ids is null then   -- ishlar oldingi reviziyadan (faqat joriy smetadagilari)
         select coalesce(array_agg(b.qator_id), '{}'::bigint[]) into v_ids from public.t2_aosr_ijro_ppr_ish b join public.t2_qator q on q.id = b.qator_id
@@ -259,10 +266,14 @@ begin
       exception when others then return jsonb_build_object('ok', false, 'code', 'SANA_NOTOGRI'); end;
       if v_tsana is null then return jsonb_build_object('ok', false, 'code', 'TASDIQ_SANA_KERAK'); end if;
       if v_tsana > v_bugun or v_boshi < v_tsana then return jsonb_build_object('ok', false, 'code', 'SANA_NOTOGRI'); end if;
-      update public.t2_aosr_ijro_ppr x set holat = 'tasdiqlangan', tasdiqladi_fio = _t2_aosr_ijro_matn_v1(m, 'tasdiqladi_fio'), tasdiq_sana = v_tsana, amal_boshi = v_boshi,
+      -- Zanjirda hozir amaldagisi (oldingi_id emas: oldingisi bekor bo'lib, undan avvalgisi tiklangan bo'lishi mumkin).
+      select * into a from public.t2_aosr_ijro_ppr x where coalesce(x.zanjir_id, x.id) = coalesce(p.zanjir_id, p.id) and x.holat = 'tasdiqlangan' for update;
+      if a.id is not null and v_boshi < a.amal_boshi then return jsonb_build_object('ok', false, 'code', 'AMAL_OLDINGIDAN_ERTA', 'amal_boshi', a.amal_boshi, 'raqam', a.raqam, 'reviziya', a.reviziya); end if;
+      if a.id is not null then
+        update public.t2_aosr_ijro_ppr x set holat = 'almashtirilgan', almashtirdi_id = p.id, amal_tugash = v_boshi, versiya = x.versiya + 1, yangilandi = now() where x.id = a.id;
+      end if;
+      update public.t2_aosr_ijro_ppr x set holat = 'tasdiqlangan', oldingi_id = coalesce(a.id, x.oldingi_id), tasdiqladi_fio = _t2_aosr_ijro_matn_v1(m, 'tasdiqladi_fio'), tasdiq_sana = v_tsana, amal_boshi = v_boshi,
         versiya = x.versiya + 1, yangilandi = now() where x.id = p.id returning id, versiya into v_id, v_versiya;
-      update public.t2_aosr_ijro_ppr x set holat = 'almashtirilgan', almashtirdi_id = p.id, amal_tugash = v_boshi, versiya = x.versiya + 1, yangilandi = now()
-       where x.id = p.oldingi_id and x.holat = 'tasdiqlangan';
     elsif p_amal = 'bogla' then
       if p.holat not in ('qoralama', 'tasdiqlangan') then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'holat', p.holat); end if;
       if v_ids is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
@@ -270,10 +281,13 @@ begin
     else   -- bekor
       if p.holat not in ('qoralama', 'tasdiqlangan') then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'holat', p.holat); end if;
       if length(coalesce(_t2_aosr_ijro_matn_v1(m, 'sabab'), '')) not between 3 and 1000 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
-      -- Tasdiqlangan yangi reviziya bekor qilinsa, u almashtirgan oldingisi yana amalda.
+      update public.t2_aosr_ijro_ppr x set holat = 'bekor', bekor_sabab = _t2_aosr_ijro_matn_v1(m, 'sabab'), versiya = x.versiya + 1, yangilandi = now() where x.id = p.id returning id, versiya into v_id, v_versiya;
+      -- Tasdiqlangan yangi reviziya bekor qilinsa, u almashtirgan oldingisi yana amalda; bekor qilingandan ochilgan qoralama ham o'shanga bog'lanadi.
       update public.t2_aosr_ijro_ppr x set holat = 'tasdiqlangan', almashtirdi_id = null, amal_tugash = null, versiya = x.versiya + 1, yangilandi = now()
        where x.almashtirdi_id = p.id and x.holat = 'almashtirilgan' returning x.id into v_tiklandi;
-      update public.t2_aosr_ijro_ppr x set holat = 'bekor', bekor_sabab = _t2_aosr_ijro_matn_v1(m, 'sabab'), versiya = x.versiya + 1, yangilandi = now() where x.id = p.id returning id, versiya into v_id, v_versiya;
+      if v_tiklandi is not null then
+        update public.t2_aosr_ijro_ppr x set oldingi_id = v_tiklandi, yangilandi = now() where x.oldingi_id = p.id and x.holat = 'qoralama';
+      end if;
     end if;
 
     if v_ids is not null then   -- faqat farq yoziladi; eski smeta versiyasidagi bog'lar tarix sifatida qoladi
@@ -282,7 +296,9 @@ begin
       insert into public.t2_aosr_ijro_ppr_ish (ppr_id, qator_id, kompaniya_id, actor_id) select v_id, x, p_kompaniya_id, p_actor_id from unnest(v_ids) x on conflict do nothing;
       get diagnostics v_qosh = row_count;
     end if;
-  exception when unique_violation then return jsonb_build_object('ok', false, 'code', 'RAQAM_BAND');
+  exception when unique_violation then
+    get stacked diagnostics v_err = constraint_name;   -- bir vaqtda ikki kishi: zanjir boshqa reviziya bilan o'zgargan
+    return jsonb_build_object('ok', false, 'code', case v_err when 't2_aosr_ijro_ppr_amalda_uq' then 'VERSIYA_ESKI' when 't2_aosr_ijro_ppr_oldingi_uq' then 'REVIZIYA_BOR' else 'RAQAM_BAND' end);
   end;
 
   v_n := jsonb_build_object('ok', true, 'id', v_id, 'versiya', v_versiya, 'qoshildi', v_qosh, 'ayirildi', v_ayir) || case when v_tiklandi is null then '{}'::jsonb else jsonb_build_object('tiklandi_id', v_tiklandi) end;

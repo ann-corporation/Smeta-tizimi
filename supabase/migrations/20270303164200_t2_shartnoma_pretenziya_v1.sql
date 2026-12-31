@@ -4,7 +4,7 @@
 -- Sabab: pretenziya faqat xat shabloni edi (lib/shartnoma-shablon): qayd, muddat, javob, summa va dalil saqlanmasdi.
 --   t2_tomon_murojaat / t2_xat mos emas: ular faqat tizimdagi IKKI kompaniya orasida (faol aloqa) va yozilishi bilan qarshi tomonga ko'rinadi;
 --   pretenziya esa shartnomaning istalgan tomoniga (tizimda yo'q bo'lsa ham) beriladigan ichki yuridik qayd va qoralama bo'lib turadi.
--- ADDITIV: 3 jadval + 7 RPC + 5 ichki yordamchi. Qayta ta'riflangan mavjud funksiya BITTA: t2_hujjat_eslatma_v1 (20261127000000 tanasi + bitta qator:
+-- ADDITIV: 3 jadval + 7 RPC + 6 ichki yordamchi. Qayta ta'riflangan mavjud funksiya BITTA: t2_hujjat_eslatma_v1 (20261127000000 tanasi + bitta qator:
 --   pretenziya javob muddati). Mavjud mavzular (hujjat.muddat_yaqin / hujjat.muddat_otdi) qayta ishlatiladi, yangi cron yo'q.
 --
 -- Qoidalar:
@@ -13,6 +13,10 @@
 --   * pul maydonlari faqat financial.read bilan qaytadi, faqat financial.write bilan (alohida RPC) yoziladi; auditga summa qiymati yozilmaydi;
 --   * qolgan hammasi document.read / document.write (yurist rolida bor). To'xtalish va foto - fakt.read, akt - f2.read bor odam biriktiradi;
 --     biriktirilgan dalilning PULSIZ tavsifi pretenziyani ko'ra oladigan odamga ko'rinadi;
+--   * OBYEKT DOIRASI (_t2_topshiriq_doira = _t2_obyekt_doira_ok, obyektsiz - ochiq): ruxsati ayrim obyektlar bilan cheklangan odam boshqa obyektga oid pretenziyani
+--     ko'rmaydi va yozmaydi (DOIRA_YOQ; ro'yxatda faqat soni aytiladi). Obyektsiz (butun shartnoma bo'yicha) pretenziya mavjud shartnoma RPC lari kabi - a'zolik va
+--     ruxsat bilan. Dalil har doim O'Z obyekti bo'yicha: yopiq obyekt yozuvini biriktirib, olib yoki ko'rib bo'lmaydi - «boshqa obyekt» deb belgilanadi;
+--   * bekor qilingan shartnomaga YANGI pretenziya yozilmaydi, lekin undagi ochiq pretenziya ishlayveradi (tuzatish, javob, dalil, yopish);
 --   * javob muddatini foydalanuvchi yozadi (qonuniy muddat o'ylab topilmaydi; shartnomada saqlanadigan pretenziya muddati ustuni yo'q);
 --   * holat: qoralama -> ochiq -> javob_berildi -> yopildi; bekor. Kelgan pretenziya darhol ochiq. Qoralamadan keyingi tuzatish - sabab bilan, tarix o'chmaydi;
 --   * hech narsa yuborilmaydi: «topshir» - odam o'zi topshirganini qayd qilishi;
@@ -20,6 +24,10 @@
 -- Funksiya nomida narx/tolov/f2 yo'q: shlyuz tasnifi (dataPermission) document.read; yozish - write-command-policy.ts dagi aniq capability.
 -- Hajm: qator ~1 KB, dalil ~100 B, tarix ~300 B; shartnomaga bir necha qator. Backfill yo'q. versiya: texnik - t2_qator o'qilmaydi.
 -- Migratsiyada o'z begin/commit YO'Q (ijrochi tranzaksiyada qo'llaydi).
+
+do $pre$ begin
+  if to_regprocedure('public._t2_topshiriq_doira(bigint,bigint,bigint)') is null then raise exception '20270303164200: avval 20261108600000 qo''llanishi kerak'; end if;
+end $pre$;
 
 create table if not exists public.t2_shartnoma_pretenziya (
   id bigint generated always as identity primary key,
@@ -127,6 +135,19 @@ returns bigint[] language sql stable security definer set search_path = public, 
     select b.obyekt_id from public.t2_shartnoma_qoshimcha_bog b where b.shartnoma_id = p_shartnoma_id and b.holat = 'faol') x
 $$;
 
+-- Dalil yozuvining O'Z obyekti (doira shu bo'yicha tekshiriladi). NULL - obyektsiz (shartnoma hujjati, obyektsiz remark) yoki yozuv yo'q.
+create or replace function public._t2_shartnoma_pretenziya_dalil_obyekt(p_tur text, p_manba_id bigint)
+returns bigint language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v bigint;
+begin
+  if p_tur = 'prostoy' then select x.obyekt_id into v from public.t2_maydon_prostoy x where x.id = p_manba_id;
+  elsif p_tur = 'akt' then select x.obyekt_id into v from public.t2_akt x where x.id = p_manba_id;
+  elsif p_tur = 'sub_akt' then select x.obyekt_id into v from public.t2_sub_akt x where x.id = p_manba_id;
+  elsif p_tur = 'murojaat' then select x.obyekt_id into v from public.t2_tomon_murojaat x where x.id = p_manba_id;
+  elsif p_tur = 'foto' then select x.obyekt_id into v from public.t2_foto_dalil x where x.id = p_manba_id; end if;
+  return v;
+end $$;
+
 -- Dalil yaroqliligi: NULL - yaroqli, aks holda xato kodi. Ruxsat ham shu yerda: o'zi ko'ra olmaydigan yozuvni biriktirib bo'lmaydi.
 create or replace function public._t2_shartnoma_pretenziya_dalil_xato(p_kompaniya_id bigint, p_actor_id bigint, p_shartnoma_id bigint, p_obyekt_id bigint, p_tur text, p_manba_id bigint)
 returns text language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -158,6 +179,7 @@ begin
     select exists (select 1 from public.t2_shartnoma_hujjat h where h.document_id = p_manba_id and h.shartnoma_id = p_shartnoma_id
                       and h.kompaniya_id = p_kompaniya_id and h.holat = 'faol') into v_bor;
   end if;
+  if v_bor and not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, public._t2_shartnoma_pretenziya_dalil_obyekt(p_tur, p_manba_id)) then return 'DALIL_DOIRA_YOQ'; end if;
   return case when v_bor then null else 'DALIL_TOPILMADI' end;
 end $$;
 
@@ -238,6 +260,7 @@ begin
   else
     select * into v_e from public.t2_shartnoma_pretenziya where id = p_id and kompaniya_id = p_kompaniya_id for update;
     if not found then return jsonb_build_object('ok', false, 'code', 'PRETENZIYA_NOT_FOUND'); end if;
+    if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_e.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
     if p_kutilgan_versiya is null or v_e.versiya <> p_kutilgan_versiya then return jsonb_build_object('ok', false, 'code', 'STALE_VERSION', 'versiya', v_e.versiya); end if;
     if v_e.holat in ('yopildi', 'bekor') then return jsonb_build_object('ok', false, 'code', 'HOLAT_YOPIQ'); end if;
     v_n := v_e;
@@ -273,6 +296,7 @@ begin
   if v_n.obyekt_id is not null and v_n.obyekt_id is distinct from v_e.obyekt_id and not (v_n.obyekt_id = any (public._t2_shartnoma_pretenziya_obyektlar(v_n.shartnoma_id))) then
     return jsonb_build_object('ok', false, 'code', 'OBYEKT_SHARTNOMADA_EMAS');
   end if;
+  if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_n.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
   if p_id is not null and v_n.obyekt_id is distinct from v_e.obyekt_id and exists (select 1 from public.t2_shartnoma_pretenziya_dalil x where x.pretenziya_id = p_id and x.holat = 'faol') then
     return jsonb_build_object('ok', false, 'code', 'DALIL_BOR');
   end if;
@@ -341,6 +365,7 @@ begin
   if length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
   select * into v_e from public.t2_shartnoma_pretenziya where id = p_id and kompaniya_id = p_kompaniya_id for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'PRETENZIYA_NOT_FOUND'); end if;
+  if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_e.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
   if p_kutilgan_versiya is null or v_e.versiya <> p_kutilgan_versiya then return jsonb_build_object('ok', false, 'code', 'STALE_VERSION', 'versiya', v_e.versiya); end if;
   if not (case p_amal when 'topshir' then v_e.holat = 'qoralama' when 'javob' then v_e.holat in ('ochiq', 'javob_berildi') when 'yop' then v_e.holat in ('ochiq', 'javob_berildi')
                       when 'qayta_och' then v_e.holat = 'yopildi' else v_e.holat in ('qoralama', 'ochiq', 'javob_berildi') end) then
@@ -413,6 +438,7 @@ begin
   if length(coalesce(v_asos, '')) > 500 or length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
   select * into v_e from public.t2_shartnoma_pretenziya where id = p_id and kompaniya_id = p_kompaniya_id for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'PRETENZIYA_NOT_FOUND'); end if;
+  if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_e.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
   if p_kutilgan_versiya is null or v_e.versiya <> p_kutilgan_versiya then return jsonb_build_object('ok', false, 'code', 'STALE_VERSION', 'versiya', v_e.versiya); end if;
   if v_e.holat in ('yopildi', 'bekor') then return jsonb_build_object('ok', false, 'code', 'HOLAT_YOPIQ'); end if;
   if p_tur = 'qabul' and p_summa is not null then
@@ -453,6 +479,9 @@ begin
   if length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
   select * into v_e from public.t2_shartnoma_pretenziya where id = p_id and kompaniya_id = p_kompaniya_id for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'PRETENZIYA_NOT_FOUND'); end if;
+  if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_e.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
+  if exists (select 1 from public.t2_shartnoma_pretenziya_dalil x where x.pretenziya_id = p_id and x.holat = 'faol' and x.id = any (coalesce(p_olish, '{}'::bigint[]))
+       and not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, public._t2_shartnoma_pretenziya_dalil_obyekt(x.tur, x.manba_id))) then return jsonb_build_object('ok', false, 'code', 'DALIL_DOIRA_YOQ'); end if;
   if v_e.holat in ('yopildi', 'bekor') then return jsonb_build_object('ok', false, 'code', 'HOLAT_YOPIQ'); end if;
   if coalesce(cardinality(p_olish), 0) > 0 and v_e.holat <> 'qoralama' and length(coalesce(v_sabab, '')) < 3 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
   for d in select value from jsonb_array_elements(coalesce(p_qosh, '[]'::jsonb)) loop
@@ -481,7 +510,7 @@ end $$;
 -- yaqin = mavjud eslatma oynasi (2 kun, t2-hujjat-eslatma-kunlik) bilan bir xil. Pul kalitlari faqat financial.read bor bo'lsa qo'shiladi (summa_korinadi).
 create or replace function public.t2_shartnoma_pretenziya_royxat_v1(p_kompaniya_id bigint, p_actor_id bigint, p_shartnoma_id bigint default null)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v_pul boolean; v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_q jsonb; v_jami jsonb; v_soni integer;
+declare v_pul boolean; v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_q jsonb; v_jami jsonb; v_soni integer; v_yopiq integer; v_ob bigint[];
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
@@ -489,7 +518,12 @@ begin
     return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_NOT_FOUND');
   end if;
   v_pul := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read');
-  select count(*) into v_soni from public.t2_shartnoma_pretenziya p
+  -- Pretenziyalari bor obyektlardan odamga ochiqlari (har obyekt bir marta tekshiriladi); boshqasi ro'yxatga ham, jamiga ham kirmaydi - soni aytiladi.
+  select coalesce(array_agg(z.obyekt_id), '{}'::bigint[]) into v_ob from (select distinct p.obyekt_id from public.t2_shartnoma_pretenziya p
+    where p.kompaniya_id = p_kompaniya_id and p.obyekt_id is not null and case when p_shartnoma_id is null then p.holat = 'ochiq' else p.shartnoma_id = p_shartnoma_id end) z
+   where public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, z.obyekt_id);
+  select count(*) filter (where p.obyekt_id is null or p.obyekt_id = any (v_ob)), count(*) filter (where p.obyekt_id is not null and not (p.obyekt_id = any (v_ob))) into v_soni, v_yopiq
+    from public.t2_shartnoma_pretenziya p
    where p.kompaniya_id = p_kompaniya_id and case when p_shartnoma_id is null then p.holat = 'ochiq' else p.shartnoma_id = p_shartnoma_id end;
   select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'shartnoma_id', x.shartnoma_id, 'shartnoma_raqam', s.raqam, 'obyekt_id', x.obyekt_id, 'obyekt', o.nom, 'yonalish', x.yonalish, 'mavzu', x.mavzu,
              'tomon_nom', x.tomon_nom, 'tomon_rol', x.tomon_rol, 'raqam', x.raqam, 'matn', left(x.matn, 240), 'sana', x.sana, 'javob_muddati', x.javob_muddati, 'holat', x.holat,
@@ -499,6 +533,7 @@ begin
              || case when v_pul then jsonb_build_object('talab_summa', x.talab_summa, 'qabul_summa', x.qabul_summa) else '{}'::jsonb end order by x.tartib), '[]'::jsonb) into v_q
     from (select p.*, row_number() over (order by case when p_shartnoma_id is null then p.javob_muddati end nulls last, p.id desc) as tartib from public.t2_shartnoma_pretenziya p
            where p.kompaniya_id = p_kompaniya_id and case when p_shartnoma_id is null then p.holat = 'ochiq' else p.shartnoma_id = p_shartnoma_id end
+             and (p.obyekt_id is null or p.obyekt_id = any (v_ob))
            order by tartib limit 200) x
     join public.t2_shartnoma s on s.id = x.shartnoma_id left join public.t2_obyekt o on o.id = x.obyekt_id left join public.t2_foydalanuvchi f on f.id = x.masul_id;
   if p_shartnoma_id is not null then
@@ -508,9 +543,9 @@ begin
              order by g.yonalish, g.holat), '[]'::jsonb) into v_jami
       from (select p.yonalish, p.holat, count(*) as soni, sum(p.talab_summa) as talab, count(p.talab_summa) as talab_malum, sum(p.qabul_summa) as qabul, count(p.qabul_summa) as qabul_malum,
                    count(*) filter (where p.javob_natija in ('toliq', 'qisman')) as qabul_kerak
-              from public.t2_shartnoma_pretenziya p where p.shartnoma_id = p_shartnoma_id and p.kompaniya_id = p_kompaniya_id group by p.yonalish, p.holat) g;
+              from public.t2_shartnoma_pretenziya p where p.shartnoma_id = p_shartnoma_id and p.kompaniya_id = p_kompaniya_id and (p.obyekt_id is null or p.obyekt_id = any (v_ob)) group by p.yonalish, p.holat) g;
   end if;
-  return jsonb_build_object('ok', true, 'bugun', v_bugun, 'soni', v_soni, 'chegara', 200, 'summa_korinadi', v_pul, 'qatorlar', v_q, 'jami', v_jami,
+  return jsonb_build_object('ok', true, 'bugun', v_bugun, 'soni', v_soni, 'yopiq_soni', v_yopiq, 'chegara', 200, 'summa_korinadi', v_pul, 'qatorlar', v_q, 'jami', v_jami,
     'yozish', public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'));
 end $$;
 
@@ -523,6 +558,7 @@ begin
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
   select * into v_p from public.t2_shartnoma_pretenziya where id = p_id and kompaniya_id = p_kompaniya_id;
   if not found then return jsonb_build_object('ok', false, 'code', 'PRETENZIYA_NOT_FOUND'); end if;
+  if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_p.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
   v_pul := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read');
   return jsonb_build_object('ok', true, 'summa_korinadi', v_pul, 'yozish', public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'),
     'summa_yozish', public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.write'),
@@ -532,7 +568,9 @@ begin
            'xat_fayl', (select d.original_filename from public.t2_document_registry d where d.id = v_p.xat_document_id),
            'javob_fayl', (select d.original_filename from public.t2_document_registry d where d.id = v_p.javob_document_id)),
     'dalillar', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'tur', d.tur, 'manba_id', d.manba_id,
-                        'malumot', public._t2_shartnoma_pretenziya_dalil_malumot(p_kompaniya_id, v_p.shartnoma_id, d.tur, d.manba_id)) order by d.tur, d.id), '[]'::jsonb)
+                        -- Yopiq obyekt yozuvi: borligi yashirilmaydi, mazmuni berilmaydi
+                        'malumot', case when public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, public._t2_shartnoma_pretenziya_dalil_obyekt(d.tur, d.manba_id))
+                                        then public._t2_shartnoma_pretenziya_dalil_malumot(p_kompaniya_id, v_p.shartnoma_id, d.tur, d.manba_id) else jsonb_build_object('yopiq', true) end) order by d.tur, d.id), '[]'::jsonb)
                    from (select * from public.t2_shartnoma_pretenziya_dalil where pretenziya_id = p_id and holat = 'faol' order by id limit 400) d),
     'tarix', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'amal', h.amal, 'kim', f.ism, 'yaratildi', h.yaratildi)
                         || case when v_pul or h.amal not in ('talab_summa', 'qabul_summa') then jsonb_build_object('ozgarish', h.ozgarish, 'sabab', h.sabab) else '{}'::jsonb end order by h.id desc), '[]'::jsonb)
@@ -551,22 +589,24 @@ begin
   if p_shartnoma_id is null and p_obyekt_id is null then return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_KERAK'); end if;
   if p_shartnoma_id is not null and not exists (select 1 from public.t2_shartnoma s where s.id = p_shartnoma_id and s.kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_NOT_FOUND'); end if;
   if p_obyekt_id is not null and not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'OBYEKT_NOT_FOUND'); end if;
+  if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, p_obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
   v_yoz := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write');
   v_fakt := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.read'); v_f2 := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.read');
-  select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'raqam', s.raqam, 'nom', s.nom, 'turi', s.turi, 'asosiy', s.asosiy,
+  select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'raqam', s.raqam, 'nom', s.nom, 'turi', s.turi, 'asosiy', s.asosiy, 'bekor', s.holat = 'bekor',
            'tomonlar', (select coalesce(jsonb_agg(jsonb_build_object('nom', t.nom, 'rol', t.rol, 'inn', t.inn, 'biz', t.tomon_kompaniya_id is not distinct from p_kompaniya_id
                                                              or exists (select 1 from public.t2_kompaniya k where k.id = p_kompaniya_id and lower(btrim(k.nom)) = lower(btrim(t.nom)))) order by t.tartib, t.id), '[]'::jsonb)
                           from public.t2_shartnoma_tomon t where t.shartnoma_id = s.id),
-           'obyektlar', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'nom', o.nom) order by o.nom, o.id), '[]'::jsonb) from public.t2_obyekt o where o.id = any (s.ob))) order by s.asosiy desc, s.id), '[]'::jsonb) into v_sh
+           'obyektlar', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'nom', o.nom) order by o.nom, o.id), '[]'::jsonb) from public.t2_obyekt o where o.id = any (s.ob) and public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, o.id))) order by s.asosiy desc, s.id), '[]'::jsonb) into v_sh
     from (select x.*, public._t2_shartnoma_pretenziya_obyektlar(x.id) as ob from public.t2_shartnoma x
-           where x.kompaniya_id = p_kompaniya_id and x.holat <> 'bekor' and (p_shartnoma_id is null or x.id = p_shartnoma_id)) s
+           where x.kompaniya_id = p_kompaniya_id and case when p_shartnoma_id is null then x.holat <> 'bekor' else x.id = p_shartnoma_id end) s   -- aniq so'ralgan shartnoma bekor bo'lsa ham qaytadi
    where p_shartnoma_id is not null or p_obyekt_id = any (s.ob);
   if v_yoz then
     select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'ism', f.ism, 'rol', z.rol) order by f.ism, f.id), '[]'::jsonb) into v_az
       from public.t2_azolik z join public.t2_foydalanuvchi f on f.id = z.foydalanuvchi_id where z.kompaniya_id = p_kompaniya_id and z.holat = 'faol';
   end if;
   if p_shartnoma_id is not null and v_yoz then
-    v_ob := case when p_obyekt_id is not null then array[p_obyekt_id] else public._t2_shartnoma_pretenziya_obyektlar(p_shartnoma_id) end;
+    select coalesce(array_agg(o), '{}'::bigint[]) into v_ob from unnest(case when p_obyekt_id is not null then array[p_obyekt_id] else public._t2_shartnoma_pretenziya_obyektlar(p_shartnoma_id) end) o
+     where public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, o);
     if v_fakt and to_regclass('public.t2_maydon_prostoy') is not null then
       select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'malumot', public._t2_shartnoma_pretenziya_dalil_malumot(p_kompaniya_id, p_shartnoma_id, 'prostoy', x.id)) order by x.sana desc, x.id desc), '[]'::jsonb) into v_x
         from (select p.id, p.sana from public.t2_maydon_prostoy p where p.kompaniya_id = p_kompaniya_id and p.holat = 'faol' and p.obyekt_id = any (v_ob) order by p.sana desc, p.id desc limit 200) x;

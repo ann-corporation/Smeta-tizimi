@@ -4,6 +4,7 @@
  * (noma'lum emas). Bu summalar qarz, to'lov va buxgalteriyaga kirmaydi.
  */
 import type { Javobgar, ProstoySabab } from '../quruvchi/maydon';
+import { toshkentSana } from '../yuk-tashish/bitim-hujjat';
 
 export const YONALISHLAR = ['bizdan', 'bizga'] as const;
 export type Yonalish = typeof YONALISHLAR[number];
@@ -92,7 +93,7 @@ export function tafsilTekshir(x: unknown): PretenziyaTafsil | null {
     summaKorinadi: n.summa_korinadi, yozish: n.yozish === true, summaYozish: n.summa_yozish === true,
     dalillar: royxat(n.dalillar).flatMap((d): Dalil[] => { const i = son(d.id), m = son(d.manba_id), tur = biri(d.tur, DALIL_TURLARI); return i != null && m != null && tur ? [{ id: i, tur, manbaId: m, malumot: dalilMalumot(d.malumot) }] : []; }),
     tarix: royxat(n.tarix).flatMap((r): PretenziyaTarix[] => { const i = son(r.id); return i != null && typeof r.amal === 'string' && r.amal in TARIX_NOMI
-      ? [{ id: i, amal: r.amal as TarixAmal, kim: matn(r.kim), yaratildi: sana(r.yaratildi), sabab: matn(r.sabab), ozgarish: obj(r.ozgarish) }] : []; }),
+      ? [{ id: i, amal: r.amal as TarixAmal, kim: matn(r.kim), yaratildi: toshkentSana(matn(r.yaratildi)), sabab: matn(r.sabab), ozgarish: obj(r.ozgarish) }] : []; }),
   };
 }
 

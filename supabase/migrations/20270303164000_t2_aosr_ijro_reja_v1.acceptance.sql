@@ -17,6 +17,10 @@ select 'jadvalga_togridan_yozilmaydi', bool_and(not has_table_privilege(r, 'publ
 union all
 select 'oqish_stable', p.provolatile = 's' from pg_proc p where p.oid = to_regprocedure('public.t2_aosr_ijro_reja_royxat_v1(bigint,bigint,bigint)')
 union all
+select 'ppr_zanjirda_bitta_amaldagi', to_regclass('public.t2_aosr_ijro_ppr_amalda_uq') is not null
+  and not exists (select 1 from public.t2_aosr_ijro_ppr where holat = 'tasdiqlangan' group by coalesce(zanjir_id, id) having count(*) > 1)
+  and not exists (select 1 from public.t2_aosr_ijro_ppr where amal_tugash < amal_boshi)
+union all
 select 'ruxsat_ariza_sana', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 't2_obyekt_ruxsat' and column_name = 'ariza_sana' and data_type = 'date')
 union all
 select 'mavjud_ruxsat_yozuvlari_buzilmadi', not exists (select 1 from public.t2_obyekt_ruxsat where ariza_sana is not null and sana is not null and ariza_sana > sana);

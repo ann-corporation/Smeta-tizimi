@@ -48,6 +48,7 @@ drop function if exists public.t2_shartnoma_pretenziya_saqla_v1(bigint, bigint, 
 drop function if exists public._t2_shartnoma_pretenziya_eslatma(integer);
 drop function if exists public._t2_shartnoma_pretenziya_dalil_malumot(bigint, bigint, text, bigint);
 drop function if exists public._t2_shartnoma_pretenziya_dalil_xato(bigint, bigint, bigint, bigint, text, bigint);
+drop function if exists public._t2_shartnoma_pretenziya_dalil_obyekt(text, bigint);
 drop function if exists public._t2_shartnoma_pretenziya_obyektlar(bigint);
 drop function if exists public._t2_shartnoma_pretenziya_takror(uuid, bigint, text, jsonb);
 drop table if exists public.t2_shartnoma_pretenziya_tarix;

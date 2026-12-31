@@ -17,6 +17,10 @@ describe('pretenziya modeli', () => {
     expect(royxatTekshir({ ...R, soni: 3, qatorlar: [Q, { ...Q, holat: 'boshqa' }] })).toMatchObject({ soni: 3, kesilgan: true, qatorlar: [{ id: 1 }] });
     expect(tafsilTekshir({ pretenziya: { ...Q, versiya: 1 }, dalillar: [] })).toBeNull();
   });
+  it('tarix vaqti Toshkent sanasida ko‘rinadi: UTC da 19:00 dan keyin — ertangi kun', () => {
+    const d = tafsilTekshir({ pretenziya: { ...Q, versiya: 1, sana: '2026-12-30' }, dalillar: [], summa_korinadi: false, tarix: [{ id: 1, amal: 'yaratildi', yaratildi: '2026-12-30T19:05:00+00:00' }, { id: 2, amal: 'javob', yaratildi: '2026-12-30T18:55:00+00:00' }] })!;
+    expect([d.p.sana, ...d.tarix.map((x) => x.yaratildi)]).toEqual(['2026-12-30', '2026-12-31', '2026-12-30']);
+  });
   it('tafsil: dalil manbasi topilmasa null, bekor yozuv — amalda emas; tanilmagan tarix amali tashlanadi', () => {
     const d = tafsilTekshir({ pretenziya: { ...Q, versiya: '3', talab_summa: 0 }, summa_korinadi: false, dalillar: [{ id: 1, tur: 'prostoy', manba_id: 11, malumot: { soat: '3.5', sana: '2026-12-02T00:00:00', amalda: false } }, { id: 2, tur: 'foto', manba_id: 5, malumot: null }, { id: 3, tur: 'x', manba_id: 1 }],
       tarix: [{ id: 1, amal: 'yaratildi', yaratildi: '2026-12-01T10:00:00Z' }, { id: 2, amal: 'nimadir' }] })!;

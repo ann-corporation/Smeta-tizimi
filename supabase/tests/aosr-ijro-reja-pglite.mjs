@@ -121,6 +121,31 @@ eq((await ppr(11, 'bekor', r2.id, { versiya: 2, sabab: 'Xato hujjat' })).tikland
 p = await birPpr(r1.id); eq([p.holat, p.amal_tugash, p.almashtirdi_id], ['tasdiqlangan', null, null]);
 eq(await birPpr(r2.id), undefined, 'bekor yozuv ro‘yxatda yo‘q');
 
+/* ───── 2b. Zanjirda bittadan ortiq amaldagi reviziya bo'lmaydi; amal davri teskari bo'lmaydi ───── */
+{
+  const Q = { tur: 'ppr', nom: 'Zanjir', raqam: 'PPR-Z', reviziya: '0' }, tasdiq = (id, v, boshi) => ppr(11, 'tasdiqla', id, { versiya: v, tasdiqladi_fio: 'Bosh muhandis', tasdiq_sana: kun(-20), amal_boshi: boshi });
+  const zanjir = async () => (await db.query(`select reviziya r, holat h, amal_tugash::text t from t2_aosr_ijro_ppr where raqam = 'PPR-Z' order by id`)).rows.map((x) => [x.r, x.h, x.t]);
+  const z0 = (await ppr(11, 'saqla', null, Q)).id; eq((await tasdiq(z0, 1, kun(-20))).ok, true);
+  const z1 = (await ppr(11, 'reviziya', z0, { versiya: 2, nom: 'Zanjir', reviziya: '1' })).id; eq((await tasdiq(z1, 1, kun(-10))).ok, true);
+  const z2 = (await ppr(11, 'reviziya', z1, { versiya: 2, nom: 'Zanjir', reviziya: '2' })).id;   // 1-reviziyadan qoralama
+  eq((await ppr(11, 'bekor', z1, { versiya: 2, sabab: 'Xato hujjat' })).tiklandi_id, z0);
+  eq((await birPpr(z2)).oldingi_id, z0, 'qoralama tiklangan reviziyaga bog‘lanadi');
+  eq((await ppr(11, 'reviziya', z0, { versiya: (await birPpr(z0)).versiya, nom: 'Zanjir', reviziya: '1b' })).code, 'REVIZIYA_BOR', 'ikkinchi shox ochilmaydi');
+  // amaldagisi kuchga kirgan kundan erta — rad, hech narsa o'zgarmaydi
+  eq(await tasdiq(z2, 1, kun(-20)), { ok: true, id: z2, versiya: 2, qoshildi: 0, ayirildi: 0 }, 'aynan o‘sha kun — mumkin');
+  eq(await zanjir(), [['0', 'almashtirilgan', kun(-20)], ['1', 'bekor', null], ['2', 'tasdiqlangan', null]], 'ikki amaldagi reviziya yo‘q');
+  eq((await birPpr(z2)).oldingi_id, z0);
+  const z3 = (await ppr(11, 'reviziya', z2, { versiya: 2, nom: 'Zanjir', reviziya: '3' })).id; eq((await tasdiq(z3, 1, kun(5))).ok, true);
+  const z4 = (await ppr(11, 'reviziya', z3, { versiya: 2, nom: 'Zanjir', reviziya: '4' })).id, eski = await zanjir();
+  eq(await tasdiq(z4, 1, kun(-2)), { ok: false, code: 'AMAL_OLDINGIDAN_ERTA', amal_boshi: kun(5), raqam: 'PPR-Z', reviziya: '3' }, 'tugashi boshidan oldin bo‘lib qolmaydi');
+  eq(await zanjir(), eski, 'rad etilganda hech narsa yozilmaydi');
+  eq((await ppr(11, 'bekor', z3, { versiya: 2, sabab: 'Kuchga kirmadi' })).tiklandi_id, z2); eq((await tasdiq(z4, 1, kun(-2))).ok, true, 'oldingisi bekor qilinsa — mumkin');
+  eq((await zanjir()).filter((x) => x[1] === 'tasdiqlangan'), [['4', 'tasdiqlangan', null]]);
+  // Qoidani bazaning o'zi ham ushlaydi
+  await rad(db.query(`update t2_aosr_ijro_ppr set holat = 'tasdiqlangan', almashtirdi_id = null, amal_tugash = null where id = ${z2}`), /ppr_amalda_uq/);
+  await rad(db.query(`update t2_aosr_ijro_ppr set amal_tugash = amal_boshi - 1 where id = ${z2}`), /ppr_amal_chk/);
+}
+
 /* ───── 3. Sifat rejasi: yozish ───── */
 const N = (qator_id, tur, nima, dalil = null, z = {}) => ({ qator_id, tur, nima, dalil, ...z });
 await rad(nuqta(12, 'qosh', null, [N(100, 'qabul', 'Akt', 'aosr')]), /PERMISSION_DENIED/);

@@ -69,6 +69,10 @@ describe('yakuniy qabul', () => {
     expect([y.kafolatTugash, y.kafolatTugagan, y.obyektSanalari.length, y.tarix.length]).toEqual([null, null, 0, 1]);
     expect(yakuniyQabulTekshir({ versiya: 4 })).toBeNull();
   });
+  it('tarix vaqti Toshkent sanasida: UTC da 20:30 — ertangi kun', () => {
+    const y = yakuniyQabulTekshir({ versiya: 1, tarix: [{ id: 1, amal: 'yozildi', sana: '2026-12-30', yaratildi: '2026-12-30T20:30:00.123456+00:00' }, { id: 2, amal: 'bekor', yaratildi: null }] })!;
+    expect(y.tarix.map((x) => [x.sana, x.yaratildi])).toEqual([['2026-12-30', '2026-12-31'], [null, null]]);
+  });
   it('kelajak, hujjatsiz, sababsiz tuzatish/bekor — rad', () => {
     const f = { sana: '2026-06-30', hujjat: 'Акт № 5', sabab: '' };
     expect(qabulXatosi(f, null, '2026-06-30')).toBeNull();
