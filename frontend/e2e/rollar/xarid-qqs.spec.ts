@@ -26,7 +26,8 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
       await page.screenshot({ path: `yurish/${f}.png` }).catch(() => undefined);
       const t = await page.evaluate(() => ({ en: document.documentElement.scrollWidth, oyna: window.innerWidth, chiq: [...document.querySelectorAll<HTMLElement>('[role=dialog] button, [role=dialog] input, [role=dialog] select, main button, main input, main select')].filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || (r.right <= window.innerWidth + 1 && r.left >= -1)) return false; for (let p = e.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowX)) return false; return true; }).slice(0, 6).map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 40)) }));
       ayt(`[${f}] kenglik ${t.en}/${t.oyna}${t.en > t.oyna + 1 ? ' TOSHDI' : ''}${t.chiq.length ? ' CHIQIB KETGAN: ' + t.chiq.join(' | ') : ''}`);
-      const oy = page.getByRole('dialog').last(); ayt(`   matn: ${norm(await (await oy.isVisible().catch(() => false) ? oy : page.locator('main')).innerText({ timeout: 3_000 }).catch(() => '')).slice(0, 1500)}`);
+      const oy = page.getByRole('dialog').last(); let m = norm(await (await oy.isVisible().catch(() => false) ? oy : page.locator('main').last()).innerText({ timeout: 3_000 }).catch(() => '')); if (!m) m = `[main bo‘sh; ${page.url()}] ` + norm(await page.locator('body').innerText().catch(() => ''));
+      ayt(`   matn: ${m.length > 2600 ? m.slice(0, 200) + ' … ' + m.slice(-2300) : m}`);
       const yomon = [...k.xato, ...k.javob.filter((j) => j.status >= 400).map((j) => `${j.status} ${j.nom} -> ${j.tana.slice(0, 140)}`)]; if (yomon.length) ayt('   xato: ' + [...new Set(yomon)].join(' || ').slice(0, 900));
     };
     const qadam = async (x: string, f: () => Promise<void>) => { try { await f(); ayt(`OK ${olcham}: ${x}`); } catch (e) { ayt(`YIQILDI ${olcham}: ${x}: ${String((e as Error).message).split('\n').slice(0, 4).join(' ').slice(0, 500)}`); await surat('yiqildi'); expect.soft(null, x).not.toBeNull(); } };
@@ -52,9 +53,9 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
     const yetkaz = async (id: number) => { if (!id) throw new Error('buyurtma yo‘q');
       await kir(k, 'Y' as Komp, 'boss', '/admin/yetkazuvchi'); await page.getByRole('tab', { name: /^Buyurtma/ }).click(); const q = page.locator('li').filter({ has: page.getByText('#' + id, { exact: true }) });
       await expect(q).toBeVisible(); await surat('yetkazuvchi-buyurtma');
-      for (const b of ['Qabul qilish', 'Bajarishni boshlash', 'Tayyor']) { await page.getByRole('tab', { name: /^(Buyurtma|Jo‘natdim)/ }).first().click(); await q.getByRole('button', { name: b, exact: true }).click(); await k.tin(); }
+      for (const b of ['Qabul qilish', 'Bajarishni boshlash', 'Tayyor']) { await q.getByRole('button', { name: b, exact: true }).click(); await k.tin(); }
       const manzil = page.getByLabel('Qayerdan olib ketiladi (ombor, manzil)'); if (await manzil.isVisible().catch(() => false)) { await manzil.fill('Sinov zavodi, 1-darvoza'); await page.getByRole('button', { name: 'Saqlash va tayyor' }).click(); await k.tin(); }
-      await page.getByRole('tab', { name: /^Jo‘natdim/ }).click(); await surat('yetkazuvchi-tayyor'); await q.getByRole('button', { name: 'Topshirdim', exact: true }).click(); await k.tin(); await surat('yetkazuvchi-topshirdi');
+      await surat('yetkazuvchi-tayyor'); await q.getByRole('button', { name: 'Topshirdim', exact: true }).click(); await k.tin(); await page.getByRole('tab', { name: /^Jo‘natdim/ }).click(); await expect(q).toBeVisible(); await surat('yetkazuvchi-topshirdi');
     };
     const qabul = async (id: number, m: string | null) => { if (!id) throw new Error('buyurtma yo‘q');
       await zayavkaSahifa('taminotchi'); const q = buyurtmaQator().filter({ hasText: '#' + id }).first(); await q.getByRole('button', { name: /Qabul qildim|qabul qiling/ }).click(); const oy = page.getByRole('dialog', { name: /Buyurtmani qabul qilish/ });
@@ -64,10 +65,10 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
     /** Yetkazib beruvchining «Qarz» bo'limi va hisobi. */
     const yetQarz = async (id: number, kut: RegExp) => { if (!id) throw new Error('buyurtma yo‘q');
       await kir(k, 'Y' as Komp, 'boss', '/admin/yetkazuvchi'); await page.getByRole('tab', { name: /^Qabul qilingan/ }).click(); const q = page.locator('li').filter({ has: page.getByText('#' + id, { exact: true }) });
-      await q.getByRole('button', { name: 'To‘lov hisobi' }).click(); await k.tin(); await surat('yetkazuvchi-hisob'); await expect.soft(page.getByTestId('hujjat-jami')).toHaveText(kut); await page.keyboard.press('Escape');
-      await page.getByRole('tab', { name: /^Qarz/ }).click(); await k.tin(); await surat('yetkazuvchi-qarz'); await expect.soft(page.locator('main').getByText(kut).filter({ visible: true }).first()).toBeVisible();
+      await q.getByRole('button', { name: 'To‘lov hisobi' }).click(); await k.tin(); await surat('yetkazuvchi-hisob'); await expect(page.getByTestId('hujjat-jami')).toHaveText(kut); await page.keyboard.press('Escape');
+      await page.getByRole('tab', { name: /^Qarz/ }).click(); await k.tin(); await surat('yetkazuvchi-qarz'); await expect(page.locator('main').getByText(kut).filter({ visible: true }).first()).toBeVisible();
     };
-    const xarQarz = async (kut: RegExp | null, yol: string, rol: string, x: string) => { await kir(k, 'K', rol, yol); await k.tin(); await surat(x); if (kut) await expect.soft(page.locator('main').getByText(kut).filter({ visible: true }).first()).toBeVisible(); };
+    const xarQarz = async (kut: RegExp | null, yol: string, rol: string, x: string) => { await kir(k, 'K', rol, yol); await k.tin(); await surat(x); if (kut) await expect(page.locator('main').getByText(kut).filter({ visible: true }).first()).toBeVisible(); };
 
     let a = 0, b = 0;
     await qadam('12 % va sana bilan buyurtma', async () => { await zayavka(nom, 10, 't'); a = await buyurtma(nom, '850000', /^12/, '2027-02-10', P('8 500 000[^]*1 020 000[^]*9 520 000')); });
