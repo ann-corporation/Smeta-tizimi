@@ -437,6 +437,8 @@ const AMALLAR = {
   transport_xarajat_otkaz_v1: { rpc: 't2_tr_xarajat_otkaz_v1' },
   /* Qabul qilingan ijara akti yoki yopilgan reysni obyekt xarajatiga yozish (20270304110000): bitta hujjat - bitta xarajat. */
   mashina_xarajat_v1: { rpc: 't2_tr_mashina_xarajat_v1' },
+  /* Shina hisobi: qo'shish, o'rnatish, yechish, chiqarish (20270304110200). */
+  tr_shina_yoz_v1: { rpc: 't2_tr_shina_yoz_v1' },
   /* Egasi 2026-10-27: moliyaviy tahlil — tizimda yo'q ko'rsatkichni qo'lda kiritish/almashtirish/bekor (append-only, idempotent). */
   /* YUK BIRJASI v1 (20261201000000): egasi tomoni. Yuk: _shared/yuk-birjasi-yuk.ts (oq ro'yxat). Tashuvchi/haydovchi amallari BU YERDA YO'Q (service_role, bot). */
   yb_yuk_saqla_v1: { rpc: 't2_yb_yuk_saqla_v1' },
@@ -3498,7 +3500,7 @@ export const onRequestPost: PagesFunction<{
       }
       yuk = { p_kompaniya_id: kompaniyaId, p_actor_id: sess.foydalanuvchi_id, p_xarajat_id: id,
         p_kutilgan_versiya: so.versiya == null ? null : Number(so.versiya) };
-    } else if (amal.startsWith('transport_') || amal === 'mashina_xarajat_v1') {
+    } else if (amal.startsWith('transport_') || amal === 'mashina_xarajat_v1' || amal === 'tr_shina_yoz_v1') {
       /* TRANSPORT v1: bitta umumiy shakl. ID lar `data` ichida — egalik (kompaniya) RPC ichida tekshiriladi. */
       const kompaniyaId = Number(so.kompaniya_id);
       if (!Number.isInteger(kompaniyaId) || kompaniyaId <= 0) return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
@@ -4469,6 +4471,9 @@ export const onRequestPost: PagesFunction<{
     /* Qurilish maydoni: migratsiya (20270212014100) hali qo'llanmagan — 501 + FUNKSIYA_YOQ (UI shaklni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^maydon_/.test(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'tr_shina_yoz_v1' || amal === 'mashina_xarajat_v1')) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: amal === 'tr_shina_yoz_v1' ? 'Shina hisobi serverda hali yoqilmagan.' : 'Mashina ishi hisobi serverda hali yoqilmagan.' }, { status: 501 });
     }
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && jurnalAmalmi(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' }, { status: 501 });

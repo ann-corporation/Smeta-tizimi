@@ -398,6 +398,8 @@ export const onRequestPost: PagesFunction<{
         transport_ol_v1: 'kompaniya_actor',
         /* MASHINA ISHI -> OBYEKT XARAJATI (20270304110000): hujjatlar va yozilgan/yozilmagan yig'indisi. `stable`; pul nazorati ruxsati (rahbar, buxgalter, PTO + financial.read) RPC ichida. */
         tr_mashina_tannarx_v1: 'kompaniya_actor',
+        /* SHINA HISOBI (20270304110200): bolim royxat | chiqimlar {qidir}. machinery.read yoki logistics.read RPC ichida; pul yo'q. */
+        tr_shina_ol_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
@@ -909,6 +911,13 @@ export const onRequestPost: PagesFunction<{
           q.set('p_qidir', qd.trim().slice(0, 200));
         }
       }
+      if (so.soro === 'tr_shina_ol_v1') {
+        const { bolim, filtr } = so as { bolim?: unknown; filtr?: { qidir?: unknown } | null };
+        if (bolim !== 'royxat' && bolim !== 'chiqimlar') return Response.json({ ok: false, error: "bolim noto'g'ri" });
+        const qidir = bolim === 'chiqimlar' && typeof filtr?.qidir === 'string' ? filtr.qidir.trim().slice(0, 100) : '';
+        q.set('p_bolim', bolim);
+        q.set('p_filtr', JSON.stringify(qidir ? { qidir } : {}));
+      }
       if (so.soro === 'tr_mashina_tannarx_v1') {
         const oid = (so as { obyekt_id?: unknown }).obyekt_id;
         if (oid != null && String(oid) !== '') {
@@ -1108,6 +1117,9 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'tr_shina_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.clone().text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Shina hisobi serverda hali yoqilmagan.' });
         }
         if (so.soro === 'tr_mashina_tannarx_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mashina ishi hisobi serverda hali yoqilmagan.' });

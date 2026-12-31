@@ -57,7 +57,7 @@ export const ILOVA_MODUL_KODLARI: readonly string[] = ILOVALAR.flatMap((i) => (i
 export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   // Moliya
   tolov_yoz: 'moliya', tolov_tahrir: 'moliya', tolov_ochir: 'moliya', tolov_taqsimot_saqla_v1: 'moliya',
-  xarajat_yoz: 'moliya', xarajat_tahrir: 'moliya', xarajat_ochir: 'moliya', xarajat_kirit_v1: 'moliya', xarajat_bekor_v1: 'moliya', mashina_xarajat_v1: 'moliya',
+  xarajat_yoz: 'moliya', xarajat_tahrir: 'moliya', xarajat_ochir: 'moliya', xarajat_kirit_v1: 'moliya', xarajat_bekor_v1: 'moliya', mashina_xarajat_v1: 'moliya', tr_shina_yoz_v1: 'hr',
   qarzdorlik_saqla_v1: 'moliya', qarzdorlik_import_v1: 'moliya', sverka_yozuv_v1: 'moliya', sverka_import_v1: 'moliya',
   moliya_qolda_yoz_v1: 'moliya', solishtiruv_tushuntir_v1: 'moliya', solishtiruv_yangila_v1: 'moliya', faktura_yoz: 'moliya',
   // Xarid va tender
@@ -100,7 +100,7 @@ export const SORO_ILOVA: Readonly<Record<string, IlovaKod>> = {
   hr_xodimlar_v1: 'hr', hr_oy_v1: 'hr', hr_kpi_v1: 'hr', hr_oylik_buxgalteriya_v1: 'hr', hr_men_v1: 'hr', hr_qoida_v1: 'hr',
   bux_holat_v1: 'moliya', bux_jurnal_v1: 'moliya', bux_osv_v1: 'moliya', bux_kontragent_v1: 'moliya', bux_nds_v1: 'moliya', bux_qqs_holat_v1: 'moliya', bux_tolov_v1: 'moliya', bux_kartochka_v1: 'moliya', bux_pul_korinish_v1: 'moliya', bux_sverka_v1: 'moliya', bux_bank_taklif_v1: 'moliya', bux_kassa_kitob_v1: 'moliya', bux_sverka_tomonlar_v1: 'moliya', bux_hisobot_v1: 'moliya', bux_sozlama_v1: 'moliya', bux_os_v1: 'moliya', bux_mat_sverka_v1: 'moliya',
   bux_m29_narxsiz_v1: 'moliya',
-  bux_obyekt_pnl_v1: 'moliya', tr_mashina_tannarx_v1: 'moliya',
+  bux_obyekt_pnl_v1: 'moliya', tr_mashina_tannarx_v1: 'moliya', tr_shina_ol_v1: 'hr',
   bux_ustama_holat_v1: 'moliya',
   bux_ish_haqi_holat_v1: 'moliya',
   yb_ol_v1: 'logistika',
