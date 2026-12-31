@@ -33,7 +33,7 @@ export type ReysHujjatMalumot = {
   };
   buyurtmachi: Rekvizit | null;
   tashuvchi: { id: number; tur: 'yakka' | 'firma'; ism: string; telefon: string | null; kompaniya: Rekvizit | null };
-  haydovchi: { foydalanuvchi_id: number; ism: string | null; guvohnoma_raqam: string | null; guvohnoma_toifa: string | null; guvohnoma_sana: string | null } | null;
+  haydovchi: { foydalanuvchi_id: number | null; /** Akkauntsiz haydovchi kartochkasi: qadamlarni dispetcher belgilagan, haydovchining tizimdagi imzosi yo'q. */ karta?: number; ism: string | null; guvohnoma_raqam: string | null; guvohnoma_toifa: string | null; guvohnoma_sana: string | null } | null;
   mashina: { id: number; davlat_raqami: string; turi: string | null; yuk_t: number | null; yuk_m3: number | null; marka: string | null; tirkama_raqami: string | null } | null;
   yetkazuvchi: Rekvizit | null;
   reys_hujjat: { sxema: Sxema | null; yuk_jonatuvchi_nom: string | null; yuk_oluvchi_nom: string | null; ishonchnoma_kerak: boolean | null } | null;
@@ -206,17 +206,19 @@ export function hujjatZanjiri(m: ReysHujjatMalumot): ZanjirQator[] {
       { kalit: 'haydovchi.pasport', nom: 'Haydovchi pasporti (seriya, raqam)', joy: 'qogozda', ozim: false }],
     { izoh: ishon ? null : 'Yuk egasining o‘zidan olinadi — ishonchnoma shart emas.' });
 
+  /* Kartochkali haydovchi tizimga kirmaydi: qadamni dispetcher belgilagan — bu haydovchining imzosi emas. */
+  const haydovchiImzo = (vaqt: string | null, manba: string) => (m.haydovchi?.karta != null ? qogoz('haydovchi', 'qadamni dispetcher haydovchi nomidan belgilagan — haydovchi qog‘ozda imzolaydi') : bajar('haydovchi', vaqt, manba));
   // 4. ТТН: jo'natuvchi (yuklash + foto), haydovchi (yuklandi), qabul qiluvchi (ism + imzo yoki kod).
   qosh('yuk_ttn', true, [
     bajar('yuk_jonatuvchi', b.yuklandi_vaqt, 'yuklash qadami + yuklash fotosi', b.yuklash_dalil),
-    bajar('haydovchi', b.yuklandi_vaqt, 'haydovchining «Yuklandi» qadami'),
+    haydovchiImzo(b.yuklandi_vaqt, 'haydovchining «Yuklandi» qadami'),
     bajar('yuk_oluvchi', b.yetkazildi_vaqt, b.imzo_bor ? 'qabul qiluvchi ismi + imzo (ekranda)' : 'qabul qiluvchi ismi / qabul kodi', !!bosh(b.qabul_nom) || b.imzo_bor),
   ], [...mashina, ...haydovchi, ...tonna]);
 
   // 5. Путевой лист: tashuvchi chiqaradi (firma — tayinlash, yakka — o'zi qabul qilganda), haydovchi yo'lga chiqadi («Keldim»).
   qosh('yuk_putevoy', true, [
     bajar('tashuvchi', firma ? b.tayinlandi_vaqt : b.yaratildi, firma ? 'dispetcher haydovchi va mashinani tayinladi' : 'yakka haydovchi reysni qabul qildi'),
-    bajar('haydovchi', b.keldi_vaqt, 'haydovchining «Keldim» qadami'),
+    haydovchiImzo(b.keldi_vaqt, 'haydovchining «Keldim» qadami'),
   ], [...mashina, ...haydovchi,
     { kalit: 'putevoy.odometr', nom: 'Spidometr ko‘rsatkichi (chiqish / qaytish)', joy: 'qogozda', ozim: false },
     { kalit: 'putevoy.koriklar', nom: 'Tibbiy va texnik ko‘rik belgisi', joy: 'qogozda', ozim: false }]);

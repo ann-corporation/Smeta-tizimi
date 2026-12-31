@@ -5,10 +5,10 @@
  * Ball: narx/muddat/kafolat/reyting avtomatik (0..100), to'lov sharti — baholovchi qo'lda; qo'lda ball yo'q mezon bo'lsa jami = null.
  */
 import { yaxlit2 } from '../hisob-yadro';
-import { pulJuft, qatorSumma } from './pul';
+import { juftQosh, kelishuvJuft, pulJuft, qqsliKelishuv, type PulJuft } from './pul';
 
 export type TQator = { id: number; qatorNo: number; lotNo: number; nom: string; birlik: string; miqdor: number };
-export type TTaklifQator = { rfqQatorId: number; narx: number; muddatKun: number | null; mavjudMiqdor: number | null };
+export type TTaklifQator = { rfqQatorId: number; narx: number; /** QQS bilan kelishilgan narx; yo'q — QQSsiz. */ narxQqsBilan?: number | null; muddatKun: number | null; mavjudMiqdor: number | null };
 export type TTaklif = {
   id: number; yetkazuvchiId: number; nom: string;
   /** Taklifdagi QQS stavkasi (%); null = noma'lum. */
@@ -38,7 +38,7 @@ export type Katak = {
 export type Satr = { qator: TQator; kataklar: Katak[]; engTaklifIdlar: number[] };
 export type TaklifJami = {
   taklifId: number; nom: string; yetkazuvchiId: number;
-  jamiNdsSiz: number | null; jamiQqsBilan: number | null; qqsSumma: number | null;
+  jamiNdsSiz: number | null; jamiQqsBilan: number | null; qqsSumma: number | null; juft: PulJuft;
   yetkazishQqsBilan: number | null;
   yopilgan: number; jamiQator: number; toliq: boolean; maxMuddatKun: number | null;
   /** Qatorlar jami QQS stavkasi noma'lum bo'lsa true (QQS bilan hisoblab bo'lmaydi). */
@@ -55,9 +55,9 @@ export function taqqoslashJadvali(qatorlar: readonly TQator[], takliflar: readon
       const tq = t.qatorlar.find((x) => x.rfqQatorId === qator.id);
       if (!tq || !sonmi(tq.narx)) continue;
       const miqdor = tq.mavjudMiqdor ?? qator.miqdor;
-      const birlik = pulJuft(tq.narx, t.qqsFoiz);
-      const summa = pulJuft(qatorSumma(miqdor, tq.narx), t.qqsFoiz);
-      kataklar.push({ taklifId: t.id, narx: tq.narx, narxQqsBilan: birlik.qqsBilan, miqdor, summaQqsBilan: summa.qqsBilan, summaNdsSiz: summa.qqsSiz,
+      const birlikBilan = tq.narxQqsBilan ?? pulJuft(tq.narx, t.qqsFoiz).qqsBilan;
+      const summa = kelishuvJuft([{ miqdor, narx: tq.narx, narxQqsBilan: tq.narxQqsBilan }], t.qqsFoiz);
+      kataklar.push({ taklifId: t.id, narx: tq.narx, narxQqsBilan: birlikBilan, miqdor, summaQqsBilan: summa.qqsBilan, summaNdsSiz: summa.qqsSiz,
         muddatKun: tq.muddatKun, eng: false, qisman: tq.mavjudMiqdor != null && tq.mavjudMiqdor < qator.miqdor });
     }
     // Eng arzon: QQS bilan birlik narx; QQS noma'lum bo'lsa NDS siz narxga qaytamiz (baribir ogohlantirish ko'rsatiladi).
@@ -78,8 +78,10 @@ export function taqqoslashJadvali(qatorlar: readonly TQator[], takliflar: readon
     const toliq = yopilgan === qatorlar.length && qatorlar.length > 0 && satrlar.every((s) => !s.kataklar.find((x) => x.taklifId === t.id)?.qisman);
     const yet = sonmi(t.yetkazishNarx) ? t.yetkazishNarx : 0;
     const jamiSiz = yopilgan > 0 ? yaxlit2(siz + yet) : null;
-    const pj = pulJuft(jamiSiz, t.qqsFoiz);
-    return { taklifId: t.id, nom: t.nom, yetkazuvchiId: t.yetkazuvchiId, jamiNdsSiz: jamiSiz, jamiQqsBilan: pj.qqsBilan, qqsSumma: pj.qqs,
+    /* QQS bilan kelishilgan taklif: jami o'sha narxdan (hisob va qarz bilan bitta summa), yetkazish haqi ustiga qo'shiladi. */
+    const yopiq = satrlar.flatMap((s) => { const k = s.kataklar.find((x) => x.taklifId === t.id); const q = t.qatorlar.find((x) => x.rfqQatorId === s.qator.id); return k && q ? [{ miqdor: k.miqdor, narx: q.narx, narxQqsBilan: q.narxQqsBilan }] : []; });
+    const pj = qqsliKelishuv(yopiq) ? juftQosh(kelishuvJuft(yopiq, t.qqsFoiz), pulJuft(yet, t.qqsFoiz)) : pulJuft(jamiSiz, t.qqsFoiz);
+    return { taklifId: t.id, nom: t.nom, yetkazuvchiId: t.yetkazuvchiId, juft: pj, jamiNdsSiz: pj.qqsSiz, jamiQqsBilan: pj.qqsBilan, qqsSumma: pj.qqs,
       yetkazishQqsBilan: sonmi(t.yetkazishNarx) ? pulJuft(t.yetkazishNarx, t.qqsFoiz).qqsBilan : null,
       yopilgan, jamiQator: qatorlar.length, toliq, maxMuddatKun: maxM, qqsNomalum: t.qqsFoiz == null };
   });

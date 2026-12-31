@@ -10,6 +10,7 @@
  */
 export const BUYURTMA_AMALLAR: ReadonlySet<string> = new Set([
   'buyurtma_yarat_v1', 'buyurtma_otish_v1', 'buyurtma_olish_yoz_v1', 'buyurtma_qabul_v1', 'buyurtma_qabul_yakunla_v1', 'buyurtma_royxat_v1', 'buyurtma_tafsilot_v1', 'buyurtma_tolov_holati_v1',
+  'buyurtma_prays_saqla_v1',
 ]);
 /** Faqat o'qiydigan amallar (operation_id talab qilinmaydi). */
 export const BUYURTMA_OQISH_AMALLAR: ReadonlySet<string> = new Set(['buyurtma_royxat_v1', 'buyurtma_tafsilot_v1', 'buyurtma_tolov_holati_v1']);
@@ -69,6 +70,20 @@ export function buyurtmaYuk(amal: string, so: Record<string, unknown>, actorId: 
       return { ok: true, yuk: { ...asos, p_yonalish: so.yonalish, p_tur: bosh(so.tur) ? null : so.tur, p_holat: bosh(so.holat) ? null : so.holat, p_limit: lim, p_keyin_id: id(so.keyin_id) } };
     }
     case 'buyurtma_tolov_holati_v1': return { ok: true, yuk: { ...asos } };   // yetkazuvchi: o'z qarzining to'lov holati (grant bo'yicha, 20261214600300)
+    case 'buyurtma_prays_saqla_v1': {
+      if (!Array.isArray(so.qatorlar) || !so.qatorlar.length || so.qatorlar.length > 500) return bad('qatorlar: 1 dan 500 gacha');
+      const qatorlar: Array<Record<string, unknown>> = [];
+      for (const x of so.qatorlar) {
+        const o = obj(x); const nom = o ? matn(o.nom, 200)?.trim() : null; const birlik = o ? matn(o.birlik, 30)?.trim() : null;
+        if (!o || !nom || nom.length < 2 || !birlik) return bad('Har qatorda nom va birlik majburiy');
+        const narx = son(o.narx); const qqs = son(o.qqs_foiz); const zaxira = son(o.zaxira);
+        if (narx === 'XATO' || zaxira === 'XATO' || qqs === 'XATO' || (qqs != null && qqs > 100)) return bad('Narx, QQS va zaxira manfiy bo‘lmagan son bo‘lishi kerak');
+        /* Yuborilmagan maydon uzatilmaydi: bazada bor qiymat o'zgarmaydi (bo'sh yuborilgani — noma'lum). */
+        const bor = (k: string, v: unknown) => (o[k] === undefined ? {} : { [k]: v });
+        qatorlar.push({ nom, birlik, ...bor('narx', narx), ...bor('qqs_foiz', qqs), ...bor('zaxira', zaxira), ...bor('yetkazish', matn(o.yetkazish, 300)), ochir: o.ochir === true });
+      }
+      return { ok: true, yuk: { ...asosYoz, p_qatorlar: qatorlar } };
+    }
     case 'buyurtma_tafsilot_v1': {
       if (!buyurtma) return bad('buyurtma_id noto‘g‘ri');
       return { ok: true, yuk: { ...asos, p_buyurtma_id: buyurtma } };

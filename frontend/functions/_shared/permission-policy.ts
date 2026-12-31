@@ -2,6 +2,7 @@ import { logistikaRuxsat } from './logistika';
 import { reyestrRuxsati, writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
+import { transportOqishi } from './transport-oqish';
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
@@ -18,10 +19,13 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   }
   /* BUYURTMA (20261108410000): yetkazuvchi bosqichlari (qabul/rad/bajarilmoqda/tayyor/topshirildi) - supply.fulfil; xaridor bekori - procurement.write;
      olib ketish joyi - supply.fulfil; yaratish/qabul - procurement.write; o'qish - procurement.read. write-command-policy.ts bilan bir xil. */
+  /* Yetkazuvchi ish joyi o'qishlari (20270302230000): /api/sb, stable. A'zolik va ruxsat RPC ichida ham. */
+  if (!write && /^yet_(prays|rekvizit|qarz)_v1$/.test(n)) return 'procurement.read';
   if (/^buyurtma_/.test(n)) {
     if (!write) return 'procurement.read';
     if (n === 'buyurtma_royxat_v1' || n === 'buyurtma_tafsilot_v1' || n === 'buyurtma_tolov_holati_v1') return 'procurement.read';
     if (n === 'buyurtma_olish_yoz_v1') return 'supply.fulfil';
+    if (n === 'buyurtma_prays_saqla_v1') return 'supply.offer';
     if (n === 'buyurtma_otish_v1') return ['qabul_qilindi','rad','bajarilmoqda','tayyor','topshirildi'].includes(String(body.holat || '')) ? 'supply.fulfil' : 'procurement.write';
     return 'procurement.write';
   }
@@ -169,6 +173,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'sb' && (b.soro === 'tizim_xaritasi_v1' || b.soro === 'tizim_xaritasi_ruxsat_tekshir_v1')) return null;
   /* «Mening oyligim»: RPC faqat o'z qatorini beradi (foydalanuvchi_id = sessiya); ishchi va haydovchida document.read yo'q. */
   if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
+  if (api === 'sb' && transportOqishi(b.soro)) return transportOqishi(b.soro);
   if (api === 'sb' && !b.soro) { const h = hajmOqishi(b); if (h) return h; }
   if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : muqobilBilan(dataPermission(String(b.jadval || b.soro || ''),false,b));
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.

@@ -7,9 +7,10 @@ import { FmtN } from '../../lib/format';
 import { YOL_KOEF } from '../../lib/transport/geo';
 import { t } from '../../i18n/til';
 import { narxBelgilari, narxHisobla, type NarxKirish, type NarxTanlov } from '../../api/t2-yuk-narx';
+import { TarifKirit } from './TarifKirit';
 import { narxFarqi, QOSHIMCHA_NOM, SABAB_MATN, YUK_SINFLARI, type NarxBelgi, type TizimNarx, type YukSinfi } from '../../lib/yuk-tashish/tizim-narx';
 
-export type TizimNarxHolati = { /** Narxni server beradi (hisoblanmoqda yoki tayyor). */ faol: boolean; natija: TizimNarx | null; tanlov: NarxTanlov; setTanlov: (x: NarxTanlov) => void; /** Oxirgi so‘rov xatosi kodi (SERVER_YANGILANMAGAN ham). */ xato: string | null; qayta: () => void };
+export type TizimNarxHolati = { /** Narxni server beradi (hisoblanmoqda yoki tayyor). */ faol: boolean; natija: TizimNarx | null; tanlov: NarxTanlov; setTanlov: (x: NarxTanlov) => void; /** Oxirgi so‘rov xatosi kodi (SERVER_YANGILANMAGAN ham). */ xato: string | null; qayta: () => void; /** Tarif shu kompaniyaga kiritiladi. */ kompaniyaId?: number };
 
 /** Odam shaklda o‘zi tanlagan yuk turidan narx turi (faqat bir ma‘noli turlar). Nomdan tur aniqlansa nom ustun; aniqlanmasa shu tur olinadi va qayta so‘ralmaydi. */
 export const turdanSinf = (yukTuri: string): YukSinfi | undefined => (yukTuri === 'sochma' || yukTuri === 'qoplangan' ? yukTuri : undefined);
@@ -42,7 +43,7 @@ export function useTizimNarxi(kompaniyaId: number, kirish: Omit<NarxKirish, keyo
   const aniqlanmadi = !!oz?.natija?.sinfAniqlanmadi;
   useEffect(() => { if (aniqlanmadi && tanlanganSinf) setTanlov((x) => (x.sinf ? x : { ...x, sinf: tanlanganSinf })); }, [aniqlanmadi, tanlanganSinf, kalit]);
   /* Oxirgi so'rov xato bo'lgan bo'lsa — javob kelguncha ham eski shakl (tugma bekorga to'xtab qolmasin). */
-  return { faol: !!kalit && !serverYoq && (oz ?? javob)?.natija !== null, natija: oz?.natija ?? null, tanlov, setTanlov, xato: serverYoq ? 'SERVER_YANGILANMAGAN' : oz?.xato ?? null, qayta: () => { setJavob(null); setUrinish((x) => x + 1); } };
+  return { faol: !!kalit && !serverYoq && (oz ?? javob)?.natija !== null, natija: oz?.natija ?? null, tanlov, setTanlov, xato: serverYoq ? 'SERVER_YANGILANMAGAN' : oz?.xato ?? null, qayta: () => { setJavob(null); setUrinish((x) => x + 1); }, kompaniyaId };
 }
 
 const son = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
@@ -68,7 +69,8 @@ export function TizimNarxi({ h, qolda, onTizimga, onOzgardi, kmQolda = false }: 
   return (
     <div className="flex flex-col gap-3">
       {n.narx == null
-        ? <p className="dz-matn font-semibold text-warn" role="status">{t(SABAB_MATN[n.sabab ?? 'TARIF_YOQ'])}</p>
+        ? <><p className="dz-matn m-0 font-semibold text-warn" role="status">{t(SABAB_MATN[n.sabab ?? 'TARIF_YOQ'])}</p>
+          {n.sabab === 'TARIF_YOQ' && n.sinf && !!h.kompaniyaId && <TarifKirit kompaniyaId={h.kompaniyaId} sinf={n.sinf} onSaqlandi={h.qayta} />}</>
         : <>
           {qolda && <button type="button" className="dz-btn dz-btn--kichik dz-btn--yumshoq self-start" onClick={onTizimga}>{t('Tizim narxiga qaytish')}: <FmtN val={n.narx} kasr={0} /></button>}
           <Izoh n={n} />

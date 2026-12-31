@@ -12,13 +12,13 @@ import type { buxKontragentOl, buxOsvOl } from '../../api/t2-bux-hisob';
 import type { rahbarPanelOl } from '../../api/t2-rahbar-panel';
 import { TARIF, avansQismi, qarz, qarzQismi } from './index';
 import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
-import { QOSHIMCHA_TURLAR, ROL_TURLAR, aralashIzoh, faqatUlashilgan, javobBeraOlmayman, rolHisobla, rolTani, ulashilganObyektlar, type Oqi, type RolNiyat } from './tez-rol';
+import { QOSHIMCHA_TURLAR, ROL_TURLAR, YETKAZUVCHI_TURLAR, aralashIzoh, faqatUlashilgan, javobBeraOlmayman, rolHisobla, rolTani, ulashilganObyektlar, type Oqi, type RolNiyat } from './tez-rol';
 
 export type TezNiyat =
   | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt'; royxat?: true }
   | { tur: 'ombor'; material: string }
   | RolNiyat;
-const rolmi = (n: TezNiyat): n is RolNiyat => ([...ROL_TURLAR, ...QOSHIMCHA_TURLAR] as readonly string[]).includes(n.tur);
+const rolmi = (n: TezNiyat): n is RolNiyat => ([...ROL_TURLAR, ...QOSHIMCHA_TURLAR, ...YETKAZUVCHI_TURLAR] as readonly string[]).includes(n.tur);
 
 /** Tarjimon: brauzerda joriy til, serverda so'rovchining tili (global holat o'zgartirilmaydi). */
 export type Tarjima = typeof ekranT;
