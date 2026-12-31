@@ -8,6 +8,9 @@ vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => 
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => `op-${++m.n}` }));
 import AktTuzatish, { foizOqi } from './AktTuzatish';
 import { hisobKitobOl, type HkAkt, type Tuzatish } from './api';
+import { AMALLAR } from '../../lib/reestr/amal';
+import { ruxsatBormi } from '../../lib/reestr/amal-motor';
+import { ROLE_PERMISSIONS } from '../../lib/company-authorization/effective-authorization';
 
 const h = (u: number, us: number, v: number, vs: number, tq: number) => ({ ushlanma_foiz: u, ushlanma_qqs_siz: us, avans_foiz: v, avans_qqs_bilan: vs, tolanadi_qqs_bilan: tq });
 const ESKI = h(5, 500, 10, 1120, 9580), YANGI = h(10, 1000, 50, 5600, 4600);
@@ -22,6 +25,11 @@ const och = (a = akt(), tomon: 'bp' | 'sp' = 'bp') => { const yangila = vi.fn();
 const matn = () => (document.body.textContent ?? '').replace(/\s/g, ' ');
 
 describe('akt foizini tuzatish', () => {
+  it('yordamchi va qidiruv uni faqat pul yoza oladigan rolga taklif qiladi: PTO va prorabga emas', () => {
+    const amal = AMALLAR.find((a) => a.kalit === 'shartnoma.sub_foiz_tuzatish')!;
+    const bor = (rol: 'boss' | 'bugalter' | 'pto' | 'prorab') => ruxsatBormi(amal, { permissions: ROLE_PERMISSIONS[rol], superadmin: false, rol });
+    expect([bor('boss'), bor('bugalter'), bor('pto'), bor('prorab')]).toEqual([true, true, false, false]);
+  });
   it('faqat qabul qilingan, hisobi ma‘lum aktda va pul yoza oladigan odamda; tarix hammaga', () => {
     och(akt({ holat: 'yuborilgan' })); expect(matn()).toBe(''); cleanup();
     och(akt({ tolanadi_qqs_bilan: null })); expect(matn()).toBe(''); cleanup();
