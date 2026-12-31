@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ tekshir: vi.fn(), ai: vi.fn() }));
 vi.mock('../_shared/auth', () => ({ tekshir: m.tekshir }));
-vi.mock('../_shared/agent-hisob', () => ({ aiHisobli: m.ai }));
+/* kamchilik-triage endi navbatdan olishdan OLDIN byudjet/o'chirgichni tekshiradi (sarfTekshirBoshla) va xizmat xatosini ByudjetXatosi bilan ajratadi. */
+vi.mock('../_shared/agent-hisob', () => ({ aiHisobli: m.ai, sarfTekshirBoshla: async () => ({ ok: true, data: {} }), ByudjetXatosi: class ByudjetXatosi extends Error {} }));
 
 import { onRequestGet, onRequestPost } from './kamchilik';
 import { onRequestPost as triage } from './kamchilik-triage';

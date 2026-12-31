@@ -11,7 +11,7 @@ import { QulfProvider } from './qulf/QulfProvider'
 import { RozilikDarvoza } from './rozilik/RozilikDarvoza'
 import { t, tilTayyorla } from './i18n/til'
 
-import { kuzatuvniBoshlash } from './_shared/kuzatuv';
+import { kuzatuvniBoshlash, xatoYubor } from './_shared/kuzatuv';
 import { reloadQoriqchisiniTozala, versiyaKuzatuvi } from './_shared/versiya';
 import { ustamaKeshiniUla } from './umumiy/ui/ustama-kesh';
 import { menPaketniUla } from './api/men-paket';
@@ -50,6 +50,7 @@ class ErrorBoundary extends Component<{children: ReactNode}, {error: Error | nul
   componentDidCatch(error: Error, info: unknown) {
     /* Xom texnik tafsilot FAQAT konsolga (diagnostika) — ekranga chiqmaydi. */
     console.error('[ErrorBoundary]', error, info);
+    xatoYubor('ErrorBoundary', error?.message || String(error));
   }
   render() {
     if (this.state.error) {
