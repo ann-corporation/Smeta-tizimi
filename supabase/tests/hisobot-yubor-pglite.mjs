@@ -37,10 +37,13 @@ await q(`insert into t2_obyekt_foydalanuvchi_ruxsat(obyekt_id, foydalanuvchi_id,
 const bugun = (await one(`select (now() at time zone 'Asia/Tashkent')::date::text d`)).d, oy = bugun.slice(0, 7);
 const kadr = async (ism) => (await one(`insert into t2_kadr_mustaqil(kompaniya_id, ism_sharif, lavozim, holat) values ($1, $2, 'ishchi', 'faol') returning id`, [K, ism])).id;
 const X1 = await kadr('Maxfiy Ism Bir'), X2 = await kadr('Maxfiy Ism Ikki');
-const br = await rpc('t2_maydon_brigada_saqla_v1', { p_actor_id: boss, p_kompaniya_id: K, p_operation_id: uid(), p_brigada_id: null, p_kutilgan_versiya: null, p_nom: 'Betonchilar', p_brigadir_kadr_id: null, p_holat: 'faol' }); assert.equal(br.ok, true, JSON.stringify(br));
+const br = await rpc('t2_maydon_brigada_saqla_v1', { p_actor_id: boss, p_kompaniya_id: K, p_operation_id: uid(), p_brigada_id: null, p_kutilgan_versiya: null, p_nom: 'Karimov Anvar brigadasi', p_brigadir_kadr_id: null, p_holat: 'faol' }); assert.equal(br.ok, true, JSON.stringify(br));
 for (const [k, soat, sabab] of [[X1, 8, null], [X2, 0, 'kasal']]) await q(`insert into t2_maydon_davomat(kompaniya_id, obyekt_id, kadr_id, brigada_id, sana, soat, sabab, kim) values ($1, $2, $3, $4, $5, $6, $7, $8)`, [K, O1, k, br.id, bugun, soat, sabab, prorab]);
+const asl = async (o, nom, x = '') => q(`insert into t2_qator(obyekt_id, kompaniya_id, tur, kod, nom, birlik, hajm, tartib, qoshimcha) values ($1, $2, 'bl', 'E1', $3, 'm3', 100, 1, $4)`, [o, K, nom, x === 'qosh']);
+await asl(O1, 'Beton quyish'); await asl(O2, 'Beton quyish'); await asl(O1, 'Usta Karimov 901234567, 5 000 000 so\'m', 'qosh');
+await q(`insert into t2_tr_mashina(kompaniya_id, nomi, davlat_raqami, turi) values ($1, 'Karimov KamAZi', '80A111AA', 'samosval')`, [K]);
 const hisobot = async (o, hajm = 12.5) => { const r = await rpc('t2_maydon_kunlik_hisobot_v1', { p_actor_id: prorab, p_kompaniya_id: K, p_operation_id: uid(), p_obyekt_id: o, p_sana: bugun,
-  p_bolimlar: { fakt: [{ kod: 'E1', nom: 'Beton quyish', birlik: 'm3', hajm, narx: 777777 }], texnika: [{ nom: 'Kran', soat: 4, narx: 888888 }], foto: { soni: 3 }, izoh: 'ichki maxfiy izoh' } }); assert.equal(r.ok, true, JSON.stringify(r)); return r.id; };
+  p_bolimlar: { fakt: [{ kod: 'E1', nom: 'Beton quyish', birlik: 'm3', hajm, narx: 777777 }, { kod: '901234567', nom: 'Usta Karimov 901234567, 5 000 000 so\'m', birlik: '5 mln so\'m', hajm: 2 }], texnika: [{ nom: 'Karimov KamAZi', raqam: '80A111AA', reys: 3, soat: 'Karimov 901234567', narx: 888888 }, { nom: 'Aka 901234567', soat: 4 }], foto: { soni: 3 }, izoh: 'ichki maxfiy izoh' } }); assert.equal(r.ok, true, JSON.stringify(r)); return r.id; };
 const yubor = (u, id, op = uid(), k = K) => rpc('t2_maydon_hisobot_yubor_v1', { p_actor_id: u, p_kompaniya_id: k, p_operation_id: op, p_hisobot_id: id });
 const kor = (u = bBoss, k = B, o = null) => rpc('t2_tomon_kunlik_hisobot_v1', { p_kompaniya_id: k, p_actor_id: u, p_oy: o });
 const H1 = await hisobot(O1);
@@ -63,11 +66,26 @@ ok('prorab o\'z obyektida yuboradi, kimga ketgani aytiladi; usta, kuzatuvchi, bo
 
 // ── Buyurtmachi nimani ko'radi
 const r = (await kor()).hisobotlar; assert.equal(r.length, 1);
-assert.deepEqual({ ...r[0], yuborildi: 0, id: 0, raqam: 0 }, { id: 0, raqam: 0, yuborildi: 0, obyekt_id: O1, obyekt: 'A blok', beruvchi: 'Pudratchi', sana: bugun, versiya: 1, odam_soni: 1, odam_soat: 8, brigadalar: [{ nom: 'Betonchilar', soni: 1 }],
-  ishlar: [{ kod: 'E1', nom: 'Beton quyish', birlik: 'm3', hajm: 12.5 }], texnika: [{ nom: 'Kran', reys: null, soat: 4 }], prostoy_soat: null, foto_soni: 3 });
-assert.doesNotMatch(JSON.stringify(r), /Maxfiy|maxfiy|kasal|777777|888888/);
+assert.deepEqual({ ...r[0], yuborildi: 0, id: 0, raqam: 0 }, { id: 0, raqam: 0, yuborildi: 0, obyekt_id: O1, obyekt: 'A blok', beruvchi: 'Pudratchi', sana: bugun, versiya: 1, odam_soni: 1, odam_soat: 8, brigadalar: [{ tartib: 1, soni: 1 }],
+  ishlar: [{ kod: 'E1', nom: 'Beton quyish', birlik: 'm3', hajm: 12.5 }, { kod: null, nom: null, birlik: null, hajm: 2 }], texnika: [{ tur: 'samosval', reys: 3, soat: null }, { tur: 'boshqa', reys: null, soat: 4 }], prostoy_soat: null, foto_soni: 3 });
+assert.doesNotMatch(JSON.stringify(r), /Maxfiy|maxfiy|kasal|777777|888888|Karimov|901234567|000 000|mln|80A111AA|Aka/);
 assert.deepEqual((await kor(tBoss, T)).hisobotlar, []); assert.equal(await kod(kor(tBoss, B)), 'RUXSAT'); assert.equal(await kod(kor(bIshchi)), 'RUXSAT'); assert.deepEqual((await kor(boss, K)).hisobotlar, []); assert.deepEqual((await kor(bBoss, B, '2026-01')).hisobotlar, []); assert.equal((await kor(bBoss, B, 'x')).code, 'OY_NOTOGRI');
-ok('buyurtmachi ishlar, hajm, odam soni, texnikani ko\'radi; ism, kelmaganlik sababi, narx va ichki izoh ketmaydi; begona kompaniya hech narsa ko\'rmaydi');
+ok('buyurtmachi ishlar, hajm, odam soni, texnika turini ko\'radi; ism, brigada va mashina nomi, qo\'lda yozilgan ish nomi, telefon, kelmaganlik sababi, narx va ichki izoh ketmaydi; begona kompaniya hech narsa ko\'rmaydi');
+
+// ── Kompaniyaga qo'shilgan tashqi odam ichki yozuvni o'qimaydi, xodim o'qiydi
+{ const oq = (u, b, f = {}) => rpc('t2_maydon_ol_v1', { p_actor_id: u, p_kompaniya_id: K, p_bolim: b, p_filtr: { obyekt_id: O1, dan: bugun, gacha: bugun, ...f } }); const mijoz = await odam('mijoz', 'buyurtmachi'), pudr = await odam('pudr', 'pudratchi'), rahbar = await odam('rahbar', 'rahbar'), pto = await odam('pto', 'pto');
+  for (const u of [kuz, mijoz, pudr]) for (const b of ['hisobot', 'hisobotlar', 'davomat', 'brigadalar', 'prostoy']) assert.equal(await kod(oq(u, b, { id: H1 })), 'ICHKI_YOZUV', b); assert.equal(await kod(oq(kuz, 'ishlar')), 'ok');
+  for (const u of [boss, prorab, rahbar, pto]) for (const b of ['hisobot', 'hisobotlar', 'davomat', 'brigadalar', 'prostoy']) assert.equal(await kod(oq(u, b, { id: H1 })), 'ok', b); }
+ok('pudratchi kompaniyasiga qo\'shilgan buyurtmachi, kuzatuvchi, pudratchi to\'liq hisobot, davomat va brigadani o\'qimaydi; rahbar, boss, prorab, PTO avvalgidek');
+
+// ── Keyin ulangan kompaniya eski hisobotni ko'rmaydi; bitta amal raqami boshqa hisobotni yubormaydi
+const B2 = await kom('Ikkinchi buyurtmachi', '300000104'), b2Boss = await odam('b2_boss', 'boss', B2);
+{ const a2 = await rpc('t2_tomon_taklif_v1', { p_actor_id: boss, p_kompaniya_id: K, p_qabul_kompaniya_id: B2, p_qabul_inn: '300000104', p_qabul_nom: null, p_taklif_rol: 'pudratchi', p_qabul_rol: 'zakazchik', p_turi: 'shartnoma', p_nom: 'Sinov 2', p_izoh: null, p_kod_xesh: null, p_operation_id: uid() }); assert.equal(a2.ok, true, JSON.stringify(a2));
+  assert.equal((await rpc('t2_tomon_javob_v1', { p_actor_id: b2Boss, p_kompaniya_id: B2, p_aloqa_id: a2.id, p_qaror: 'qabul', p_izoh: null })).ok, true); assert.equal((await rpc('t2_tomon_grant_saqla_v1', { p_actor_id: boss, p_kompaniya_id: K, p_aloqa_id: a2.id, p_grantlar: [{ resurs: 'kunlik_hisobot', amallar: ['korish'], obyekt_id: O1 }] })).ok, true); }
+assert.deepEqual((await kor(b2Boss, B2)).hisobotlar, []); assert.equal((await kor()).hisobotlar.length, 1);
+assert.deepEqual((await yubor(prorab, H1)).oluvchilar, ['Buyurtmachi', 'Ikkinchi buyurtmachi']); assert.equal((await kor(b2Boss, B2)).hisobotlar.length, 1); assert.equal((await one('select yuborildi::text = $2 b from t2_maydon_kunlik_hisobot where id = $1', [H1, y1.yuborildi])) !== null, true);
+{ const hx = await hisobot(O2), x = await yubor(prorab, hx, op); assert.deepEqual([x.ok, x.code], [false, 'OPERATION_ID_ZIDDIYAT']); assert.equal((await one('select yuborildi from t2_maydon_kunlik_hisobot where id = $1', [hx])).yuborildi, null); }
+ok('keyin ulangan buyurtmachi faqat o\'ziga yuborilganini ko\'radi; bir amal raqami bilan kelgan boshqa hisobot «yuborildi» demaydi');
 
 // ── Tuzatilgan hisobot, boshqa obyekt, ruxsat bekor
 const H2 = await hisobot(O1, 20); assert.equal(await kod(yubor(prorab, H1)), 'HISOBOT_ESKI'); assert.equal((await kor()).hisobotlar[0].ishlar[0].hajm, 12.5); assert.equal(await kod(yubor(prorab, H2)), 'ok');

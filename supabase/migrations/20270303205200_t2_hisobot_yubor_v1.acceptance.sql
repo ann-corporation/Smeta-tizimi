@@ -1,6 +1,6 @@
 -- 20270303205200 qabul tekshiruvi: FAQAT O'QISH.
 do $$ declare f text; begin
-  foreach f in array array['_t2_maydon_hisobot_oluvchilar_v1(bigint,bigint)', 't2_maydon_hisobot_yubor_v1(bigint,bigint,uuid,bigint)', 't2_tomon_kunlik_hisobot_v1(bigint,bigint,text)', 't2_maydon_ol_v1(bigint,bigint,text,jsonb)'] loop
+  foreach f in array array['_t2_maydon_hisobot_oluvchilar_v1(bigint,bigint)', '_t2_maydon_hisobot_tashqi_v1(bigint)', '_t2_maydon_tashqi_odam_v1(bigint,bigint)', 't2_maydon_hisobot_yubor_v1(bigint,bigint,uuid,bigint)', 't2_tomon_kunlik_hisobot_v1(bigint,bigint,text)', 't2_maydon_ol_v1(bigint,bigint,text,jsonb)'] loop
     if to_regprocedure('public.' || f) is null then raise exception 'funksiya yo''q: %', f; end if;
     if has_function_privilege('anon', 'public.' || f, 'execute') or has_function_privilege('authenticated', 'public.' || f, 'execute') then raise exception 'brauzerga ochiq: %', f; end if;
   end loop;

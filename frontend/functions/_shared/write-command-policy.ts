@@ -359,6 +359,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   mindmap_masul: 'company.member.manage',
 };
 
+/** Reyestrdagi aniq ruxsat (dinamik amallar bundan mustasno). dataPermission yozishda avval shuni oladi: sb-yoz ichki tekshiruvi va middleware bitta manbada. */
+export function reyestrRuxsati(amal: string): string | undefined {
+  return !DINAMIK_BUYRUQLAR.has(amal) && Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : undefined;
+}
 export function writeCommandPermission(amal: string, body: Record<string, unknown> = {}): string {
   if (DINAMIK_BUYRUQLAR.has(amal)) return dataPermission(amal, true, body);
   return Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : RUXSATSIZ_BUYRUQ;

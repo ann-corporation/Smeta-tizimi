@@ -50,11 +50,26 @@ assert.deepEqual(await yoz(U.prorab, { p_operation_id: op }), { ...r1, takror: t
 ok('yozadi: prorab o\'z obyektida; begona obyekt, begona kompaniya, buxgalter, brigadir, usta, ishchi - rad; takror so\'rov ikkinchi marta yozmaydi');
 
 // ── Son
-for (const [x, k] of [[{ p_qatorlar: Q(600, 399.99) }, 'TAQSIM_YIGINDI'], [{ p_qatorlar: Q(1100, -100) }, 'TAQSIM_NOTOGRI'], [{ p_qatorlar: Q(600.005, 399.995) }, 'TAQSIM_NOTOGRI'], [{ p_jami: null }, 'TAQSIM_NOTOGRI'], [{ p_usul: 'boshqa' }, 'TAQSIM_NOTOGRI'],
+for (const [x, k] of [[{ p_qatorlar: Q(600, 399.99) }, 'TAQSIM_YIGINDI'], [{ p_qatorlar: Q(1100, -100) }, 'TAQSIM_NOTOGRI'], [{ p_qatorlar: Q(600.005, 399.995) }, 'TAQSIM_NOTOGRI'], [{ p_jami: 9000000, p_qatorlar: Q(9000000, 0) }, 'NARYAD_PULI_BOSHQA'], [{ p_jami: 999.5, p_qatorlar: Q(600, 399.5) }, 'NARYAD_PULI_BOSHQA'], [{ p_asos: 'smeta' }, 'NARYAD_PULI_NOMALUM'], [{ p_jami: null }, 'TAQSIM_NOTOGRI'], [{ p_usul: 'boshqa' }, 'TAQSIM_NOTOGRI'],
   [{ p_qatorlar: [] }, 'TAQSIM_NOTOGRI'], [{ p_qatorlar: [{ kadr_id: X1, ktu: 1, summa: 500 }, { kadr_id: X1, ktu: 1, summa: 500 }] }, 'TAQSIM_NOTOGRI'], [{ p_qatorlar: [{ kadr_id: X1, ktu: 11, summa: 1000 }] }, 'TAQSIM_NOTOGRI'],
   [{ p_qatorlar: [{ kadr_id: X1, ktu: '1', summa: 1000 }] }, 'TAQSIM_NOTOGRI'], [{ p_qatorlar: [{ kadr_id: BK, ktu: 1, summa: 1000 }] }, 'KADR_TOPILMADI'], [{ p_naryad_id: 999999 }, 'TOPILMADI']]) assert.equal(await kod(yoz(U.prorab, { p_kutilgan_versiya: 1, ...x })), k, JSON.stringify(x));
 assert.equal(await kod(yoz(U.kadr)), 'VERSION_CONFLICT'); assert.equal((await yoz(U.kadr, { p_kutilgan_versiya: 1, p_usul: 'teng', p_qatorlar: Q(500, 500) })).versiya, 2);
 ok('yig\'indi naryad summasiga tiyinigacha teng bo\'lmasa, manfiy, takror yoki begona odam bo\'lsa - rad; ikki kishi bir vaqtda tuzatsa ikkinchisiga aytiladi');
+
+// ── Summa naryaddan, odam obyektdan
+{ const jurnal = async () => (await one('select versiya v from t2_maydon_naryad_taqsim where naryad_id = $1', [N])).v, puli = async (asos = 'narx') => { const r = await one('select jami::float8 j, satr from public._t2_naryad_puli_v1($1, $2)', [N, asos]); return [r.j, r.satr]; };
+  assert.equal((await yoz(U.prorab, { p_operation_id: op, p_naryad_id: 999999 })).code, 'OPERATION_ID_ZIDDIYAT');
+  assert.deepEqual([await puli(), await puli('smeta')], [[1000, 1], [null, 1]]);
+  await q(`update t2_naryad_qator set usta_narx_birlik = 3000, koef = 4, smeta_mehnat_birlik = 700 where naryad_id = $1`, [N]); assert.deepEqual([await puli(), await puli('smeta')], [[750, 1], [700, 1]]);
+  await q(`update t2_naryad set holat = 'bajarildi' where id = $1`, [N]); await q(`update t2_naryad_qator set bajarilgan_hajm = 0.5 where naryad_id = $1`, [N]); assert.equal((await puli())[0], 375); await q(`update t2_naryad_qator set qabul_hajm = 0.4 where naryad_id = $1`, [N]); assert.equal((await puli())[0], 300);
+  assert.equal(await kod(yoz(U.prorab, { p_kutilgan_versiya: 2 })), 'NARYAD_PULI_BOSHQA');
+  await q(`update t2_naryad_qator set usta_narx_birlik = null, koef = null, smeta_mehnat_birlik = null, bajarilgan_hajm = null, qabul_hajm = null where naryad_id = $1`, [N]); await q(`update t2_naryad set holat = 'berildi' where id = $1`, [N]);
+  const bog = (k, o) => q(`insert into t2_kadr_bog(kadr_id, obyekt_id, holat) values ($1, $2, 'faol')`, [k, o]); const XX = await kadr('Boshqa obyekt'); await bog(XX, B);
+  const y = { p_kutilgan_versiya: 2, p_qatorlar: [{ kadr_id: X1, ktu: 1, summa: 400 }, { kadr_id: XX, ktu: 1, summa: 600 }] };
+  const rad = await yoz(U.boss, y); assert.deepEqual([rad.code, rad.odamlar], ['KADR_BEGONA_OBYEKT', ['Boshqa obyekt']]); assert.equal(await jurnal(), 2);
+  assert.equal(await kod(yoz(U.boss, { ...y, p_kutilgan_versiya: 99, p_qatorlar: [{ kadr_id: X1, ktu: 1, summa: 1000 }, { kadr_id: XX, ktu: 0, summa: 0 }] })), 'VERSION_CONFLICT', '0 ulushli brigadir boshqa obyektda ham bo\'lishi mumkin');
+  await q(`insert into t2_maydon_davomat(kompaniya_id, obyekt_id, kadr_id, sana, soat, kim) values ($1, $2, $3, '2026-12-05', 8, $4)`, [K, A, XX, U.prorab]); assert.equal(await kod(yoz(U.boss, { ...y, p_kutilgan_versiya: 99 })), 'VERSION_CONFLICT', 'shu obyektda ishlagan'); }
+ok('summa bazada naryad satrlaridan topiladi (reja, bajarilgan, qabul; usta birligi; noma\'lum narx - rad): 1000 so\'mlik naryadga 9 000 000 yozilmaydi; boshqa obyekt odami ismi bilan rad');
 
 // ── Kim nimani ko'radi
 for (const r of ['boss', 'bugalter', 'kadr', 'prorab']) { const x = await ol(U[r]); assert.equal(x.hammasi, true, r); assert.deepEqual([x.taqsimlar[0].jami, x.taqsimlar[0].usul, x.taqsimlar[0].qatorlar.length], [1000, 'teng', 3], r); }

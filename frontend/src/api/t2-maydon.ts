@@ -137,8 +137,10 @@ export const hisobotYubor = (p: { kompaniyaId: number; hisobotId: number; operat
 /** Buyurtmachi tomoni: unga yuborilgan kunlik hisobotlar (ism, sabab, narx va ichki izohsiz). */
 export type KelganHisobot = {
   id: number; obyekt_id: number; obyekt: string; beruvchi: string; sana: string; raqam: string; versiya: number; yuborildi: string; odam_soni: number | null; odam_soat: number | null;
-  brigadalar: Array<{ nom: string | null; soni: number }>; ishlar: Array<{ kod: string | null; nom: string; birlik: string | null; hajm: number }>;
-  texnika: Array<{ nom: string; reys: number | null; soat: number | null }>; prostoy_soat: number | null; foto_soni: number | null;
+  brigadalar: Array<{ tartib: number; soni: number }>;
+  /** nom null - smetada yo'q ish: qo'lda yozilgan matn serverdan kelmaydi. */
+  ishlar: Array<{ kod: string | null; nom: string | null; birlik: string | null; hajm: number | null }>;
+  texnika: Array<{ tur: string; reys: number | null; soat: number | null }>; prostoy_soat: number | null; foto_soni: number | null;
 };
 export async function kelganHisobotlarOl(kompaniyaId: number, oy: string): Promise<MaydonNatija<{ hisobotlar: KelganHisobot[] }>> {
   try {
@@ -165,6 +167,11 @@ export const KOD_MATNI: Record<string, string> = {
   OLUVCHI_YOQ: 'Bu obyekt hisoboti hali hech kimga ochilmagan. Rahbar «Tomonlar bilan aloqa»da buyurtmachiga «Kunlik hisobot»ni ochsin.',
   HISOBOT_ESKI: 'Bu kunning yangiroq hisoboti bor: o‘shani yuboring.',
   VERSION_CONFLICT: 'Boshqa odam o‘zgartirgan — sahifani yangilang.',
+  ICHKI_YOZUV: 'Bu yozuvda ishchilar ismi va ichki izohlar bor: uni faqat kompaniyaning o‘z xodimlari ko‘radi.',
+  OPERATION_ID_ZIDDIYAT: 'So‘rov raqami boshqa amalda ishlatilgan. Sahifani yangilab, qayta urinib ko‘ring.',
+  NARYAD_PULI_BOSHQA: 'Naryad summasi o‘zgargan yoki ulushlar unga to‘g‘ri kelmaydi. Sahifani yangilab, variantni qayta tanlang.',
+  NARYAD_PULI_NOMALUM: 'Naryadda summasi noma’lum ish bor: avval narxni (yoki smeta mehnatini) kiriting.',
+  KADR_BEGONA_OBYEKT: 'Ro‘yxatda bu obyektda ishlamagan odam bor. Uni obyektga biriktiring yoki shu obyekt tabelida soatini yozing.',
   OY_TASDIQLANGAN: 'Bu oyning oyligi tasdiqlangan: ulush endi o‘zgarmaydi.',
   TAQSIM_YIGINDI: 'Ulushlar yig‘indisi naryad summasiga teng emas. Variantni qayta tanlang.',
   TAQSIM_NOTOGRI: 'KTU 0 dan 10 gacha bo‘ladi. Sonlarni tekshiring.',

@@ -20,14 +20,14 @@ const one = async (s, p) => (await q(s, p))[0];
 const J = (x) => (x && typeof x === 'object' ? JSON.stringify(x) : x);
 const rpc = async (nom, args) => { const k = Object.keys(args); return (await one(`select public.${nom}(${k.map((x, i) => `${x} => $${i + 1}`).join(', ')}) as r`, Object.values(args).map(J))).r; };
 const defs = async () => Object.fromEntries((await q(`select p.oid::regprocedure::text f, pg_get_functiondef(p.oid) d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any($1)`,
-  [['t2_fakt_yoz_v2', 't2_zayavka_sorov_v1', 't2_naryad_yoz_v1', 't2_m29_bajar_v2', 't2_maydon_naryad_imzo_v1', 't2_addrepl_execute_v1', 't2_fakt_smetadan_tashqari_v1']])).map((x) => [x.f, x.d]));
+  [['t2_fakt_yoz_v2', 't2_zayavka_sorov_v1', 't2_naryad_yoz_v1', 't2_m29_bajar_v2', 't2_maydon_naryad_imzo_v1', 't2_addrepl_execute_v1', 't2_fakt_smetadan_tashqari_v1', 't2_naryad_usta_bajarildi_v1', 't2_naryad_ol_v1', 't2_maydon_ol_v1']])).map((x) => [x.f, x.d]));
 let n = 0; const ok = (m) => { n++; console.log('  ok ' + m); };
 
 const kom = async (kod) => (await one(`insert into t2_kompaniya(nom, toliq_nom, kod, faol) values ($1, $1, $1, true) returning id`, [kod])).id;
 const K = await kom('MYD1'), K2 = await kom('MYD2');
 const odam = async (nom, rol, k = K) => { const u = (await one(`insert into t2_foydalanuvchi(login, ism, holat) values ($1, $1, 'faol') returning id`, ['myd_' + nom])).id;
   await q(`insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol, holat) values ($1, $2, $3, 'faol')`, [u, k, rol]); return u; };
-const PA = await odam('prorab_a', 'prorab'), PX = await odam('prorab_erkin', 'prorab'), PTO = await odam('pto', 'pto'), PTOA = await odam('pto_a', 'pto'), USTA = await odam('usta', 'usta'), BRIG = await odam('brigadir', 'brigadir'),
+const BOSS = await odam('boss', 'boss'), PA = await odam('prorab_a', 'prorab'), PX = await odam('prorab_erkin', 'prorab'), PTO = await odam('pto', 'pto'), PTOA = await odam('pto_a', 'pto'), USTA = await odam('usta', 'usta'), BRIG = await odam('brigadir', 'brigadir'),
   KUZ = await odam('kuzatuvchi', 'kuzatuvchi'), BEGONA = await odam('begona_usta', 'usta', K2), BEGONAP = await odam('begona_prorab', 'prorab', K2), KETGAN = await odam('ketgan', 'usta');
 await q(`update t2_azolik set holat = 'chiqarilgan' where foydalanuvchi_id = $1`, [KETGAN]).catch(() => q(`delete from t2_azolik where foydalanuvchi_id = $1`, [KETGAN]));
 const L = (await one(`insert into t2_loyiha(kompaniya_id, nom) values ($1, 'Sinov') returning id`, [K])).id;
@@ -49,11 +49,20 @@ const tashqari = (u, o, x = {}, op = uid()) => rpc('t2_fakt_smetadan_tashqari_v1
 const imzo = (u, nid, rol) => rpc('t2_maydon_naryad_imzo_v1', { p_actor_id: u, p_kompaniya_id: K, p_operation_id: uid(), p_naryad_id: nid, p_rol: rol, p_izoh: null });
 const YOZUV = { fakt: (u, o) => fakt(u, o, o === A ? QA : QB), zayavka, naryad: (u, o) => naryad(u, o, o === A ? QA : QB) };
 
+const PXN = async (x) => (await one(`select id, versiya v, holat from t2_naryad where id = $1`, [x]));
+/** Naryad amali: versiya bazadan olinadi, shuning uchun rad faqat ruxsatdan keladi. */
+const amal = async (u, nid, nom, yuk = {}, op = uid()) => rpc('t2_naryad_yoz_v1', { p_kompaniya_id: K, p_actor_id: u, p_operation_id: op, p_amal: nom, p_naryad_id: nid, p_kutilgan_versiya: (await PXN(nid)).v, p_yuk: yuk });
+const satr = async (nid) => (await one(`select id from t2_naryad_qator where naryad_id = $1`, [nid])).id;
+const ustaYoz = async (u, nid, hajm) => rpc('t2_naryad_usta_bajarildi_v1', { p_kompaniya_id: K, p_actor_id: u, p_operation_id: uid(), p_naryad_id: nid, p_kutilgan_versiya: (await PXN(nid)).v, p_qatorlar: [{ id: await satr(nid), bajarilgan_hajm: hajm }], p_tugadi: true, p_izoh: null });
+const naryadlar = (u, bolim, f = {}) => rpc('t2_naryad_ol_v1', { p_kompaniya_id: K, p_actor_id: u, p_bolim: bolim, p_filtr: f });
+
 // ── OLDIN: teshiklar isbotlanadi ──
 for (const [nom, f] of Object.entries(YOZUV)) assert.equal(await kod(f(PA, B)), 'ok', 'oldin ' + nom);
 assert.notEqual(await kod(m29(PA, B)), 'OBYEKT_DOIRA'); assert.match(await kod(tashqari(PA, A)), /WRITE_ROLE_REQUIRED|RUXSAT/);
 const begonaNaryad = await naryad(PA, A, QA, BEGONA); assert.equal(begonaNaryad.ok, true);
-ok('oldin: A ga biriktirilgan prorab B ga fakt, zayavka, naryad yozardi; naryad begona kompaniya odamiga berilardi; smetada yo\'q ish yozib bo\'lmasdi');
+{ const nb = (await naryad(PX, B, QB)).id, s = await satr(nb); assert.equal(await kod(amal(PA, nb, 'narx', { qatorlar: [{ id: s, usta_narx: 999 }] })), 'ok'); assert.equal(await kod(ustaYoz(PA, nb, 5)), 'ok'); assert.equal(await kod(amal(PA, nb, 'bekor')), 'ok');
+  assert.ok((await naryadlar(PA, 'royxat')).naryadlar.some((x) => x.obyekt_id === B)); }
+ok('oldin: A ga biriktirilgan prorab B ga fakt, zayavka, naryad yozardi, B naryadining narxini, hajmini va holatini o\'zgartirardi; naryad begona kompaniya odamiga berilardi; smetada yo\'q ish yozib bo\'lmasdi');
 
 const ESKI = await defs();
 for (let i = 0; i < 2; i++) await db.exec(mig()); await db.exec(mig('.acceptance'));
@@ -73,6 +82,24 @@ ok('doira: biriktirilgan prorab va PTO faqat o\'z obyektiga; biriktirilmagan pro
 // ── Naryad odami va imzolar ──
 assert.equal(await kod(naryad(PA, A, QA, BEGONA)), 'USTA_BEGONA'); assert.equal(await kod(naryad(PA, A, QA, KETGAN)), 'USTA_BEGONA'); assert.equal(await kod(naryad(PA, A, QA, 999999)), 'USTA_BEGONA'); assert.equal(await kod(naryad(PA, A, QA, null)), 'ok');
 ok('naryad faqat shu kompaniyaning ishlayotgan odamiga; tizimda yo\'q usta (faqat ismi) avvalgidek');
+// ── Naryadning HAR AMALI: har qadamda oldin A prorabi (rad, iz qolmaydi), keyin B da ishlaydigan odam (o'tadi) ──
+{ const nb = (await naryad(PX, B, QB)).id, s = await satr(nb), op1 = uid();
+  const qadam = [['narx', { qatorlar: [{ id: s, usta_narx: 20 }] }], ['bajarildi', { qatorlar: [{ id: s, bajarilgan_hajm: 1 }] }], ['qabul', { qatorlar: [{ id: s, qabul_hajm: 1 }] }], ['fakt_yozildi', {}], ['hisobla', {}]];
+  const iz = async () => JSON.stringify([await one('select * from t2_naryad where id = $1', [nb]), await q('select * from t2_naryad_qator where naryad_id = $1', [nb]), (await one('select count(*)::int n from t2_naryad_operation')).n]);
+  for (const [nom, yuk] of qadam) {
+    const old = await iz(); for (const u of [PA, PTOA]) for (const [a, y] of [...qadam, ['bekor', {}]]) assert.equal(await kod(amal(u, nb, a, y)), 'OBYEKT_DOIRA', `${nom} oldida ${a}`);
+    assert.equal(await kod(ustaYoz(PA, nb, 9)), 'OBYEKT_DOIRA'); assert.equal(await kod(amal(KUZ, nb, nom, yuk)), 'RUXSAT'); assert.ok(['RUXSAT', 'NOT_FOUND'].includes(await kod(rpc('t2_naryad_yoz_v1', { p_kompaniya_id: K2, p_actor_id: BEGONAP, p_operation_id: uid(), p_amal: nom, p_naryad_id: nb, p_kutilgan_versiya: 1, p_yuk: yuk }))));
+    assert.equal(await iz(), old, nom + ' rad iz qoldirmaydi');
+    if (nom === 'hisobla') { assert.equal(await kod(amal(PX, nb, nom, yuk)), 'RUXSAT'); assert.equal(await kod(amal(BOSS, nb, nom, yuk)), 'ok'); } else assert.equal(await kod(amal(PX, nb, nom, yuk, nom === 'narx' ? op1 : uid())), 'ok', nom);
+  }
+  assert.equal((await PXN(nb)).holat, 'hisoblandi'); const nb2 = (await naryad(PX, B, QB)).id; assert.equal(await kod(amal(PA, nb2, 'bekor')), 'OBYEKT_DOIRA'); assert.equal(await kod(amal(PX, nb2, 'bekor')), 'ok');
+  // O'ziga berilgan naryad: usta obyektga biriktirilmagan bo'lsa ham o'z hajmini yozadi; boshqa usta - yo'q.
+  const nz = (await naryad(PX, B, QB, BRIG)).id; assert.equal(await kod(ustaYoz(BRIG, nz, 1)), 'ok'); assert.equal(await kod(ustaYoz(USTA, nz, 1)), 'USTA_EMAS');
+  // O'qish: A prorabi B naryadini, narxini va narx tarixini ko'rmaydi.
+  assert.ok((await naryadlar(PA, 'royxat')).naryadlar.every((x) => x.obyekt_id === A)); assert.ok((await naryadlar(PA, 'royxat')).naryadlar.length > 0); assert.equal((await naryadlar(PA, 'royxat', { obyekt_id: B })).naryadlar.length, 0);
+  assert.equal(await kod(naryadlar(PA, 'bitta', { id: nb })), 'NOT_FOUND'); assert.equal(await kod(naryadlar(PX, 'bitta', { id: nb })), 'ok'); assert.equal((await naryadlar(PA, 'tarix', { qator_ids: [QB] })).qatorlar.length, 0); assert.equal((await naryadlar(PX, 'tarix', { qator_ids: [QB] })).qatorlar.length, 1);
+  assert.equal(await kod(naryadlar(BRIG, 'bitta', { id: nz })), 'ok'); assert.equal(await kod(naryadlar(BRIG, 'bitta', { id: nb })), 'NOT_FOUND'); }
+ok('naryadning har amali (narx, hajm, qabul, fakt, hisob, bekor) o\'z obyekti bo\'yicha: boshqa obyekt prorabi va PTO rad, hech narsa o\'zgarmaydi; ro\'yxat, bitta naryad va narx tarixi ham; usta o\'ziga berilgan naryadga yozadi');
 const bajarilgan = async () => { const r = await naryad(PA, A, QA); await q(`update t2_naryad set holat = 'bajarildi' where id = $1`, [r.id]); return r.id; };
 const N1 = await bajarilgan(), N2 = await bajarilgan(), N3 = await bajarilgan();
 assert.equal(await kod(imzo(USTA, N1, 'brigadir')), 'IMZO_ORNI_BOSHQA'); assert.equal(await kod(imzo(USTA, N1, 'master')), 'ok'); assert.equal(await kod(imzo(USTA, N1, 'brigadir')), 'IKKI_IMZO_BIR_ODAM');
@@ -80,6 +107,19 @@ assert.equal((await imzo(USTA, N1, 'master')).allaqachon, true); assert.equal(aw
 assert.equal(await kod(imzo(BRIG, N1, 'brigadir')), 'ok'); assert.equal(await kod(imzo(BRIG, N2, 'brigadir')), 'ok'); assert.equal(await kod(imzo(BRIG, N2, 'master')), 'IKKI_IMZO_BIR_ODAM');
 assert.equal(await kod(imzo(PA, N3, 'master')), 'ok'); assert.equal(await kod(imzo(PA, N3, 'brigadir')), 'IKKI_IMZO_BIR_ODAM'); assert.equal(await kod(imzo(PX, N3, 'brigadir')), 'ok');
 ok('ikki imzo - ikki odam: usta usta o\'rnida, brigadir brigadir o\'rnida; ikkalasini bitta odam qo\'ya olmaydi (prorab ham)');
+
+// ── Imzodan keyin hajm yoki narx o'zgarsa imzo eskiradi ──
+{ const nid = (await naryad(PA, A, QA)).id, s = await satr(nid); await amal(PA, nid, 'bajarildi', { qatorlar: [{ id: s, bajarilgan_hajm: 10 }] });
+  const holat = async () => Object.fromEntries((await rpc('t2_maydon_ol_v1', { p_actor_id: PA, p_kompaniya_id: K, p_bolim: 'naryad_imzo', p_filtr: { obyekt_id: A } })).qatorlar.filter((x) => x.naryad_id === nid).map((x) => [x.rol, x.ozgargan]));
+  assert.equal(await kod(imzo(USTA, nid, 'master')), 'ok'); assert.equal(await kod(imzo(BRIG, nid, 'brigadir')), 'ok'); assert.deepEqual(await holat(), { master: false, brigadir: false });
+  assert.equal(await kod(amal(PA, nid, 'narx', { qatorlar: [{ id: s, usta_narx: 999 }] })), 'ok'); assert.deepEqual(await holat(), { master: true, brigadir: true });
+  assert.equal(await kod(imzo(BRIG, nid, 'master')), 'IKKI_IMZO_BIR_ODAM'); assert.equal((await q('select * from t2_maydon_naryad_imzo where naryad_id = $1', [nid])).length, 2, 'rad eski imzoni o\'chirmaydi');
+  const r = await imzo(USTA, nid, 'master'); assert.deepEqual([r.ok, r.allaqachon], [true, undefined]); assert.deepEqual(await holat(), { master: false, brigadir: true }); assert.equal((await imzo(USTA, nid, 'master')).allaqachon, true);
+  assert.equal(await kod(imzo(BRIG, nid, 'brigadir')), 'ok'); assert.equal(await kod(amal(PA, nid, 'qabul', { qatorlar: [{ id: s, qabul_hajm: 10 }] })), 'ok'); assert.deepEqual(await holat(), { master: false, brigadir: false }, 'o\'zgarishsiz qabul imzoni eskirtirmaydi');
+  const n2 = (await naryad(PA, A, QA)).id, s2 = await satr(n2); await amal(PA, n2, 'bajarildi', { qatorlar: [{ id: s2, bajarilgan_hajm: 10 }] }); await imzo(USTA, n2, 'master'); await amal(PA, n2, 'qabul', { qatorlar: [{ id: s2, qabul_hajm: 50 }] });
+  assert.equal((await rpc('t2_maydon_ol_v1', { p_actor_id: PA, p_kompaniya_id: K, p_bolim: 'naryad_imzo', p_filtr: { obyekt_id: A } })).qatorlar.find((x) => x.naryad_id === n2).ozgargan, true);
+  await q('update t2_maydon_naryad_imzo set mazmun = null where naryad_id = $1', [n2]); assert.equal((await rpc('t2_maydon_ol_v1', { p_actor_id: PA, p_kompaniya_id: K, p_bolim: 'naryad_imzo', p_filtr: { obyekt_id: A } })).qatorlar.find((x) => x.naryad_id === n2).ozgargan, null); assert.equal((await imzo(USTA, n2, 'master')).allaqachon, true); }
+ok('imzodan keyin narx yoki hajm o\'zgarsa imzo «eskirgan» bo\'ladi va shu o\'rin qayta imzolanadi; o\'zgarishsiz qabul imzoni buzmaydi; eski yozuvda - noma\'lum');
 
 // ── Smetada yo'q ish ──
 const opT = uid(); const r = await tashqari(PA, A, {}, opT); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal((await tashqari(PA, A, {}, opT)).takror, true);
@@ -96,6 +136,6 @@ ok('prorab smetada yo\'q ishni fakt bilan yozadi: qo\'shimcha bo\'limga, narxsiz
 
 // ── Rollback ──
 await db.exec(mig('.rollback')); assert.deepEqual(await defs(), ESKI); await db.exec(mig()); await db.exec(mig('.acceptance'));
-ok('rollback: 7 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
+ok('rollback: 10 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
 await db.close();
 console.log(`maydon-yozuv-doira: ${n} guruh OK`);

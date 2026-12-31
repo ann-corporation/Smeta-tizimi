@@ -28,7 +28,8 @@ const YAMOQ = ['t2_hr_hse_royxat_v1(bigint,bigint,bigint)', 't2_hr_hse_instrukta
   't2_hse_naryad_amal_v1(bigint,bigint,uuid,bigint,text,date,text,bigint[],boolean[])', 't2_hse_siz_yoz_v1(bigint,bigint,uuid,bigint,date,jsonb,boolean)',
   't2_hse_guvohnoma_yoz_v1(bigint,bigint,uuid,bigint,text,text,date,date,integer,text)', 't2_hse_hodisa_yoz_v1(bigint,bigint,uuid,bigint,integer,jsonb)',
   't2_hse_chora_yoz_v1(bigint,bigint,uuid,bigint,jsonb)', 't2_hse_bekor_v1(bigint,bigint,uuid,text,bigint,text)',
-  't2_dv_holat_v1(bigint,bigint,jsonb)', 't2_document_canonical_get_v1(bigint,bigint)', 't2_document_registry_v1(bigint,bigint,bigint,bigint,integer)'];
+  't2_dv_holat_v1(bigint,bigint,jsonb)', 't2_document_canonical_get_v1(bigint,bigint)', 't2_document_registry_v1(bigint,bigint,bigint,bigint,integer)',
+  't2_fayl_explorer_v1(bigint,bigint)', 't2_hm_tizim_hujjat_v1(bigint,bigint,integer)', 't2_boss_documents_v1(bigint,bigint,bigint,bigint,boolean,bigint,integer)'];
 const ESKI = Object.fromEntries(await Promise.all(YAMOQ.map(async (f) => [f, await def(f)])));
 
 // ── Sintetik kompaniyalar, odamlar, obyektlar ──
@@ -124,13 +125,17 @@ const HS = await hyoz(HSE, SHAX); assert.equal(HS.ok, true, JSON.stringify(HS));
 const shuHodisa = async (u) => (await royxat(u)).hodisalar.find((x) => x.id === HS.id);
 const ochish = (u, d) => rpc('t2_document_canonical_get_v1', { p_actor_id: u, p_document_id: d });
 const royxatda = async (u, d) => (await rpc('t2_document_registry_v1', { p_actor_id: u, p_kompaniya_id: K })).documents.some((x) => Number(x.id) === d);
+/** Hujjat nomi chiqadigan qolgan ro'yxatlar: Fayllar, Disk tizim papkasi, rahbar hujjatlari (ruxsat bo'lmasa null). */
+const nomda = async (u, d) => { const f = (await rpc('t2_fayl_explorer_v1', { p_actor_id: u, p_kompaniya_id: K })).fayllar.some((x) => Number(x.id) === d), t = await rpc('t2_hm_tizim_hujjat_v1', { p_actor: u, p_kompaniya: K });
+  const b = await rpc('t2_boss_documents_v1', { p_kompaniya_id: K, p_actor_id: u, p_loyiha_id: null, p_obyekt_id: null, p_without_project: false, p_before_id: null, p_limit: 100 }).catch(() => null); return [f, t.ok ? t.royxat.some((x) => Number(x.document_id) === d) : null, b ? new RegExp(`"id": ?"?${d}\\b`).test(JSON.stringify(b)) : null].filter((x) => x !== null); };
 for (const [rl, u] of Object.entries(BEGONALAR)) {
+  assert.ok((await nomda(u, DS)).every((x) => !x), rl + ' surat nomi'); assert.ok((await nomda(u, ODDIY))[0], rl + ' oddiy hujjat'); assert.ok((await nomda(HSE, DS))[0]);
   const h = await shuHodisa(u); assert.ok(h, rl); assert.equal(h.yopiq, true, rl); assert.equal(h.mast, null, rl); assert.ok(!/SIR-|"mast"\]/.test(JSON.stringify(h)), rl); assert.deepEqual([h.raqam, h.holat, h.joy], [HS.raqam, 'tergov', '3-qavat'], rl);
   assert.equal((await ochish(u, DS)).code, 'DOCUMENT_FORBIDDEN', rl); assert.equal(await royxatda(u, DS), false, rl); assert.equal((await ochish(u, ODDIY)).ok, true, rl); assert.equal(await royxatda(u, ODDIY), true, rl);
 }
 for (const [rl, u] of Object.entries({ HSE, HSEO, PRORAB, BOSS, KADR, RAHBAR })) {
   const h = await shuHodisa(u); assert.equal(h.yopiq, undefined, rl); assert.deepEqual([h.jabrlanuvchilar[0].ism, h.jabrlanuvchilar[0].tashxis, h.mast, h.tavsif], ['SIR-ISM', 'SIR-TASHXIS', true, 'SIR-TAVSIF'], rl);
-  assert.equal((await ochish(u, DS)).ok, true, rl); assert.equal(await royxatda(u, DS), true, rl);
+  assert.equal((await ochish(u, DS)).ok, true, rl); assert.equal(await royxatda(u, DS), true, rl); assert.ok((await nomda(u, DS))[0], rl);
 }
 assert.equal((await royxat(PRORAB2)).hodisalar.length, 0); assert.equal((await ochish(PRORAB2, DS)).code, 'DOCUMENT_FORBIDDEN'); // boshqa obyekt prorabi
 // Ko'ra olmagan odam bo'sh shaklni saqlab yozuvni o'chira olmaydi, bekor ham qila olmaydi, surat ham ilolmaydi
@@ -213,6 +218,6 @@ await db.exec(mig(M3, '.rollback')); await db.exec(mig(M2, '.rollback')); for (c
 await db.exec('delete from t2_hse_hodisa_foto; delete from t2_hse_xabar; delete from t2_hr_kun_xabar'); await db.exec(mig(M1, '.rollback'));
 assert.equal((await one(`select to_regclass('public.t2_hse_xabar') t`)).t, null);
 for (const m of [M1, M2, M3]) await db.exec(mig(m)); for (const m of [M1, M2, M3]) await db.exec(mig(m, '.acceptance'));
-ok('rollback: yozuv bor - to\'xtaydi; 11 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
+ok('rollback: yozuv bor - to\'xtaydi; 17 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
 await db.close();
 console.log(`hse-xabar: ${soni} guruh OK`);

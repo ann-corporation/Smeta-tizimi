@@ -46,7 +46,7 @@ begin
       and not public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, (select public._t2_hm_yopiq_v1(p_actor_id, p_kompaniya_id, null)))$y$),
     ('t2_document_canonical_get_v1', 2, $y$  perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);$y$,
       $y$  perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);
-  if public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null)) then
+  if public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, case when d.actor_id = p_actor_id then public._t2_hm_ozi_yopiq_v1(public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null)) else public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null) end) then
     return jsonb_build_object('ok',false,'code','DOCUMENT_FORBIDDEN','message','Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.'); end if;$y$),
     ('t2_disk_tizim_yoz_v1', 8, $y$  return public._t2_disk_tizim_yoz_ich_v1($y$,
       $y$  -- ish haqi / kadr / buxgalteriya hujjati faylining ustiga uni ko'ra olmaydigan odam versiya yozmaydi
@@ -154,6 +154,9 @@ drop function if exists public._t2_hujjat_yopiq_v1(bigint,text,text,text[]);
 drop function if exists public._t2_hm_papka_yopiq_v1(bigint,text[]);
 drop function if exists public._t2_hm_kalit_yopiq_v1(text,text[]);
 drop function if exists public._t2_hm_azo_ruxsat_v1(bigint,bigint);
+drop function if exists public._t2_hm_tur_yopiq_v1(text, text[]);
+drop function if exists public._t2_hm_ozi_yopiq_v1(text[]);
+drop function if exists public._t2_hm_ochiq_tur_v1(text);
 drop function if exists public._t2_hm_maxfiy_turlar_v1(text[]);
 drop function if exists public._t2_hm_nom_tur_v1(text);
 drop function if exists public._t2_hm_tur_asos_v1(text);

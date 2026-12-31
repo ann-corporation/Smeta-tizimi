@@ -12,7 +12,7 @@
 -- 4) t2_hr_tabel_saqla_v1, qatorda `kun_asos` bo'lsa (telefon navbati; {"30": ["", "K"]} - belgilayotganda ko'ringan qiymatlar), DD-5..DD-9:
 --    faqat shu kunlar yoziladi (oyning boshqa kunlariga tegilmaydi); kun orada o'zgargan, xodim topilmagan, boshqa obyektda yoki tabeli
 --    tasdiqlangan bo'lsa - SHU odam yozilmaydi va `otkazildi` da sababi bilan qaytadi, qolganlari saqlanadi. `kun_asos`siz chaqiruv avvalgidek
---    (birinchi xatoda hammasi rad). Tekshiruv oy qulfi ostida, shuning uchun o'qish bilan yozish orasida o'zgargan belgi ham bosilmaydi.
+--    (birinchi xatoda hammasi rad). Asosda bor, lekin `kunlar` da yo'q kun - belgi olib tashlanadi (kadrlar ekrani ham shu yo'l bilan yozadi). Tekshiruv oy qulfi ostida, shuning uchun o'qish bilan yozish orasida o'zgargan belgi ham bosilmaydi.
 do $p$
 declare d text; n text; f text; r record;
 begin
@@ -91,7 +91,8 @@ $q$),
         v_otk := v_otk || jsonb_build_object('kadr_id', v_kadr, 'sabab', 'ozgargan',
           'hozir', (select jsonb_object_agg(k, coalesce(v_old.kunlar->>k, '')) from jsonb_object_keys(v_asos) k)); continue;
       end if;
-      v_kunlar := coalesce(v_old.kunlar, '{}'::jsonb) || coalesce((select jsonb_object_agg(k, v_kunlar->k) from jsonb_object_keys(v_asos) k where v_kunlar->k is not null), '{}'::jsonb);
+      if nullif(v_e->>'holat', '') is null then v_holat := coalesce(v_old.holat, 'qoralama'); end if; -- holat aytilmagan: borini saqlaydi
+      v_kunlar := (coalesce(v_old.kunlar, '{}'::jsonb) - array(select jsonb_object_keys(v_asos))) || coalesce((select jsonb_object_agg(k, v_kunlar->k) from jsonb_object_keys(v_asos) k where v_kunlar->k is not null), '{}'::jsonb);
     end if; /*/DD-8*/
 $q$),
     ('public.t2_hr_tabel_saqla_v1(bigint,bigint,text,jsonb,uuid)', 'DD-9', '''yopiq_kadrlar'', to_jsonb(v_yopiq)', $q$'yopiq_kadrlar', to_jsonb(v_yopiq)/*DD-9*/, 'otkazildi', v_otk/*/DD-9*/

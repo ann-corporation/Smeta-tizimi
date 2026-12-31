@@ -352,7 +352,7 @@ function Taqsimot({ kid, n, b, obyektNom, saqlangan, rejim, onSaqlandi }: { kid:
     setBand(true);
     const r = await naryadTaqsimYoz({ kompaniyaId: kid, naryadId: n.id, kutilganVersiya: saqlangan?.versiya ?? 0, usul, asos, jami: Math.round(yuk.reduce((s, x) => s + Math.round(x.summa * 100), 0)) / 100, qatorlar: yuk, operationId: amal.current.id });
     setBand(false);
-    if (!r.ok) { toast(maydonXato(r), 'danger'); return; }
+    if (!r.ok) { const kim = (r as { odamlar?: unknown }).odamlar; toast(maydonXato(r) + (Array.isArray(kim) && kim.length ? ` ${kim.join(', ')}` : ''), 'danger'); return; }
     toast(t('Taqsimot saqlandi: buxgalter va ishchilar hisob varaqasida shuni ko‘radi'), 'ok');
     await onSaqlandi();
   };

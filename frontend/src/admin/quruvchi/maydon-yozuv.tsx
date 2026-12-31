@@ -354,7 +354,7 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
           {h.yuborildi != null && <div className="text-ok" data-testid="hisobot-yuborilgan">{t('Buyurtmachiga yuborilgan: {v}', { v: xabarVaqti(h.yuborildi) })}</div>}
           {h.yuborildi === null && <>
             <button type="button" className={`${tugma} fz-btn--primary mt-2 w-full`} disabled={yub} onClick={() => void yubor()}>{yub ? t('Yuborilmoqda…') : t('Buyurtmachiga yuborish')}</button>
-            <div className="mt-1 text-[11px] text-text-mute">{t('Buyurtmachi ishlar, hajm, odam soni, texnika va to‘xtalish soatini ko‘radi. Ismlar, sabablar va ichki izoh ketmaydi.')}</div>
+            <div className="mt-1 text-[11px] text-text-mute">{t('Buyurtmachi smetadagi ishlar, hajm, odam soni, texnika turi va to‘xtalish soatini ko‘radi. Ismlar, brigada nomi, sabablar, izoh va qo‘lda yozilgan ish nomi ketmaydi.')}</div>
           </>}
           {h.tarkib.odamlar.length === 0 && <div className="text-[12px] text-warn">{t('Obyekt tabeli bugun to‘ldirilmagan — «Brigada» bo‘limida kiriting')}</div>}
         </div>
@@ -554,10 +554,11 @@ function ImzoShakl({ kompaniyaId, naryadlar, imzolar, yangila }: { kompaniyaId: 
             <li key={nr.id} className="rounded border border-border px-2 py-1.5 text-[13px]" data-testid="imzo-qator">
               <div className="font-medium">№ {nr.raqam} · {nr.usta_nom}{nr.brigada ? ` · ${nr.brigada}` : ''}</div>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {(['master', 'brigadir'] as const).map((rol) => h[rol]
+                {(['master', 'brigadir'] as const).map((rol) => h[rol] && !h[rol]!.ozgargan
                   ? <span key={rol} className="inline-flex min-h-[40px] items-center rounded border border-ok px-2 text-[12px] text-ok">✓ {t(rol === 'master' ? 'Master' : 'Brigadir')} · {h[rol]!.imzolandi.slice(0, 10)}</span>
                   : <button key={rol} type="button" className={kichik} onClick={() => imzola(nr.id, rol)}>{t(rol === 'master' ? 'Master sifatida imzolash' : 'Brigadir sifatida imzolash')}</button>)}
               </div>
+              {(h.master?.ozgargan || h.brigadir?.ozgargan) && <p className="m-0 mt-1 text-[12px] text-warn" role="status">{t('Imzodan keyin hajm yoki narx o‘zgargan: {kim} imzosi eskirgan, qayta imzolash kerak.', { kim: (['master', 'brigadir'] as const).filter((r) => h[r]?.ozgargan).map((r) => t(r === 'master' ? 'Master' : 'Brigadir')).join(', ') })}</p>}
             </li>
           );
         })}</ul>

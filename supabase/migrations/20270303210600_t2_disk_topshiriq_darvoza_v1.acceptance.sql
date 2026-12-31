@@ -3,7 +3,7 @@ begin;
 do $t$ declare x text; r record; n integer; begin
   foreach x in array array['_t2_hm_tur_asos_v1(text)',
     '_t2_hm_nom_tur_v1(text)',
-    '_t2_hm_maxfiy_turlar_v1(text[])',
+    '_t2_hm_maxfiy_turlar_v1(text[])', '_t2_hm_ochiq_tur_v1(text)', '_t2_hm_ozi_yopiq_v1(text[])', '_t2_hm_tur_yopiq_v1(text,text[])',
     '_t2_hm_azo_ruxsat_v1(bigint,bigint)',
     '_t2_hm_kalit_yopiq_v1(text,text[])',
     '_t2_hm_papka_yopiq_v1(bigint,text[])',

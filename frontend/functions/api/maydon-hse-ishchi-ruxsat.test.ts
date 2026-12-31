@@ -16,7 +16,7 @@ import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-
 import { ishStoliQur } from '../_shared/ish-stoli';
 
 const KEY = 'k'.repeat(32); const OP = '11111111-2222-4333-8444-555555555555';
-type Rol = 'prorab' | 'mehnat_muhofaza' | 'ishchi';
+type Rol = 'prorab' | 'mehnat_muhofaza' | 'ishchi' | 'inspektor' | 'sifat' | 'kuzatuvchi';
 let rol: Rol = 'prorab'; let rpc: Array<{ nom: string; body: Record<string, unknown> }> = [];
 beforeEach(() => {
   rpc = []; vakolatKeshTozala(); otaKeshTozala(); vebKeshTozala();
@@ -54,10 +54,14 @@ describe.each<[Rol, Record<string, () => Promise<number>>, Record<string, () => 
     { 'boshqalarning kun xabarlari': () => dv('kun_xabarlar', { obyekt_id: 21 }), 'kun xabarini yopish': () => dv('kun_xabar_yop', YOP), 'tabel yozish': () => yoz('maydon_davomat_yoz_v1', TABEL),
       'xavf xabarlari ro‘yxati': () => soro('hse_xabarlar_v1'), 'xavfni yopish': () => yoz('hse_xabar_yoz_v1', KORDIM), 'mehnat muhofazasi ro‘yxati': () => soro('hse_kengaytma_v1'),
       'xodimlar jadvali': () => yubor('sb', sb, { jadval: 't2_kadr', filtr: 'kompaniya_id=eq.8' }), 'ish haqi': () => yubor('sb', sb, { jadval: 't2_hr_tolov', filtr: 'kompaniya_id=eq.8' }), 'F-2 tasdiqlash': () => yoz('akt_tasdiqlash', { akt_id: 5 }), 'begona kompaniya': () => dv('xabarlarim', {}, 9) }],
+  ['kuzatuvchi', {}, { 'xavfni yopish': () => yoz('hse_xabar_yoz_v1', KORDIM), 'hisobot yuborish': () => yoz('maydon_hisobot_yubor_v1', { hisobot_id: 1 }) }],
   ['mehnat_muhofaza',
     { 'xavf xabarlari': () => soro('hse_xabarlar_v1', { obyekt_id: 21 }), '«Ko‘rdim»': () => yoz('hse_xabar_yoz_v1', KORDIM), 'hodisa rasmi': () => yoz('hse_hodisa_foto_v1', { hodisa_id: 5, hujjat_id: 6 }), 'mehnat muhofazasi': () => soro('hse_kengaytma_v1') },
     { 'tabel yozish': () => yoz('maydon_davomat_yoz_v1', TABEL), 'kun xabari': () => dv('kun_xabarlar', { obyekt_id: 21 }), 'ish haqi': () => yubor('sb', sb, { jadval: 't2_hr_tolov', filtr: 'kompaniya_id=eq.8' }),
       'akt summasi': () => yubor('sb', sb, { jadval: 't2_akt', filtr: 'obyekt_id=eq.21' }), 'F-2 tasdiqlash': () => yoz('akt_tasdiqlash', { akt_id: 5 }), 'begona kompaniya': () => soro('hse_xabarlar_v1', {}, 9), 'begona kompaniya xabari': () => yoz('hse_xabar_yoz_v1', KORDIM, 9) }],
+  ...(['inspektor', 'sifat'] as const).map((r): [Rol, Record<string, () => Promise<number>>, Record<string, () => Promise<number>>] => [r,
+    { 'xavf xabariga javob': () => yoz('hse_xabar_yoz_v1', KORDIM), 'bartaraf etildi': () => yoz('hse_xabar_yoz_v1', { yozuv_id: 41, xabar_amal: 'bartaraf', izoh: 'To‘siq qo‘yildi' }) },
+    { 'hodisa rasmi': () => yoz('hse_hodisa_foto_v1', { hodisa_id: 5, hujjat_id: 6 }), 'tabel yozish': () => yoz('maydon_davomat_yoz_v1', TABEL), 'F-2 tasdiqlash': () => yoz('akt_tasdiqlash', { akt_id: 5 }), 'begona kompaniya xabari': () => yoz('hse_xabar_yoz_v1', KORDIM, 9) }]),
   ['prorab',
     { 'tabel yozish': () => yoz('maydon_davomat_yoz_v1', TABEL), 'ishchi xabarlari': () => dv('kun_xabarlar', { obyekt_id: 21 }), 'ishchiga javob': () => dv('kun_xabar_yop', YOP), 'darvoza': () => dv('holat', { obyekt_id: 21 }) },
     { 'xavfni yopish (muhandis ishi)': () => yoz('hse_xabar_yoz_v1', KORDIM), 'ish haqi': () => yubor('sb', sb, { jadval: 't2_hr_tolov', filtr: 'kompaniya_id=eq.8' }), 'begona kompaniya': () => dv('kun_xabarlar', { obyekt_id: 21 }, 9) }],

@@ -24,6 +24,12 @@ const surat = await pulSurat();
 // Ko'ra oladi: f2.read borlar. Akt raqami bor (F2-11), imzo sanasi va skani yo'q.
 const kutilgan = { ok: true, skansiz: 1, raqamsiz: 0, eng_eski_oy: '2026-11', imzo_sanasiz: 1, tasdiqlangan: 1 };
 for (const r of ['bugalter', 'boss', 'rahbar', 'pto', 'kuzatuvchi']) eq(await soni(S.u[r]), kutilgan, r);
+// Direktor sahifasidagi sonlar bazadan (avval doim 0 edi)
+{ await db.exec('create table if not exists public.t2_bux_umumiy(kompaniya_id bigint, jami_tolangan numeric, jami_debitor numeric, jami_xarajat numeric)'); // sinov dunyosida bu ko'rinish yo'q; pul bu yerda tekshirilmaydi
+  const q = async (u, k) => { const v = await rpc('t2_boss_decision_v1', { p_kompaniya_id: k, p_actor_id: u }); return [v.f2, v.shartnoma]; };
+  const b = await one(`select count(*)::int n, count(*) filter (where holat = 'faol')::int f from t2_shartnoma where kompaniya_id = $1 and holat <> 'bekor'`, [S.k]); assert.ok(b.n > 0);
+  eq(await q(S.u.boss, S.k), [{ jami: null, soni: 1, tasdiqlangan: 1, qoralama: 0, oxirgi_oy: '2026-11' }, { soni: b.n, jami_summa: null, faol: b.f }], 'direktor: F-2 va shartnoma soni');
+  eq(await q(begona, k2), [{ jami: null, soni: 0, tasdiqlangan: 0, qoralama: 0, oxirgi_oy: null }, { soni: 0, jami_summa: null, faol: 0 }], 'boshqa kompaniyada nol, begona hujjat sanalmaydi'); }
 // Rad: F-2 ni ko'rmaydigan rollar, boshqa kompaniya a'zosi, notanish odam, parametrsiz
 for (const r of ['kadr', 'omborchi']) radmi(await soni(S.u[r]), `${r} F-2 ni ko'rmaydi`);
 radmi(await soni(begona), 'boshqa kompaniya buxgalteri'); radmi(await soni(999999), 'notanish odam');

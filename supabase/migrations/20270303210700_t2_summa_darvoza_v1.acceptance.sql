@@ -16,6 +16,9 @@ begin
     elsif position('_t2_tomon_pul_korinadi' in d) = 0 or position('summa_yashirin' in d) = 0 then raise exception 'ACCEPT_FAIL: % summani yashirmaydi', f; end if;
   end loop;
   if position('''f2.read''' in pg_get_functiondef('public.t2_qarz_svod_v1(bigint,bigint)'::regprocedure)) > 0 then raise exception 'ACCEPT_FAIL: qarz svodi hamon f2.read bilan ochiladi'; end if;
+  if position('summa_yashirin' in pg_get_functiondef('public.t2_shartnoma_hujjat_royxat_v1(bigint,bigint,bigint)'::regprocedure)) = 0 then raise exception 'ACCEPT_FAIL: shartnoma fayllari summasi'; end if;
+  if position('_t2_grafik_pulsiz_v1' in pg_get_functiondef('public.t2_grafik_reja_v1(bigint,bigint,bigint)'::regprocedure)) = 0 or position('_t2_obyekt_doira_ok' in pg_get_functiondef('public.t2_grafik_kalendar_ol_v1(bigint,bigint,bigint)'::regprocedure)) = 0 then
+    raise exception 'ACCEPT_FAIL: grafik'; end if;
   raise notice 'ACCEPT_OK: 20270303210700 summa darvozasi';
 end $t$;
 rollback;

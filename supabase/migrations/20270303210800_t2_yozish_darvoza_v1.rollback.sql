@@ -20,6 +20,15 @@ begin
       $s$PERFORM public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write'); PERFORM public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'ombor');$s$),
     ('t2_sklad_markaziy_berdim_v1', $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'))$s$,
       $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') AND public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor'))$s$),
+    ('t2_ombor_kirish_v1', $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write')) THEN$s$,
+      $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') AND public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor')) THEN$s$),
+    ('t2_haqiqiy_narx_yoz_v1', $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$,
+      $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') and public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor');$s$),
+    ('t2_narx_nom_juft_yoz_v1', $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write')) then$s$,
+      $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') and public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor')) then$s$),
+    ('_t2_sklad_kochirish_ruxsat', $s$where coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, x.p), false)) then$s$,
+      $s$where coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, x.p), false))
+     or (p_yozish and not public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor')) then$s$),
     ('t2_sklad_kirish_nazorat_yoz_v1', $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$,
       $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write'); perform public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'kirish_nazorati');$s$),
     ('t2_sklad_kirish_nazorat_yop_v1', $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$,
@@ -31,7 +40,7 @@ begin
     ('_t2_kutilmoqda_asos', $s$'["ochish","izoh"]'::jsonb, null::numeric, i.yaratildi$s$,
       $s$case when public.t2_platforma_superadmin(p_actor_id) or public._t2_tomon_rol_ok(v_rol, 'izoh') then '["ochish","izoh"]'::jsonb else '["ochish"]'::jsonb end, null::numeric, i.yaratildi$s$),
     ('t2_membership_command_v3', $s$requested_role not in ('boss','admin','rahbar','bugalter','pto','prorab','buyurtmachi','pudratchi','kuzatuvchi')) then return jsonb_build_object('ok',false,'code','ROLE_INVALID'); end if;$s$,
-      $s$not (requested_role in ('boss','admin') or public._t2_kirish_taklif_rol_yaroqli_v1(requested_role,'boshqaruv'))) then return jsonb_build_object('ok',false,'code','ROLE_INVALID'); end if;
+      $s$not (case when p_command='azolik_qosh' then requested_role in ('boss','admin','rahbar','bugalter','pto','prorab','buyurtmachi','pudratchi','kuzatuvchi') else requested_role in ('boss','admin') or public._t2_kirish_taklif_rol_yaroqli_v1(requested_role,'boshqaruv') end)) then return jsonb_build_object('ok',false,'code','ROLE_INVALID'); end if;
  if p_command<>'azolik_ochir' and not public._t2_azo_daraja_yetadi_v1(company_id,p_actor_id,requested_role) then return jsonb_build_object('ok',false,'code','ROLE_RANK_LIMIT'); end if;$s$),
     ('t2_membership_command_v3', $s$  if p_command='azolik_ochir' then
    update public.t2_azolik set holat='bekor'$s$,

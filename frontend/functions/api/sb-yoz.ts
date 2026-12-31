@@ -4428,11 +4428,15 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Ikki capability dan biri («a|b»: maydon_*, ijro sxemasi va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi.
-         hr_*: dataPermission ularni document.write deb tasniflardi - brigadir tabeli va kadr xodimining yozuvlari shu yerda doim rad etilardi. */
-      if (/^(maydon|hr|aosr_ijro)_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || amal === 'shartnoma_saqla_v2' || amal === 'bux_kassa_yoz_v1') {
-        if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
-      } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
+      const kerak = writeCommandPermission(amal, so);
+      const platforma = sess.rol === 'superadmin' && (!targets.size || kerak.startsWith('control.global'));
+      if ((kerak.includes('|') || /^(maydon|hr|hse|aosr_ijro)_/.test(amal)) && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad.
+          // hr_*, hse_*, aosr_ijro_*: dataPermission ularni document.write deb tasniflaydi (brigadir tabeli, kadrlar, inspektor javobi rad etilardi) - reyestr hukmi olinadi
+        if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      } else if (!platforma) {
+        if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      }
       /* Shartnoma, AOSR, ombor ...: document.write ning o'zi yetmaydi (write-command-policy.ts, YOZUV SOHASI). Har nishon kompaniyada. */
       const soha = buyruqSohasi(amal, yuk);
       if (soha && sess.permissionsByCompany) {

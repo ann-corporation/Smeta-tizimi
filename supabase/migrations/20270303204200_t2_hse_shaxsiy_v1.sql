@@ -1,11 +1,11 @@
--- 20270303204200 — BAXTSIZ HODISA: SHAXSIY MA'LUMOT FAQAT KERAKLI ODAMGA. Mavjud 6 funksiyaga matn yamog'i (HSH belgilar orasida), jadval yo'q.
+-- 20270303204200 — BAXTSIZ HODISA: SHAXSIY MA'LUMOT FAQAT KERAKLI ODAMGA. Mavjud 9 funksiyaga matn yamog'i (HSH belgilar orasida), jadval yo'q.
 --
 -- NEGA: jabrlanuvchining ismi, tashxisi, mastlik belgisi va hodisa tavsifi document.read bor HAR KIMGA (usta, omborchi, laborant, kuzatuvchi) qaytardi,
 --   hodisa surati esa oddiy 'hujjat' turida edi: obyektdagi har qanday usta ocha olardi.
 -- QOIDA (_t2_hse_shaxsiy_v1, 20270303204000): mehnat muhofazasi muhandisi, rahbariyat, kadrlar, shu obyekt prorabi va hodisani O'ZI yozgan odam to'liq ko'radi.
 --   Qolganlarga hodisaning o'zi qoladi (raqam, sana, joy, turi, og'irligi, sabab kodlari, holat) - xavfsizlik uchun shu yetarli; shaxsiy maydonlar NULL / bo'sh, 'yopiq': true.
 --   Yopiq hodisani tahrirlab ham, bekor qilib ham bo'lmaydi (aks holda bo'sh shakl saqlanib, jabrlanuvchi yozuvi o'chib ketardi).
---   Surat turi 'hse_hodisa_surat': hujjatni ochish va ro'yxat ham shu qoida bilan (hamma yuklab olish yo'li t2_document_canonical_get_v1 dan o'tadi).
+--   Surat turi 'hse_hodisa_surat': hujjatni ochish va hamma ro'yxat (hujjatlar, Fayllar, Disk tizim papkasi) ham shu qoida bilan: ko'ra olmaydigan odam nomini ham ko'rmaydi (hamma yuklab olish yo'li t2_document_canonical_get_v1 dan o'tadi).
 --   Darvoza jurnalida xavf xabarini KIM bergani faqat muhandis, rahbariyat va o'ziga ko'rinadi.
 -- Hisob, matn, raqam o'zgarmaydi. Talab: 20270303204000, 20270303204100.
 
@@ -38,7 +38,13 @@ begin
     ('public.t2_document_canonical_get_v1(bigint,bigint)', $l$perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);$l$,
       $l$perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);/*HSH*/ if d.document_type = 'hse_hodisa_surat' and not public._t2_hse_surat_ochiq_v1(d.kompaniya_id, p_actor_id, d.id, d.actor_id) then return jsonb_build_object('ok', false, 'code', 'DOCUMENT_FORBIDDEN'); end if;/*/HSH*/$l$),
     ('public.t2_document_registry_v1(bigint,bigint,bigint,bigint,integer)', $l$and d.status <> 'superseded'$l$,
-      $l$and d.status <> 'superseded'/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya_id, p_actor_id, d.id, d.actor_id))/*/HSH*/$l$)
+      $l$and d.status <> 'superseded'/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya_id, p_actor_id, d.id, d.actor_id))/*/HSH*/$l$),
+    ('public.t2_fayl_explorer_v1(bigint,bigint)', $l$and d.canonical_storage_status = 'stored'$l$,
+      $l$and d.canonical_storage_status = 'stored'/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya_id, p_actor_id, d.id, d.actor_id))/*/HSH*/$l$),
+    ('public.t2_hm_tizim_hujjat_v1(bigint,bigint,integer)', $l$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'$l$,
+      $l$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya, p_actor, d.id, d.actor_id))/*/HSH*/$l$),
+    ('public.t2_boss_documents_v1(bigint,bigint,bigint,bigint,boolean,bigint,integer)', $l$and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)$l$,
+      $l$and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya_id, p_actor_id, d.id, d.actor_id))/*/HSH*/$l$)
   ) v(f, langar, yangi) loop
     d := pg_get_functiondef(r.f::regprocedure);
     if position('/*HSH*/' in d) > 0 then continue; end if;

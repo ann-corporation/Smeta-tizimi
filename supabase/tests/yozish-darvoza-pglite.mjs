@@ -11,7 +11,7 @@ const fayl = (s) => readFileSync(migratsiya(N + s), 'utf8');
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const guruh = (m) => console.log('  ok ' + m);
 const YAMA = ['t2_shartnoma_oylik_paket_saqla_v1', 't2_shartnoma_hujjat_bogla_v1', 't2_shartnoma_hujjat_ajrat_v1', 't2_aosr_yoz_v3', 't2_sklad_markaziy_prixod_import_v1', 't2_sklad_markaziy_prixod_storno_v1',
-  't2_sklad_markaziy_berdim_v1', 't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', '_t2_kutilmoqda_asos', 't2_membership_command_v3', 't2_f2_tekshiruv_saqla_v1', 't2_f2_tekshiruv_holat_v1',
+  't2_sklad_markaziy_berdim_v1', 't2_ombor_kirish_v1', 't2_haqiqiy_narx_yoz_v1', 't2_narx_nom_juft_yoz_v1', '_t2_sklad_kochirish_ruxsat', 't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', '_t2_kutilmoqda_asos', 't2_membership_command_v3', 't2_f2_tekshiruv_saqla_v1', 't2_f2_tekshiruv_holat_v1',
   't2_f2_tekshiruv_akt_takliflari_v1', '_t2_f2_tekshiruv_rol_v1'];
 const YANGI_FN = ['_t2_yozuv_soha_v1', '_t2_yozuv_soha_talab_v1', '_t2_azo_daraja_yetadi_v1', 't2_shartnoma_saqla_v3'];
 const tana = async () => Object.fromEntries((await sql(`select oid::regprocedure::text f, pg_get_functiondef(oid) || coalesce(proacl::text, '') d from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1) order by 1`,
@@ -45,6 +45,10 @@ const AMAL = {
     t2_sklad_markaziy_prixod_import_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_sklad_id: 1, p_document_id: 1, p_source_sheet: 'Приход', p_qatorlar: { j: [{ a: 1 }] }, p_operation_id: op() }),
     t2_sklad_markaziy_prixod_storno_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_harakat_id: 1, p_sabab: 'xato', p_operation_id: op() }),
     t2_sklad_markaziy_berdim_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_sklad_id: 1, p_obyekt_id: S.o, p_nomi: 'Sement', p_birligi: 't', p_miqdor: 1, p_sana: null, p_qabul_qiluvchi: null, p_izoh: null, p_operation_id: op() }),
+    t2_ombor_kirish_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_sklad_id: 1, p_yozish: true }),
+    t2_haqiqiy_narx_yoz_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_operation_id: op(), p_manba: { j: { kelib: 'keyin', hujjat_raqam: '1', hujjat_sana: '2026-11-01' } }, p_qatorlar: { j: [{ harakat_id: 1, narx: 5, nds_holati: 'nds_siz', moslik: 'aniq' }] } }),
+    t2_narx_nom_juft_yoz_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_operation_id: op(), p_juftlar: { j: [] } }),
+    t2_sklad_kochirish_bekor_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_kochirish_id: 1, p_sabab: 'xato' }),
   },
   kirish_nazorati: {
     t2_sklad_kirish_nazorat_yoz_v1: (a, k) => ({ p_actor_id: a, p_kompaniya_id: k, p_obyekt_id: S.o, p_harakat_id: 1, p_qator_id: null, p_document_id: null, p_protokol_id: null, p_malumot: { j: {} }, p_operation_id: op() }),
@@ -57,6 +61,8 @@ for (const g of Object.values(AMAL)) for (const [nom, arg] of Object.entries(g))
   const bor = Object.keys(arg(1, 1)), yoq = bor.filter((x) => !p.a.includes(x)), kam = p.a.slice(0, p.k - p.d).filter((x) => !bor.includes(x));
   assert.deepEqual([yoq, kam], [[], []], `${nom}: argumentlar ${JSON.stringify(p.a)}`);
 }
+/** Omborchi o'zi (warehouse.write) ham bajaradigan ombor amallari. */
+const OMBORCHILI = ['t2_sklad_markaziy_berdim_v1', 't2_ombor_kirish_v1', 't2_haqiqiy_narx_yoz_v1', 't2_narx_nom_juft_yoz_v1', 't2_sklad_kochirish_bekor_v1'];
 const matritsa = async (soha) => {
   const m = {};
   for (const [nom, arg] of Object.entries(AMAL[soha])) { m[nom] = []; for (const r of ROLLAR) if (radmi(await yurit(nom, arg(U[r], S.k))) === 'OTDI') m[nom].push(r); }
@@ -74,7 +80,7 @@ eq(Object.keys(YANGI).length - Object.keys(ESKI).length, YANGI_FN.length, 'rollb
 // ───── OLDIN: topilmalar haqiqatan bor ─────
 for (const s of ['shartnoma', 'aosr', 'kirish_nazorati']) for (const [f, kim] of Object.entries(await matritsa(s))) eq([...kim].sort(), [...DW].sort(), `OLDIN ${f}: document.write bor HAMMA`);
 { const m = await matritsa('ombor'); for (const f of ['t2_sklad_markaziy_prixod_import_v1', 't2_sklad_markaziy_prixod_storno_v1']) eq([...m[f]].sort(), [...DW].sort(), 'OLDIN ' + f);
-  eq([...m.t2_sklad_markaziy_berdim_v1].sort(), [...DW, 'omborchi'].sort(), 'OLDIN berdim'); }
+  for (const f of OMBORCHILI) eq([...m[f]].sort(), [...DW, 'omborchi'].sort(), 'OLDIN ' + f + ': laborant, yurist, smetachi ham ombor narxini yozardi'); }
 await db.exec('begin');
 { const v = await rpc('t2_shartnoma_saqla', { p_raqam: 'SINOV-1', p_nom: 'x', p_summa_bez_nds: 1, p_kompaniya_id: S.k, p_zakazchik_kompaniya_id: null }); eq(v.ok, true, JSON.stringify(v) + 'OLDIN: t2_shartnoma_saqla kim chaqirganini so\'ramaydi — shlyuz document.write bilan geodezistni o\'tkazardi'); }
 await db.exec('rollback');
@@ -139,7 +145,7 @@ const KUTILGAN = {
   kirish_nazorati: ['boss', 'admin', 'pto', 'prorab', 'bosh_muhandis', 'laborant', 'mehnat_muhofaza'],
 };
 for (const [s, kim] of Object.entries(KUTILGAN)) for (const [f, o] of Object.entries(await matritsa(s)))
-  eq([...o].sort(), [...kim, ...(f === 't2_sklad_markaziy_berdim_v1' ? ['omborchi'] : [])].sort(), `${f}: faqat shular`);
+  eq([...o].sort(), [...kim, ...(OMBORCHILI.includes(f) ? ['omborchi'] : [])].sort(), `${f}: faqat shular`);
 for (const g of Object.values(AMAL)) for (const [nom, arg] of Object.entries(g)) eq(radmi(await yurit(nom, arg(BEGONA, S.k))), 'RAD', 'begona kompaniya: ' + nom);
 // Shartnomani saqlash (aktorli yo'l): yozadi, audit qoldiradi; rad etilganda hech narsa o'zgarmaydi.
 const shSurat = async () => JSON.stringify(await one('select nom, summa_bez_nds::text s, versiya from t2_shartnoma where id = $1', [S.sh]));
@@ -194,7 +200,7 @@ for (const r of TAKLIF) for (const kim of ['boss', 'admin']) {
 }
 { const o = op(); await db.exec('begin'); const a = await rolOzg(U.boss, AZ.usta, 'geodezist', o); eq(await rolOzg(U.boss, AZ.usta, 'geodezist', o), a, 'takror so\'rov'); eq((await rolOzg(U.boss, AZ.usta, 'kassir', o)).code, 'OPERATION_CONFLICT');
   eq((await one(`select natija->>'rol' r from t2_onboarding_command_log where operation_id = $1`, [o])).r, 'geodezist', 'buyruq jurnali'); await db.exec('rollback'); }
-await db.exec('begin'); eq((await rpc('t2_azolik_qosh_v1', { p_actor_id: U.admin, p_kompaniya_id: S.k, p_login: 'yangi_kassir', p_rol: 'kassir', p_email: null, p_ism: null, p_operation_id: op() })).rol, 'kassir', 'qo\'shish ham'); await db.exec('rollback');
+await db.exec('begin'); for (const [r, k] of [['kassir', 'ROLE_INVALID'], ['omborchi', 'ROLE_INVALID'], ['bugalter', undefined]]) eq((await rpc('t2_azolik_qosh_v1', { p_actor_id: U.admin, p_kompaniya_id: S.k, p_login: `yangi_${r}`, p_rol: r, p_email: null, p_ism: null, p_operation_id: op() })).code, k, `to'g'ridan qo'shish avvalgidek: ${r}`); await db.exec('rollback');
 const kod = async (kim, a, rol) => { const v = await yurit('t2_azolik_rol_ozgartir_v1', { p_actor_id: kim, p_azolik_id: a, p_yangi_rol: rol, p_operation_id: op() }); return v.ok ? 'OK' : v.code ?? v.rad; };
 const och = async (kim, a) => { const v = await yurit('t2_azolik_ochir_v1', { p_actor_id: kim, p_azolik_id: a, p_operation_id: op() }); return v.ok ? 'OK' : v.code ?? v.rad; };
 const boss2 = await azId(await azo('boss', S.k, 'ikkinchi_boss')), admin2 = await azId(await azo('admin', S.k, 'ikkinchi_admin'));

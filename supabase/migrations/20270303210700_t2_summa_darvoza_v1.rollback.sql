@@ -162,4 +162,53 @@ grant execute on function public.t2_bitim_ol_v1(bigint, bigint, bigint), public.
   public.t2_shartnoma_liniya_v1(bigint, bigint), public.t2_forma3_royxat_v1(bigint, bigint, bigint),
   public.t2_tomon_tolov_royxat_v1(bigint, bigint, text, text, integer), public.t2_qarz_svod_v1(bigint, bigint) to service_role;
 
+create or replace function public.t2_shartnoma_hujjat_royxat_v1(p_kompaniya_id bigint, p_actor_id bigint, p_shartnoma_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_sh public.t2_shartnoma%rowtype;
+begin
+  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
+  select * into v_sh from public.t2_shartnoma where id = p_shartnoma_id and kompaniya_id = p_kompaniya_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_NOT_FOUND'); end if;
+  return jsonb_build_object('ok', true, 'generated_at', now(),
+    'shartnoma', jsonb_build_object('id', v_sh.id, 'raqam', v_sh.raqam, 'sana', v_sh.sana, 'nom', v_sh.nom, 'predmet', v_sh.predmet,
+                   'jami_nds_bilan', v_sh.jami_nds_bilan, 'holat', v_sh.holat, 'versiya', v_sh.versiya),
+    'ds', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'raqam', d.raqam, 'sana', d.sana, 'jami_nds_bilan', d.jami_nds_bilan,
+                     'izoh', d.izoh, 'versiya', d.versiya) order by d.sana, d.id), '[]'::jsonb)
+             from public.t2_shartnoma_ds d where d.shartnoma_id = v_sh.id and d.kompaniya_id = p_kompaniya_id and d.holat = 'faol'),
+    'hujjatlar', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'ds_id', h.ds_id, 'tur', h.tur, 'izoh', h.izoh, 'yaratildi', h.yaratildi,
+                     'document_id', r.id, 'original_filename', r.original_filename, 'mime_type', r.mime_type, 'size_bytes', r.size_bytes,
+                     'sha256', r.sha256, 'saqlangan', r.canonical_storage_status = 'stored', 'yuklangan', r.created_at)
+                     order by h.ds_id nulls first, h.yaratildi, h.id), '[]'::jsonb)
+             from public.t2_shartnoma_hujjat h join public.t2_document_registry r on r.id = h.document_id
+            where h.shartnoma_id = v_sh.id and h.kompaniya_id = p_kompaniya_id and h.holat = 'faol'),
+    'boglanmagan', (select coalesce(jsonb_agg(jsonb_build_object('document_id', x.id, 'original_filename', x.original_filename,
+                     'size_bytes', x.size_bytes, 'yuklangan', x.created_at) order by x.created_at desc), '[]'::jsonb)
+             from (select r.id, r.original_filename, r.size_bytes, r.created_at from public.t2_document_registry r
+                    where r.kompaniya_id = p_kompaniya_id and r.document_type = 'shartnoma' and r.canonical_storage_status = 'stored' and r.status = 'active'
+                      and not exists (select 1 from public.t2_shartnoma_hujjat h where h.document_id = r.id and h.holat = 'faol')
+                    order by r.created_at desc limit 50) x));
+end $$;
+
+do $rb2$
+declare x record; f record; d text;
+begin
+  for x in select * from (values
+    ('t2_hujjat_paket_nomzod_v1', $s$_t2_hm_daraja_v1(p_actor, p_kompaniya, null, null, null) < 1 then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if (v_dan$s$,
+      $s$_t2_hm_daraja_v1(p_actor, p_kompaniya, null, null, null) < 1 or not public.t2_permission_allowed_v2(p_kompaniya, p_actor, 'f2.read') then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if (v_dan$s$),
+    ('t2_grafik_reja_v1', $s$return public._t2_grafik_json_v1(p_obyekt_id) || jsonb_build_object('tomon', false);$s$,
+      $s$return public._t2_grafik_pulsiz_v1(p_actor_id, p_kompaniya_id, p_obyekt_id, public._t2_grafik_json_v1(p_obyekt_id)) || jsonb_build_object('tomon', false);$s$),
+    ('t2_grafik_kalendar_ol_v1', $s$  select * into r from public.t2_grafik_kalendar g where g.obyekt_id = p_obyekt_id;$s$,
+      $s$  if not public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id) then raise exception 'OBYEKT_YOPIQ' using errcode = '42501'; end if;
+  select * into r from public.t2_grafik_kalendar g where g.obyekt_id = p_obyekt_id;$s$)) v(nom, eski, yangi) loop
+    for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = x.nom loop
+      d := pg_get_functiondef(f.oid);
+      if position(x.yangi in d) > 0 then execute replace(d, x.yangi, x.eski); end if;
+    end loop;
+  end loop;
+end $rb2$;
+drop function if exists public._t2_grafik_pulsiz_v1(bigint, bigint, bigint, jsonb);
+
 commit;

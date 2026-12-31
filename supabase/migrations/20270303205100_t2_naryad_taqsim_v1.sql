@@ -1,8 +1,8 @@
 -- BRIGADA ULUSHI (KTU) SERVERDA: naryad puli a'zolarga qanday bo'lingani.
 -- OLDIN: tanlangan taqsimot faqat brauzer xotirasida turardi (localStorage): bo'lgan odam ko'rardi, buxgalter va ishchining o'zi hisob varaqasida boshqa sonni ko'rardi,
 --   telefon almashsa yo'qolardi. ENDI: bitta yozuv - usul, asos, har a'zoning KTU si, soati va ulushi. Buxgalter shuni, ishchi faqat o'z ulushini ko'radi.
--- Pul hisobi YANGI EMAS: ulushlar ekrandagi mavjud formula bilan (lib/hr/zanjir.ts) keladi; baza faqat yig'indi naryad summasiga tengligini, odamlar shu kompaniyaniki ekanini va
---   shu oyning oyligi hali tasdiqlanmaganini tekshiradi. To'lov ham, provodka ham yozilmaydi.
+-- Pul hisobi YANGI EMAS: ulushlar ekrandagi mavjud formula bilan (lib/hr/zanjir.ts) keladi; baza naryad summasini O'ZI, naryad satrlaridan topadi va
+--   yig'indi shunga tengligini, odamlar shu naryad obyektida ishlashini va shu oyning oyligi hali tasdiqlanmaganini tekshiradi. Brauzer yuborgan jami dalil emas. To'lov ham, provodka ham yozilmaydi.
 -- Yozadi: hr.tabel.write VA pul ko'radigan huquq (smeta.write, hr.write yoki payroll.write), o'z obyekti doirasida. O'qiydi: shular va payroll.read - hammasini; qolganlar - faqat o'z ulushini.
 begin;
 set local lock_timeout = '3s';
@@ -35,12 +35,13 @@ language sql stable security definer set search_path = public, pg_temp as $$
 create or replace function public.t2_maydon_naryad_taqsim_v1(p_actor_id bigint, p_kompaniya_id bigint, p_operation_id uuid, p_naryad_id bigint, p_kutilgan_versiya integer, p_usul text, p_asos text,
   p_jami numeric, p_qatorlar jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_prev jsonb; n record; e public.t2_maydon_naryad_taqsim; v_oy text; v_soni int; v_kadrlar bigint[]; v_yigindi numeric; v_q jsonb;
+declare v_prev jsonb; n record; e public.t2_maydon_naryad_taqsim; v_oy text; v_soni int; v_kadrlar bigint[]; v_yigindi numeric; v_q jsonb; v_pul record; v_begona jsonb;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not public._t2_naryad_taqsim_yozadi_v1(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED: brigada ulushi' using errcode = '42501'; end if;
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_KERAK'); end if;
-  v_prev := public._t2_maydon_takror(p_kompaniya_id, p_operation_id, 'naryad_taqsim'); if v_prev is not null then return v_prev; end if;
+  v_prev := public._t2_maydon_takror(p_kompaniya_id, p_operation_id, 'naryad_taqsim');
+  if v_prev is not null then return case when (v_prev->>'naryad_id')::bigint = p_naryad_id then v_prev else jsonb_build_object('ok', false, 'code', 'OPERATION_ID_ZIDDIYAT') end; end if;
   if coalesce(p_usul, '') not in ('teng', 'soat', 'ktu') or coalesce(p_asos, '') not in ('narx', 'smeta') or p_jami is null or p_jami < 0 or scale(trim_scale(p_jami)) > 2
      or coalesce(jsonb_typeof(p_qatorlar), '') <> 'array' or jsonb_array_length(p_qatorlar) not between 1 and 100
      or exists (select 1 from jsonb_array_elements(p_qatorlar) x where coalesce(jsonb_typeof(x), '') <> 'object' or coalesce(jsonb_typeof(x->'kadr_id'), '') <> 'number'
@@ -63,6 +64,16 @@ begin
   if (select count(*) from public.t2_kadr_mustaqil k where k.kompaniya_id = p_kompaniya_id and k.id = any(v_kadrlar)) <> cardinality(v_kadrlar) then
     return jsonb_build_object('ok', false, 'code', 'KADR_TOPILMADI');
   end if;
+  -- Summa: naryad satrlaridan. Ekran har satrni tiyinga yaxlitlaydi, shuning uchun farq satr boshiga ko'pi bilan bir tiyin.
+  select * into v_pul from public._t2_naryad_puli_v1(n.id, p_asos);
+  if v_pul.jami is null then return jsonb_build_object('ok', false, 'code', 'NARYAD_PULI_NOMALUM'); end if;
+  if abs(v_pul.jami - p_jami) > 0.01 * v_pul.satr then return jsonb_build_object('ok', false, 'code', 'NARYAD_PULI_BOSHQA', 'naryad_puli', v_pul.jami, 'jami', p_jami); end if;
+  -- Pul oladigan odam shu naryad obyektida bo'lsin: obyektga biriktirilgan, hech qayerga biriktirilmagan yoki shu obyekt tabelida soati bor.
+  select jsonb_agg(k.ism_sharif order by k.ism_sharif) into v_begona from jsonb_array_elements(v_q) x join public.t2_kadr_mustaqil k on k.id = (x->>'kadr_id')::bigint
+   where (x->>'summa')::numeric > 0 and exists (select 1 from public.t2_kadr_bog b where b.kadr_id = k.id and b.holat = 'faol')
+     and not exists (select 1 from public.t2_kadr_bog b where b.kadr_id = k.id and b.holat = 'faol' and b.obyekt_id = n.obyekt_id)
+     and not exists (select 1 from public.t2_maydon_davomat d where d.kompaniya_id = p_kompaniya_id and d.kadr_id = k.id and d.obyekt_id = n.obyekt_id and d.soat > 0);
+  if v_begona is not null then return jsonb_build_object('ok', false, 'code', 'KADR_BEGONA_OBYEKT', 'odamlar', v_begona); end if;
   v_oy := to_char(n.kun, 'YYYY-MM');
   select * into e from public.t2_maydon_naryad_taqsim where naryad_id = n.id for update;
   if coalesce(e.versiya, 0) <> coalesce(p_kutilgan_versiya, 0) then return jsonb_build_object('ok', false, 'code', 'VERSION_CONFLICT', 'versiya', coalesce(e.versiya, 0)); end if;
@@ -80,6 +91,17 @@ begin
     format('naryad=%s; usul=%s; asos=%s; odam=%s; versiya=%s; actor_id=%s', n.id, p_usul, p_asos, v_soni, e.versiya, p_actor_id), 'actor:' || p_actor_id, null);
   return public._t2_maydon_jurnal(p_kompaniya_id, p_operation_id, 'naryad_taqsim', p_actor_id, jsonb_build_object('ok', true, 'naryad_id', n.id, 'versiya', e.versiya, 'oy', e.oy));
 end $$;
+
+-- Naryadning haqiqiy puli (lib/naryad naryadJami bilan bir xil qoida): berilgan naryadda reja hajmi, keyin qabul qilingan -> bajarilgan -> reja. Birorta satr puli noma'lum bo'lsa - null (0 emas).
+-- Smeta mehnati 0 ham noma'lum: naryad yaratish noma'lum mehnatni 0 qilib yozadi (t2_naryad_yoz_v1, greatest).
+create or replace function public._t2_naryad_puli_v1(p_naryad_id bigint, p_asos text, out jami numeric, out satr integer)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when bool_and(z.s is not null) then sum(z.s) end, count(*)::integer from (
+    select h.x * case when p_asos = 'smeta' then nullif(case when q.kat = 'ЧЕЛ' then q.smeta_mehnat_birlik else q.smeta_kat_birlik end, 0)
+                      when q.usta_narx_birlik is not null and q.koef > 0 then q.usta_narx_birlik / q.koef else q.usta_narx end as s
+      from public.t2_naryad n join public.t2_naryad_qator q on q.naryad_id = n.id
+      cross join lateral (select case when n.holat = 'berildi' then q.hajm else coalesce(q.qabul_hajm, q.bajarilgan_hajm, q.hajm) end as x) h
+     where n.id = p_naryad_id) z $$;
 
 -- O'qish: hammasini ko'radigan - to'liq yozuv; boshqa a'zo - faqat o'z ulushi (boshqa odam, KTU va umumiy summa berilmaydi).
 create or replace function public.t2_hr_taqsim_ol_v1(p_kompaniya_id bigint, p_actor_id bigint, p_oy text default null) returns jsonb
@@ -113,6 +135,8 @@ begin
   end if;
 end $p$;
 
+revoke all on function public._t2_naryad_puli_v1(bigint, text) from public, anon, authenticated;
+grant execute on function public._t2_naryad_puli_v1(bigint, text) to service_role;
 revoke all on function public._t2_naryad_taqsim_yozadi_v1(bigint, bigint) from public, anon, authenticated;
 revoke all on function public.t2_maydon_naryad_taqsim_v1(bigint, bigint, uuid, bigint, integer, text, text, numeric, jsonb) from public, anon, authenticated;
 revoke all on function public.t2_hr_taqsim_ol_v1(bigint, bigint, text) from public, anon, authenticated;

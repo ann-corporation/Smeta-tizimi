@@ -9,7 +9,7 @@ const nom = '20270303210700_t2_summa_darvoza_v1';
 const { db, S, one, ok, op, rpc, sql, pulSurat, f3 } = await ptoDunyo();
 const yurgiz = async (q = '') => db.exec(await readFile(migratsiya(`${nom}${q}.sql`), 'utf8'));
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
-const FN = ['t2_bitim_ol_v1', 't2_bitim_kafolat_royxat_v1', 't2_shartnoma_liniya_v1', 't2_forma3_royxat_v1', 't2_tomon_tolov_royxat_v1', 't2_qarz_svod_v1'];
+const FN = ['t2_bitim_ol_v1', 't2_bitim_kafolat_royxat_v1', 't2_shartnoma_liniya_v1', 't2_forma3_royxat_v1', 't2_tomon_tolov_royxat_v1', 't2_qarz_svod_v1', 't2_shartnoma_hujjat_royxat_v1', 't2_grafik_reja_v1', 't2_grafik_kalendar_ol_v1', 't2_hujjat_paket_nomzod_v1'];
 const tana = async () => Object.fromEntries(await Promise.all(FN.map(async (f) => [f, (await one(`select pg_get_functiondef(oid) d from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [f])).d])));
 const YANGI = await tana();
 await yurgiz('.rollback'); const ESKI = await tana();
@@ -55,6 +55,10 @@ const summa = {
 };
 const BOR = { bitim: 1000000, kafolat: 50000, liniya: 1000000, forma3: 12000, tolov: 300000, qarz: 700000 };
 const kor = async (f, u) => { const v = await oqi[f](u); return v === 'rad' ? 'rad' : summa[f](v) === BOR[f] ? 'summa' : summa[f](v) === null ? 'yashirin' : assert.fail(`${f}: ${JSON.stringify(v)}`); };
+// Shartnoma fayllari va obyekt grafigi: alohida jadval (grafikda uch xil pul bor)
+const fayllar = async (r) => { const v = await rpc('t2_shartnoma_hujjat_royxat_v1', { p_kompaniya_id: S.k, p_actor_id: A[r].u, p_shartnoma_id: S.sh }); return rad(v) ?? N(v.shartnoma.jami_nds_bilan); };
+const grafikOl = (u, o = S.o, k = S.k) => rpc('t2_grafik_reja_v1', { p_actor_id: u, p_kompaniya_id: k, p_obyekt_id: o });
+const grafik = async (r) => { const v = await grafikOl(A[r].u); if (v.rad) return v.rad; return { smeta: v.paket_smeta !== null && v.paket_fakt !== null, f2: v.f2_oylik.length > 0, tolov: v.tolov_oylik.length > 0, nomlar: v.razdellar.length, belgi: v.pul_yashirin }; };
 const jadval = async () => { const j = {}; for (const r of ROLLAR) { j[r] = {}; for (const f of Object.keys(oqi)) j[r][f] = await kor(f, A[r].u); } return j; };
 
 // 1. ESKI holat: topilmalar takrorlanadi
@@ -62,6 +66,11 @@ const OLDIN = await jadval();
 for (const r of ['laborant', 'usta', 'omborchi', 'geodezist', 'kadr', 'ishchi', 'qorovul', 'kassir']) { eq(OLDIN[r].bitim, 'summa', `eski: ${r} bitim summasini ko'rardi`); eq(OLDIN[r].liniya, 'summa', `eski: ${r} liniya`); eq(OLDIN[r].forma3, 'summa', `eski: ${r} forma3`); }
 for (const r of ['laborant', 'geodezist', 'omborchi']) eq(OLDIN[r].tolov, 'summa', `eski: ${r} to'lov xabari`);
 for (const r of ['bosh_muhandis', 'smetachi', 'pto', 'prorab', 'kuzatuvchi']) eq(OLDIN[r].qarz, 'summa', `eski: ${r} qarz svodi (f2.read)`);
+
+for (const r of ['laborant', 'usta', 'mexanik', 'omborchi', 'yurist']) eq(await fayllar(r), 1120000, `eski: ${r} shartnoma jami summasini ko'rardi`);
+const GOLDIN = Object.fromEntries(await Promise.all(ROLLAR.map(async (r) => [r, await grafik(r)])));
+const RZ = GOLDIN.boss.nomlar; assert.ok(RZ > 0, 'grafikda bo\'lim bor');
+for (const r of ROLLAR) eq(GOLDIN[r], { smeta: true, f2: true, tolov: true, nomlar: RZ, belgi: undefined }, `eski: ${r} grafikda smeta, F-2 va to'lovlarni ko'rardi`);
 
 // 2. YANGI holat
 await yurgiz(); eq(await tana(), YANGI, 'rollback -> qayta qo\'llash aynan bir xil tana');
@@ -80,6 +89,25 @@ for (const r of ROLLAR) {
 // Kundalik pul bilan ishlaydigan rollar hech narsa yo'qotmaydi (PTO/prorabda faqat qarz svodi yopiladi)
 for (const r of ['boss', 'admin', 'rahbar', 'bugalter', 'buyurtmachi']) eq(KEYIN[r], OLDIN[r], `${r} o'zgarmadi`);
 for (const r of ['pto', 'prorab', 'bosh_muhandis', 'smetachi']) eq(KEYIN[r], { ...OLDIN[r], qarz: 'rad' }, `${r}: faqat qarz svodi yopildi`);
+
+// Grafik: kim nimani ko'radi (qo'lda yozilgan jadval)
+const HAMMASI = ['boss', 'admin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi'], SMETALI = ['bosh_muhandis', 'smetachi', 'kuzatuvchi', 'pudratchi', 'tender', 'ekspert'];
+for (const r of ROLLAR) {
+  const h = HAMMASI.includes(r), sm = h || SMETALI.includes(r), f2 = h || ['bosh_muhandis', 'smetachi', 'kuzatuvchi', 'pudratchi'].includes(r);
+  eq(await grafik(r), { smeta: sm, f2, tolov: h, nomlar: RZ, belgi: !h }, `grafik: ${r}`);
+  eq(await fayllar(r), KEYIN[r].liniya === 'summa' ? 1120000 : (await ruxsat(r)).includes('document.read') || ['boss', 'admin'].includes(r) ? null : 'rad', `shartnoma fayllari: ${r}`);
+}
+{ const a = await grafikOl(A.pto.u), b2 = await grafikOl(A.usta.u), qoldi = (v) => v.razdellar.map(({ summa: _s, fakt_summa: _f, fakt_foiz: _z, ...q }) => q);
+  eq([qoldi(b2), b2.sozlama, b2.shartnoma_sana, b2.obyekt], [qoldi(a), a.sozlama, a.shartnoma_sana, a.obyekt], 'usta: ish nomi, mehnat soati, sanalar va kalendar sozlamasi qoladi');
+  eq([b2.razdellar.every((x) => x.summa === null && x.fakt_summa === null), b2.paket_smeta, b2.paket_fakt], [true, null, null], 'usta: summa null (0 emas)'); }
+{ const xom = { razdellar: [{ id: 2, nom: 'B', summa: 5, fakt_summa: 2 }, { id: 1, nom: 'A', summa: 7, fakt_summa: null }] }; const p = async (r) => (await one('select _t2_grafik_pulsiz_v1($1, $2, $3, $4::jsonb) v', [A[r].u, S.k, S.o, JSON.stringify(xom)])).v.razdellar;
+  eq([await p('pto'), await p('usta')], [xom.razdellar, [{ id: 2, nom: 'B', summa: null, fakt_summa: null, fakt_foiz: 0.4 }, { id: 1, nom: 'A', summa: null, fakt_summa: null, fakt_foiz: null }]], 'bo\'lim summasi: tartib va nom qoladi'); }
+await sql(`update t2_obyekt_foydalanuvchi_ruxsat set holat = 'bekor' where foydalanuvchi_id = $1`, [A.usta.u]);
+for (const fn of ['t2_grafik_reja_v1', 't2_grafik_kalendar_ol_v1']) { eq(/OBYEKT_YOPIQ/.test((await rpc(fn, { p_actor_id: A.usta.u, p_kompaniya_id: S.k, p_obyekt_id: S.o })).rad), true, fn + ': begona obyekt'); eq((await rpc(fn, { p_actor_id: A.pto.u, p_kompaniya_id: S.k, p_obyekt_id: S.o })).ok, true, fn + ' pto'); assert.ok((await rpc(fn, { p_actor_id: begona, p_kompaniya_id: S.k, p_obyekt_id: S.o })).rad); n++; }
+await sql(`update t2_obyekt_foydalanuvchi_ruxsat set holat = 'faol' where foydalanuvchi_id = $1`, [A.usta.u]);
+
+// Hujjat paketi nomzodlari (F-2, F-3 raqami, obyekt nomi): f2.read
+for (const r of ROLLAR) { const v = await rpc('t2_hujjat_paket_royxat_v1', { p_actor: A[r].u, p_kompaniya: S.k, p_filtr: { j: {} } }); const ochiq = ['boss', 'admin'].includes(r) || (await ruxsat(r)).includes('f2.read'); eq(v.rad ?? (v.ok ? 'ok' : v.code), ochiq ? 'ok' : 'RUXSAT_YOQ', `hujjat paketi: ${r}`); }
 
 // 3. Yashirin - null + belgi; qator va qolgan maydonlar aynan avvalgidek (hujjat tomonlari, obyektlar)
 const bir = async (r) => ({ b: (await oqi.bitim(A[r].u)).bitim, k: (await oqi.kafolat(A[r].u)).kafolatlar[0], l: await oqi.liniya(A[r].u), t: (await oqi.tolov(A[r].u))[0] });
@@ -116,5 +144,5 @@ for (const r of ['boss', 'bugalter']) { const v = await rpc('t2_pul_qotgan_v1', 
 eq(await pulSurat(), surat, 'akt summasi va qatorlari o\'zgarmadi');
 
 // 7. Rollback - aynan eski tana va eski ko'rinish
-await yurgiz('.rollback'); eq(await tana(), ESKI, 'rollback'); eq(await jadval(), OLDIN, 'rollback ko\'rinishi'); await yurgiz('.rollback'); eq(await tana(), ESKI, 'rollback ikki marta');
+await yurgiz('.rollback'); eq(await tana(), ESKI, 'rollback'); eq(await jadval(), OLDIN, 'rollback ko\'rinishi'); eq((await one(`select to_regprocedure('public._t2_grafik_pulsiz_v1(bigint,bigint,bigint,jsonb)') f`)).f, null, 'yordamchi olib tashlandi'); await yurgiz('.rollback'); eq(await tana(), ESKI, 'rollback ikki marta');
 console.log(`OK: ${n} tekshiruv`);

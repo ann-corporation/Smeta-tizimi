@@ -32,6 +32,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   try { const j = JSON.parse(text) as { code?: string; message?: string }; code = j.code ?? ''; msg = j.message ?? ''; } catch { /* matn emas */ }
   if (code === '42501' && /TOMON_RUXSAT_YOQ/.test(msg)) return { status: 403, body: { ok: false, code: 'TOMON_RUXSAT_YOQ', error: 'Bu obyektning grafigini ko‘rishga ruxsat berilmagan' } };
   if (code === '42501' && /GRAFIK_RUXSAT_YOQ/.test(msg)) return { status: 403, body: { ok: false, code: 'RUXSAT_YOQ', error: 'Grafik sozlamasini o‘zgartirish huquqingiz yo‘q' } };
+  if (code === '42501' && /OBYEKT_YOPIQ/.test(msg)) return { status: 403, body: { ok: false, code: 'OBYEKT_YOPIQ', error: 'Bu obyekt sizga biriktirilmagan' } };
   if (code === '42501') return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   // Kalendar reja funksiyasi hali qo'llanmagan (migratsiya 20270212011200): UI brauzer qoralamasida ishlaydi.

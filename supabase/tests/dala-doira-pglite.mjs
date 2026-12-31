@@ -187,7 +187,15 @@ assert.equal((await biriktir(U.boss, prorabA, O2, null)).ok, true); assert.equal
   await q(`insert into t2_hr_oylik(kompaniya_id, kadr_id, oy, holat) values ($1, $2, $3, 'tasdiqlangan')`, [K, Y[1], `${oy}-01`]);
   const yo = await navbat(U.brigadir, [[Y[1], { 3: 'K' }, { 3: ['N'] }], [Y[4], { 3: 'K' }, { 3: ['N'] }]]);
   assert.deepEqual([yo.saqlandi, yo.yopiq_kadrlar, yo.otkazildi], [1, [Y[1]], []]);
-  // kun_asos siz (kadrlar ekrani) - avvalgidek: bitta notanish odam hammasini rad etadi, oy to'liq almashadi.
+  // Kadrlar ekrani ham asos bilan: ko'rilmagan davomat bosilmaydi, belgi olib tashlanadi, holat aytilmasa borligicha qoladi.
+  { const H = (q) => rpc('t2_hr_tabel_saqla_v1', { p_actor_id: U.kadr, p_kompaniya_id: K, p_oy: oy, p_qatorlar: JSON.stringify(q), p_operation_id: randomUUID() }); const holat = async () => (await one(`select holat from t2_hr_tabel where kadr_id = $1 and oy = $2`, [Y[4], `${oy}-01`])).holat;
+    assert.equal((await navbat(U.brigadir, [[Y[4], { 7: 'K' }, { 7: [''] }]])).saqlandi, 1);                    // kadr oyni ochib turganda brigadir 7-kunni yozdi
+    assert.equal((await H([{ kadr_id: Y[4], kunlar: { 3: 'K', 8: 'O' }, kun_asos: { 8: [''] } }])).saqlandi, 1); assert.deepEqual(await kunlari(Y[4]), { 3: 'K', 7: 'K', 8: 'O' }, 'kech kelgan davomat joyida');
+    assert.equal((await H([{ kadr_id: Y[4], kunlar: { 3: 'K' }, kun_asos: { 8: ['O'] } }])).saqlandi, 1); assert.deepEqual(await kunlari(Y[4]), { 3: 'K', 7: 'K' }, 'belgi olib tashlandi');
+    const kor = { kadr_id: Y[4], kunlar: { 3: 'K' }, holat: 'tasdiqlangan', kun_asos: { 3: ['K'], 7: [''] } }; const z = await H([kor]); assert.deepEqual([z.saqlandi, z.otkazildi], [0, [{ kadr_id: Y[4], sabab: 'ozgargan', hozir: { 3: 'K', 7: 'K' } }]]); assert.equal(await holat(), 'qoralama', 'ko\'rilmagan belgi tasdiqlanmaydi');
+    assert.equal((await H([{ ...kor, kunlar: { 3: 'K', 7: 'K' }, kun_asos: { 3: ['K'], 7: ['K'] } }])).saqlandi, 1); assert.equal(await holat(), 'tasdiqlangan'); assert.equal((await H([{ kadr_id: Y[4], kunlar: { 3: 'N', 7: 'K' }, kun_asos: { 3: ['K'] } }])).saqlandi, 1); assert.equal(await holat(), 'tasdiqlangan');
+    assert.equal((await tabel(U.kadr, Y[4], { 3: 'K' })).ok, true); }
+  // kun_asos siz (eski chaqiruv) - avvalgidek: bitta notanish odam hammasini rad etadi, oy to'liq almashadi.
   await assert.rejects(rpc('t2_hr_tabel_saqla_v1', { p_actor_id: U.brigadir, p_kompaniya_id: K, p_oy: oy, p_qatorlar: JSON.stringify([{ kadr_id: Y[4], kunlar: { 5: 'K' } }, { kadr_id: 999999, kunlar: {} }]), p_operation_id: randomUUID() }), /KADR_NOT_FOUND/);
   assert.deepEqual(await kunlari(Y[4]), { 3: 'K' }); assert.equal((await tabel(U.kadr, Y[4], { 5: 'D' })).ok, true); assert.deepEqual(await kunlari(Y[4]), { 5: 'D' });
 }
