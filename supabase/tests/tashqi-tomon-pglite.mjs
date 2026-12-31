@@ -625,6 +625,9 @@ teng([(await call('t2_tomon_qaror_v1', 92, 11, o1.id, 'qabul', null)).holat, (aw
 await db.exec(`update t2_azolik set holat = 'chiqarilgan' where kompaniya_id = 11 and foydalanuvchi_id in (21, 24, 92)`).catch(async () => db.exec(`update t2_azolik set holat = 'bloklangan' where kompaniya_id = 11 and foydalanuvchi_id in (21, 24, 92)`));
 const yolgiz = await call('t2_tomon_qaror_v1', 91, 11, o3.id, 'qabul', null);
 teng([yolgiz.code, yolgiz.kim_qabul_qiladi, /rahbar yoki nazoratchi qo'shing$/.test(yolgiz.error)], ['OZ_F2_QABUL', [], true], 'boshqa qabul qiluvchi bo‘lmasa javob a’zo qo‘shishni aytadi');
+await db.exec(`update t2_azolik set holat = 'faol' where kompaniya_id = 11 and foydalanuvchi_id = 92; update t2_foydalanuvchi set ism = ' ' where id = 92`);
+const ismsiz = await call('t2_tomon_qaror_v1', 91, 11, o3.id, 'qabul', null);
+teng([ismsiz.kim_qabul_qiladi, ismsiz.error.includes('ikkinchi')], [["ismi yozilmagan a'zo"], false], 'ismi yozilmagan hamkasbning logini chiqmaydi');
 await db.exec(`update t2_azolik set holat = 'faol' where kompaniya_id = 11; update t2_azolik set holat = 'bloklangan' where kompaniya_id = 1 and foydalanuvchi_id = 91`);
 teng((await call('t2_tomon_qaror_v1', 91, 11, o3.id, 'qabul', null)).holat, 'qabul', 'pudratchidan chiqqach oddiy buyurtmachi a’zosidek qabul qiladi');
 // Ruxsat olib qo'yilgach ham buyurtmachi oldin yuborilgan aktga qaror chiqaradi (egasi 2026-12-31): pudratchi rad javobidan qochmaydi.
