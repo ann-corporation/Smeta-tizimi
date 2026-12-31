@@ -2477,6 +2477,9 @@ export const onRequestPost: PagesFunction<{
     /* ══════════ XARAJAT YOZISH ══════════ */
     } else if (amal === 'xarajat_yoz') {
       const summa = Number(so.summa);
+      /* Kompaniya har doim aniq: usiz SQL xarajatni bazadagi birinchi kompaniyaga yozardi. */
+      const xarajatKompaniya = Number(so.kompaniya_id) || (sess.kompaniyalar?.length === 1 ? sess.kompaniyalar[0].kompaniya_id : 0);
+      if (!xarajatKompaniya) return Response.json({ ok: false, code: 'KOMPANIYA_REQUIRED', error: 'Kompaniyani tanlang' }, { status: 400 });
       if (!Number.isFinite(summa) || summa === 0) {
         return Response.json({ ok: false, error: 'summa 0 yoki bo\'sh bo\'lishi mumkin emas' });
       }
@@ -2491,6 +2494,7 @@ export const onRequestPost: PagesFunction<{
         p_sana: so.sana || null,
         p_izoh: so.izoh ? String(so.izoh).slice(0, 500) : null,
         p_operation_id: so.operation_id,
+        p_kompaniya_id: xarajatKompaniya,
         p_manba: 'frontend',
         p_kim: sess.email || '',
       };
@@ -4449,12 +4453,14 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi.
-         Texnika: mexanikda document.write yo'q, reyestrdagi capability — machinery.write (RPC ham shuni tekshiradi).
-         Pretenziya summasi (financial.write) ham aniq reyestrdan: nomi bo'yicha document.write bo'lib qolardi. */
-      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || amal === 'tr_tamir_yoz_v1' || amal === 'transport_mashina_saqla_v1' || pretenziyaAmalmi(amal)) {
-        if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
-      } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
+      const kerak = writeCommandPermission(amal, so);
+      const platforma = sess.rol === 'superadmin' && (!targets.size || kerak.startsWith('control.global'));
+      if (kerak.includes('|') && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad
+        if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      } else if (!platforma) {
+        if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      }
     }
 
     /* Keep the public action names stable for old clients/tests, while

@@ -541,8 +541,9 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       return { p_kompaniya_id, p_ijara_id: son(so.ijara_id), p_oy: String(so.oy) };
     case 'texnika_akt_amal':
       if (!sonmi(so.akt_id)) return 'akt_id kerak';
-      if (so.amal !== 'yubor' && so.amal !== 'qabul' && so.amal !== 'tuzatish') return 'amal: yubor | qabul | tuzatish';
-      return { p_kompaniya_id, p_akt_id: son(so.akt_id), p_amal: so.amal, p_izoh: matn(so.izoh, 1000) };
+      // `amal` so'rovda buyruq nomi bilan band: harakat alohida maydonda (ilgari akt hech qachon yuborilmasdi — 400).
+      if (!['yubor', 'qabul', 'tuzatish'].includes(String(so.harakat ?? so.amal))) return 'harakat: yubor | qabul | tuzatish';
+      return { p_kompaniya_id, p_akt_id: son(so.akt_id), p_amal: String(so.harakat ?? so.amal), p_izoh: matn(so.izoh, 1000) };
     case 'sub_akt_yubor':
       if (!sonmi(so.sub_akt_id)) return 'sub_akt_id kerak';
       return { p_kompaniya_id, p_sub_akt_id: son(so.sub_akt_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };

@@ -20,6 +20,8 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
+import { M29Ombor } from './M29Ombor';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { M29Solishtiruv } from '../../components/m29/M29Solishtiruv';
 import { M29Kompaniya } from '../../components/m29/M29Kompaniya';
 import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
@@ -186,7 +188,11 @@ function Sessiya({ companyId }: { companyId: number }) {
 
 export default function M29Native() {
   const { joriy, yuklanmoqda } = useKompaniya();
+  const smetaOqiydi = useRuxsat('smeta.read');
+  const f2Oqiydi = useRuxsat('f2.read');
   if (yuklanmoqda) return <p className="p-6 text-text-dim">{t('Kompaniya yuklanmoqda…')}</p>;
   if (!joriy?.id) return <p className="p-6 text-text-dim">{t('Kompaniyani tanlang.')}</p>;
+  /* Rasmiy M-29 smeta va F-2 dan tuziladi. Ular ochiq bo'lmagan odam (omborchi) o'z qismini ko'radi: me'yor va chiqim, kirim tasdig'i, spisaniya imzosi. */
+  if (!smetaOqiydi || !f2Oqiydi) return <M29Ombor key={joriy.id} kompaniyaId={joriy.id} />;
   return <Sessiya key={joriy.id} companyId={joriy.id} />;
 }
