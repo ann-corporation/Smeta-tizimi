@@ -106,6 +106,10 @@ assert.equal(await kod(imzo(USTA, N1, 'brigadir')), 'IMZO_ORNI_BOSHQA'); assert.
 assert.equal((await imzo(USTA, N1, 'master')).allaqachon, true); assert.equal(await kod(imzo(BRIG, N1, 'master')), 'ok', 'qo\'yilgan imzo o\'zgarmaydi'); assert.equal((await one(`select imzoladi_actor_id a from t2_maydon_naryad_imzo where naryad_id = $1 and rol = 'master'`, [N1])).a, USTA);
 assert.equal(await kod(imzo(BRIG, N1, 'brigadir')), 'ok'); assert.equal(await kod(imzo(BRIG, N2, 'brigadir')), 'ok'); assert.equal(await kod(imzo(BRIG, N2, 'master')), 'IKKI_IMZO_BIR_ODAM');
 assert.equal(await kod(imzo(PA, N3, 'master')), 'ok'); assert.equal(await kod(imzo(PA, N3, 'brigadir')), 'IKKI_IMZO_BIR_ODAM'); assert.equal(await kod(imzo(PX, N3, 'brigadir')), 'ok');
+{ // Usta o'ziga yozilmagan naryadni ham imzolash ro'yxatida ko'radi: pulsiz, faqat o'z obyekti
+  const r = await rpc('t2_maydon_ol_v1', { p_actor_id: USTA, p_kompaniya_id: K, p_bolim: 'naryad_imzo', p_filtr: { obyekt_id: A } }), n = r.naryadlar.find((x) => x.id === N2);
+  assert.deepEqual(Object.keys(n).sort(), ['brigada', 'holat', 'id', 'ishlar', 'raqam', 'usta_nom']); assert.ok(n.ishlar); assert.ok(r.naryadlar.every((x) => ['bajarildi', 'qabul', 'hisoblandi'].includes(x.holat))); assert.ok(!/summa|narx|hajm/.test(JSON.stringify(r)));
+}
 ok('ikki imzo - ikki odam: usta usta o\'rnida, brigadir brigadir o\'rnida; ikkalasini bitta odam qo\'ya olmaydi (prorab ham)');
 
 // ── Imzodan keyin hajm yoki narx o'zgarsa imzo eskiradi ──

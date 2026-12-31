@@ -7,6 +7,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali } from './supabase';
 import type { MBrigada, MDavomat, MImzo, MIsh, MKadr, MMaterial, MProstoy, MResurs, ProstoySabab, Javobgar, KelmaslikSabab } from '../lib/quruvchi/maydon';
+import type { Naryad } from '../lib/naryad';
 import type { HisobotBolimlar, KunlikHisobot } from '../lib/quruvchi/kunlik-hisobot';
 
 export type MaydonXato = { ok: false; code: string; xato?: string };
@@ -72,8 +73,16 @@ export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: strin
   royxat<MMaterial>(kompaniyaId, 'material', { obyekt_id: obyektId, dan, gacha }, (q) => (typeof q.id === 'number' && son(q.miqdor) != null
     ? { ...(q as unknown as MMaterial), miqdor: son(q.miqdor)!, keldi: son(q.keldi) } : null));
 
-export const naryadImzolariOl = (kompaniyaId: number, obyektId: number) =>
-  royxat<MImzo>(kompaniyaId, 'naryad_imzo', { obyekt_id: obyektId }, (q) => (typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir') ? q as unknown as MImzo : null));
+/** Imzolanadigan naryad (pulsiz). Naryad bitta odamga yoziladi, imzo esa ustadan ham kerak: shu ro'yxat obyektdagi hammasini beradi. */
+export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null };
+/** `naryadlar` null - server hali yangilanmagan: chaqiruvchi naryadlar ro'yxatidan oladi. */
+export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ qatorlar: MImzo[]; naryadlar: ImzoNaryad[] | null }>> {
+  const r = await ol(kompaniyaId, 'naryad_imzo', { obyekt_id: obyektId });
+  if (xatomi(r)) return r;
+  if (!massiv(r.qatorlar)) return shakl;
+  return { ok: true, qatorlar: r.qatorlar.filter(obj).filter((q) => typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir')) as unknown as MImzo[],
+    naryadlar: massiv(r.naryadlar) ? r.naryadlar.filter(obj).filter((q) => typeof q.id === 'number' && typeof q.raqam === 'string') as unknown as ImzoNaryad[] : null };
+}
 
 /** `yuborildi`: buyurtmachiga yuborilgan vaqt; kalit umuman yo'q - server hali yangilanmagan. */
 export type HisobotQisqa = { id: number; sana: string; raqam: string; versiya: number; yaratildi: string; yuborildi?: string | null };

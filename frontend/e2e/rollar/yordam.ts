@@ -87,3 +87,10 @@ export async function sog(k: Kuzatuv, asosiy?: string) {
 }
 /** Pul ko'rmasligi kerak bo'lgan rol: sahnaning hech bir summasi sahifa matnida yo'q. */
 export async function pulsiz(page: Page) { const t = await butun(page); for (const [n, p] of Object.entries(PUL)) expect.soft(t.includes(p), `pul ko‘rinmasin: ${n} ${p}`).toBe(false); }
+
+/** Dala odami faqat biriktirilgan obyektni ko'radi (20270303200000): rahbar uni sahna obyektiga biriktiradi (haqiqiy amal bilan). Takror chaqirilsa ham zarari yo'q. */
+export async function biriktir(k: Kuzatuv, S: Sahna, rol: string) {
+  await kir(k, 'K', 'boss', '/admin'); const id = (S.K as { id: number; u?: Record<string, number> }).u?.[rol];
+  const r = await k.page.request.post('/api/sb-yoz', { data: { amal: 'mindmap_masul', kompaniya_id: S.K.id, obyekt_id: S.o, foydalanuvchi_id: id, ruxsat: 'write' } });
+  expect((await r.json() as { ok?: boolean }).ok, `${rol} obyektga biriktirildi`).toBe(true);
+}

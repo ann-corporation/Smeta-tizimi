@@ -6,7 +6,7 @@ import { BAZA_TURI_NOMI, ROL_NOMI } from '../../lib/hr/qarorlar';
 import { OGOH_MATN, oyKaliti } from '../../lib/hr/hisob';
 import { HrKpiBlok } from './HrKpiBlok';
 import { HrVaraqa } from './HrVaraqa';
-import { oyUlushlari } from '../../lib/hr/zanjir';
+import { jamiDaromad, naryadUlushi, oyUlushlari } from '../../lib/hr/zanjir';
 import { XatoQutisi, useHrYukla } from './umumiy';
 
 /**
@@ -23,6 +23,10 @@ export function HrMen({ kid }: { kid: number }) {
   const d = m.data;
   const oylar = useMemo(() => (d?.oylar?.length ? d.oylar : [oy]), [d, oy]);
   const q = d?.qator ?? null;
+  /* Bitta manba: kartalar ham hisob varaqasidagi brigada ulushini ko'rsatadi (avval ulush varaqada, kartada esa 0 turardi). */
+  const ulush = d && q ? (d.naryad_ulush !== undefined ? d.naryad_ulush : oyUlushlari(kid, oy).get(q.kadr_id) ?? null) : null;
+  const eskirgan = d?.naryad_ulush_eskirgan === true;
+  const ulushli = ulush != null || eskirgan;
 
   return (
     <div className="flex flex-col gap-3" data-testid="hr-men">
@@ -46,13 +50,13 @@ export function HrMen({ kid }: { kid: number }) {
           {q && (
             <>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <Karta nom={t('Qo‘lga (shu oy)')} val={q.qolga ?? q.sof} katta />
-                <Karta nom={t('Donabay (naryad)')} val={q.naryad_summa ?? null} izoh={t('Naryad bo‘yicha alohida to‘langan; tabel bilan takror to‘lanmaydi.')} />
-                <Karta nom={t('Jami daromad')} val={q.jami_daromad ?? null} izoh={t('Ish haqi + donabay')} />
+                <Karta nom={t('Qo‘lga (shu oy)')} val={q.qolga ?? q.sof} katta izoh={ulushli ? t('Tabel bo‘yicha qism: brigada ulushi alohida ko‘rsatilgan.') : undefined} />
+                <Karta nom={t('Donabay (naryad)')} val={naryadUlushi(q, ulush, eskirgan)} izoh={eskirgan ? t('Naryad o‘zgargan: brigada ulushi qayta hisoblanmoqda va jami daromadga hozircha kirmagan.') : ulushli ? t('Brigadadagi ulushingiz; tabel bilan takror to‘lanmaydi.') : t('Naryad bo‘yicha alohida to‘langan; tabel bilan takror to‘lanmaydi.')} />
+                <Karta nom={t('Jami daromad')} val={ulushli ? jamiDaromad(q, ulush, eskirgan) : q.jami_daromad ?? null} izoh={t('Ish haqi + donabay')} />
                 <Karta nom={t('Ish turi')} matn={`${t(ROL_NOMI[q.rol] ?? q.rol)} · ${t(BAZA_TURI_NOMI[q.baza_turi] ?? q.baza_turi)}`} />
               </div>
 
-              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={d.naryad_ulush !== undefined ? d.naryad_ulush : oyUlushlari(kid, oy).get(q.kadr_id) ?? null} eskirgan={d.naryad_ulush_eskirgan === true} tasdiqlangan={d.holat === 'tasdiqlangan'} />
+              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={ulush} eskirgan={eskirgan} tasdiqlangan={d.holat === 'tasdiqlangan'} />
 
               <section className="rounded-md border border-border bg-surface p-3">
                 <h3 className="mb-2 text-[14px] font-semibold text-text">{t('Hisob-kitob')}</h3>
@@ -66,7 +70,7 @@ export function HrMen({ kid }: { kid: number }) {
                     <Qator nom={t('NDFL')} val={q.ndfl} minus />
                     <Qator nom={t('INPS')} val={q.inps} minus />
                     <Qator nom={t('Qo‘lga (tabel bo‘yicha qism)')} val={q.sof} qalin />
-                    <Qator nom={t('Donabay (naryad) - alohida to‘langan')} val={q.naryad_summa ?? null} izoh={q.naryad_soni ? t('{n} ta naryad', { n: q.naryad_soni }) : undefined} />
+                    <Qator nom={ulushli ? t('Donabay (naryad): brigadadagi ulush') : t('Donabay (naryad) - alohida to‘langan')} val={naryadUlushi(q, ulush, eskirgan)} izoh={q.naryad_soni ? t('{n} ta naryad', { n: q.naryad_soni }) : undefined} />
                   </tbody>
                 </table>
                 {q.naryad_kun ? <p className="mt-2 text-[12px] text-text-mute">{t('Naryad davriga tushgan {n} kun tabel bo‘yicha qayta to‘lanmadi.', { n: q.naryad_kun })}</p> : null}

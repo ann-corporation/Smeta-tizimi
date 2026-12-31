@@ -158,5 +158,11 @@
   "Naryad summasi saqlangan taqsimotdan keyin o‘zgargan: qayta saqlang. Ungacha ulushlar daromadga kirmaydi.": { "ru": "Сумма наряда изменилась после сохранения распределения: сохраните заново. До этого доли не входят в доход.", "en": "The work order total changed after the split was saved: save it again. Until then the shares are not in the income." },
   "O‘z ulushingizni o‘zingiz yozmaysiz. Rahbar, kadrlar xodimi yoki boshqa prorab saqlasin.": { "ru": "Свою долю сами вы не записываете. Пусть сохранит руководитель, кадровик или другой прораб.", "en": "You cannot record your own share. A manager, HR or another foreman should save it." },
   "{ism} - endi sizning brigadangizda emas": { "ru": "{ism} - уже не в вашей бригаде", "en": "{ism} - is no longer in your crew" },
-  "Brigadangizga hali odam yozilmagan. Prorab yoki kadrlar xodimi qo‘shsa, shu yerda chiqadi.": { "ru": "В вашу бригаду ещё никто не записан. Когда прораб или кадровик добавит людей, они появятся здесь.", "en": "No one is in your crew yet. When the foreman or HR adds people, they appear here." }
+  "Brigadangizga hali odam yozilmagan. Prorab yoki kadrlar xodimi qo‘shsa, shu yerda chiqadi.": { "ru": "В вашу бригаду ещё никто не записан. Когда прораб или кадровик добавит людей, они появятся здесь.", "en": "No one is in your crew yet. When the foreman or HR adds people, they appear here." },
+  "Imzongiz kutilyapti": { "ru": "Ждут вашей подписи", "en": "Waiting for your signature" },
+  "Imzolayman": { "ru": "Подписываю", "en": "Sign" },
+  "Siz imzolagandan keyin hajm yoki narx o‘zgargan: qayta imzolang.": { "ru": "После вашей подписи изменился объём или цена: подпишите заново.", "en": "The quantity or price changed after you signed: sign again." },
+  "Brigadadagi ulushingiz; tabel bilan takror to‘lanmaydi.": { "ru": "Ваша доля в бригаде; по табелю повторно не оплачивается.", "en": "Your crew share; it is not paid again through the timesheet." },
+  "Donabay (naryad): brigadadagi ulush": { "ru": "Сдельно (наряд): доля в бригаде", "en": "Piecework (work order): crew share" },
+  "Tabel bo‘yicha qism: brigada ulushi alohida ko‘rsatilgan.": { "ru": "Часть по табелю: доля в бригаде показана отдельно.", "en": "The timesheet part: the crew share is shown separately." }
 }

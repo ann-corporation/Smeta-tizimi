@@ -77,8 +77,8 @@ ok('buyurtmachi ishlar, hajm, odam soni, texnika turini ko\'radi; ism, brigada v
 
 // ── Kompaniyaga qo'shilgan tashqi odam ichki yozuvni o'qimaydi, xodim o'qiydi
 { const oq = (u, b, f = {}) => rpc('t2_maydon_ol_v1', { p_actor_id: u, p_kompaniya_id: K, p_bolim: b, p_filtr: { obyekt_id: O1, dan: bugun, gacha: bugun, ...f } }); const mijoz = await odam('mijoz', 'buyurtmachi'), pudr = await odam('pudr', 'pudratchi'), rahbar = await odam('rahbar', 'rahbar'), pto = await odam('pto', 'pto');
-  for (const u of [kuz, mijoz, pudr]) for (const b of ['hisobot', 'hisobotlar', 'davomat', 'brigadalar', 'prostoy']) assert.equal(await kod(oq(u, b, { id: H1 })), 'ICHKI_YOZUV', b); assert.equal(await kod(oq(kuz, 'ishlar')), 'ok');
-  for (const u of [boss, prorab, rahbar, pto]) for (const b of ['hisobot', 'hisobotlar', 'davomat', 'brigadalar', 'prostoy']) assert.equal(await kod(oq(u, b, { id: H1 })), 'ok', b); }
+  for (const u of [kuz, mijoz, pudr]) for (const b of ['hisobot', 'hisobotlar', 'davomat', 'brigadalar', 'prostoy', 'naryad_imzo']) assert.equal(await kod(oq(u, b, { id: H1 })), 'ICHKI_YOZUV', b); assert.equal(await kod(oq(kuz, 'ishlar')), 'ok');
+  for (const u of [boss, prorab, rahbar, pto]) for (const b of ['hisobot', 'hisobotlar', 'davomat', 'brigadalar', 'prostoy', 'naryad_imzo']) assert.equal(await kod(oq(u, b, { id: H1 })), 'ok', b); }
 ok('pudratchi kompaniyasiga qo\'shilgan buyurtmachi, kuzatuvchi, pudratchi to\'liq hisobot, davomat va brigadani o\'qimaydi; rahbar, boss, prorab, PTO avvalgidek');
 
 // ── Keyin ulangan kompaniya eski hisobotni ko'rmaydi; bitta amal raqami boshqa hisobotni yubormaydi

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Camera, Mic, Minus, Plus } from 'lucide-react';
 import { hrMenOl } from '../../api/t2-hr';
 import { FotoDalil } from '../../components/foto-dalil/FotoDalil';
+import { naryadUlushi } from '../../lib/hr/zanjir';
 import { bajardimMumkin, boshqaQolgan, type NaryadSatr } from '../../lib/usta/naryad-ish';
 import { t } from '../../i18n/til';
 import { UstaHajmMaydon } from './UstaHajmMaydon';
@@ -27,7 +28,7 @@ export function OyDaromadi({ kid }: { kid: number }) {
     let faol = true;
     void hrMenOl(kid).then((r) => {
       if (!faol) return;
-      if ('qator' in r && r.qator) setV({ summa: r.qator.naryad_summa ?? null, soni: r.qator.naryad_soni ?? null }); else setV('xato');
+      if ('qator' in r && r.qator) setV({ summa: naryadUlushi(r.qator, r.naryad_ulush, r.naryad_ulush_eskirgan === true), soni: r.qator.naryad_soni ?? null }); else setV('xato');
     }).catch(() => faol && setV('xato'));
     return () => { faol = false; };
   }, [kid]);

@@ -1,6 +1,6 @@
 /** ROL YO'LLARI boshidan oxirigacha brauzerda: prorab -> PTO (fakt), PTO -> buyurtmachi (F-2 qabuli), usta (bugungi ishlar). */
 import type { Page } from '@playwright/test';
-import { test, expect, kir, sog, matn, pulsiz, type Sahna } from './yordam';
+import { test, expect, biriktir, kir, sog, matn, pulsiz, type Sahna } from './yordam';
 
 /** Qatorning bazadagi fakti (shu rolning o'z o'qishi bilan). */
 async function fakt(page: Page, S: Sahna, qator: number): Promise<number> {
@@ -82,7 +82,8 @@ test('buyurtmachi F-2 qatoridagi izohlarni o‘qiy oladi', async ({ page, k, S }
   expect(r.status(), await r.text()).toBe(200);
 });
 
-test('usta bugungi ishini ochadi: hajm bor, pul yo‘q', async ({ page, k }) => {
+test('usta bugungi ishini ochadi: hajm bor, pul yo‘q', async ({ page, k, S }) => {
+  await biriktir(k, S, 'usta');
   await kir(k, 'K', 'usta', '/admin/bugun');
   await page.locator('main').getByRole('button', { name: 'Sinov obyekt' }).click();
   await expect(matn(page, 'Bugungi ishlar')).toBeVisible();
@@ -91,7 +92,8 @@ test('usta bugungi ishini ochadi: hajm bor, pul yo‘q', async ({ page, k }) => 
   await sog(k); await pulsiz(page);
 });
 
-test('usta: qolgan hajm fakt bo‘yicha', async ({ page, k }) => {
+test('usta: qolgan hajm fakt bo‘yicha', async ({ page, k, S }) => {
+  await biriktir(k, S, 'usta');
   await kir(k, 'K', 'usta', '/admin/bugun');
   await page.locator('main').getByRole('button', { name: 'Sinov obyekt' }).click();
   await expect(page.locator('main').getByRole('button', { name: /Beton quyish/ })).toContainText(/Qoldi: ?1(?![\d,])/, { timeout: 8_000 });

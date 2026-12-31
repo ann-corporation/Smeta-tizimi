@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import {
   brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, funksiyaYoqmi, hisobotOl, hisobotlarOl, ishResurslariOl, ishlarOl, kodMatni,
-  hisobotYubor, kunlikHisobotYoz, naryadImzola, naryadImzolariOl, prostoyBekor, prostoyOl, talabnomalarOl,
+  hisobotYubor, kunlikHisobotYoz, naryadImzola, naryadImzolariOl, type ImzoNaryad, prostoyBekor, prostoyOl, talabnomalarOl,
   type HisobotQisqa, type MaydonNatija,
 } from '../../api/t2-maydon';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -375,7 +375,7 @@ export type BrigadaYozuvManba = {
   brigadalar: MaydonNatija<{ sana: string | null; brigadalar: MBrigada[]; kadrlar: MKadr[] }>;
   davomat: MaydonNatija<{ qatorlar: MDavomat[] }>;
   naryadlar: NaryadQisqa[] | null;
-  imzolar: MaydonNatija<{ qatorlar: MImzo[] }>;
+  imzolar: MaydonNatija<{ qatorlar: MImzo[]; naryadlar?: ImzoNaryad[] | null }>;
   /** Aloqa yo'q: telefonda oxirgi saqlangan ro'yxat (qachon va qaysi kun uchun o'qilgan). */
   eski?: { vaqt: number; kun: string };
 };
@@ -412,7 +412,7 @@ export function BrigadaYozuvlar({ kompaniyaId, obyektId, kun, tayyor }: { kompan
       {m.eski && <p role="status" className="m-0 text-[13px] text-warn" data-testid="tabel-eski">{t('Aloqa yo‘q: ro‘yxat oxirgi saqlangan holatda ({v}). Yozganingiz telefonda qoladi va keyin yuboriladi.', { v: xabarVaqti(new Date(m.eski.vaqt).toISOString()) })}</p>}
       <TabelShakl kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} b={m.brigadalar} davomat={m.davomat.ok ? m.davomat.qatorlar : []} davomatXato={m.davomat.ok ? null : m.davomat.code} yangila={yangila} />
       <TarkibShakl kompaniyaId={kompaniyaId} kun={kun} b={m.brigadalar} yangila={yangila} />
-      <ImzoShakl kompaniyaId={kompaniyaId} naryadlar={m.naryadlar} imzolar={m.imzolar.ok ? m.imzolar.qatorlar : []} yangila={yangila} />
+      <ImzoShakl kompaniyaId={kompaniyaId} naryadlar={(m.imzolar.ok ? m.imzolar.naryadlar : null) ?? m.naryadlar} imzolar={m.imzolar.ok ? m.imzolar.qatorlar : []} yangila={yangila} />
     </div>
   );
 }
@@ -538,7 +538,7 @@ function TarkibShakl({ kompaniyaId, kun, b, yangila }: { kompaniyaId: number; ku
   );
 }
 
-function ImzoShakl({ kompaniyaId, naryadlar, imzolar, yangila }: { kompaniyaId: number; naryadlar: NaryadQisqa[] | null; imzolar: MImzo[]; yangila: () => void }) {
+function ImzoShakl({ kompaniyaId, naryadlar, imzolar, yangila }: { kompaniyaId: number; naryadlar: Pick<NaryadQisqa, 'id' | 'raqam' | 'usta_nom' | 'brigada' | 'holat'>[] | null; imzolar: MImzo[]; yangila: () => void }) {
   const [x, setX] = useState<XabarT>(null);
   const royxat = (naryadlar ?? []).filter((n) => (IMZOLANADIGAN_HOLATLAR as readonly string[]).includes(n.holat)).slice(0, 30);
   const imzola = async (naryadId: number, rol: 'master' | 'brigadir') => {

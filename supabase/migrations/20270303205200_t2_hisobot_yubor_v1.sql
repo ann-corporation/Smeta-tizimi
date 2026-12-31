@@ -118,7 +118,7 @@ begin
     end loop;
     if (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception 'KHY langari bitta emas: %', b; end if;
     d := replace(d, b, b || $l$/*KHY*/
-  if p_bolim in ('hisobotlar', 'hisobot', 'davomat', 'brigadalar', 'prostoy') and public._t2_maydon_tashqi_odam_v1(p_kompaniya_id, p_actor_id) then
+  if p_bolim in ('hisobotlar', 'hisobot', 'davomat', 'brigadalar', 'prostoy', 'naryad_imzo') and public._t2_maydon_tashqi_odam_v1(p_kompaniya_id, p_actor_id) then
     return jsonb_build_object('ok', false, 'code', 'ICHKI_YOZUV', 'error', 'Bu yozuvda ishchilar ismi va ichki izohlar bor: uni faqat kompaniyaning o‘z xodimlari ko‘radi.');
   end if;/*/KHY*/$l$);
     execute d;

@@ -18,6 +18,7 @@ import { UstaNaryad } from './UstaNaryad';
 import { UstaMeniki } from './UstaMeniki';
 import { UstaSoraganlari } from './UstaSoraganlari';
 import { ObyektsizUsta } from './ObyektsizUsta';
+import { UstaImzo } from './UstaImzo';
 import type { MeningYozuvim } from '../../lib/usta/meniki';
 import { UstaHajmMaydon } from './UstaHajmMaydon';
 import { OvozHajm } from '../../umumiy/ui/OvozHajm';
@@ -55,7 +56,7 @@ const Katta = ({ className = '', ...p }: React.ButtonHTMLAttributes<HTMLButtonEl
   <button type="button" {...p} className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface px-4 text-[17px] font-semibold text-text active:scale-[0.99] disabled:opacity-50 ${className}`} />;
 
 export default function UstaBugun() {
-  const { joriy, superadmin, foydalanuvchi } = useKompaniya() as { joriy?: { id: number; nom: string; permissions?: string[] } | null; superadmin?: boolean; foydalanuvchi?: { id: number } | null };
+  const { joriy, superadmin, foydalanuvchi } = useKompaniya() as { joriy?: { id: number; nom: string; rol?: string; permissions?: string[] } | null; superadmin?: boolean; foydalanuvchi?: { id: number } | null };
   const menId = foydalanuvchi?.id ?? null;
   const kid = joriy?.id ?? null;
   const ruxsat = useCallback((p: string) => !!superadmin || !!joriy?.permissions?.includes(p), [superadmin, joriy]);
@@ -325,6 +326,7 @@ export default function UstaBugun() {
         </div>
         {kutilmoqda != null && kutilmoqda > 0 && <p data-testid="usta-kutilmoqda" className="m-0 rounded-[var(--radius-md)] bg-surface-2 p-3 text-[14px] text-text-dim">{t('Prorab tasdiqlashini kutayotgan yozuvlar: {n} ta', { n: kutilmoqda })}</p>}
         {!faktYoza && onlayn && kid != null && obyektId != null && menId != null && <UstaMeniki kompaniyaId={kid} actorId={menId} obyektId={obyektId} belgi={navbatSoni} onQayta={qaytaKirit} />}
+        {onlayn && kid != null && obyektId != null && (joriy?.rol === 'usta' || joriy?.rol === 'brigadir') && <UstaImzo kompaniyaId={kid} obyektId={obyektId} orin={joriy.rol === 'usta' ? 'master' : 'brigadir'} belgi={navbatSoni} />}
         <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Ishni qidiring…')} aria-label={t('Ishni qidiring')} className="input h-12 w-full px-3 text-[16px]" />
         <OvozHajm ishlar={mosIshlar.map((x) => ({ id: x.qator_id, nom: x.nom, birlik: x.birlik }))}
           onQollash={(i, h) => { const q = ishlar.find((x) => x.qator_id === i.id); if (q) { setTanlangan(q); setHajm(h); setEkran('kirit'); } }} />

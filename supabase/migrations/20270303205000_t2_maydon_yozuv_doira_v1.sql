@@ -90,6 +90,12 @@ begin
     ('t2_maydon_naryad_imzo_v1(bigint,bigint,uuid,bigint,text,text)', $l$n.versiya, v_izoh, p_actor_id) returning$l$, $l$n.versiya, v_izoh, p_actor_id/*MYD*/, public._t2_naryad_mazmun_v1(n.id)/*/MYD*/) returning$l$),
     ('t2_maydon_ol_v1(bigint,bigint,text,jsonb)', $l$'naryad_versiya', i.naryad_versiya, 'izoh', i.izoh$l$,
       $l$'naryad_versiya', i.naryad_versiya, 'izoh', i.izoh/*MYD*/, 'ozgargan', case when i.mazmun is not null then i.mazmun <> public._t2_naryad_mazmun_v1(i.naryad_id) end/*/MYD*/$l$),
+    -- Imzo kutadigan naryadlar: naryad bitta odamga (odatda brigadirga) yoziladi, usta esa o'z ro'yxatida uni ko'rmasdi va imzolay olmasdi. Summa, narx va hajm yo'q.
+    ('t2_maydon_ol_v1(bigint,bigint,text,jsonb)', $l$     where i.kompaniya_id = p_kompaniya_id and n.obyekt_id = v_obj;
+    return jsonb_build_object('ok', true, 'bolim', p_bolim, 'qatorlar', v_q$l$, $l$     where i.kompaniya_id = p_kompaniya_id and n.obyekt_id = v_obj;
+    return jsonb_build_object('ok', true, 'bolim', p_bolim, 'qatorlar', v_q/*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'raqam', z.raqam, 'usta_nom', z.usta_nom, 'brigada', z.brigada, 'holat', z.holat,
+      'ishlar', (select string_agg(distinct b.nom, ', ') from public.t2_naryad_qator s join public.t2_qator b on b.id = s.qator_id where s.naryad_id = z.id)) order by z.id desc), '[]'::jsonb)
+      from (select y.* from public.t2_naryad y where y.kompaniya_id = p_kompaniya_id and y.obyekt_id = v_obj and y.holat in ('bajarildi', 'qabul', 'hisoblandi') order by y.id desc limit 30) z)/*/MYD*/$l$),
     ('t2_addrepl_execute_v1(jsonb)', $l$ role_name := public.t2_actor_kompaniya_azo_tekshir(c,a);$l$,
       $l$ role_name := public.t2_actor_kompaniya_azo_tekshir(c,a);/*MYD*/
  if role_name = 'prorab' then
