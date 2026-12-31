@@ -11,6 +11,17 @@ on:
       - 'supabase/tests/nazorat-qabul-pglite.mjs'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
+      # Rol sikli (docs/ROL_SIKL_SINOVI.md): haqiqiy shlyuz + SQL
+      - 'supabase/tests/rollar/**'
+      - 'supabase/tests/rol-sikl*.mjs'
+      - 'supabase/tests/f2-muzlatish-pglite.mjs'
+      - 'supabase/tests/f2-imzo-pglite.mjs'
+      - 'supabase/tests/f2-svod-qoida-pglite.mjs'
+      - 'supabase/tests/quruvchi-yoli-pglite.mjs'
+      - 'supabase/baseline/**'
+      - 'frontend/functions/**'
+      - 'frontend/src/lib/**'
+      - 'frontend/package-lock.json'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -20,7 +31,7 @@ permissions:
 jobs:
   tomon-rol-contract:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Synthetic PostgreSQL (pglite) tomon va rol contract
         run: |
           npm install --prefix "$RUNNER_TEMP/tomon-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
@@ -36,3 +49,10 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/chizma-kutilmoqda-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/zakazchik-hajm-sverka-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-pglite.mjs
+          echo "PGLITE_DIR=$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" >> "$GITHUB_ENV"
+      - name: Shlyuz paketlari
+        run: npm ci
+        working-directory: frontend
+      - name: Har rol, butun qurilish sikli (haqiqiy shlyuz + SQL)
+        run: node supabase/tests/rol-sikl.mjs
+      # Sof SQL testlari (quruvchi-yoli, rol-sikl-tuzatish, f2-*) sql-hammasi.yml da yuradi.

@@ -20,6 +20,14 @@ export function aktPodvaliPodval(nk: AktPodvalNk): Podval {
   return { ...standartPodval(nk), nom: 'Podval hujjat (F2)' };
 }
 
+/**
+ * Imzolangan hujjat jamisi (SQL `_t2_f2_imzo_v1`, 20270303150200): akt qatorlari imzolangan paytdagidek bo'lsa (`ustamasiz` 5 tiyin aniqlikda teng)
+ * jami shundan olinadi, qayta hisoblanmaydi. Qisman storno shu shartdan o'tmaydi va o'z qatorlari va foizidan hisoblanadi.
+ */
+export type AktImzoJami = { ustamasiz: number; itogo4: number; nds: number; vsego: number };
+export const imzoAmaldami = (imzo: AktImzoJami | null | undefined, ustamasiz: number | null | undefined): imzo is AktImzoJami =>
+  imzo != null && ustamasiz != null && Math.abs(yaxlit2(ustamasiz - imzo.ustamasiz)) <= 0.05;
+
 /** Bir hisob birligi: kesim + (hujjatning o'z foizlari | null — smeta podvali). */
 export type F2Blok = {
   /** `akt:blok` yoki `yangi` (smetadan tayyorlangan qatorlar). */
@@ -28,9 +36,11 @@ export type F2Blok = {
   kesim: Kesim;
   /** Hujjat o'z podvali (nk). null/undefined — smeta podvali (birlashtiriladi). */
   nk?: AktPodvalNk | null;
+  /** Imzolangan hujjat jamisi (faqat `nk` bilan birga). */
+  imzo?: AktImzoJami | null;
 };
 
-export type F2BlokNatija = { kalit: string; nom?: string; manba: 'hujjat' | 'smeta'; natija: HisobNatija; kalitlar: string[] };
+export type F2BlokNatija = { kalit: string; nom?: string; manba: 'hujjat' | 'smeta'; natija: HisobNatija; kalitlar: string[]; /** Natija imzolangan jamidan olingan (podval hisobi emas). */ imzolangan?: true };
 
 export type F2Baho = {
   /** Kaskad birliklari: har o'z-podvalli blok alohida, podvalsizlar bitta `smeta` birlikda. */
@@ -76,7 +86,11 @@ export function f2Baholash(bloklar: readonly F2Blok[], smeta: HisobKirish): F2Ba
   const smetaKalitlar: string[] = [];
   for (const b of bloklar) {
     if (b.nk) {
-      birliklar.push({ kalit: b.kalit, nom: b.nom, manba: 'hujjat', natija: hisob(b.kesim, { podval: aktPodvaliPodval(b.nk) }), kalitlar: [b.kalit] });
+      const h = hisob(b.kesim, { podval: aktPodvaliPodval(b.nk) });
+      const imzo = imzoAmaldami(b.imzo, h.ustamasiz) ? b.imzo : null;
+      const natija: HisobNatija = imzo
+        ? { ...h, ustamali: imzo.itogo4, itogo4: imzo.itogo4, qqs: imzo.nds, qqsBilan: imzo.vsego, nomalumSoni: 0, nomalumSumma: 0, taxminiy: false, sabab: null } : h;
+      birliklar.push({ kalit: b.kalit, nom: b.nom, manba: 'hujjat', natija, kalitlar: [b.kalit], ...(imzo ? { imzolangan: true as const } : {}) });
     } else {
       smetaKesim = smetaKesim ? kesimQosh(smetaKesim, b.kesim) : kesimQosh(bosKesim(), b.kesim);
       smetaKalitlar.push(b.kalit);

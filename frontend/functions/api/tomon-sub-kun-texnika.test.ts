@@ -58,6 +58,7 @@ describe('tomon shlyuzi - texnika ijarasi', () => {
   it('texnika_akt_yoz / texnika_akt_amal / o‘qish', () => {
     expect(yozishYuki('texnika_akt_yoz', { kompaniya_id: 3, ijara_id: 2, oy: '2026-12-01' })).toEqual({ p_kompaniya_id: 3, p_ijara_id: 2, p_oy: '2026-12-01' });
     expect(yozishYuki('texnika_akt_amal', { kompaniya_id: 3, akt_id: 6, amal: 'tuzatish', izoh: ' soat kam ' })).toEqual({ p_kompaniya_id: 3, p_akt_id: 6, p_amal: 'tuzatish', p_izoh: 'soat kam' });
+    expect(yozishYuki('texnika_akt_amal', { kompaniya_id: 3, akt_id: 6, amal: 'texnika_akt_amal', harakat: 'yubor' })).toMatchObject({ p_akt_id: 6, p_amal: 'yubor' }); // sahifa yuboradigan aniq shakl
     expect(typeof yozishYuki('texnika_akt_amal', { kompaniya_id: 3, akt_id: 6, amal: 'bekor' })).toBe('string');
     expect(oqishYuki('texnika_ijaralar', new URLSearchParams({ kompaniya_id: '3' }))).toEqual({ p_kompaniya_id: 3 });
     expect(oqishYuki('texnika_ijaralar', new URLSearchParams({ kompaniya_id: '3', ijara_id: '2' }))).toEqual({ p_kompaniya_id: 3, p_ijara_id: 2 });

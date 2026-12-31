@@ -5,7 +5,7 @@
  * nisbatidan ISBOTLAYDI. Isbotsiz foiz to'qilmaydi: isbotsiz summali qator bor — `toliq: false` (yozilmaydi, smeta podvali qoladi).
  * Pul arifmetikasi yo'q: faqat yig'ish/nisbat (yaxlitlash yadro `yaxlit2` orqali).
  */
-import { yaxlit2, type AktPodvalNk, type KoefKod } from './hisob-yadro';
+import { yaxlit2, type AktImzoJami, type AktPodvalNk, type KoefKod } from './hisob-yadro';
 import type { NakrutkaPodvalOqish, NakrutkaPodvalQatori } from './smeta-anatomiya/nakrutka';
 
 export type AktPodvalSatr = {
@@ -95,6 +95,30 @@ export function aktPodvalYuki(o: NakrutkaPodvalOqish, jami: { pryamye: number | 
 /** RPC `t2_akt_podval_yoz_v1` ga beriladigan `p_podval` (itogo/hujjat so'mda). */
 export function aktPodvalRpcYuki(y: AktPodvalYuk): Record<string, unknown> {
   return { nk: y.nk, qatorlar: y.qatorlar, itogo1: y.itogo1, itogo2: y.itogo2, itogo3: y.itogo3, itogo4: y.itogo4, hujjat: y.hujjat, masshtab: y.masshtab, tekshiruv: y.tekshiruv };
+}
+
+/** Podvaldagi imzolangan jami (`tekshiruv.imzo` + hujjat_*); yo'q yoki to'liq emas — null. Summalar blok ishorasida saqlanadi. */
+export function aktPodvalImzo(p: Partial<AktPodvalQator> | null | undefined): AktImzoJami | null {
+  const u = (p?.tekshiruv?.imzo as { ustamasiz?: unknown } | null | undefined)?.ustamasiz;
+  if (!p || u == null || p.hujjat_itogo4 == null || p.hujjat_nds == null || p.hujjat_vsego == null) return null;
+  const n = [Number(u), Number(p.hujjat_itogo4), Number(p.hujjat_nds), Number(p.hujjat_vsego)];
+  return n.every(Number.isFinite) ? { ustamasiz: n[0] * (p.ishora === -1 ? -1 : 1), itogo4: n[1], nds: n[2], vsego: n[3] } : null;
+}
+/** Storno bloki uchun manba aktning imzolangan jamisi, teskari ishorada. */
+export const teskariImzo = (i: AktImzoJami | null): AktImzoJami | null => (i ? { ustamasiz: -i.ustamasiz, itogo4: -i.itogo4, nds: -i.nds, vsego: -i.vsego } : null);
+
+/** Imzolangan jami — foizlar bilan bir xil tartibda: blokning o'zi; blok yozuvi yo'q bo'lsa manba aktniki teskari ishorada. */
+export function aktPodvalImzoOl(podvallar: ReadonlyMap<string, Partial<AktPodvalQator>>, aktId: number): { oz: AktImzoJami | null; blok: (manbaAktId: number) => AktImzoJami | null } {
+  return {
+    oz: aktPodvalImzo(podvallar.get(`${aktId}:`)),
+    blok: (m: number) => { const b = podvallar.get(`${aktId}:${m}`); return b ? aktPodvalImzo(b) : teskariImzo(aktPodvalImzo(podvallar.get(`${m}:`))); },
+  };
+}
+
+/** Svod bo'limi qoidasi (`tekshiruv.svod_qoida`, 20270303150300): true — hujjatning o'z foizlari svod bo'limiga ham. Blok yozuvi yo'q bo'lsa manba aktniki. */
+export function aktSvodQoidaOl(podvallar: ReadonlyMap<string, Partial<AktPodvalQator>>, aktId: number): { oz: boolean; blok: (manbaAktId: number) => boolean } {
+  const q = (p: Partial<AktPodvalQator> | undefined) => p?.tekshiruv?.svod_qoida === 'hujjat';
+  return { oz: q(podvallar.get(`${aktId}:`)), blok: (m) => q(podvallar.get(`${aktId}:${m}`) ?? podvallar.get(`${m}:`)) };
 }
 
 /** Saqlangan podvallar: aktning o'z bloki (`''`) bo'yicha xarita. */

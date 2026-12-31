@@ -7,6 +7,7 @@ import { limitedRead } from '../../components/pto-workspace/useMarkupTotals';
 import { obyektKesimi, ustamaliHisobla } from '../../lib/ustamali-summa';
 import { rahbarPanelOl } from '../../api/t2-rahbar-panel';
 import { useKompaniya } from '../kontekst/KompaniyaKontekst';
+import { useRuxsat } from '../kontekst/useRuxsat';
 import { USTAMA_STALE_MS } from './ustama-kesh';
 
 export type PortfelObyekt = { obyektId: number; shartnomaId?: number | null; /** Tafsilotda ko‘rsatiladigan nom (ixtiyoriy). */ nom?: string | null };
@@ -56,15 +57,17 @@ export function usePortfelUstamali(obyektlar: readonly PortfelObyekt[], opts: { 
   /* YAGONA MANBA (HISOB_YADRO_V1): shartnomasiz obyektlarning smetasi — serverning summa paketi (rahbar paneli obyektlar[].smeta,
      _t2_summa_paket_v1). Avval har obyekt alohida /nakrutka so'rovi bilan mijozda hisoblanardi: so'rovlar kelishiga qarab jami
      tashrif orasida o'zgarardi va dashboarddagi smeta kartasidan farq qilardi. Panel o'qilmasa — eski yo'l (zaxira). */
+  /* Rahbar paneli financial.read so'raydi. Huquqi yo'q rolda (PTO, prorab) u so'ralmaydi: darhol zaxira yo'li, hisob natijasi bir xil. */
+  const panelOqiydi = useRuxsat('financial.read') && bor && kid != null;
   const panel = useQuery({
-    queryKey: ['rahbar-panel-v1', kid, null, null, null], enabled: bor && kid != null, staleTime: 60_000, retry: 1,
+    queryKey: ['rahbar-panel-v1', kid, null, null, null], enabled: panelOqiydi, staleTime: 60_000, retry: 1,
     queryFn: async () => {
       const r = await rahbarPanelOl({ kompaniyaId: kid as number, davrDan: null, davrGacha: null, obyektId: null });
       if (!r.ok) throw new Error(r.error);
       return r.natija;
     },
   }, klient);
-  const panelKutish = bor && kid != null && panel.isPending;
+  const panelKutish = panelOqiydi && panel.isPending;
   const paketlar = useMemo(() => new Map((panel.data?.obyektlar ?? []).map((x) => [x.obyekt_id, x.smeta] as const)), [panel.data]);
   const paketdan = (o: PortfelObyekt) => (o.shartnomaId == null ? paketlar.get(o.obyektId) ?? null : null);
   const zaxira = royxat.filter((o) => !paketdan(o));
@@ -129,9 +132,9 @@ export function usePortfelUstamali(obyektlar: readonly PortfelObyekt[], opts: { 
     setChegaraUrinish((n) => n + 1);
     if (!bor || kid == null) return;
     /* Osilib qolgan so‘rov (ma’lumotsiz) refetch'ga qo‘shilib qoladi — avval bekor qilinadi, so‘ng yangidan so‘raladi. */
-    if (panel.isError || panel.isPending) void klient.cancelQueries({ queryKey: ['rahbar-panel-v1', kid, null, null, null] }).then(() => panel.refetch());
+    if (panelOqiydi && (panel.isError || panel.isPending)) void klient.cancelQueries({ queryKey: ['rahbar-panel-v1', kid, null, null, null] }).then(() => panel.refetch());
     if (zaxira.length > 0) { void pod.refetch(); nak.forEach((q, i) => { if (!paketdan(royxat[i])) void q.refetch(); }); }
-  }, [bor, kid, klient, panel, pod, nak, zaxira.length, royxat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bor, kid, klient, panel, panelOqiydi, pod, nak, zaxira.length, royxat]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     holat: kutyapti ? 'yuklanmoqda' : xato && hisoblandi === 0 ? 'xato' : 'tayyor',
     ustamali: hisoblandi > 0 ? ustamali : null,

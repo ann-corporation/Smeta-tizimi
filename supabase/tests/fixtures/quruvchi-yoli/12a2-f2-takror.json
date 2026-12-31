@@ -8,13 +8,40 @@
         {
           "qator_id": 15,
           "certified_quantity": 6,
-          "certified_unit_price": 1760000,
-          "certified_amount": 10560000
+          "price_intentionally_absent": true
+        },
+        {
+          "qator_id": 16,
+          "certified_quantity": 6.12,
+          "certified_unit_price": 500000,
+          "certified_amount": 3060000
+        },
+        {
+          "qator_id": 17,
+          "certified_quantity": 0.6,
+          "certified_unit_price": 12000000,
+          "certified_amount": 7200000
+        },
+        {
+          "qator_id": 18,
+          "certified_quantity": 30,
+          "certified_unit_price": 10000,
+          "certified_amount": 300000
+        },
+        {
+          "qator_id": 19,
+          "certified_quantity": 12,
+          "price_intentionally_absent": true
         },
         {
           "qator_id": 20,
           "certified_quantity": 12,
-          "certified_unit_price": 1000000,
+          "price_intentionally_absent": true
+        },
+        {
+          "qator_id": 21,
+          "certified_quantity": 6,
+          "certified_unit_price": 2000000,
           "certified_amount": 12000000
         }
       ]
@@ -25,17 +52,10 @@
     "p_manba": "sinov"
   },
   "v": {
-    "ok": false,
-    "code": "F2_OY_QATOR_TAKROR",
-    "xabar": "Bu obyektda shu oy uchun boshqa F-2 qoralamada bir xil qatorlar bor. Obyekt x oy = bitta F-2: mavjud qoralamani yangilang.",
-    "kesish": {
-      "akt_ids": [
-        5
-      ],
-      "qator_ids": [
-        15,
-        20
-      ]
-    }
+    "ok": true,
+    "izoh": "Bu operatsiya allaqachon bajarilgan — yangi hujjat yaratilmadi.",
+    "akt_id": 3,
+    "takror": true,
+    "contract": "CERTIFIED_F2_V2"
   }
 }
