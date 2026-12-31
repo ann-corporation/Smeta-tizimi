@@ -1505,6 +1505,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_tr_xarajat_otkaz_v1"
     },
     {
+      "amal": "mashina_xarajat_v1",
+      "rpc": "t2_tr_mashina_xarajat_v1"
+    },
+    {
       "amal": "yb_yuk_saqla_v1",
       "rpc": "t2_yb_yuk_saqla_v1"
     },

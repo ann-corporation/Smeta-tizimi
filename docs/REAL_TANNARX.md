@@ -83,6 +83,25 @@ bitta material ikkalasida ham bo'ladi.
 Yo'nalishi aniqlanmagan resurs bugungi narxida qoladi va soni aytiladi. Prognoz alohida qatorda, «PROGNOZ» yozuvi bilan turadi,
 haqiqiy raqamlarga qo'shilmaydi va saqlanmaydi.
 
+## 4a. Mashina ishi va texnika ijarasi
+
+Tannarx formulasi o'zgarmaydi: mashina qismi avvalgidek obyekt xarajatidan (`t2_xarajat`, МАШ) olinadi. Yangi narsa: qaysi mashina hujjati
+xarajatga yozilgan, qaysisi yozilmagan, ekranda ko'rinadi («Mashina ishi») va buxgalter uni bir bosishda yozadi (`20270304110000`).
+
+| Hujjat | Tannarxga qachon kiradi |
+|---|---|
+| Ijara akti (`t2_texnika_ijara_akt`) | qabul qilingach, buxgalter yozganda. Akt summasi, QQS siz, ish oyining oxirgi kuni bilan |
+| Imzolangan soat, akti yo'q | kirmaydi: summasi noma'lum, soati ko'rsatiladi |
+| O'z parkidagi yopilgan reys (`t2_tr_taqsim`) | buxgalter yozganda, obyekt ulushi |
+| Yuk birjasi reysi | yuk sahifasidan yoziladi (`t2_yb_p4_xarajat_yoz_v1`), bu yerda faqat holati ko'rinadi |
+| Smetadagi МАШ qatori, t·km, F-2 | kirmaydi: bu reja va sotuv tomoni, yonma-yon turadi |
+| M-29 | kirmaydi: unda mashina puli yo'q |
+
+Ikki marta sanalmasin deb: bitta hujjat bitta amaldagi xarajat beradi. Bir mashina shu oyda shu obyektga ham ijarada, ham reysda turgan
+bo'lsa, tashish yuk birjasida ham bo'lsa, o'xshash summa (15% ichida, QQS ham shu oraliqda) qo'lda yozilgan bo'lsa, obyektga shu oyda yoqilg'i
+kirgan bo'lsa yoki mashina o'zimizniki bo'lsa, sababi aytiladi va alohida tasdiqsiz yozilmaydi. Stavkasi 0 yoki yo'q hujjat «noma'lum» turadi.
+Buxgalteriyada yopilgan oyning hujjati bugungi sana bilan yoziladi. Isbot: `supabase/tests/mashina-tannarx-pglite.mjs`.
+
 ## 5. Bir marta hisoblanadi
 
 `t2_kesh_pul_tannarx_v1` (kompaniya), `t2_kesh_pul_tannarx_obyekt_v1` (obyekt), `t2_kesh_pul_narx_tarixi_v1` (narxlar) natijani
@@ -107,3 +126,7 @@ Bekor qilingan (storno yoki omborda tuzatilgan) kirimning narxi solishtirishda i
    chiqarilgani sanaladi (unda M-29 siz oylar bo'sh chiqadi).
 3. **Bekor qilingan (storno) kirim** summadan chiqarilsinmi? Chiqarilsa «Real foyda» ham birga o'zgarishi kerak.
 4. **Markaziy ombordan berilgan material** obyekt tannarxiga qo'shilsinmi va qaysi narxda?
+5. **Ijara akti qabul qilinganda xarajat o'zi yozilsinmi?** Hozir: buxgalter bosadi. Subpudrat aktida xarajat qabul bilan birga yoziladi;
+   ijarada ham shunday qilish mumkin, lekin shubhali hujjatlarda baribir odam qarashi kerak.
+6. **O'z mashinamizning ichki ijara stavkasi** tannarxga kirsinmi? Hozir: ogohlantirish bilan yozsa bo'ladi. Haydovchi oyligi va yoqilg'i
+   alohida yozilsa, ichki stavkada faqat eskirish qoladi, aks holda ikki marta sanaladi.

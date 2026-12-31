@@ -396,6 +396,8 @@ export const onRequestPost: PagesFunction<{
         sklad_markaziy_qoldiq_v1: 'kompaniya_actor',
         /* TRANSPORT v1 (20261123000000): park, reyslar, tannarx, KPI. `stable`; a'zolik + logistics.read/machinery.read RPC ichida. */
         transport_ol_v1: 'kompaniya_actor',
+        /* MASHINA ISHI -> OBYEKT XARAJATI (20270304110000): hujjatlar va yozilgan/yozilmagan yig'indisi. `stable`; pul nazorati ruxsati (rahbar, buxgalter, PTO + financial.read) RPC ichida. */
+        tr_mashina_tannarx_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
@@ -907,6 +909,14 @@ export const onRequestPost: PagesFunction<{
           q.set('p_qidir', qd.trim().slice(0, 200));
         }
       }
+      if (so.soro === 'tr_mashina_tannarx_v1') {
+        const oid = (so as { obyekt_id?: unknown }).obyekt_id;
+        if (oid != null && String(oid) !== '') {
+          const n = Number(oid);
+          if (!Number.isSafeInteger(n) || n <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
+          q.set('p_obyekt_id', String(n));
+        }
+      }
       if (so.soro === 'transport_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
         if (!['park', 'sozlama', 'joylar', 'reyslar', 'reys', 'bugun', 'kpi'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
@@ -1098,6 +1108,9 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'tr_mashina_tannarx_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mashina ishi hisobi serverda hali yoqilmagan.' });
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
