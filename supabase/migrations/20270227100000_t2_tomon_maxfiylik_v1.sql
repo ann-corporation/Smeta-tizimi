@@ -262,7 +262,7 @@ begin
             from public.t2_forma3 f where f.kompaniya_id = c.id and f.manba = 'sotuv' and f.holat <> 'bekor'
              and (f.obyekt_id = o.id or (sh.id is not null and f.shartnoma_id = sh.id))) end,
       'tolangan', case when public.t2_tomon_ruxsat_bor(p_kompaniya_id, c.id, 'tolov_holati', 'korish', o.id) then (
-          select jsonb_build_object('soni', count(*), 'summa', sum(case when t3.tur = 'qaytarim' then -t3.summa else t3.summa end), 'oxirgi_sana', max(t3.sana))
+          select jsonb_build_object('soni', count(*), 'summa', sum(case when t3.tur = 'qaytarim' then -abs(t3.summa) else t3.summa end), 'oxirgi_sana', max(t3.sana))
             from public.t2_tolov t3 where t3.kompaniya_id = c.id and t3.holat <> 'bekor'
              and (t3.obyekt_id = o.id or (sh.id is not null and t3.shartnoma_id = sh.id))) end,
       'xabar_kutilmoqda', (select coalesce(sum(x2.summa), 0) from public.t2_tomon_tolov x2 where x2.tolovchi_kompaniya_id = p_kompaniya_id and x2.obyekt_id = o.id and x2.holat = 'xabar'),
