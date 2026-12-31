@@ -34,6 +34,7 @@ for (const r of ROLLAR) {
         if (s.och) await page.locator('main summary').filter({ hasText: s.och }).first().click();
         for (const m of s.kor ?? []) await expect(matn(page, m), `ko‘rinadi: ${m}`).toBeVisible(kut);
         await sog(k, s.asosiy);
+        if (s.radsiz) expect.soft(k.rad().map((j) => `${j.status} ${j.nom}`), 'rad etilgan so‘rov yo‘q').toEqual([]);
         if (s.yoq?.length || r.pulsiz) { const t = await butun(page); for (const y of s.yoq ?? []) expect.soft(bormi(t, y), `ko‘rinmasin: ${y}`).toBe(false); }
         if (r.pulsiz) await pulsiz(page);
       });

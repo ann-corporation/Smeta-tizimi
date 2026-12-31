@@ -92,7 +92,6 @@ test('usta bugungi ishini ochadi: hajm bor, pul yo‘q', async ({ page, k }) => 
 });
 
 test('usta: qolgan hajm fakt bo‘yicha', async ({ page, k }) => {
-  test.fail(true, 'R-EKRAN-7 usta ekrani qoldiqni smeta − F-2 deb oladi: Beton 10 − fakt 9 = 1 o‘rniga 4 ko‘rsatadi');
   await kir(k, 'K', 'usta', '/admin/bugun');
   await page.locator('main').getByRole('button', { name: 'Sinov obyekt' }).click();
   await expect(page.locator('main').getByRole('button', { name: /Beton quyish/ })).toContainText(/Qoldi: ?1(?![\d,])/, { timeout: 8_000 });

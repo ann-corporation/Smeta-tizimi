@@ -19,6 +19,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - **Sahna** (`lib/rol-sahna.mjs`): K pudratchi (28 rol, har biri alohida odam), B buyurtmachi, T texnik nazorat, P subpudratchi, L laboratoriya, X begona kompaniya. Obyekt, shartnoma, smeta, ombor, F-2 va Forma-3 tayyor.
 - **Rol fayllari** (`supabase/tests/rollar/*.mjs`): `mumkin` (qila olishi shart), `taqiq` (rad etilishi shart; 5xx va shakl xatosi rad hisoblanmaydi), `radKod` (aniq biznes rad), `teng` (raqam qo'lda hisoblangan).
 - `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Obyekt egasi so'ralmaydigan amallar aniq ro'yxatda (`_shared/tomon-nishon.ts`, 10 ta yozuv). Sinov ro'yxatni shu fayldan o'qiydi va har birini o'z faol aloqasi bor begona nomidan ham, K ning haqiqiy yozuvi ustida bosadi: RPC rad etmasa yiqiladi. Yangi amal ro'yxatga yozilmaguncha umumiy qoidada (yopiq) turadi.
+- `hamkor-kalit.mjs`: hamkor yozuvlari **sukut bo'yicha yopiq**. Yagona kalit: `frontend/wrangler.toml` `[vars]` `HAMKOR_YOZISH`, faqat `"1"` ochadi (egasi ruxsati bilan). Sinov haqiqiy hamkorni bir xil so'rovlar bilan ikki holatda yurgizadi: yopiqda har yozuv 403 va baza o'zgarmaydi, o'qishlar ishlaydi; ochiqda hamma yozuv o'tadi. Qolgan rol fayllari ochiq holatda yuradi, begona tomon sinovi shu bois to'liq.
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi
@@ -40,9 +41,18 @@ Migratsiya mavjud funksiyalarning joriy ta'rifidagi faqat kerakli parchani almas
 ## Ochiq qolgan nuqsonlar
 Ro'yxat sinovning o'zida: `grep -rho "R-[A-Z0-9-]*-[0-9]*" supabase/tests/rollar frontend/e2e/rollar | sort | uniq -c`. Guruhlari:
 - **Ruxsat yadrosi** (idora ishi): R-IDORA-1..12, R-RUXSAT-1..3, R-OMBORCHI-3. Eng og'iri: kompaniya Diski va topshiriqlar har rolga ochiq, pul ruxsati yo'q rolga summa keladi.
-- **Maydon:** R-DOIRA-1, R-PRORAB-1..2, R-USTA-1..2, R-LABORATORIYA-2. **Subpudrat:** R-BPSUB-2..5, R-SUB-2..4. **Logistika:** R-HAYDOVCHI-1..3. **Ombor:** R-OMBORCHI-2.
+- **Maydon:** R-DOIRA-1, R-PRORAB-1..2, R-USTA-2, R-LABORATORIYA-2. **Subpudrat:** R-BPSUB-2..5, R-SUB-2..4. **Logistika:** R-HAYDOVCHI-1..3. **Ombor:** R-OMBORCHI-2.
 - **Pul ko'rinishi:** R-BUGALTER-4, R-BOSS-1, R-BUYURTMACHI-2.
 - **Egasi qaror qiladi:** R-BUYURTMACHI-3 (smeta podvali yo'q obyektda foiz keyin o'zgarsa qabul qilingan F-2 jami ham o'zgaradi), R-PTO-3 (pul ish qatorida bo'lsa ikki xil jami), R-RAHBAR-1 (rahbar F-2 yubora oladimi), R-KUZATUVCHI-1 (kuzatuvchi narx ko'radimi).
 
 ## Sinalmaydi
 Didox va bank ulanishi, Telegram va SMS yetkazish, haqiqiy fayl ombori (R2 xotirada), AI javoblari, telefon ilovalari, yuklama ostidagi tezlik.
+
+## Ekranda topilib tuzatilganlar
+
+| Belgi | Edi | Bo'ldi |
+|---|---|---|
+| R-EKRAN-4 | PTO va prorabning «Obyektlar» sahifasi rahbar panelini (`financial.read`) so'rab 403 olardi, bosilsa ishlamaydigan tugma ko'rsatardi | So'rov ham, tugma ham yo'q; smeta summasi darhol zaxira hisobdan chiqadi |
+| R-EKRAN-5 | Omborchining M-29 sahifasi «Smeta o'qilmadi» bilan to'xtardi, kirim tasdig'i va spisaniya imzosi ham ko'rinmasdi | Pulsiz ko'rinish (`M29Ombor.tsx`): bajarilgan ish bo'yicha norma, obyektga kelgan, sarflangan, keyin o'z qadamlari. «Me'yor va chiqim» ham shu yo'l bilan ochiladi. Yangi ruxsat berilmadi |
+| R-EKRAN-6 | Omborda «Ish doirasi» loyiha va F-2 ro'yxatini huquqsiz so'rab qizil xato berardi, obyekt tanlagichi o'chiq turardi | Huquqi yo'q ro'yxat so'ralmaydi, obyekt tanlanadi |
+| R-EKRAN-7 | Usta ekranida «qoldi» = smeta − F-2 (beton 10, fakt 9: 4 ko'rsatardi) | Bajarilgan hajm ayiriladi (1). Bazadagi `qoldiq_hajm` va pul hisobi o'zgarmadi |

@@ -9,6 +9,7 @@ export type Sahifa = {
   /** Avval bosiladigan yig'iq bo'lim (details). */ och?: RegExp;
   /** Ko'rinishi shart (main ichida). */ kor?: (string | RegExp)[]; /** Butun sahifada bo'lmasligi shart. */ yoq?: (string | RegExp)[];
   /** Asosiy so'rov nomining bo'lagi: 2xx bo'lishi shart. */ asosiy?: string;
+  /** Bironta so'rov ham 401/403 olmasligi shart. */ radsiz?: true;
   /** Ruxsatsiz sahifa: RuxsatGuard rad ekrani. */ rad?: true; nuqson?: string;
 };
 export type RolSahifalari = { komp: Komp; rol: string; /** «Mening ishim» dagi tez havolalar (rol profili). */ bosh: string[]; pulsiz?: true; sahifalar: Sahifa[] };
@@ -38,12 +39,13 @@ export const ROLLAR: RolSahifalari[] = [
     { nom: 'nakopitelniy', yol: '/admin/nakopitelniy' + O, asosiy: 'amal=nakopitelniy', kor: ['Nakopitelniy vedomost', PUL.f2] },
     { nom: 'F-2 tarixi', yol: '/admin/f2-tarix' + O, asosiy: 't2_akt_qator', kor: [/№ F2-11/, PUL.f2Beton] },
     { nom: 'buxgalteriya: raqam yo‘q', yol: '/admin/buxgalteriya', kor: [/ruxsatingiz yo‘q/], yoq: ['Boshlash'] },
-    { nom: 'obyektlar: jamlama rad etilmaydi', yol: '/admin/obyektlar', asosiy: 't2_kesh_rahbar_panel_v1', nuqson: 'R-EKRAN-4 PTO va prorabning «Obyektlar» sahifasi rahbar panelini (financial.read) so‘raydi: 403, QQS bilan summa chiqmaydi' },
+    { nom: 'obyektlar: rad etiladigan so‘rov va tugma yo‘q', yol: '/admin/obyektlar', asosiy: '/api/object-financials', kor: ['Fakt va F2 ustamasiz ko‘rsatilmoqda.'], yoq: ['QQS bilan hisoblash'], radsiz: true },
   ] },
   { komp: 'K', rol: 'prorab', bosh: ['Fakt', 'Obyektlar', 'M-29', 'Ombor'], sahifalar: [
     { nom: 'M-29', yol: '/admin/m29' + O, asosiy: 't2_f2_tafsilot', kor: [/Materiallar: norma/, 'Beton M300'] },
     { nom: 'smeta va fakt', yol: '/admin/holat/{o}', asosiy: '/api/obyekt-paket', kor: ['Smeta va bajarilish'] },
     { nom: 'zayavkalar', yol: '/admin/logistika', asosiy: 't2_zayavka_royxat', kor: [/Zayavkalar \(ta’minot talabnomasi\)/, 'Yangi zayavka'] },
+    { nom: 'obyektlar: rad etiladigan so‘rov va tugma yo‘q', yol: '/admin/obyektlar', asosiy: '/api/object-financials', kor: ['Fakt va F2 ustamasiz ko‘rsatilmoqda.'], yoq: ['QQS bilan hisoblash'], radsiz: true },
     MOLIYA_YOPIQ, RAD('rahbar paneli', '/admin/dashboard'),
   ] },
   { komp: 'K', rol: 'bugalter', bosh: ['Moliya', 'Shartnomalar', 'F2 tarixi va tasdiqlash'], sahifalar: [
@@ -58,8 +60,8 @@ export const ROLLAR: RolSahifalari[] = [
     { nom: 'ombor', yol: '/admin/logistika', asosiy: 't2_sklad_qoldiq', kor: ['Sinov ombor', /BERDIM/, /KELDI/] },
     { nom: 'yuk birjasi', yol: '/admin/yuk-birjasi', kor: ['Logist doskasi'] },
     { ...MOLIYA_YOPIQ }, RAD('rahbar paneli', '/admin/dashboard'), RAD('smeta', '/admin/holat/{o}'), RAD('F-2 tarixi', '/admin/f2-tarix' + O),
-    { nom: 'M-29', yol: '/admin/m29' + O, asosiy: 't2_daraxt', kor: ['Beton M300'], nuqson: 'R-EKRAN-5 M-29 omborchining bosh sahifasida turadi, server esa smeta va F-2 ni bermaydi: «Smeta o‘qilmadi»' },
-    { nom: 'ombor sahifasida ruxsat xatosi yo‘q', yol: '/admin/logistika', asosiy: 't2_loyiha_royxat', kor: ['Sinov ombor'], nuqson: 'R-EKRAN-6 «Ish doirasi» loyihalar ro‘yxatini project.read siz rolga ham so‘raydi: qizil xato va o‘chiq obyekt tanlagichi' },
+    { nom: 'M-29: me‘yor va berilgani', yol: '/admin/m29' + O, asosiy: 't2_qator_holat', kor: ['Beton M300', /norma: 9,18 · obyektga kelgan: 6 · sarflangan: 0 m3/, /Rasmiy M-29 hujjati tasdiqlangan F-2/], yoq: ['Smeta o‘qilmadi'], radsiz: true },
+    { nom: 'ombor sahifasida ruxsat xatosi yo‘q', yol: '/admin/logistika' + O, asosiy: 't2_sklad_qoldiq', kor: ['Sinov ombor'], radsiz: true },
   ] },
   { komp: 'K', rol: 'taminotchi', bosh: ['Ombor', 'Tender / xarid', 'Yetkazuvchi: bugun'], pulsiz: true, sahifalar: [
     { nom: 'zayavkalar', yol: '/admin/logistika', asosiy: 't2_zayavka_royxat', kor: [/Zayavkalar \(ta’minot talabnomasi\)/] },

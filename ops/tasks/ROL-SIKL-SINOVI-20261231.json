@@ -24,7 +24,11 @@
     "supabase/baseline/inventory/prod_tuzilma_2026-12-30.json",
     "supabase/migrations/20270303150000_t2_rol_sikl_tuzatish_v1*.sql",
     "frontend/e2e/rollar/*",
-    "frontend/functions/_shared/tomon-nishon.ts"
+    "frontend/functions/_shared/tomon-nishon.ts",
+    "frontend/src/admin/sahifalar/M29Ombor.tsx",
+    "frontend/src/lib/usta/bugungi-ishlar.ts",
+    "frontend/src/lib/usta/dala-qoldigi.ts",
+    "frontend/src/i18n/lugat/qism/rol-sikl-ekran.json"
   ],
   "production_write_allowed": false,
   "note": "Migratsiya prodga qo'llanmagan. Boshqa ishlar egaligidagi topilmalar tuzatilmagan, ular docs/ROL_SIKL_SINOVI.md da."

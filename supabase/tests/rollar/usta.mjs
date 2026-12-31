@@ -1,7 +1,7 @@
 // MAYDON ODAMLARI — usta, brigadir, ishchi, qorovul. Har biri alohida sahnada (alohida jarayon: USTA_ROL). Umumiy qoida: faqat o'z obyekti,
 // o'z naryadi va o'z oyligi; narx, smeta va F-2 summasi, boshqalarning maoshi — yopiq; o'z hajmini o'zi tasdiqlamaydi.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { dalaQoldigi } from '../../../frontend/src/lib/usta/dala-qoldigi.ts'; // ekran shu funksiyani chaqiradi
 import { fileURLToPath } from 'node:url';
 
 const ROL = process.env.USTA_ROL;
@@ -16,8 +16,6 @@ if (!ROL) {
 const { rolSinovi } = await import('../lib/rol-sinovi.mjs');
 const PUL = { nuqson: 'R-RUXSAT-2 pul ruxsati yoq rolga pul keladi: oqish faqat document.read bilan ochilgan (permission-policy.ts sukut)' };
 const DOIRA = { nuqson: 'R-DOIRA-1 biriktirilmagan obyekt: usta yozuvi va obyektlar royxati doirani tekshirmaydi (E2_TENANCY_RUXSAT 3.4, 6-band)' };
-const QOLDIQ_XOM = /qoldiq_hajm: num\(x\.qoldiq_hajm\)/.test(readFileSync(new URL('../../../frontend/src/lib/usta/bugungi-ishlar.ts', import.meta.url), 'utf8')); // ekran «Qoldi» ni qaysi ustundan oladi
-const QOLDI = { nuqson: 'R-USTA-1 «Bugun» ekrani «Qoldi» ga smeta - F-2 ni beradi (bugungi-ishlar.ts:31), smeta - fakt emas: ish bajarilsa ham kamaymaydi' };
 
 await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one }) => {
   const men = kim('K', ROL), boss = kim('K', 'boss'), pto = kim('K', 'pto'), prorab = kim('K', 'prorab'), K = men.kid, o = S.o;
@@ -54,7 +52,7 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
     const nav = mumkin("prorab navbatida ko'rinadi", await prorab.jadval('t2_usta_fakt_qoralama', `kompaniya_id=eq.${K}&holat=eq.qoralama`)).qatorlar; teng('navbatda bitta: 2 m3, yozgani men', nav.map((q) => [Number(q.hajm), q.yozgan_actor_id]), [[2, men.id]]);
     taqiq("o'z hajmini o'zi tasdiqlay olmaydi", await men.yoz('usta_fakt_qaror_v1', { idlar: nav.map((q) => q.id), qaror: 'tasdiqlangan' })); mumkin('prorab tasdiqlaydi', await prorab.yoz('usta_fakt_qaror_v1', { idlar: nav.map((q) => q.id), qaror: 'tasdiqlangan' }));
     const c2 = (await men.jadval('t2_qator_holat', `obyekt_id=eq.${o}&tur=eq.bl`)).j.qatorlar.find((q) => q.qator_id === C); teng("«Meniki»: tasdiqlangan; ish fakti 2", [(await men.jadval('t2_usta_fakt_qoralama', `kompaniya_id=eq.${K}&yozgan_actor_id=eq.${men.id}`)).j.qatorlar?.[0]?.holat, c2.fakt_hajm], ['tasdiqlangan', 2]);
-    teng("«Bugun» ekranidagi «Qoldi»: 8 - 2 = 6", QOLDIQ_XOM ? c2.qoldiq_hajm : c2.smeta_hajm - c2.fakt_hajm, 6, QOLDI);
+    teng("«Bugun» ekranidagi «Qoldi»: 8 - 2 = 6", dalaQoldigi({ qoldiq: Number(c2.qoldiq_hajm), fakt: Number(c2.fakt_hajm), f2: Number(c2.f2_hajm) }), 6);
     const zid = mumkin("material so'raydi", await men.yoz('usta_zayavka_v1', { obyekt_id: o, nomi: 'Mix', miqdor: 3, birlik: 'kg' })).id; taqiq("o'z so'rovini tasdiqlay olmaydi", await men.yoz('zayavka_tasdiq_v1', { zayavka_id: zid, qaror: 'tasdiq' }));
     teng("prorab so'rovni ko'radi: 3 kg", (await prorab.jadval('t2_zayavka_royxat', `kompaniya_id=eq.${K}`)).j.qatorlar?.map((z) => [z.id, z.miqdor, z.birlik]), [[zid, 3, 'kg']]);
     // ── naryad: faqat o'ziniki
