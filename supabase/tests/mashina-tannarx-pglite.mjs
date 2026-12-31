@@ -127,7 +127,7 @@ ok('kompaniya va obyekt yig‘indisi bir xil');
 
 // 10a. Yuk birjasi: ko'rinadi, bu yerdan yozilmaydi; o'sha tashish reysda ham bo'lsa ikkalasida ogohlantirish; yuk sahifasi yozgani «yozilgan»
 await db.exec(`set session_replication_role = replica`); // begona domen zanjiri (tashuvchi, taklif) sinov uchun kerak emas
-const zid = (await one(`insert into t2_erp_taminot(kompaniya_id, obyekt_id, item_text) values ($1, $2, 'Qum') returning id`, [S.k, S.o])).id;
+const zid = (await one(`insert into t2_erp_taminot(kompaniya_id, obyekt_id, item_text, requested_qty) values ($1, $2, 'Qum', 1) returning id`, [S.k, S.o])).id;
 const yukId = (await one(`insert into t2_yb_yuk(kompaniya_id, yaratuvchi_id, nom, zayavka_id, holat) values ($1, $2, 'Qum tashish', $3, 'yetkazildi') returning id`, [S.k, S.u.boss, zid])).id;
 const yr = await reys(oz2, '2026-07-14', 900000);
 const bron = (await one(`insert into t2_yb_bron(yuk_id, taklif_id, tashuvchi_id, mashina_id, narx_qqs_siz, qqs_foiz, tolov_shakli, qabul_kod, holat, tr_reys_id, yetkazildi_vaqt) values ($1, 1, 1, 1, 900000, 12, 'otkazma', '1234', 'yetkazildi', $2, '2026-07-14T09:00:00Z') returning id`, [yukId, yr.r])).id;
