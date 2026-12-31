@@ -126,7 +126,7 @@ export default function TestZayavka() {
     if (!holatBoshqaradi) { toast(t('Buyurtma yetkazuvchiga yuborildi. Javobi shu sahifadagi buyurtmalar ro‘yxatida ko‘rinadi.'), 'ok'); void yukla(); return; }
     try {
       /* Baza buyurtma bilan birga so'rovni o'zi suradi (20270304100100): faqat hali ta'minotda tursa qo'lda suriladi, aks holda versiya to'qnashardi. */
-      const yangi = (await sbZayavkalarOl(joriy.id)).qatorlar.find((x) => x.id === z.id) ?? z;
+      const yangi = (await sbZayavkalarOl(joriy.id)).qatorlar?.find((x) => x.id === z.id) ?? z;
       if (yangi.status !== 'procurement') { void yukla(); return; }
       const natija = await sbZayavkaHolatYoz(joriy.id, yangi, 'ordered');
       if (!natija.ok) toast(t('Buyurtma yuborildi, lekin zayavka holatini yangilab bo‘lmadi. Holatni qo‘lda o‘zgartiring.'), 'warn');
