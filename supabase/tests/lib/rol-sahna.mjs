@@ -62,6 +62,7 @@ async function sahnaQur(db) {
   await kompaniya('P', 'Sinov Subpudrat MChJ', '300000004', ['boss', 'pto', 'prorab', 'usta', 'bugalter', 'kuzatuvchi']);
   await kompaniya('L', 'Sinov Laboratoriya MChJ', '300000005', ['boss', 'laborant']);
   await kompaniya('X', 'Sinov Begona MChJ', '300000006', ['boss', 'pto', 'bugalter']);
+  await kompaniya('Y', 'Sinov Yetkazuvchi MChJ', '300000007', ['boss', 'sotuvchi']);
   const K = S.K.id; S.u = S.K.u; const { boss, pto, prorab, bugalter } = S.u;
 
   // ── loyiha, obyekt, shartnoma
@@ -114,6 +115,11 @@ async function sahnaQur(db) {
     shart(await rpc('t2_tomon_doira_ber_v1', { p_actor_id: boss, p_kompaniya_id: K, p_aloqa_id: t.id, p_obyekt_idlar: [S.o], p_shartnoma_id: null, p_operation_id: op() }), 'doira ' + qrol);
     S.aloqa[kalit] = t.id;
   }
+  // Yetkazib beruvchi: ulangan firma + shartnoma (taraf = yetkazuvchi). Qarz shu shartnomaga yoziladi.
+  { const t = shart(await rpc('t2_tomon_taklif_v1', { p_actor_id: boss, p_kompaniya_id: K, p_qabul_kompaniya_id: S.Y.id, p_qabul_inn: S.Y.inn, p_qabul_nom: null, p_taklif_rol: 'pudratchi', p_qabul_rol: 'yetkazuvchi', p_turi: 'shartnoma', p_nom: 'Sinov yetkazib beruvchi', p_izoh: null, p_kod_xesh: null, p_operation_id: op() }), 'aloqa yetkazuvchi');
+    shart(await rpc('t2_tomon_javob_v1', { p_actor_id: S.Y.u.boss, p_kompaniya_id: S.Y.id, p_aloqa_id: t.id, p_qaror: 'qabul', p_izoh: null }), 'aloqa javob yetkazuvchi');
+    S.aloqa.Y = t.id;
+    S.shY = (await one(`insert into t2_shartnoma(kompaniya_id, raqam, nom, taraf, asosiy, holat, loyiha_id) values ($1, 'Y-1', 'Sinov yetkazib berish', $2, false, 'faol', $3) returning id`, [K, S.Y.nom, S.loyiha])).id; }
   return S;
 }
 
