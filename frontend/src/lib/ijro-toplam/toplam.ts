@@ -9,6 +9,7 @@ import { imzoHolati, qoralamaSababi } from '../aosr-hayot';
 import type { FotoElement } from '../foto-dalil';
 import type { JurnalQisqa } from '../jurnallar/reestr';
 import { labVaraqlari } from '../laboratoriya/varaqlar';
+import { amaldami } from '../loyihachi/chizma-ruxsat';
 import type { Kamchilik } from '../nuqson/royxat';
 import type { GeodezYozuv, NazoratYozuv, SxemaYozuv } from '../quruvchi/sifat';
 import type { RazdelInfo } from '../razdel-xaritasi';
@@ -173,7 +174,7 @@ export function reestrYig(m: Manbalar): Yozuv[] {
     });
   }
   for (const c of olish(m.chizma)) {
-    const r = c.revizyalar.filter((x) => x.holat === 'ruxsat').sort((a, b) => b.revizya - a.revizya)[0];
+    const r = c.revizyalar.filter((x) => amaldami(x, c.egasi)).sort((a, b) => b.revizya - a.revizya)[0];
     const fayllar = r ? bitta(r.document_id, r.fayl, `${c.marka}-${c.varaq}.pdf`) : [];
     out.push({
       kalit: `chizma:${c.id}`, bolim: 'chizma', nom: [c.marka, c.nom].filter(Boolean).join(' — '), raqam: r ? `${c.varaq}, рев. ${r.revizya}` : c.varaq,

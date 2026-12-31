@@ -134,6 +134,7 @@ const TUGMALAR: Record<string, () => Promise<unknown>> = {
   FOTO_BOLIMLAR: () => bos(`fb:5:${B.o}`), FOTO_BOLIM: () => bos(`fd:5:${B.o}:${B.q + 50}`), FOTO_QATOR: () => bos(`fq:5:${B.o}:${B.q}`), FAKT_SAQLA: () => bos(`fs:${B.o}:${B.q}:1000`), FAKT_BEKOR: () => bos('fx'),
   'g:': () => bos(`g:zzz:${B.o}`), 'tl:': () => bos('tl:uz'), 'rl:y': () => bos('rl:y'), 'usr:': () => bos('usr:n'), DISK_CB: () => bos('hd:1:1'), kanalCallbackmi: () => bos('kp:y:0123456789abcdef'),
   TT: async () => { await bos('tt:y', 'p\n' + draft({})); await bos('tt:y', 'p\n' + draft({ k: A.k })); await bos('tt:e', 'p\n' + draft({})); },
+  'u:': async () => { for (const d of ['u:o', `u:o:${B.o}`, 'u:s', 'u:t', 'u:r']) await bos(d); },
   'os:': async () => bos('os:0', await omborBelgi('SV', 'sv')), 'ob:': async () => bos('ob:y', await omborBelgi('OB', crypto.randomUUID())),
   'j:': async () => { for (const d of [`j:c:${B.k}`, `j:n:${B.k}`, `j:o:${B.k}:chat1`, `j:t:${B.k.toString(36)}:chat1:0`, `j:p:${B.k}:1700000000000000:5`]) await bos(d); },
   'j:f:y': async () => bos('j:f:y', await f2Belgi()), 'j:f:n': () => bos('j:f:n'), 'j:w:': async () => bos(`j:w:${B.o + 300}`, await omborBelgi('JW', 'jarvis-warehouse')),
@@ -150,6 +151,7 @@ for (const c of ['menyu', 'menu', 'tasdiqlar', 'post', 'post_ai', 'reliz_elon', 
 const JAVOBLAR: Record<string, () => Promise<unknown>> = {
   gs: async () => { await javobQil('[gs:0]', 'begona'); await javobQil(`[gs:${B.k}]`, 'obyekt'); }, gq: () => javobQil(`[gq:${B.o}]`, 'beton'), gh: () => javobQil(`[gh:${B.o}:${B.q}]`, '5'),
   ge: () => javobQil(`[ge:${B.o}:${B.a}:${B.q}]`, '5'), gz: () => javobQil(`[gz:${B.o}:${B.a}]`, 'sabab matni'), gv: () => javobQil(`[gv:${B.k}:903:2]`, 'sabab matni'), gy: () => javobQil(`[gy:${B.k}:902]`, 'javob matni'),
+  gu: () => javobQil('[gu:0]', 'begona'),
 };
 const BOSHQA: Record<string, () => Promise<unknown>> = {
   'rasm: izohda begona raqam': () => msg(undefined, { photo: [{ file_id: 'f1', width: 10, height: 10 }], caption: `#${B.o} devor` }),

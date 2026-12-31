@@ -3,6 +3,7 @@
  * Aktor serverda sessiyadan; mijoz hech qachon actor_id yubormaydi. Baytlar - R2 (yuklash: /api/hujjat-maydoni-yukla, olish: /api/hujjat-maydoni-ol).
  */
 import { vaqtliOqish } from './vaqtli-fetch';
+import { royxatlar, shaklXatosi, type Shakl } from './javob-shakli';
 import { HM_KATTA_CHEGARA, hmYuklaKatta } from './t2-hujjat-maydoni-2';
 
 /** ortiqcha_narx_kodi: limitdan oshgan disk narxi narx jadvalidagi (t2_token_narx_tolovchi) shu amal_kodi bo'yicha — UI keyin ko'rsatadi. */
@@ -41,10 +42,13 @@ export const HM_KOMPANIYA_YOPIQ = 'Kompaniya diski sizning rolingizga ochilmagan
 const URL_ = '/api/hujjat-maydoni';
 const qs = (o: Record<string, string | number | boolean | null | undefined>) => Object.entries(o).filter(([, v]) => v != null && v !== false).map(([k, v]) => `${k}=${encodeURIComponent(String(v === true ? 1 : v))}`).join('&');
 
-async function oqi<T>(amal: string, p: Record<string, string | number | boolean | null | undefined> = {}): Promise<HmNatija<T>> {
+async function oqi<T>(amal: string, p: Record<string, string | number | boolean | null | undefined> = {}, shakl: Shakl = {}): Promise<HmNatija<T>> {
   try {
     const r = await vaqtliOqish(`${URL_}?${qs({ amal, ...p })}`, { credentials: 'same-origin' });
-    return await r.json() as HmNatija<T>;
+    const j = await r.json() as HmNatija<T>;
+    // Papka/fayl ro'yxati yo'q javob — «papka bo'sh» emas, «o'qilmadi».
+    if ((j as { ok?: boolean } | null)?.ok !== false && shaklXatosi(j, shakl)) return { ok: false, code: 'JAVOB_SHAKLI', xato: 'Ma’lumot o‘qilmadi' };
+    return j;
   } catch (e) { return { ok: false, code: 'TARMOQ', xato: e instanceof Error ? e.message : 'Aloqa xatosi' }; }
 }
 async function yoz<T = { ok: true }>(body: Record<string, unknown>): Promise<HmNatija<T>> {
@@ -54,7 +58,7 @@ async function yoz<T = { ok: true }>(body: Record<string, unknown>): Promise<HmN
   } catch (e) { return { ok: false, code: 'TARMOQ', xato: e instanceof Error ? e.message : 'Aloqa xatosi' }; }
 }
 
-export const hmRoyxat = (p: { kompaniyaId?: number | null; papkaId?: number | null; savat?: boolean }) => oqi<HmRoyxat>('royxat', { kompaniya_id: p.kompaniyaId, papka_id: p.papkaId, savat: p.savat });
+export const hmRoyxat = (p: { kompaniyaId?: number | null; papkaId?: number | null; savat?: boolean }) => oqi<HmRoyxat>('royxat', { kompaniya_id: p.kompaniyaId, papka_id: p.papkaId, savat: p.savat }, royxatlar('yol', 'papkalar', 'fayllar'));
 /** Eski /admin/documents?document_id= havolasi: registry hujjat id si -> Diskdagi fayl va papka. */
 /** «Biriktirilmagan» papka (Disk A4): fayllar + har biriga taklif; ko'chirish; AI taklifi (token yechiladi). */
 export type HmYetimTaklif = { faylId: number; daraja: 'aniq' | 'taxminiy' | 'yoq'; manba: 'metadata' | 'nom' | 'ai' | null; loyihaId: number | null; obyektId: number | null; loyihaNom: string | null; obyektNom: string | null; ball: number };
@@ -64,14 +68,14 @@ export const hmYetim = (kompaniyaId: number) => oqi<HmYetim>('yetim', { kompaniy
 export const hmYetimKochir = (kompaniyaId: number, faylId: number, loyihaId: number | null, obyektId: number | null) => yoz<{ ok: true; fayl_id: number; papka_id: number }>({ amal: 'yetim_kochir', kompaniya_id: kompaniyaId, fayl_id: faylId, loyiha_id: loyihaId, obyekt_id: obyektId });
 export const hmYetimAi = (kompaniyaId: number, faylIdlar: number[]) => yoz<{ ok: true; takliflar: HmYetimTaklif[]; ai_chaqirildi: boolean }>({ amal: 'yetim_ai', kompaniya_id: kompaniyaId, fayl_idlar: faylIdlar });
 export const hmRegistryJoy = (registryId: number) => oqi<{ ok: true; fayl_id: number; papka_id: number | null; kompaniya_id: number | null; savatda: boolean; nom: string }>('registry_joy', { registry_id: registryId });
-export const hmUlashilgan = () => oqi<{ ok: true; royxat: HmUlashilgan[] }>('ulashilgan');
-export const hmVersiyalar = (faylId: number) => oqi<{ ok: true; versiyalar: HmVersiya[] }>('versiyalar', { fayl_id: faylId });
-export const hmIzohlar = (faylId: number) => oqi<{ ok: true; izohlar: HmIzoh[] }>('izoh', { fayl_id: faylId });
-export const hmUlashRoyxat = (turi: 'fayl' | 'papka', id: number) => oqi<{ ok: true; havola_ruxsat: boolean; royxat: HmUlash[] }>('ulashish', { nishon_turi: turi, nishon_id: id });
-export const hmFaoliyat = (p: { kompaniyaId?: number | null; faylId?: number | null }) => oqi<{ ok: true; royxat: HmFaoliyat[] }>('faoliyat', { kompaniya_id: p.kompaniyaId, fayl_id: p.faylId });
-export const hmQidir = (q: string, kompaniyaId?: number | null) => oqi<{ ok: true; royxat: Array<{ id: number; nom: string; mime: string; yangilandi: string; papka_id: number | null; mos?: 'nom' | 'matn'; parcha?: string | null }> }>('qidir', { q, kompaniya_id: kompaniyaId });
-export const hmTizim = (kompaniyaId: number) => oqi<{ ok: true; royxat: HmTizimHujjat[] }>('tizim', { kompaniya_id: kompaniyaId });
-export const hmOdamlar = (kompaniyaId: number | null, q: string) => oqi<{ ok: true; royxat: HmOdam[] }>('odamlar', { kompaniya_id: kompaniyaId, q });
+export const hmUlashilgan = () => oqi<{ ok: true; royxat: HmUlashilgan[] }>('ulashilgan', {}, royxatlar('royxat'));
+export const hmVersiyalar = (faylId: number) => oqi<{ ok: true; versiyalar: HmVersiya[] }>('versiyalar', { fayl_id: faylId }, royxatlar('versiyalar'));
+export const hmIzohlar = (faylId: number) => oqi<{ ok: true; izohlar: HmIzoh[] }>('izoh', { fayl_id: faylId }, royxatlar('izohlar'));
+export const hmUlashRoyxat = (turi: 'fayl' | 'papka', id: number) => oqi<{ ok: true; havola_ruxsat: boolean; royxat: HmUlash[] }>('ulashish', { nishon_turi: turi, nishon_id: id }, royxatlar('royxat'));
+export const hmFaoliyat = (p: { kompaniyaId?: number | null; faylId?: number | null }) => oqi<{ ok: true; royxat: HmFaoliyat[] }>('faoliyat', { kompaniya_id: p.kompaniyaId, fayl_id: p.faylId }, royxatlar('royxat'));
+export const hmQidir = (q: string, kompaniyaId?: number | null) => oqi<{ ok: true; royxat: Array<{ id: number; nom: string; mime: string; yangilandi: string; papka_id: number | null; mos?: 'nom' | 'matn'; parcha?: string | null }> }>('qidir', { q, kompaniya_id: kompaniyaId }, royxatlar('royxat'));
+export const hmTizim = (kompaniyaId: number) => oqi<{ ok: true; royxat: HmTizimHujjat[] }>('tizim', { kompaniya_id: kompaniyaId }, royxatlar('royxat'));
+export const hmOdamlar = (kompaniyaId: number | null, q: string) => oqi<{ ok: true; royxat: HmOdam[] }>('odamlar', { kompaniya_id: kompaniyaId, q }, royxatlar('royxat'));
 export const hmAdmin = (kompaniyaId: number | null) => oqi<HmAdmin>('admin', { kompaniya_id: kompaniyaId });
 export const hmSozlama = (kompaniyaId: number) => oqi<{ ok: true; havola_ruxsat: boolean; ortiqcha: boolean }>('sozlama', { kompaniya_id: kompaniyaId });
 
