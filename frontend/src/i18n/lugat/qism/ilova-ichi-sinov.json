@@ -1,8 +1,7 @@
 {
+  "Bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas.": { "ru": "Это завершение со стороны подрядчика, а не утверждение заказчика.", "en": "This is the contractor's finalization, not the client's approval." },
   "1. Buyurtmachi → bosh pudratchi": { "ru": "1. Заказчик → генподрядчик", "en": "1. Client → general contractor" },
   "2. Bosh pudratchi → subpudratchi": { "ru": "2. Генподрядчик → субподрядчик", "en": "2. General contractor → subcontractor" },
-  "F-2 ni yakunlash (pudratchi)": { "ru": "Завершить Ф-2 (подрядчик)", "en": "Finalize F-2 (contractor)" },
-  "F-2 № {r} yakunlansinmi? Bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas. Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.": { "ru": "Завершить Ф-2 № {r}? Это завершение со стороны подрядчика, а не утверждение заказчика. После этого изменить можно только сторно или отменой.", "en": "Finalize F-2 No. {r}? This is the contractor's finalization, not the client's approval. Afterwards it can only be changed by reversal or cancellation." },
   "Faktsiz ham tuziladi": { "ru": "Можно и без факта", "en": "Possible without actuals" },
   "Har summa darajasi bilan yoziladi. «noma‘lum» — 0 emas; «ko‘rinmaydi» — sizga ruxsat yo‘q.": { "ru": "Каждая сумма указана с уровнем. «неизвестно» — это не 0; «не видно» — у вас нет доступа.", "en": "Every amount is shown with its level. “unknown” is not 0; “hidden” means you have no access." },
   "Kreditor qarz (subpudratchiga)": { "ru": "Кредиторский долг (субподрядчику)", "en": "Payable (to subcontractor)" },

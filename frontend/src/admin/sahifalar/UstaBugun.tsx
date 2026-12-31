@@ -222,7 +222,7 @@ export default function UstaBugun() {
       const y: NavbatYozuv = { id: yangiOperationId(), tur: 'zayavka', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0,
         payload: { nomi: tanlangan.nom, miqdor: hajm, birlik: tanlangan.birlik, izoh: izoh.trim() || null } };
       await ombor.current!.qosh(y);
-      const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
+      await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
       await yuborishXabari(y.id, t('Zayavka yuborildi'));
       qoralamaOchir(); tozala(); setEkran('ishlar'); setRejim('ish'); void qatorlarniOl(obyektId, 'bl');
     } catch {
