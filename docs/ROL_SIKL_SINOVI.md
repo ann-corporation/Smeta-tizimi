@@ -67,6 +67,15 @@ Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi; tasdiqlanga
 - **Storno:** to'liq storno imzolangan summani aynan qaytaradi (eskisi ham, keyingisi ham); qisman storno o'z qatorlari va foizidan.
 - **Ф-2 fayli:** farq yashirilmaydi, «Корректировка до суммы подписанного документа» satri bilan chiqadi. Pul tahlilida kategoriya kesimi hisoblangan holicha qoladi, jami imzolangani.
 - **Ishlatish:** `select _t2_f2_imzo_tikla_v1(array[<akt id>])` faqat ko'rsatadi (oldin, keyin, stornolari, rad sabablari). Yozish ikkinchi argument `true` bilan, faqat egasining alohida «ha» sidan keyin. Summa qo'lda kiritilmaydi: reestrning qo'lda yozilgan qatoridan olinadi. Migratsiyaning o'zi hech bir F-2 ni o'zgartirmaydi.
+- **Xizmat belgilari** (`imzo`, `toldirildi`, `svod_qoida`, `avto`, `muzlatildi`) faqat server ichida qo'yiladi: `t2_akt_podval_yoz_v1` ga tashqaridan yuborilgani olinmaydi.
+
+## Svod bo'limi qoidasi: avval muzlatish, keyin tuzatish
+`20270303150300_t2_f2_svod_qoida_v1`. Egasi (2026-11-14): fayldan import qilingan F-2 o'z podvali bilan, imzolangan hujjatdagidek hisoblanadi.
+- **Kamchilik:** `20261219200000` shu qoidani kiritgan, `20270120200000` (transport turi) `_t2_summa_agg_v1` ni undan oldingi matndan qayta yozib o'chirib yuborgan. «Svod» bo'limidagi material va uskunaga прочие qo'shilmay, import F-2 jami imzolanganidan kam chiqardi.
+- **Belgi:** `t2_akt_podval.tekshiruv.svod_qoida`: `hujjat` (foiz faylning o'z podvalidan) yoki `smeta` (foiz smeta podvalidan). Uni `t2_akt_podval_svod_qoida_trg` yozuv yaratilganda qo'yadi, storno manba aktnikini oladi.
+- **Tasdiqlangan F-2 lar:** belgisiz, eski qoidada muzlagan. Migratsiya har birining summasini oldin va keyin solishtiradi, bittasi ham farq qilsa o'zini bekor qiladi. Ular faqat «Imzolangan jamini tiklash» bilan, egasining «ha» sidan keyin o'zgaradi.
+- **Smetadan tuzilgan F-2** avvalgidek svod qoidasida, tasdiqda summasi siljimaydi.
+- **Shu yangilanish yana ikki tuzatishni o'chirgan, ular bu yerda QAYTARILMAGAN** (summa ko'rinishi o'zgaradi, alohida qaror kerak): `20261219030100` (svod bo'limida fakt F-2 bilan bir usulda) va `20261221620000` ning `_t2_summa_agg_v1` qismi (smetadan tashqari bo'lim obyekt qiymatiga kirmaydi).
 
 ## Sinalmaydi
 Didox va bank ulanishi, Telegram va SMS yetkazish, haqiqiy fayl ombori (R2 xotirada), AI javoblari, telefon ilovalari, yuklama ostidagi tezlik.

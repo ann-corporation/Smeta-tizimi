@@ -42,6 +42,10 @@ select pg_temp.imzo_yama('public._t2_akt_podval_muzlat_v1(bigint,boolean)', arra
     v_n := v_n + 1;$eski$, $yangi$    on conflict (akt_id, blok) do nothing;
     v_n := v_n + 1;$yangi$]]);
 
+-- Xizmat belgilari (imzo, toldirildi, svod_qoida, avto, muzlatildi) faqat server ichida qo'yiladi: ekrandan yoki API dan kelgan podval bilan F-2 jamisini «imzolangan» qilib bo'lmaydi.
+select pg_temp.imzo_yama('public.t2_akt_podval_yoz_v1(bigint,bigint,bigint,text,text,jsonb,bigint)', array[
+  array[$eski$v_tek := (v_tek - array['imzo', 'toldirildi', 'svod_qoida', 'avto', 'muzlatildi']) || jsonb_build_object('yoq_kodlar', to_jsonb(v_yoq));$eski$, $yangi$v_tek := v_tek || jsonb_build_object('yoq_kodlar', to_jsonb(v_yoq));$yangi$]]);
+
 -- «Raqam qayerdan» izohi: imzolangan jami ishlatilganini aytadi.
 select pg_temp.imzo_yama('public.t2_raqam_hisob_izoh_v1', array[
   array[$eski$      'izoh', case when v_pv.tekshiruv ? 'imzo' then 'Jami imzolangan hujjatdan olingan: qatorlardan qo''lda yig''indi undan farq qilishi mumkin.'

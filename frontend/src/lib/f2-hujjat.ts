@@ -53,7 +53,7 @@ export type F2HujjatOpsiya = {
    * PERERASCHET (egasi 2026-11-03): hujjat TEPASIDA eski F2 lar minus bloklari — har biri O'Z hujjat podvali (nk) bilan, alohida jami va
    * podval; pastda yangi qatorlar (smeta podvali); oxirida sof jami (yangi − eski). Bloksiz — avvalgidek.
    */
-  eskiBloklar?: ReadonlyArray<{ nom: string; nk: Partial<NakrutkaKoeffitsientlar> | null; imzo?: AktImzoJami | null; qatorlar: ReadonlyArray<EskiBlokQator> }>;
+  eskiBloklar?: ReadonlyArray<{ nom: string; nk: Partial<NakrutkaKoeffitsientlar> | null; imzo?: AktImzoJami | null; /** Shu blokning ustamasiz qatorlari; berilmasa — hujjatniki. */ yaxlitIds?: ReadonlySet<number>; qatorlar: ReadonlyArray<EskiBlokQator> }>;
   /**
    * O'z podvali (nk) YO'Q storno bloki podvali (audit B M4): panel / yadro bahosi bilan bir xil — obyekt SMETA podvali va
    * foizlari. Berilmasa — hujjatning `podval` / `nakrutka` / `ndsFoiz` i (yangi blok bilan bir xil).
@@ -342,17 +342,18 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     const bBosh = v.r;
     const bks = Object.fromEntries(NAKRUTKA_KATLAR.map((k) => [k, 0])) as KatSummalar;
     let bNom = 0; let bJami = 0; let bYax = 0;
+    const bYaxlit = b.yaxlitIds ?? o.yaxlitIds;
     for (const q of b.qatorlar) {
       if (bargEmasIsh(q)) continue;
       const kat = nakrutkaKat(q.kat);
-      if (q.summa != null) { bJami = qoshA(bJami, q.summa); if (o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, q)) bYax = qoshA(bYax, q.summa); else if (kat) bks[kat] = qoshA(bks[kat], q.summa); else bNom = qoshA(bNom, q.summa); }
+      if (q.summa != null) { bJami = qoshA(bJami, q.summa); if (bYaxlit && f2YaxlitQator(bYaxlit, q)) bYax = qoshA(bYax, q.summa); else if (kat) bks[kat] = qoshA(bks[kat], q.summa); else bNom = qoshA(bNom, q.summa); }
     }
     const tarkib = eskiDaraxtYoz(eskiDaraxt(b.qatorlar, rowById), bargEmasIsh, {
       qator: (q, daraja, ishOstida) => {
         const kat = nakrutkaKat(q.kat);
         const belgi = q.summa == null && !mashinistMehnati(q);
         if (belgi) narxsizN++;
-        return v.qator('oddiy', (): Qiymat[] => [ishOstida ? ishOstiRaqam() : ++n, shifrKorinish(q.kod), q.nom, q.birlik ?? '', null, q.hajm, q.narx, q.summa == null ? (belgi ? NARX_ANIQLANMAGAN : '—') : q.summa, q.tur, o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, q) ? YAXLIT_KAT : kat ?? '', null],
+        return v.qator('oddiy', (): Qiymat[] => [ishOstida ? ishOstiRaqam() : ++n, shifrKorinish(q.kod), q.nom, q.birlik ?? '', null, q.hajm, q.narx, q.summa == null ? (belgi ? NARX_ANIQLANMAGAN : '—') : q.summa, q.tur, bYaxlit && f2YaxlitQator(bYaxlit, q) ? YAXLIT_KAT : kat ?? '', null],
           { daraja, rang: kat && (RANG_TARTIB as readonly string[]).includes(kat) ? kat as QatorRangi : null });
       },
       ish: (q, resSoni, resJS) => {

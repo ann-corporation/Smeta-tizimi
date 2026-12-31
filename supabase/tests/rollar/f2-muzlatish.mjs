@@ -154,4 +154,19 @@ await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one
     const tol = await yangiAkt('2027-06-01', 'F2-15T', -2, belgi); await tasdiq(tol); teng("to'liq storno: imzolangan summaning aynan teskarisi", await akt(tol), IMZO.map((x) => -x));
     const izoh = await rpc('t2_raqam_hisob_izoh_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_akt_id: f }); rost('«raqam qayerdan» izohi imzolangan jamini aytadi', /imzolangan hujjatdan olingan/.test(JSON.stringify(izoh)), izoh?.code);
   });
+
+  await qadam("fayldan import qilingan F-2: svod bo'limida ham imzolangan hujjat foizlari (egasi 2026-11-14, 20270303150300)", async () => {
+    // Beton «svod» bo'limiga aylantiriladi. Import (fayl podvali) summasi belgidan oldingi, ya'ni hujjatdagi summa bo'lib qolishi shart; smetadan tuzilgan F-2 esa svod qoidasida.
+    const nk = { 'ПРОЧИЕ_ПОДРЯДЧИК': 18, 'НДС': 12, 'СТРАХОВАНИЕ': 0.32 }, qoralama = async (oy, raqam, ishH, x = {}) => mumkin(`F-2 ${raqam} qoralamasi`, await pto.yoz('akt_yarat_v2', { obyekt_id: o, oy, raqam, operation_id: uuid(), qatorlar: [q(r['Beton M300'], ishH, 500000, x), q(r.Ishchi, ishH * 5, 10000, x)] })).akt_id;
+    const podvalYoz = async (id, tekshiruv = {}) => mumkin('fayl podvali yoziladi', await pto.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: id, blok: '', manba: 'import', podval: { nk, qatorlar: [], hujjat: { itogo4: 9e9, nds: 9e9, vsego: 9e9 }, tekshiruv: { toliq: true, ...tekshiruv } } }));
+    const im = await qoralama('2027-07-01', 'F2-20', 2), sm = await qoralama('2027-08-01', 'F2-21', 2); await podvalYoz(im); const HUJ = await akt(im), SM0 = await akt(sm);
+    await sql(`set session_replication_role = replica`); await sql(`insert into t2_svod_yaxlit(kompaniya_id, obyekt_id, qator_id, turi, faol, sabab) values ($1, $2, $3, 'svod', true, 'sinov')`, [K, o, r['Beton M300']]); await sql(`set session_replication_role = origin`);
+    teng("import qilingan F-2 hujjatdagi summada", await akt(im), HUJ); const SM = await akt(sm); rost("smetadan tuzilgani svod qoidasida (beton ustamasiz)", SM[1] < SM0[1], [SM0, SM]);
+    await tasdiq(im); await tasdiq(sm); teng('tasdiqda ikkalasi ham siljimaydi', [await akt(im), await akt(sm)], [HUJ, SM]);
+    const st = await qoralama('2027-09-01', 'F2-20S', -2, { raw_snapshot: { source: 'storno', stornoOf: String(im) } }); mumkin('storno manba podvalini oladi', await pto.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: st, blok: String(im), manba: 'storno', podval: null, manba_akt_id: im }));
+    await tasdiq(st); teng("import stornosi aynan teskarisi", await akt(st), HUJ.map((x) => -x));
+    // Ekrandan kelgan podval bilan «imzolangan jami» yoki qoida belgisini qo'yib bo'lmaydi.
+    const fr = await qoralama('2027-10-01', 'F2-22', 2); await podvalYoz(fr, { imzo: { ustamasiz: HUJ[0], manba: 'reestr' }, toldirildi: true, svod_qoida: 'smeta', avto: 'sukut' });
+    const tk = (await pv(fr))[0].tekshiruv; teng("yuborilgan xizmat belgilari olinmaydi, qoidani server qo'yadi", [tk.imzo ?? null, tk.toldirildi ?? null, tk.avto ?? null, tk.svod_qoida], [null, null, null, 'hujjat']); teng('summa qatorlardan, yuborilgan 9 mlrd emas', await akt(fr), HUJ);
+  });
 });

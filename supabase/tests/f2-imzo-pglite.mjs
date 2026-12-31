@@ -39,7 +39,7 @@ ok('boshqa aktlar tiyinigacha joyida', JSON.stringify([963, 964, 965, 966].map((
 ok("akt qatorlariga tegilmadi, auditda bitta yozuv", JSON.stringify(JSON.parse(await holat())[1]) === JSON.stringify(JSON.parse(h0)[1]) && (await q(`select count(*)::int n from t2_audit_log where amal_turi = 'f2_imzo_tikla' and kompaniya_id = 904`))[0].n === 1);
 await db.exec(`insert into t2_nakrutka_koef(kompaniya_id, koef_kod, qiymat) values (904, 'РИСК', 7)`); const j2 = await jami();
 ok("foiz o'zgardi: imzolanganlar joyida, qoralama o'zgardi", JSON.stringify([bir(j2, 961), bir(j2, 962)]) === JSON.stringify([bir(j1, 961), bir(j1, 962)]) && bir(j2, 964)[2] !== bir(j1, 964)[2]); await db.exec(`delete from t2_nakrutka_koef where kompaniya_id = 904`);
-const acc = await q(o('.acceptance')); ok(`acceptance (${acc.length} qator)`, acc.length === 6 && acc.every((x) => x.ok) && acc.some((x) => /imzolangan F-2/.test(x.nom) && x.tekshirilgan === 2), JSON.stringify(acc));
+const acc = await q(o('.acceptance')); ok(`acceptance (${acc.length} qator)`, acc.length === 7 && acc.every((x) => x.ok) && acc.some((x) => /imzolangan F-2/.test(x.nom) && x.tekshirilgan === 2), JSON.stringify(acc));
 await db.exec(o('.rollback')); ok("rollback: ta'riflar aynan eski, F-2 yana qatorlardan hisoblanadi", (await rasm()) === eski && bir(await jami(), 961)[2] === bir(j0, 961)[2]);
 await db.exec(o('.rollback')); ok('takror rollback xavfsiz', (await rasm()) === eski);
 await db.exec(o('')); ok("qayta qo'llansa tiklangan summa ham qaytadi", JSON.stringify(bir(await jami(), 961)) === JSON.stringify(bir(j1, 961)));

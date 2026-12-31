@@ -1,5 +1,5 @@
 -- ACCEPTANCE 20270303150200_t2_f2_imzolangan_jami_v1: hamma qator ok = true bo'lishi shart (faqat o'qiydi).
-with b(fn, belgi) as (values ('public._t2_summa_paket_v1(bigint[],text,bigint[],date,date,jsonb)', '_t2_f2_imzo_v1'), ('public._t2_f2_ustama_aktlar_v1(bigint,jsonb,jsonb,date,date,text,boolean)', '_t2_f2_imzo_farq_v1'), ('public._t2_akt_podval_muzlat_v1(bigint,boolean)', '''imzo''')),
+with b(fn, belgi) as (values ('public._t2_summa_paket_v1(bigint[],text,bigint[],date,date,jsonb)', '_t2_f2_imzo_v1'), ('public._t2_f2_ustama_aktlar_v1(bigint,jsonb,jsonb,date,date,text,boolean)', '_t2_f2_imzo_farq_v1'), ('public._t2_akt_podval_muzlat_v1(bigint,boolean)', '''imzo'''), ('public.t2_akt_podval_yoz_v1(bigint,bigint,bigint,text,text,jsonb,bigint)', 'array[''imzo'', ''toldirildi''')),
 p as (select b.fn, b.belgi, pr.oid, pr.prosrc from b left join pg_proc pr on pr.oid = to_regprocedure(b.fn)),
 yangi as (select to_regprocedure(f) as oid from unnest(array['public._t2_f2_imzo_v1(jsonb,jsonb,smallint,numeric,numeric,numeric)', 'public._t2_f2_imzo_farq_v1(bigint,jsonb,date,date,text,boolean)', 'public._t2_f2_imzo_tikla_v1(bigint[],boolean)']) f),
 m as (select p.akt_id, p.hujjat_vsego, (select (x.paket->>'qqs_bilan')::numeric from public._t2_summa_paket_v1(array[a.obyekt_id], 'aktlar', array[a.id]) x) as hozir

@@ -129,11 +129,11 @@ export function pereraschetBaholash(
 /** Excel hujjat (`f2Hujjat.eskiBloklar`) uchun eski bloklar: har biri o'z podvali (nk) bilan; podval yo'q - nk null (smeta podvali). */
 export function eskiBloklarHujjat(
   bloklar: readonly PereraschetBlok[], nkOl: (manbaAktId: number) => AktPodvalNk | null,
-  imzoOl: (manbaAktId: number) => AktImzoJami | null = () => null,
-): Array<{ nom: string; nk: Partial<Record<string, number>> | null; imzo: AktImzoJami | null; qatorlar: Array<{ id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null }> }> {
+  imzoOl: (manbaAktId: number) => AktImzoJami | null = () => null, yaxlitOl?: (manbaAktId: number) => ReadonlySet<number>,
+): Array<{ nom: string; nk: Partial<Record<string, number>> | null; imzo: AktImzoJami | null; yaxlitIds?: ReadonlySet<number>; qatorlar: Array<{ id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null }> }> {
   return bloklar.map((b) => {
     const nk = nkOl(b.manbaAktId);
     const toza = nk ? Object.fromEntries(Object.entries(nk).filter(([, v]) => v != null && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)])) : null;
-    return { nom: b.raqam || String(b.manbaAktId), nk: toza, imzo: imzoOl(b.manbaAktId), qatorlar: b.qatorlar.map((q) => ({ id: q.qatorId, kod: q.kod, nom: q.nom, birlik: q.birlik, kat: q.kat, tur: q.tur, hajm: q.hajm, narx: q.narx, summa: q.summa })) };
+    return { nom: b.raqam || String(b.manbaAktId), nk: toza, imzo: imzoOl(b.manbaAktId), ...(yaxlitOl ? { yaxlitIds: yaxlitOl(b.manbaAktId) } : {}), qatorlar: b.qatorlar.map((q) => ({ id: q.qatorId, kod: q.kod, nom: q.nom, birlik: q.birlik, kat: q.kat, tur: q.tur, hajm: q.hajm, narx: q.narx, summa: q.summa })) };
   });
 }

@@ -115,6 +115,12 @@ export function aktPodvalImzoOl(podvallar: ReadonlyMap<string, Partial<AktPodval
   };
 }
 
+/** Svod bo'limi qoidasi (`tekshiruv.svod_qoida`, 20270303150300): true — hujjatning o'z foizlari svod bo'limiga ham. Blok yozuvi yo'q bo'lsa manba aktniki. */
+export function aktSvodQoidaOl(podvallar: ReadonlyMap<string, Partial<AktPodvalQator>>, aktId: number): { oz: boolean; blok: (manbaAktId: number) => boolean } {
+  const q = (p: Partial<AktPodvalQator> | undefined) => p?.tekshiruv?.svod_qoida === 'hujjat';
+  return { oz: q(podvallar.get(`${aktId}:`)), blok: (m) => q(podvallar.get(`${aktId}:${m}`) ?? podvallar.get(`${m}:`)) };
+}
+
 /** Saqlangan podvallar: aktning o'z bloki (`''`) bo'yicha xarita. */
 export function aktPodvalXaritasi(qatorlar: readonly AktPodvalQator[]): Map<string, AktPodvalQator> {
   return new Map(qatorlar.map((p) => [`${p.akt_id}:${p.blok}`, p]));
