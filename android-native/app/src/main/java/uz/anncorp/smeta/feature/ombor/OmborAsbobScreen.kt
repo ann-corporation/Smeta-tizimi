@@ -207,7 +207,14 @@ fun OmborAsbobScreen(onBack: () -> Unit, vm: OmborAsbobViewModel = hiltViewModel
     var qaytishOp by rememberSaveable { mutableStateOf<String?>(null) }
     var qaytaruvchi by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    berishOp?.let { op -> BerishFormasi(ui, t, bugun, { berishOp = null }) { b -> val x = ui.kimda?.xodimlar?.firstOrNull { it.kadrId == b.kadrId }?.ism.orEmpty(); vm.yoz(op, "berish", berishYuki(b), x, b.obyektId); berishOp = null }; return }
+    val bop = berishOp
+    if (bop != null) {
+        BerishFormasi(ui, t, bugun, { berishOp = null }) { b ->
+            vm.yoz(bop, "berish", berishYuki(b), ui.kimda?.xodimlar?.firstOrNull { it.kadrId == b.kadrId }?.ism.orEmpty(), b.obyektId)
+            berishOp = null
+        }
+        return
+    }
     val lotlar = ui.qolda.orEmpty().filter { it.kadrId == qaytaruvchi }
     val qop = qaytishOp
     if (qop != null && lotlar.isNotEmpty()) {

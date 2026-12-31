@@ -297,7 +297,7 @@ private fun HodisaFormasi(q: HodisaQoralama, ui: HodisaUi, t: (String) -> String
     val foto = uz.anncorp.smeta.core.ui.rememberFotoTanlash("hodisa") { uri -> vm.surat(uri) }
     var tashlash by rememberSaveable { mutableStateOf(false) }
     val bosh = f == HodisaForma(sana = f.sana) && q.suratlar.isEmpty()
-    val orqaga = { if (bosh) vm.tashla() else tashlash = true }
+    val orqaga: () -> Unit = { if (bosh) { vm.tashla() } else { tashlash = true } }
     BackHandler { orqaga() }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         WorkTopBar(t("Hodisani qayd etish"), orqaga)
