@@ -476,3 +476,27 @@ T('nomdagi jami, ulush va bir xil korpuslar', [H4, [1, 'Прокладка тр�
 T('toza: rang, material va muddat izohi so‘ralmaydi', [[...H4, 'Примечание'], [1, 'Окраска', 'м2', 20, 'цвет белый'], [2, 'Кран', 'шт', 4, 'латунь'], [3, 'Стяжка', 'м2', 60, 'срочно']], [['Окраска', 20, 'м2'], ['Кран', 4, 'шт'], ['Стяжка', 60, 'м2']], TOZA);
 it('«Pol 4x5» yo‘qolmaydi, so‘raladi', () => { const l = royxatMatndan('Suvoq 20 m2\nPol 4x5').ishlar; expect(l.map(i => [i.nom, jim(i)])).toEqual([['Suvoq', true], ['Pol', false]]); });
 T('izohdagi begona son baribir so‘raladi', [[...H4, 'Примечание'], [1, 'Окраска', 'м2', 20, 'срочно 40'], [2, 'Кран', 'шт', 4, 'латунь 6']], [['Окраска', null], ['Кран', null]]);
+
+// Har kirish satri ish, savol yoki sababi yozilgan satr bo'lib chiqadi: hech narsa jim yo'qolmaydi.
+it('birorta satr izsiz yo‘qolmaydi, ishga o‘xshagani ochiq so‘raladi', () => {
+  const satrlar = [
+    'Suvoq 120 m2', 'Обои 60', 'Демонтаж 5 окон', 'Газон 12 соток', 'Бордюр 2400 п/м', 'Песок 2 КамАЗа по 10 кубов', 'покраска стен сто двадцать пять квадратов', 'Pol 4x5', 'Штукатурка 3 стены по 15 м2',
+    'Сварка 40 стыков', 'Двери 9', 'Датчик движения х8', 'Уголки уточнить', 'Кладка стен (ед. изм. 100 м3) 2,4', 'eshik 3 xonaga bittadan', 'Лист ГКЛ 1200х2500 - 64 листа', 'Раздел 2. Фасад', 'Окраска 200 м2', 'Всего 320 м2', 'Срок 14 дней', 'Стяжка пола',
+  ];
+  const sozlar = (s: string) => s.toLowerCase().replace(/[ʻʼ’‘`´]/g, "'").match(/\p{L}{3,}/gu) ?? [];
+  for (const [nom, r] of [
+    ['matn', royxatMatndan(satrlar.join('\n'))],
+    ['excel', royxatQatorlardan([{ nom: 'V', rows: [H4, ...satrlar.map((s, i) => [i + 1, s, null, null])] }], { fayl: 'x', tur: 'excel' })],
+  ] as const) {
+    const chiqish = [...r.ishlar, ...r.otkazilgan].map(x => new Set(sozlar(JSON.stringify(x))));
+    expect(satrlar.filter(s => !chiqish.some(c => sozlar(s).every(w => c.has(w)))), nom).toEqual([]);
+    expect(r.otkazilgan.every(o => o.sabab), nom).toBe(true);
+    // Soni bor satr yig'ilgan ro'yxatda qolib ketmaydi: ish, ochiq savol yoki jami.
+    expect(r.otkazilgan.filter(o => /\d/.test(o.matn.replace(/^\d+ \| /, '')) && !o.oxshash && o.sabab !== 'JAMI' && !/^(?:\d+ \| )?(?:Раздел|Срок)/.test(o.matn) && !o.matn.startsWith('№')).map(o => o.matn), nom).toEqual([]);
+  }
+});
+it('sarlavha, bo‘lim, sahifa va obyekt nomi «ishga o‘xshash» deb so‘ralmaydi', () => {
+  const r = royxatQatorlardan([{ nom: 'V', rows: [['Объект: школа на 240 мест'], H4, ['Раздел 1. Кровля'], [1, 'Стяжка', 'м2', 60], ['2 этаж'], [2, 'Окраска', 'м2', 40], ['Лист 2']] }], { fayl: 'x', tur: 'excel' });
+  expect(r.ishlar).toHaveLength(2);
+  expect(r.otkazilgan.filter(o => o.oxshash)).toEqual([]);
+});

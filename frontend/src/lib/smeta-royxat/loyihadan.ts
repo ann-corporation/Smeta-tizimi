@@ -10,7 +10,7 @@ import { satrdanOqi } from '../loyiha-smeta/satr';
 import { revizyaTop, shtampBelgisi } from '../loyiha-smeta/tahlil';
 import { birlikKatagimi, hajmOqi } from './oqish-katak';
 import { ustunTuri } from './oqish-ustun';
-import type { OtkazilganSatr, RoyxatIshi, RoyxatNatija } from './turlar';
+import { oxshashsiz, type OtkazilganSatr, type RoyxatIshi, type RoyxatNatija } from './turlar';
 
 /** Nomning o'zi ish bo'lsa («Окраска стен») — tegilmaydi. */
 const AMAL = /^(?:устройств|установк|монтаж|демонтаж|прокладк|укладк|окраск|покраск|штукатурк|оштукатур|облицовк|шпатл|шпаклев|грунтовк|огрунтовк|кладк|засыпк|обратн|подсыпк|разработк|рыть|копан|бетонирован|армирован|изоляц|\p{L}+изоляц|утеплен|настилк|оклейк|побелк|затирк|разборк|очистк|уборк|планировк|уплотнен|подготовк|обработк|нанесен|заделк|замен|смен|ремонт|пробивк|сверлен|резк|сварк|испытан|промывк|перевозк|погрузк|вывоз|сборк|изготовлен|креплен|антикорроз|снят|навеск|обшивк|расшивк|заполнен|укреплен|бурен|срезк|корчевк|посадк|посев|выравнив|железнен|разметк)/iu;
@@ -172,7 +172,7 @@ export function chizmadan(items: readonly MatnBo[], fayl: string, oqi: Oqi, hamm
         if (!AMAL.test(i.nom) && ARMATURA.test(i.nom)) v.otkazilgan.push({ matn: `${i.nom} — ${i.hajm ?? '?'} ${i.birlik ?? ''}`.trim(), sabab: 'RESURS', manba: i.manba });
         else v.ishlar.push({ ...i, id: `c${sahifa}:${k + 1}:${i.id}`, ...(j.ishJadvali ? { kod: i.kod } : {}) });
       }
-      v.otkazilgan.push(...r.otkazilgan);
+      v.otkazilgan.push(...(j.ishJadvali ? r.otkazilgan : r.otkazilgan.map(oxshashsiz)));
     });
     satrlardan(xom, v, fayl);
     if (v.ishlar.length || v.otkazilgan.some(o => o.sabab === 'RESURS')) { chizma.add(sahifa); varaqlar.push(v); }

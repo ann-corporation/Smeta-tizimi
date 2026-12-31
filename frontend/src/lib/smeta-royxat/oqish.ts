@@ -8,7 +8,7 @@ import { chizmadan, shtampsiz } from './loyihadan';
 import { royxatMatndan, varaqlardan, type IchkiVaraq } from './oqish-jadval';
 import { toza, type Xom } from './oqish-katak';
 import { pdfVaraqlari, skanlar } from './oqish-pdf';
-import type { OtkazilganSatr, RoyxatNatija, RoyxatXatosi } from './turlar';
+import { oxshashsiz, type OtkazilganSatr, type RoyxatNatija, type RoyxatXatosi } from './turlar';
 
 export { royxatMatndan, royxatQatorlardan } from './oqish-jadval';
 
@@ -26,7 +26,7 @@ export function royxatPdfItemlardan(items: MatnBo[], fayl: string, sahifalar = i
   const bosh: RoyxatNatija = { ishlar: [], otkazilgan: [], skanSahifalar: [], xato: null };
   const o = oddiy.length ? oqi(oddiy) : bosh, k = o.ishlar.length || c.ishlar.length ? null : chizmadan(items, fayl, oqi, true);
   const r: RoyxatNatija = k?.ishlar.length ? { ...bosh, ishlar: k.ishlar, otkazilgan: k.otkazilgan }
-    : { ...bosh, ishlar: [...o.ishlar, ...c.ishlar], otkazilgan: [...o.otkazilgan, ...c.otkazilgan], xato: o.ishlar.length + c.ishlar.length || c.otkazilgan.some(x => x.sabab === 'RESURS') ? null : o.xato ?? 'JADVAL_TOPILMADI' };
+    : { ...bosh, ishlar: [...o.ishlar, ...c.ishlar], otkazilgan: [...(c.ishlar.length && !o.ishlar.length ? o.otkazilgan.map(oxshashsiz) : o.otkazilgan), ...c.otkazilgan], xato: o.ishlar.length + c.ishlar.length || c.otkazilgan.some(x => x.sabab === 'RESURS') ? null : o.xato ?? 'JADVAL_TOPILMADI' };
   return { ...r, skanSahifalar: skan };
 }
 

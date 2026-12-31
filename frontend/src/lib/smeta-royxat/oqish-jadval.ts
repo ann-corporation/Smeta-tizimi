@@ -9,7 +9,7 @@ import { t } from '../../i18n/til';
 import { birlikKatagimi, birlikTanildimi, hajmOqi, harfSoni, ishKodimi, izohdaSon, kodOqi, mashinaBirligimi, mehnatBirligimi, mingSon, nomTozala, nomdagiHajmlar, nomdanBirlik, nomdanKod, raqamOqi, resursKodimi, satrOqi, soz, noaniqBirlik, toza, xabarBelgisiz, yolgizOlchov, type Xom } from './oqish-katak';
 import { zararsizUstun, begonaUstunlar, ishoraliSon, kopaytmaOl, sarlavhaBloki, ustunlarniAjrat, ustunTaxmin, ustunTuri, type Ustunlar } from './oqish-ustun';
 import { birlikOl } from './birlik';
-import { hammagaTegishli, nomdagiDona, varaqAnalog, aralashOlchov, ayirmaNomi, binoTavsifi, chiqarilganBolim, faqatQism, hajmShubhasi, boshqaAsos, namunami, izohMasshtabi, izohTasiri, izohBezarar, ikkiTomon, foizli, hujjatIzohimi, sozliHajm, takroriy, qavsliIzoh, birlikZid, belgili, qismUstuni, ustunOlchami, obyektOlchami, ortiqchaSon, masshtabBolagi, masshtabIzohimi, normaYozuvisiz, bolimTakrori, hisobXato, izohSoni, muqobilBirlik, muqobilSon, nusxaIzohi, nusxaVaraq, qismHajmlari, takrorBolimi, takrorIzohi, tuzatishmi, umumiyKoef, variantmi } from './hajm-lugat';
+import { hammagaTegishli, nomdagiDona, varaqAnalog, aralashOlchov, ayirmaNomi, binoTavsifi, chiqarilganBolim, faqatQism, hajmShubhasi, boshqaAsos, namunami, izohMasshtabi, izohTasiri, izohBezarar, ikkiTomon, foizli, hujjatIzohimi, ishgaOxshash, sozliHajm, takroriy, qavsliIzoh, birlikZid, belgili, qismUstuni, ustunOlchami, obyektOlchami, ortiqchaSon, masshtabBolagi, masshtabIzohimi, normaYozuvisiz, bolimTakrori, hisobXato, izohSoni, muqobilBirlik, muqobilSon, nusxaIzohi, nusxaVaraq, qismHajmlari, takrorBolimi, takrorIzohi, tuzatishmi, umumiyKoef, variantmi } from './hajm-lugat';
 import { ifodaHisobla } from '../smeta-ai/ifoda';
 import { birlikAsoslari } from '../smeta-ai/norm-moslash';
 import type { OtkazilganSatr, RoyxatIshi, RoyxatManba, RoyxatNatija, RoyxatOgohi, RoyxatTuri, HajmSavoli } from './turlar';
@@ -872,7 +872,8 @@ export function varaqlardan(varaqlar: readonly IchkiVaraq[], manba: { fayl: stri
     const koef = kopaytmaOl(m) ?? (m === x.bolim ? takror?.koef : varaqda ? varaqda.koef : umumiyKoef(m)?.koef) ?? null;
     return koef != null && Number(birlikOl(x.birlik)?.koef ?? 1) === koef ? x : { ...x, kopaytma: { matn: m.slice(0, 80), koef }, ogoh: ['KOPAYTMA', ...x.ogoh], ...(x.ogoh.includes('HAJM_NOANIQ') ? { hajmSavoli: undefined } : { hajmSavoli: masshtabSavoli({ matn: m, koef }, x.hajm) }) };
   });
-  return { ishlar, otkazilgan: [...otkazilgan, ...qoshimcha], skanSahifalar: [], xato: ishlar.length ? null : 'JADVAL_TOPILMADI' };
+  const oxshash = (o: OtkazilganSatr) => (o.sabab === 'TANILMADI' ? /\p{L}|\d/u.test(o.matn) && o.matn.split(' | ').filter(c => ustunTuri(c) != null).length < 2 : ['IZOH', 'SARLAVHA'].includes(o.sabab) && !sarlavha.has(o.matn) && ishgaOxshash(o.matn));
+  return { ishlar, otkazilgan: [...otkazilgan, ...qoshimcha].map(o => (oxshash(o) ? { ...o, oxshash: true as const } : o)), skanSahifalar: [], xato: ishlar.length ? null : 'JADVAL_TOPILMADI' };
 }
 
 /** Tayyor kataklar (Excel varaqlari yoki PDF sahifalari). Sahifali varaqlar bitta uzluksiz hujjat deb olinadi. */

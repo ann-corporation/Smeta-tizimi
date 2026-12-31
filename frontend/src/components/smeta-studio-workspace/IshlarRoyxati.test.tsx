@@ -173,6 +173,17 @@ it('olinmagan satrlar sababi bilan ko‘rinadi va bittasi hujjatdagi o‘rniga i
   expect(screen.queryByText(/Ish deb olinmagan satrlar/)).toBeNull();
 });
 
+it('ishga o‘xshagan satr yig‘ilmagan holda so‘raladi; «Ish emas» uni sababi bilan pastga tushiradi', async () => {
+  const satr: OtkazilganSatr = { matn: 'Oboy 60', sabab: 'IZOH', oxshash: true, manba: { fayl: 'royxat.xlsx', tur: 'excel', varaq: 'Varaq1', qator: 2 } };
+  await och([qator(ish('r1', 'Bir'))], { otkazilgan: [satr] });
+  expect(screen.getByText(/1 ta satr ishga o‘xshaydi/)).toBeTruthy();
+  expect(screen.getByText('Oboy 60')).toBeTruthy();
+  expect(screen.queryByText(/Ish deb olinmagan satrlar/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Ish emas: Oboy 60' }));
+  expect(screen.queryByText(/ishga o‘xshaydi/)).toBeNull();
+  expect(screen.getByText('Ish deb olinmagan satrlar (1)')).toBeTruthy();
+});
+
 it('oyna yopilib ochilganda (va sahifa yangilanganda) tuzatishlar saqlanadi; undo qilingan ishlar ro‘yxatga qaytadi', async () => {
   await och([qator(ish('r1', 'Bir')), qator(ish('r2', 'Ikki', { hajm: null }))]);
   fireEvent.change(screen.getByRole('textbox', { name: 'Hajm: Ikki' }), { target: { value: '3' } });

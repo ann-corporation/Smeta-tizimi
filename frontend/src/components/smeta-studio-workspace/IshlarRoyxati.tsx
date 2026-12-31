@@ -189,6 +189,8 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
     setFiltr(null);
     setHolat(h => h && { ...h, otkazilgan: h.otkazilgan.filter(x => x !== s), kutmoqda: [...h.kutmoqda, satrdanIsh(s, h.qatorlar, m => royxatMatndan(m, s.manba.fayl))] });
   }
+  /** «Ish emas»: satr ro'yxatda sababi bilan qoladi, faqat ochiq savol yopiladi. */
+  const ishEmas = (s: OtkazilganSatr) => setHolat(h => h && { ...h, otkazilgan: h.otkazilgan.map(x => { if (x !== s) return x; const { oxshash: _, ...y } = x; return y; }) });
   function qaytar(guruhlar: QoshilganGuruh[]) {
     setHisobot(null); setFiltr(null);
     setHolat(h => h && { ...h, qoshilgan: h.qoshilgan.filter(g => !guruhlar.includes(g)), qatorlar: qatorlarniQoy(h.qatorlar, guruhlar.flatMap(g => g.qatorlar)) });
@@ -252,6 +254,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
         {!hisobot.xato && hisobot.qolmadi > 0 && <> {t('{n} ta ish o‘tmadi, sababi qatorida yozilgan.', { n: hisobot.qolmadi })}</>}
         {!hisobot.xato && hisobot.qoshildi > 0 && holat.qatorlar.length > 0 && <> {t('Ro‘yxatda qoldi')}: {HOLATLAR.filter(h => soni(h)).map(h => `${HOLAT_NOMI[h]().toLocaleLowerCase()} ${soni(h)}`).join(', ')}.</>}
       </span></div>}
+      <OxshashSatrlar satrlar={holat.otkazilgan.filter(s => s.oxshash)} onIsh={satrniOl} onEmas={ishEmas}/>
       {!moslanmoqda && <IshlarRoyxatiSavollar s={guruhSavollari} amallar={savolAmallari} qulf={band}/>}
       {filtr && filtr.tur === null && <p role="status" className="fz-note fz-note--info"><span>{t('Faqat shu savolga tegishli {n} ta qator ko‘rsatilyapti.', { n: saralangan.length })} <button type="button" className="fz-btn fz-btn--sm" onClick={() => filtrla(null)}>{t('Hammasini ko‘rsatish')}</button></span></p>}
       {korinadigan.length > 0 && <ul className="studio-royxat__jadval" aria-label={t('Ko‘rib chiqiladigan ishlar')}>
@@ -262,7 +265,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       </ul>}
       {!korinadigan.length && !holat.kutmoqda.length && <p className="studio-empty">{holat.qoshilgan.length && !bekor.length ? t('Ro‘yxatdagi hamma ish smetaga o‘tdi.') : t('Bu holatda ish yo‘q.')}</p>}
       {saralangan.length > chegara && <button type="button" className="fz-btn fz-btn--sm" onClick={() => setChegara(c => c + QADAM)}>{t('Yana ko‘rsatish ({n} ta qoldi)', { n: saralangan.length - chegara })}</button>}
-      {holat.otkazilgan.length > 0 && <Otkazilganlar satrlar={holat.otkazilgan} onIsh={satrniOl}/>}
+      {holat.otkazilgan.some(s => !s.oxshash) && <Otkazilganlar satrlar={holat.otkazilgan.filter(s => !s.oxshash)} onIsh={satrniOl}/>}
     </div>
   </>;
 }
@@ -308,6 +311,21 @@ function ManbaTanlash({ oqilmoqda, xato, kutgan, eskiSoni, onFayl, onMatn, onXat
       <textarea rows={7} value={matn} disabled={!!oqilmoqda} placeholder={t('G‘isht devor terish   m3   12,5')} onChange={e => setMatn(e.target.value)}/></label>
     <div><button type="button" className="fz-btn" disabled={!matn.trim() || !!oqilmoqda} onClick={() => onMatn(matn)}>{t('Matnni o‘qish')}</button></div>
   </div>;
+}
+
+/** Ishga o'xshaydi, lekin ish bo'lib o'qilmadi: yig'ilgan ro'yxatda ko'zdan qochmasin. */
+function OxshashSatrlar({ satrlar, onIsh, onEmas }: { satrlar: OtkazilganSatr[]; onIsh: (s: OtkazilganSatr) => void; onEmas: (s: OtkazilganSatr) => void }) {
+  const [chegara, setChegara] = useState(QADAM);
+  if (!satrlar.length) return null;
+  return <section className="studio-royxat__otkazilgan" aria-label={t('Tekshirilmagan satrlar')}>
+    <p role="status" className="fz-note fz-note--warn">{t('{n} ta satr ishga o‘xshaydi, lekin o‘qilmadi. Har birini tekshiring, aks holda smeta to‘liq bo‘lmaydi.', { n: satrlar.length })}</p>
+    <ul>{satrlar.slice(0, chegara).map((s, i) => <li key={`${s.manba.varaq ?? s.manba.sahifa ?? ''}:${s.manba.qator}:${i}`}>
+      <span>{s.matn}<small>{manbaMatni(s.manba)} · {SATR_SABABI[s.sabab]()}</small></span>
+      <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Bu ish: {i}', { i: s.matn })} onClick={() => onIsh(s)}>{t('Bu ish')}</button>
+      <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Ish emas: {i}', { i: s.matn })} onClick={() => onEmas(s)}>{t('Ish emas')}</button>
+    </li>)}</ul>
+    {satrlar.length > chegara && <button type="button" className="fz-btn fz-btn--sm" onClick={() => setChegara(c => c + QADAM)}>{t('Yana ko‘rsatish ({n} ta qoldi)', { n: satrlar.length - chegara })}</button>}
+  </section>;
 }
 
 function Otkazilganlar({ satrlar, onIsh }: { satrlar: OtkazilganSatr[]; onIsh: (s: OtkazilganSatr) => void }) {

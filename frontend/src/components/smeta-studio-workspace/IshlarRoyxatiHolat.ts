@@ -59,7 +59,7 @@ export function holatYoz(kalit: string): void {
 export type RoyxatQoldigi = { fayl: string; soni: number };
 type QoldiqYozuvi = RoyxatQoldigi & { /** Shu ro'yxatdan qo'shilgan ishlar: hammasi bekor qilingan bo'lsa, qoldiq hisoblanmaydi. */ idlar: string[] };
 const qoldiqKaliti = (kompaniyaId: number | string, draftId: string) => `smeta-royxat:qoldiq:v1:${kompaniyaId}:${draftId}`;
-export const tasdiqlanmagan = (h: RoyxatHolati): number => h.kutmoqda.filter(x => !h.qatorlar.some(q => q.ish.id === x.id)).length + h.qatorlar.filter(q => !q.chiqarilgan).length;
+export const tasdiqlanmagan = (h: RoyxatHolati): number => h.kutmoqda.filter(x => !h.qatorlar.some(q => q.ish.id === x.id)).length + h.qatorlar.filter(q => !q.chiqarilgan).length + h.otkazilgan.filter(o => o.oxshash).length;
 function qoldiqOqi(k: string): QoldiqYozuvi | null {
   try { const x = JSON.parse(localStorage.getItem(k) ?? 'null') as QoldiqYozuvi | null; return x && x.soni > 0 && Array.isArray(x.idlar) ? x : null; } catch { return null; }
 }

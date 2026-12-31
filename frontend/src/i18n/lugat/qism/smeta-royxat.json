@@ -307,6 +307,14 @@
     "ru": "Строки, не принятые как работы ({n})",
     "en": "Rows not taken as works ({n})"
   },
+  "Ish emas": {
+    "ru": "Не работа",
+    "en": "Not a work"
+  },
+  "Ish emas: {i}": {
+    "ru": "Не работа: {i}",
+    "en": "Not a work: {i}"
+  },
   "Ish joyi yoki materiali normada boshqa yozilgan": {
     "ru": "В норме указаны другое место работы или другой материал",
     "en": "The norm states a different place of work or material"
@@ -631,6 +639,10 @@
     "ru": "Если есть готовый список работ (Excel, Word, PDF), превратите его в смету сразу, без AI.",
     "en": "If you already have a list of works (Excel, Word, PDF), turn it into an estimate in one go, without AI."
   },
+  "Tekshirilmagan satrlar": {
+    "ru": "Непроверенные строки",
+    "en": "Unchecked rows"
+  },
   "Token sarflanmaydi: fayl shu brauzerda o‘qiladi va ishlar normaga moslanadi": {
     "ru": "Токены не расходуются: файл читается в этом браузере, работы сопоставляются с нормами",
     "en": "No tokens are spent: the file is read in this browser and the works are matched to norms"
@@ -742,6 +754,10 @@
   "{n} ta qatorga bitta norma taklif qilindi. To‘g‘rimi?": {
     "ru": "Для {n} строк предложена одна норма. Верно?",
     "en": "One norm is suggested for {n} rows. Correct?"
+  },
+  "{n} ta satr ishga o‘xshaydi, lekin o‘qilmadi. Har birini tekshiring, aks holda smeta to‘liq bo‘lmaydi.": {
+    "ru": "Похожи на работы, но не прочитаны: {n} строк. Проверьте каждую, иначе смета будет неполной.",
+    "en": "{n} rows look like works but were not read. Check each one, otherwise the estimate will be incomplete."
   },
   "{n}-qator": {
     "ru": "строка {n}",

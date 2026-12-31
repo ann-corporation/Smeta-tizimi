@@ -52,7 +52,9 @@ export type RoyxatIshi = {
 };
 
 /** O'qilgan, lekin ish deb olinmagan satr: yashirilmaydi, sababi bilan sanaladi. */
-export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI' | /** Chizmaning eski tahriri yoki takrori */ 'NUSXA' | /** Excel'da yashirilgan qator yoki ustun */ 'YASHIRIN'; manba: RoyxatManba };
+export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI' | /** Chizmaning eski tahriri yoki takrori */ 'NUSXA' | /** Excel'da yashirilgan qator yoki ustun */ 'YASHIRIN'; manba: RoyxatManba; /** Ishga o'xshaydi (tanilmagan yoki ichida tushuntirilmagan soni bor): ochiq ko'rsatiladi, foydalanuvchi «ish» yoki «ish emas» deydi. */ oxshash?: true };
+/** Ishlar ro'yxati bo'lmagan sahifa yoki jadval (chizma, tushuntirish xati): satrlari «ishga o'xshaydi» deb so'ralmaydi, sababi bilan sanaladi. */
+export const oxshashsiz = (o: OtkazilganSatr): OtkazilganSatr => { const { oxshash: _, ...y } = o; return y; };
 export type RoyxatXatosi = 'FAYL_TURI' | 'FAYL_KATTA' | 'FAYL_BUZUQ' | 'MATN_QATLAMI_YOQ' | 'JADVAL_TOPILMADI';
 export type RoyxatNatija = { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; /** Matn qatlami yo'q (skanerlangan) PDF sahifalari */ skanSahifalar: number[]; xato: RoyxatXatosi | null };
 
