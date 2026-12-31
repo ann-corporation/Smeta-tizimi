@@ -3,10 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { QabulQilish } from './QabulQilish';
 
-const m = vi.hoisted(() => ({ yoz: vi.fn(), tuzat: vi.fn(), obyektSklad: vi.fn(), zayavka: vi.fn(), holat: vi.fn(), nazorat: vi.fn(), yop: vi.fn(), qaytar: vi.fn() }));
+const m = vi.hoisted(() => ({ yoz: vi.fn(), tuzat: vi.fn(), obyektSklad: vi.fn(), zayavka: vi.fn(), keldi: vi.fn(), nazorat: vi.fn(), yop: vi.fn(), qaytar: vi.fn() }));
 vi.mock('../../api/supabase', () => ({ sbSkladgaYozish: m.obyektSklad, yangiOperationId: () => 'op-1' }));
-vi.mock('../../api/t2-ombor', () => ({ omborYoz: m.yoz, omborTuzat: m.tuzat, omborZayavkaQaytar: m.qaytar }));
-vi.mock('../../api/t2-zayavka', () => ({ sbZayavkalarOl: m.zayavka, sbZayavkaHolatYoz: m.holat }));
+vi.mock('../../api/t2-ombor', () => ({ omborYoz: m.yoz, omborTuzat: m.tuzat, omborZayavkaKeldi: m.keldi, omborZayavkaQaytar: m.qaytar }));
+vi.mock('../../api/t2-zayavka', () => ({ sbZayavkalarOl: m.zayavka }));
 vi.mock('../../api/t2-sifat', () => ({ kirishNazoratYoz: m.nazorat, kirishNazoratYop: m.yop }));
 vi.mock('../../api/t2-hujjat-canonical', () => ({ hujjatYukla: vi.fn() }));
 vi.mock('../../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => ({ obyektlar: OBYEKTLAR, yuklanmoqda: false }) }));
@@ -48,7 +48,7 @@ describe('QabulQilish — ombor kirimi', () => {
   it('zayavkali kirim storno qilinsa zayavka holati serverda qaytariladi', async () => {
     m.zayavka.mockResolvedValue({ ok: true, qatorlar: [{ id: 5, obyektId: 8, itemText: 'Sement', requestedQty: 10, unit: 't', status: 'ordered', deliveredQty: 0, remainingQty: 10, version: 1 }] });
     m.yoz.mockResolvedValue({ ok: true, harakat_id: 77 });
-    m.holat.mockResolvedValue({ ok: true });
+    m.keldi.mockResolvedValue({ ok: true, status: 'delivered', delivered_qty: 10 });
     m.nazorat.mockResolvedValue({ ok: true, id: 5 });
     m.tuzat.mockResolvedValue({ ok: true, teskari_id: 78 });
     m.yop.mockResolvedValue({ ok: true });

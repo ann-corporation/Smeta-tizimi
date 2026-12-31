@@ -22,7 +22,8 @@ const KATALOG = new Set(['company.member.manage', 'company.profile.update', 'com
   /* omborchi kirim/chiqim (20261108010000 katalogida bor) */ 'warehouse.write',
   /* material izi 2-bosqich: MJSh qabuli va bugalter tasdig'i (DB t2_permission_catalog_v2 da bor) */ 'warehouse.receive', 'accounting.approve',
   /* xarid oddiy yo'li: to'landi belgisi (DB t2_permission_catalog_v2 da bor, 2026-12-14 tekshirildi) */ 'accounting.write',
-  /* idora rollari: kassir orderi, geodezist yozuvi (DB t2_permission_catalog_v2 — 20270303210000) */ 'cash.write', 'survey.write']);
+  /* idora rollari: kassir orderi, geodezist yozuvi (DB t2_permission_catalog_v2 — 20270303210000) */ 'cash.write', 'survey.write',
+  /* kirish nazorati: rad qarori va yetkazuvchiga qaytarish (DB t2_permission_catalog_v2 da 20261108010000 dan beri; inspektor va sifat rollarida) */ 'quality.decide']);
 const bolak = (p: string) => p.split('|');
 
 describe('yozish buyruqlari reyestri', () => {
@@ -40,6 +41,11 @@ describe('yozish buyruqlari reyestri', () => {
     expect(Object.entries(WRITE_COMMAND_POLICY).filter(([, p]) => p.includes('warehouse.write')).map(([a]) => a).sort()).toEqual(['sklad_berdim_v1', 'skladga_yozish']);
     expect(writeCommandPermission('sklad_kirim_import_v1')).toBe('document.write');
     expect(writeCommandPermission('sklad_kirim_storno_v1')).toBe('document.write');
+  });
+  it('quality.decide faqat kirish nazorati qarori va qaytarishni ochadi, boshqa buyruqni emas', () => {
+    const uch = ['sklad_kirish_nazorat_yop_v1', 'sklad_kirish_nazorat_yoz_v1', 'yetkazuvchiga_qaytar_v1'];
+    expect(Object.entries(WRITE_COMMAND_POLICY).filter(([, p]) => p.includes('quality.decide')).map(([a]) => a).sort()).toEqual(uch);
+    for (const a of uch) expect(bolak(writeCommandPermission(a)).sort()).toEqual(['document.write', 'quality.decide']);
   });
   it('noma’lum amal — hech kimda yo‘q ruxsat (fail-closed); dinamik F2 o‘tishi tanaga qaraydi', () => {
     expect(writeCommandPermission('yangi_tekshirilmagan_amal')).toBe(RUXSATSIZ_BUYRUQ);
