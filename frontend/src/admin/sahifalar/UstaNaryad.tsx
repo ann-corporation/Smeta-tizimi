@@ -23,12 +23,12 @@ const HOLAT_SOZ: Record<NaryadSatr['holat'], string> = { berildi: 'Berildi', yub
 
 /** «Bu oy ishlab topganim»: HR «Mening oyligim» bilan BIR manba (t2_hr_men_v1 → naryad_summa). Alohida jami hisoblanmaydi. */
 export function OyDaromadi({ kid }: { kid: number }) {
-  const [v, setV] = useState<{ summa: number | null; soni: number | null } | 'xato' | null>(null);
+  const [v, setV] = useState<{ summa: number | null; soni: number | null; kutilmoqda: number | null } | 'xato' | null>(null);
   useEffect(() => {
     let faol = true;
     void hrMenOl(kid).then((r) => {
       if (!faol) return;
-      if ('qator' in r && r.qator) setV({ summa: naryadUlushi(r.qator, r.naryad_ulush, r.naryad_ulush_eskirgan === true), soni: r.qator.naryad_soni ?? null }); else setV('xato');
+      if ('qator' in r && r.qator) setV({ summa: naryadUlushi(r.qator, r.naryad_ulush, r.naryad_ulush_eskirgan === true), soni: r.qator.naryad_soni ?? null, kutilmoqda: r.naryad_ulush_kutilmoqda ?? null }); else setV('xato');
     }).catch(() => faol && setV('xato'));
     return () => { faol = false; };
   }, [kid]);
@@ -36,6 +36,7 @@ export function OyDaromadi({ kid }: { kid: number }) {
     <div data-testid="usta-oy-daromadi" className="rounded-[var(--radius-md)] border border-border bg-surface-2 p-3">
       <div className="text-[13px] text-text-dim">{t('Bu oy ishlab topganim (donabay, naryad)')}</div>
       <div className="text-[24px] font-bold text-text">{v == null ? '…' : v === 'xato' ? '—' : pul(v.summa)}</div>
+      {v != null && v !== 'xato' && v.kutilmoqda != null && v.kutilmoqda > 0 && <div className="text-[13px] text-text-dim" data-testid="usta-ulush-kutilmoqda">{t('Qabul kutilmoqda: {summa}. Naryad qabul qilingach daromadingizga qo‘shiladi.', { summa: pul(v.kutilmoqda) })}</div>}
       <div className="text-[12px] text-text-mute">{t('Bu «Mening oyligim» dagi donabay qism bilan bir xil.')}</div>
     </div>
   );

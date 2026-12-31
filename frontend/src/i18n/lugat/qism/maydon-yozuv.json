@@ -173,5 +173,9 @@
   "Avval bajarilgan hajmni belgilang. Keyin usta va brigadir telefonidagi «Bugun» sahifasida imzolaydi, shundan so‘ng qabul qilasiz.": { "ru": "Сначала укажите выполненный объём. Затем мастер и бригадир подпишут в телефоне на странице «Сегодня», после этого вы примете работу.", "en": "First enter the completed quantity. Then the master and the crew leader sign on the “Today” page on their phones, and after that you accept the work." },
   "Qabuldan oldin usta va brigadir imzolashi kerak.": { "ru": "До приёмки должны подписать мастер и бригадир.", "en": "The master and the crew leader must sign before acceptance." },
   "Qabuldan oldin usta imzolashi kerak.": { "ru": "До приёмки должен подписать мастер.", "en": "The master must sign before acceptance." },
-  "Qabuldan oldin brigadir imzolashi kerak.": { "ru": "До приёмки должен подписать бригадир.", "en": "The crew leader must sign before acceptance." }
+  "Qabuldan oldin brigadir imzolashi kerak.": { "ru": "До приёмки должен подписать бригадир.", "en": "The crew leader must sign before acceptance." },
+  "Bu naryad boshqa brigadirga yozilgan: brigadir imzosini o‘sha odam qo‘yadi.": { "ru": "Этот наряд выписан другому бригадиру: подпись бригадира ставит он.", "en": "This work order belongs to another brigade leader, who signs it." },
+  "Naryad siz ko‘rgandan keyin o‘zgargan. Yangi hajmni ko‘rib, qayta imzolang.": { "ru": "Наряд изменился после того, как вы его открыли. Проверьте новый объём и подпишите ещё раз.", "en": "The work order changed after you opened it. Check the new volume and sign again." },
+  "Qabul kutilmoqda: {summa}. Naryad qabul qilingach daromadingizga qo‘shiladi.": { "ru": "Ожидает приёмки: {summa}. Войдёт в ваш доход после приёмки наряда.", "en": "Awaiting acceptance: {summa}. It counts as your income once the work order is accepted." },
+  "Ulushlar naryad qabul qilingach daromadga qo‘shiladi.": { "ru": "Доли войдут в доход после приёмки наряда.", "en": "The shares count as income once the work order is accepted." }
 }

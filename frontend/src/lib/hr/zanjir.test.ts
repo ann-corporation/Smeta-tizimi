@@ -89,6 +89,10 @@ describe('hisob varaqasi', () => {
     const x = { hisoblangan: 1000, naryad_summa: 900 } as unknown as VaraqaQator;
     expect([naryadUlushi(x, null, true), jamiDaromad(x, null, true), jamiDaromad(x, 50, true), jamiDaromad(x, null)]).toEqual([null, 1000, 1050, 1900]);
   });
+  it('qabul qilinmagan naryad ulushi daromad emas; eski server (kalit yo‘q) avvalgidek', () => {
+    const t = [{ oy: '2026-12', qabul: false, qatorlar: [{ kadr_id: 1, summa: 600 }] }, { oy: '2026-12', qabul: false, eskirgan: true, qatorlar: [{ kadr_id: 1, summa: 5 }] }, { oy: '2026-12', qabul: true, qatorlar: [{ kadr_id: 1, summa: 50 }] }, { oy: '2026-12', qatorlar: [{ kadr_id: 2, summa: 7 }] }];
+    expect([...serverUlushlari(t, '2026-12')]).toEqual([[1, 50], [2, 7]]); expect([...eskirganUlushlar(t, '2026-12')]).toEqual([]);
+  });
   it('to‘lov turi variantlari: noma’lum qism bo‘lsa aralash ham noma’lum', () => {
     expect(tolovVariantlari(q, 200).map((v) => [v.kod, v.summa, v.joriy])).toEqual([['vaqtbay', 1000, false], ['donabay', 200, false], ['aralash', 1200, true]]);
     expect(tolovVariantlari(q, null).map((v) => v.summa)).toEqual([1000, null, null]);

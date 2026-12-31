@@ -64,7 +64,7 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
     const q2 = (await one('select id from t2_naryad_qator where naryad_id = $1', [n2.id])).id; radKod("sherik naryadini bajarildi deya olmaydi", await baj(n2, q2, 1), 'USTA_EMAS');
     const nb = mumkin('bajardim: 2 m2', await baj(n1, qid, 2)); taqiq("o'z naryadini o'zi qabul qilolmaydi", await men.yoz('naryad_yoz_v1', { naryad_amal: 'qabul', naryad_id: n1.id, kutilgan_versiya: nb.versiya, yuk: { qatorlar: [{ id: qid, qabul_hajm: 2, fakt_hozir: 12 }] } }));
     // qabul imzosi: naryadda ikki imzo bor (usta va brigadir) — bitta odam ikkalasini qo'ya olmasin
-    const imzo = (rol) => men.yoz('maydon_naryad_imzo_v1', { naryad_id: n1.id, rol }); const oz = ROL === 'usta' ? 'master' : 'brigadir'; mumkin("o'z imzosini qo'yadi: " + oz, await imzo(oz));
+    const imzo = (rol) => men.yoz('maydon_naryad_imzo_v1', { naryad_id: n1.id, rol, versiya: nb.versiya }); const oz = ROL === 'usta' ? 'master' : 'brigadir'; mumkin("o'z imzosini qo'yadi: " + oz, await imzo(oz));
     rost("ikkinchi (birovning) imzoni qo'ya olmaydi", (await imzo(oz === 'master' ? 'brigadir' : 'master')).j?.ok === false, 'ikkala imzo bitta odamdan qabul qilindi', { nuqson: "R-USTA-2 t2_maydon_naryad_imzo_v1 imzolovchi rolini va ikki imzo ikki odamdan ekanini tekshirmaydi" });
     // ── davomat/tabel: brigadirga ruxsat berilgan (hr.tabel.write), ustaga yo'q
     const dav = await men.yoz('maydon_davomat_yoz_v1', { obyekt_id: o, sana: bugun, qatorlar: [{ kadr_id: k1, soat: 8 }] }); const tab = (k) => k.yoz('hr_tabel_saqla_v1', { oy, qatorlar: [{ kadr_id: k1, kunlar: { [kun]: 'K' }, holat: 'qoralama' }] });

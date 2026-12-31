@@ -410,6 +410,7 @@ function Taqsimot({ kid, n, b, obyektNom, saqlangan, rejim, onSaqlandi }: { kid:
             </div>
           ))}
           {eskirgan && <p className="m-0 text-[12px] text-warn">{t('Naryad summasi saqlangan taqsimotdan keyin o‘zgargan: qayta saqlang. Ungacha ulushlar daromadga kirmaydi.')}</p>}
+          {rejim === 'server' && (n.holat === 'berildi' || n.holat === 'bajarildi') && <p className="m-0 text-[12px] text-text-dim">{t('Ulushlar naryad qabul qilingach daromadga qo‘shiladi.')}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {rejim === 'server' && <button type="button" className="fz-btn fz-btn--primary min-h-11" disabled={band || !usul || v[usul].some((x) => x == null)} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Taqsimotni saqlash')}</button>}
             <button type="button" className="fz-btn min-h-11" disabled={!usul || v[usul].some((x) => x == null)} onClick={() => void korTaqsim()}><Eye size={14} /> {t('Taqsimot varag‘i')}</button>
