@@ -456,7 +456,7 @@ it('yozishmada ishdan keyingi tushunilmagan gap so‘raladi, «rahmat» esa yo�
 });
 const H4 = ['№', 'Наименование', 'Ед.', 'Кол-во'];
 for (const [nom, rows] of [['birlik yonidagi izoh', [[1, 'Окраска перегородок', 'м2 (двусторонняя)', 60]]], ['birlik ko‘paytuvchisidan katta son', [[1, 'Анкера', '1000 шт', 2500]]], ['bitta xona yuzasi', [[1, 'Стяжка в 3 комнатах, площадь одной 40 м2', 'м2', 40]]],
-  ['bitta tugun uchun', [[1, 'Монтаж арматуры (на 1 узел), узлов 8', 'шт', 5]]], ['bajarilgan yarmi', [[1, 'Сувоқ, ярми бажарилди', 'м2', 120]]]] as Array<[string, Qatorlar]>) T(nom, [H4, ...rows] as Qatorlar, [[String(rows[0][1]).slice(0, 5), null]]);
+  ['bitta tugun uchun', [[1, 'Монтаж арматуры (на 1 узел), узлов 8', 'шт', 5]]], ['bajarilgan yarmi', [[1, 'Сувоқ, ярми бажарилди', 'м2', 120]]]] as Array<[string, Array<Array<string | number>>]>) T(nom, [H4, ...rows] as Qatorlar, [[String(rows[0][1]).slice(0, 5), null]]);
 T('varaq nomida takror soni', [{ nom: 'Типовой этаж (х3)', rows: [H4, [1, 'Стяжка', 'м2', 40]] }], [['Стяжка', null]]);
 T('«то же» va qavatlar oralig‘i', [H4, [1, 'Штукатурка', 'м2', 400], [2, 'То же, этажи 2-5', 'м2', 400]], [['Штукатурка', 400, 'м2'], ['То же', null]]);
 T('faqat «Остаток» ustuni', [['№', 'Наименование', 'Ед.', 'Остаток'], [1, 'Стяжка', 'м2', 40]], [['Стяжка', null]]);
