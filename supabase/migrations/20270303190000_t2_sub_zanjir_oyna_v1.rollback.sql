@@ -97,7 +97,7 @@ select pg_temp.sub_yama('public.t2_sub_qamrov_tafsilot_v1(bigint,bigint,bigint)'
     return jsonb_build_object('ok', false, 'code', 'PUL_YOPIQ', 'error', 'Narxlarni ko''rishga ruxsatingiz yo''q');
   end if;$a$, $b$perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');$b$]]);
 select pg_temp.sub_yama('public.t2_sub_akt_royxat_v1(bigint,bigint,text)', array[
-  array[$a$'f2_dan', s.f2_akt_id is not null, 'jami_qqs_siz', case when public._t2_sub_pul_korinadi_v1(p_actor_id, p_kompaniya_id, s.obyekt_id) then coalesce(s.summa_qqs_siz, case when j.narxsiz = 0 then j.jami end) end$a$, $b$'jami_qqs_siz', coalesce(s.summa_qqs_siz, case when j.narxsiz = 0 then j.jami end)$b$]]);
+  array[$a$'f2_dan', s.f2_akt_id is not null, 'jami_qqs_siz', case when (v_pul->>(s.obyekt_id::text))::boolean then coalesce(s.summa_qqs_siz, case when j.narxsiz = 0 then j.jami end) end$a$, $b$'jami_qqs_siz', coalesce(s.summa_qqs_siz, case when j.narxsiz = 0 then j.jami end)$b$]]);
 select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', array[
   array[$a$'narx', case when public._t2_sub_pul_korinadi_v1(p_actor_id, p_kompaniya_id, a.obyekt_id) then coalesce(l.narx, t.narx) end, 'topshirilgan_hajm'$a$, $b$'narx', coalesce(l.narx, t.narx), 'topshirilgan_hajm'$b$]]);
 select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', array[
@@ -238,7 +238,10 @@ begin
 end $$;
 
 select pg_temp.sub_yama('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)', array[
-  array[$a$  v_rf numeric; v_af numeric; v_ret_jami numeric; v_ret_nomalum int;$a$, $b$  v_ret_jami numeric; v_ret_nomalum int;$b$],
+  array[$a$  v_rf numeric; v_af numeric; v_zm jsonb; v_ret_jami numeric; v_ret_nomalum int;$a$, $b$  v_ret_jami numeric; v_ret_nomalum int;$b$],
+  array[$a$    v_zm := case when not v_debitor and v_av_soni > 0 then
+      (select jsonb_object_agg(coalesce(z.sub_akt_id, 0)::text, to_jsonb(z)) from public._t2_sub_avans_zachet_v1(p_kompaniya_id, v_sh) z) end;
+    v_akt := '[]'::jsonb; v_ret_jami := 0;$a$, $b$    v_akt := '[]'::jsonb; v_ret_jami := 0;$b$],
   array[$a$      v_rf := s.retention_foiz; v_af := s.avans_zachet_foiz;
       if not v_debitor then
         select coalesce(x.muhr_ushlanma_foiz, v_rf), coalesce(x.muhr_avans_foiz, v_af) into v_rf, v_af from public.t2_sub_akt x where x.id = (e->>'id')::bigint;
@@ -252,14 +255,13 @@ select pg_temp.sub_yama('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)', arr
   array[$a$'foiz', v_af, 'summa_qqs_bilan', v_z,$a$, $b$'foiz', s.avans_zachet_foiz, 'summa_qqs_bilan', v_z,$b$],
   array[$a$      elsif not v_debitor then
         -- Subpudratchi: akt jami QQS bilan (avans ham QQS bilan), hisob shartnomaning HAMMA qabul qilingan aktidan - filtr yoki ro'yxat chegarasi balansga ta'sir qilmaydi.
-        select z.baza_qqs_bilan, z.zachet_qqs_bilan, z.qoldiq_qqs_bilan, z.sabab into v_zb, v_z, v_qoldiq, v_z_sabab
-          from public._t2_sub_avans_zachet_v1(p_kompaniya_id, v_sh) z where z.sub_akt_id = (e->>'id')::bigint;
-        if not found then v_z_sabab := 'AKT_SUMMA_NOMALUM'; v_qoldiq := null; end if;$a$, $b$      elsif not v_debitor then
+        v_z_sabab := case when v_zm ? (e->>'id') then v_zm->(e->>'id')->>'sabab' else 'AKT_SUMMA_NOMALUM' end;
+        v_zb := (v_zm->(e->>'id')->>'baza_qqs_bilan')::numeric; v_z := (v_zm->(e->>'id')->>'zachet_qqs_bilan')::numeric; v_qoldiq := (v_zm->(e->>'id')->>'qoldiq_qqs_bilan')::numeric;$a$, $b$      elsif not v_debitor then
         v_z_sabab := 'KREDITOR_DARAJA_MOS_EMAS'; v_qoldiq := null;$b$],
   array[$a$    if not v_debitor and v_av_soni > 0 then
-      select coalesce(sum(z.zachet_qqs_bilan) filter (where z.sub_akt_id is not null), 0), count(*) filter (where z.sub_akt_id is not null and z.zachet_qqs_bilan is null),
-             max(z.qoldiq_qqs_bilan) filter (where z.sub_akt_id is null)
-        into v_z_jami, v_z_nomalum, v_qoldiq from public._t2_sub_avans_zachet_v1(p_kompaniya_id, v_sh) z;
+      select coalesce(sum((z.value->>'zachet_qqs_bilan')::numeric), 0), count(*) filter (where z.value->>'zachet_qqs_bilan' is null)
+        into v_z_jami, v_z_nomalum from jsonb_each(v_zm) z where z.key <> '0';
+      v_qoldiq := (v_zm->'0'->>'qoldiq_qqs_bilan')::numeric;
     end if;
 
     v_out := v_out || jsonb_build_array(jsonb_build_object(
@@ -267,29 +269,55 @@ select pg_temp.sub_yama('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)', arr
       'shartnoma_id', v_sh, 'raqam', s.raqam,$b$]]);
 
 select pg_temp.sub_yama('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,text)', array[
-  array[$a$  -- Aktni yuborgan kompaniyada ham a'zo odam uni qabul qilmaydi (rad va tuzatish ochiq).
-  if v_yangi = 'qabul' and exists (select 1 from public.t2_azolik z where z.kompaniya_id = q.taqdim_etuvchi_kompaniya_id and z.foydalanuvchi_id = p_actor_id and z.holat = 'faol') then
-    return public._t2_sub_oz_akt_rad_v1(p_kompaniya_id, q.taqdim_etuvchi_kompaniya_id);
+  array[$a$  -- Aktni yozgan yoki yuborgan odam, shuningdek yuborgan kompaniyaning hozirgi a'zosi uni qabul qilmaydi (rad va tuzatish ochiq).
+  if v_yangi = 'qabul' and (p_actor_id in (q.taqdim_actor_id, a.kim_actor)
+       or exists (select 1 from public.t2_azolik z where z.kompaniya_id = q.taqdim_etuvchi_kompaniya_id and z.foydalanuvchi_id = p_actor_id and z.holat = 'faol')) then
+    return public._t2_sub_oz_akt_rad_v1(p_kompaniya_id, q.taqdim_etuvchi_kompaniya_id, array[q.taqdim_actor_id, a.kim_actor]);
   end if;
   if v_yangi = 'qabul' then
     if public._t2_sub_akt_xesh(a.id)$a$, $b$  if v_yangi = 'qabul' then
     if public._t2_sub_akt_xesh(a.id)$b$]]);
 
+select pg_temp.sub_yama('public.t2_sub_akt_royxat_v1(bigint,bigint,text)', array[
+  array[$a$v_kelgan boolean := (p_yonalish in ('kelgan', 'kelgan_toliq')); v_soni bigint; v_pul jsonb;$a$, $b$v_kelgan boolean := (p_yonalish = 'kelgan');$b$],
+  array[$a$  perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
+  -- Narx ruxsati har obyekt uchun bir marta tekshiriladi (har aktda emas).
+  select jsonb_object_agg(x.obyekt_id::text, public._t2_sub_pul_korinadi_v1(p_actor_id, p_kompaniya_id, x.obyekt_id)) into v_pul
+    from (select distinct s.obyekt_id from public.t2_sub_akt s where p_kompaniya_id in (s.kompaniya_id, s.sub_kompaniya_id)) x;
+  select coalesce(jsonb_agg(r order by (r->>'id')::bigint desc)$a$, $b$  perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
+  select coalesce(jsonb_agg(r order by (r->>'id')::bigint desc)$b$],
+  array[$a$order by s.id desc limit case when p_yonalish = 'kelgan_toliq' then null else 1000 end) z;
+  select count(*) into v_soni from public.t2_sub_akt s
+   where (v_kelgan and s.kompaniya_id = p_kompaniya_id and s.holat in ('yuborilgan', 'qabul', 'tuzatish')) or (not v_kelgan and s.sub_kompaniya_id = p_kompaniya_id and s.holat <> 'bekor');
+  return jsonb_build_object('ok', true, 'aktlar', v, 'jami_soni', v_soni);$a$, $b$order by s.id desc limit 200) z;
+  return jsonb_build_object('ok', true, 'aktlar', v);$b$]]);
+select pg_temp.sub_yama('public._t2_tolov_zanjir_sub_aktlar_v1(bigint,bigint,bigint,bigint)', array[
+  array[$a$t2_sub_akt_royxat_v1(p_actor_id, p_kompaniya_id, 'kelgan_toliq')$a$, $b$t2_sub_akt_royxat_v1(p_actor_id, p_kompaniya_id, 'kelgan')$b$],
+  array[$a$      select public._t2_sub_akt_shartnoma_v1((e->>'id')::bigint) as sh) j$a$, $b$      select case when count(distinct t.shartnoma_id) = 1 and bool_and(t.shartnoma_id is not null) then max(t.shartnoma_id) end as sh
+        from public.t2_sub_akt_qator l join public.t2_sub_topshiriq t on t.id = l.topshiriq_id
+       where l.sub_akt_id = (e->>'id')::bigint) j$b$]]);
+
 drop trigger if exists t2_sub_foiz_muhr on public.t2_shartnoma;
+drop trigger if exists t2_sub_akt_qabul_muhr on public.t2_sub_akt;
 drop function if exists public._t2_sub_foiz_muhr();
--- Muhrlangan foiz bo'lsa ustunlar qoladi (ma'lumot yo'qolmaydi), qayta qo'llanganda yana ishlaydi.
+drop function if exists public._t2_sub_akt_qabul_muhr();
+drop function if exists public._t2_sub_avans_muhrla_v1(bigint, bigint);
+-- Muhrlangan foiz yoki ayirma bo'lsa ustunlar qoladi (ma'lumot yo'qolmaydi), qayta qo'llanganda yana ishlaydi. Qabul vaqti va shartnoma boshqa jadvallardan tiklanadi.
 do $$ begin
-  if not exists (select 1 from public.t2_sub_akt where muhr_ushlanma_foiz is not null or muhr_avans_foiz is not null) then
-    alter table public.t2_sub_akt drop column if exists muhr_ushlanma_foiz, drop column if exists muhr_avans_foiz;
+  if not exists (select 1 from public.t2_sub_akt where muhr_ushlanma_foiz is not null or muhr_avans_foiz is not null or muhr_zachet is not null) then
+    alter table public.t2_sub_akt drop column if exists muhr_ushlanma_foiz, drop column if exists muhr_avans_foiz, drop column if exists muhr_vaqt,
+      drop column if exists muhr_shartnoma_id, drop column if exists muhr_zachet;
   end if;
 end $$;
 drop function if exists public._t2_sub_oyna_zanjir_qorovul();
-drop function if exists public._t2_sub_oz_akt_rad_v1(bigint, bigint);
+drop function if exists public._t2_sub_oz_akt_rad_v1(bigint, bigint, bigint[]);
 drop function if exists public._t2_sub_oyna_zanjir_xato_v1(bigint, bigint, bigint);
 drop function if exists public._t2_sub_qk_pastga_v1(bigint, jsonb, boolean);
 drop function if exists public._t2_sub_ish_smeta_v1(bigint);
 drop function if exists public._t2_sub_avans_zachet_v1(bigint, bigint);
+drop function if exists public._t2_sub_avans_bor_v1(bigint, bigint, date);
 drop function if exists public._t2_sub_akt_qqs_bilan_v1(bigint);
+drop function if exists public._t2_sub_akt_shartnoma_v1(bigint);
 drop function if exists public._t2_sub_pul_korinadi_v1(bigint, bigint, bigint);
 drop index if exists public.t2_sub_topshiriq_oyna_idx;
 create unique index if not exists t2_sub_topshiriq_qator_ildiz_faol_uq on public.t2_sub_topshiriq (qator_id) where holat = 'faol' and ota_topshiriq_id is null;

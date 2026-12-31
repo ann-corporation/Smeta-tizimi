@@ -20,6 +20,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { subAktHujjat } from '../../lib/subpudratchi/eksport';
+import { AktlarKesildi } from '../subpudrat/AktlarKesildi';
 import { subAktQaytar, subAktTafsilotOl, subAktYoz, subAktYubor, subAktlarOl, subIshlarimOl, subTolovOl, type SubAktQisqa, type SubIsh, type SubTolovQator } from '../../api/t2-sub';
 import { aktJami, ishQoldigi, oynaIshimi, subBugunHisobi, tolovHolati, subQatorSumma, type TolovHolat } from '../../lib/subpudratchi/hisob';
 import { t } from '../../i18n/til';
@@ -33,7 +34,7 @@ export default function SubpudratchiBugun() {
   const boshqaradi = useSubBoshqaradi();
   const kid = joriy?.id ?? null;
   const [ishlar, setIshlar] = useState<SubIsh[] | null>(null);
-  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null);
+  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null); const [aktSoni, setAktSoni] = useState<number | null>(null);
   const [tolov, setTolov] = useState<SubTolovQator[] | null>(null);
   const [aloqalar, setAloqalar] = useState<Aloqa[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export default function SubpudratchiBugun() {
     setYuk(false);
     const x: string[] = [];
     if (i.ok) setIshlar(i.natija.ishlar); else { setIshlar([]); x.push(i.error); }
-    if (a.ok) setAktlar(a.natija.aktlar); else { setAktlar([]); x.push(a.error); }
+    if (a.ok) { setAktlar(a.natija.aktlar); setAktSoni(a.natija.jami_soni ?? null); } else { setAktlar([]); x.push(a.error); }
     if (p.ok) setTolov(p.natija.aktlar); else { setTolov([]); x.push(p.error); }
     if (al.ok) setAloqalar(al.natija); else { setAloqalar([]); x.push(al.error); }
     setXato(x[0] ?? null);
@@ -246,6 +247,7 @@ export default function SubpudratchiBugun() {
 
         <section id="aktlar" className="fz-panel" aria-label={t('Yuborilgan aktlarim')}>
           <div className="fz-panel__h"><span>{t('Aktlarim va bosh pudratchi qarori')}</span><span>{(aktlar ?? []).length}</span></div>
+          <AktlarKesildi korinadi={aktlar?.length ?? 0} jami={aktSoni} />
           {aktlar !== null && aktlar.length === 0 && <p className="text-[13px] text-text-mute">{t('Hali akt yo‘q.')}</p>}
           <ul className="divide-y divide-border text-[13px]">
             {(aktlar ?? []).map((a) => (

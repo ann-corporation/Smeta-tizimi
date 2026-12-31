@@ -44,8 +44,14 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
 * Narx ko'rish ruxsati (`narx.read` yoki `financial.read`) yo'q xodim hajm va faktni ko'radi, narx va summani ko'rmaydi (`PUL_YOPIQ`, `narx_yopiq`).
   Kelishuv, zanjir, sub akti, uning taqdim nusxasi va ro'yxati, «Sizdan kutilmoqda», oylik xulosa, to'lov holati va boshqaruv ro'yxati — hammasi `_t2_sub_pul_korinadi_v1` bilan.
 * **Subpudratchi prorabi** ham xuddi shunday: hajm bor, narx yo'q. Rol ro'yxati o'zgarmagan: prorabdagi `narx.read` kompaniyaning o'z obyektida kuchda, begona obyekt va oyna obyektda esa `financial.read` kerak (rahbar uni bitta xodimga alohida ruxsat bilan ocha oladi).
-  Shlyuzdagi juftligi `functions/_shared/oyna-narx.ts`: oyna obyektda jadval o'qishi pul ustunlarisiz (null + `narx_yopiq`), paket, F-2, smeta summasi va AI yo'llari rad. Hajm yozish («Bugun») ochiq. F-2 ni oyna obyektda rahbar yoki PTO tayyorlaydi.
-   Chegarasi: Diskdagi tayyor fayllar (masalan imzolangan F-2) shu PR da yopilmagan. Tekshiruv idora tomonidagi fayl ruxsatlariga (20270303210600, 210900) obyekt bo'yicha qo'shiladi: yamoq va sinovi tayyor. Kompaniya bo'yicha umumiy yig'indilar alohida yopilmagan.
+  Bazadagi huquq kompaniya darajasida, shuning uchun obyekt bo'yicha yopish bitta joyda, shlyuzda: `frontend/functions/api/_middleware.ts` (web, ilova va Telegram so'rovlari shu yerdan o'tadi).
+  * **Ruxsat ro'yxati** (`functions/_shared/oyna-narx-royxat.ts`): har API fayli, har `sb` so'rovi, `kesh` funksiyasi va nazorat amali uchun qaror yozilgan (`ochiq`, `obyekt`, `jadval`, `niqob`, `yopiq`). **Ro'yxatda yo'q nom yopiq.** Yangi yo'l qo'shilib ro'yxatga yozilmasa sinov (`oyna-narx-royxat.test.ts`) qizaradi.
+  * So'rovdagi obyekt, akt va qator raqamlari hamma manbadan yig'iladi (tana, manzil, filtrning har bo'lagi). Bittasi oyna yoki noma'lum bo'lsa oyna qoidasi ishlaydi.
+  * Oyna obyektda jadval o'qilsa hajm qoladi, pul null + `narx_yopiq`; pul bo'yicha filtr yoki saralash rad (`USTUN_YOPIQ`). Tanilmagan jadvalda raqam faqat id, hajm va son ustunlarida qoladi.
+  * Kompaniya bo'yicha yig'indilar (F-2 portfeli, moliya, shartnoma, qarz, ostatka paketi, nakopitelniy) bu prorabga yopiq.
+  * AI: o'z suhbatlari, sozlama va aniq tezkor savollar ochiq; erkin savol yopiq, chunki u butun kompaniya summalarini o'qiydi (`SCOPED_AI_REQUIRED`).
+  * Hajm yozish («Bugun»), naryad va o'z kompaniyasining obyektlari avvalgidek. F-2 ni oyna obyektda rahbar yoki PTO tayyorlaydi. Kompaniyada oyna obyekt bo'lmasa yoki xodimda `financial.read` bo'lsa hech narsa o'zgarmaydi.
+  * **Chegarasi:** Diskdagi tayyor fayllar (imzolangan F-2) shu PR da yopilmagan. Tekshiruv idora tomonidagi fayl ruxsatlariga (20270303210600, 210900) obyekt bo'yicha qo'shiladi: yamoq va sinovi tayyor, o'sha PR ga o'tadi.
 * `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past. Daraja raqami faqat bosh pudratchiga chiqadi.
 
 ### Kim bajaradi
@@ -70,11 +76,16 @@ Qaytarilgan pul to'langandan bir marta ayiriladi (`-abs(summa)`): forma uni manf
 * **Foizni yozish:** bosh pudratchi tomonda kelishuvning «Hisob-kitob» qismida (`FoizTahrir.tsx`, gateway amali `sub_qamrov_foiz`). Yozuvchi bitta va eski: `t2_shartnoma_tolov_param_v1`; huquq `financial.write` (buxgalter, direktor). Bo'sh = yozilmagan, 0 = shartnomada yo'q.
 * **Muhr:** foiz almashsa qabul qilingan akt eski foizda qoladi (`t2_sub_akt.muhr_ushlanma_foiz`, `muhr_avans_foiz`, trigger `t2_sub_foiz_muhr`). Foiz ilgari umuman yozilmagan bo'lsa, birinchi yozuv qabul qilingan aktlarga ham kuchga kiradi va keyin o'zgarmaydi; ekran saqlashdan oldin buni aytadi. Kafolat muddati muhrlanmaydi: u summani emas, qaytarish sanasini belgilaydi.
 * Buxgalteriya provodkasidagi avans zachoti (20270223120000) o'z qoidasida qolgan: u yerda yozilmagan foiz 100% deb olinadi. Bu PR uni o'zgartirmaydi.
-* `_t2_sub_avans_zachet_v1(kompaniya, shartnoma)`: shartnomaning hamma qabul qilingan akti (oy, id tartibida); har aktdan `min(akt QQS bilan x foiz, qolgan avans)`, tiyingacha. Obyekt filtri yoki ro'yxat chegarasi qoldiqqa ta'sir qilmaydi.
-  Akt QQS bilan: saqlangan qiymat yoki qabulda yozilgan qarz asosi (yangi QQS formulasi yo'q). Hisob har safar yozuvlardan chiqadi, hech narsa yozilmaydi: takror ochish ikki marta ayirmaydi.
+* `_t2_sub_avans_zachet_v1(kompaniya, shartnoma)`: shartnomaning hamma qabul qilingan akti, **qabul qilingan tartibda**; har aktdan `min(akt QQS bilan x foiz, qolgan avans, akt - ushlanma)`, tiyingacha. Obyekt filtri yoki ro'yxat chegarasi qoldiqqa ta'sir qilmaydi; «to'lanadi» manfiy bo'lmaydi.
+  Akt QQS bilan: saqlangan qiymat yoki qabulda yozilgan qarz asosi (yangi QQS formulasi yo'q). Hamma narxi ma'lum va jami 0 bo'lgan akt = 0 so'm, noma'lum emas.
+* **Ayirma muhri** (`muhr_zachet`, `muhr_vaqt`, `muhr_shartnoma_id`; trigger `t2_sub_akt_qabul_muhr`): ayirma akt qabul qilingan paytda yoziladi va faqat sanasi shu kungacha bo'lgan avans olinadi. Keyin kiritilgan avans (orqaga sanalangan bo'lsa ham), almashgan foiz, keyin qabul qilingan oldingi oyning akti yoki topshiriqning boshqa shartnomaga o'tishi uni o'zgartirmaydi: yangi avans keyingi aktlardan ayiriladi.
+  Misol: yanvar akti 1 120, 5-fevralda avans 600, fevral akti 1 120, foiz 50: yanvardan 0, fevraldan 560, qoldiq 40 keyingi aktga.
+  Qabul paytida noma'lum bo'lgan ayirma (foiz yoki summa yozilmagan) muhrsiz qoladi va sababi yo'qolgach shu qoida bilan muhrlanadi. Avansning o'zi bekor qilinsa yoki qaytarilsa, yo'q puldan ayirma ham qolmaydi.
+* **Aktga bog'lanmagan qaytarim:** shartnomada shu kungacha faqat avans to'langan bo'lsa u avansdan qaytgan va qoldiqdan ayiriladi. Oddiy to'lov ham bo'lsa qaysi biridan qaytgani yozuvdan bilinmaydi: qoldiq noma'lum, sababi ekranda (`QAYTARIM_BOGSIZ`).
+* Aktlar ro'yxati ekranga oxirgi 1 000 tani beradi va jami sonini aytadi; buxgalteriya zanjiri hammasini oladi (ilgari 200 dan keyingisi tushib qolardi).
 * `_t2_akt_hisob_v1` kreditor shartnomada shuni ishlatadi, shuning uchun `t2_avans_zachet_v1`, `t2_tolov_zanjir_v1` (buxgalteriya) va hisob-kitob ekrani bir xil raqam beradi. Debitor (buyurtmachi) hisobi o'zgarmagan.
 * `tolanadi = akt (QQS bilan) - ushlanma - avans`. Qaytish vaqti kelgan ushlanma ayirilmaydi.
-* Noma'lum = NULL + sababi: `ZACHET_FOIZ_NOMALUM`, `USHLANMA_NOMALUM`, `AVANS_SUMMA_NOMALUM`, `AKT_SUMMA_NOMALUM`, `AVANS_QOLDIQ_NOMALUM`, `QAYTARIM_BOGSIZ` (aktga bog'lanmagan qaytarim avansdan qaytganmi, yozuvdan bilinmaydi).
+* Noma'lum = NULL + sababi: `ZACHET_FOIZ_NOMALUM`, `USHLANMA_NOMALUM`, `AVANS_SUMMA_NOMALUM`, `AKT_SUMMA_NOMALUM`, `AVANS_QOLDIQ_NOMALUM`, `QAYTARIM_BOGSIZ`. `BOSHQA_SHARTNOMA` = akt boshqa shartnoma bo'yicha qabul qilingan, hisobi o'sha yerda.
 
 ## 7. Egasi hal qilgan (26 va 28.12.2026)
 
@@ -90,11 +101,14 @@ To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi 
 
 ### Egasidan so'raladi
 
-**O'z aktini qabul qilish.** Subpudratchida ham, bosh pudratchida ham a'zo odam subpudrat aktini o'zi qabul qila olsinmi? Bugun prodda qila oladi (sinovda takrorlandi). Bu tarmoqda yopilgan: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; boshqa hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Egasi shu qoidani F-2 uchun hal qilgan (20270303180000), usul o'sha.
+**Ayirilgan avans qachon qotadi?** Qoralamada: akt qabul qilingan kuni, faqat shu kungacha berilgan avansdan (§6). Boshqa yo'li: har ochilganda hamma aktga qayta taqsimlash, unda to'lab bo'lingan akt ham keyin o'zgarib ketadi. Ta'siri: avans to'lovi aktdan keyin kiritilsa, orqa sana bilan bo'lsa ham, u keyingi aktdan ayiriladi.
+
+**O'z aktini qabul qilish.** Subpudratchida ham, bosh pudratchida ham a'zo odam subpudrat aktini o'zi qabul qila olsinmi? Bugun prodda qila oladi (sinovda takrorlandi). Bu tarmoqda yopilgan: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; boshqa hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Aktni yozgan yoki yuborgan odam keyin subpudratchidan chiqib ketgan bo'lsa ham qabul qila olmaydi. Egasi shu qoidani F-2 uchun hal qilgan (20270303180000), usul o'sha.
 
 Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov
 
 `supabase/tests/sub-zanjir-oyna-pglite.mjs`: 5 kompaniya (A-B-C-D-E), kasr hajmlar, qayta yuborish va qabul, tuzatish, halqa va chuqurlik, qatorni bo'lish, qo'shimcha kelishuv, hamma o'qish funksiyasida narx va nom siri, ushlanma, avans zachoti (foiz, qoldiq chegarasi, tartib, takror, noma'lum shartlar), subpudratchi prorabi.
-`frontend/functions/_shared/oyna-narx.test.ts`: shlyuz uchidan uchigacha, prorab, PTO, rahbar, alohida ruxsatli prorab.
+`frontend/functions/_shared/oyna-narx.test.ts`, `oyna-narx-royxat.test.ts`: shlyuz uchidan uchigacha, ruxsat ro'yxatining to'liqligi, prorab, PTO, rahbar, alohida ruxsatli prorab.
+`frontend/functions/api/sb-ikki-filtr.test.ts`: ikki joyda ikki xil obyekt yuborilganda begona kompaniya puli chiqmaydi.

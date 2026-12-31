@@ -61,7 +61,7 @@ export type TopshirishQatori = { qator_id: number; hajm?: number | null; narx?: 
 
 export const subIshlarimOl = (k: number) => royxatTekshir(tomonOqi<{ ishlar: SubIsh[] }>('sub_ishlarim', k), 'ishlar');
 export const subBoshqaruvOl = (k: number, obyektId: number) => royxatTekshir(tomonOqi<{ topshiriqlar: SubTopshiriq[] }>('sub_boshqaruv', k, { obyekt_id: obyektId }), 'topshiriqlar');
-export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => royxatTekshir(tomonOqi<{ aktlar: SubAktQisqa[] }>('sub_aktlar', k, { yonalish }), 'aktlar');
+export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => royxatTekshir(tomonOqi<{ aktlar: SubAktQisqa[]; jami_soni?: number }>('sub_aktlar', k, { yonalish }), 'aktlar');
 export const subAktTafsilotOl = (k: number, aktId: number) => royxatTekshir(tomonOqi<SubAktTafsilot>('sub_akt', k, { sub_akt_id: aktId }), 'qatorlar');
 export const subTolovOl = (k: number) => royxatTekshir(tomonOqi<{ aktlar: SubTolovQator[] }>('sub_tolov', k), 'aktlar');
 

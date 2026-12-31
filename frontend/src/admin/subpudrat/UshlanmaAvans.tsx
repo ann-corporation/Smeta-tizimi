@@ -44,13 +44,14 @@ export function ShartlarXulosa({ s }: { s: Shartlar | null | undefined }) {
       <li>{t('Avans')}: {s.avans_soni === 0 ? t('berilmagan') : s.avans_jami_qqs_bilan == null ? t('noma‘lum') : <><Money value={s.avans_jami_qqs_bilan} /> {t('(QQS bilan)')}</>}
         {s.avans_zachet_foiz != null && <> · {t('shartnomada har aktdan {f}% hisobga olinadi', { f: s.avans_zachet_foiz })}</>}</li>
       {!!s.avans_soni && s.avans_qoldiq_qqs_bilan !== undefined && <li data-testid="avans-qoldiq">{t('Aktlardan ayirilgan avans')}: {s.zachet_jami_qqs_bilan == null ? t('noma‘lum') : <Money value={s.zachet_jami_qqs_bilan} />}
-        {' · '}{t('avans qoldig‘i')}: {s.avans_qoldiq_qqs_bilan == null ? <>{t('noma‘lum')}{s.avans_zachet_foiz == null && <> ({avansSababi('ZACHET_FOIZ_NOMALUM')})</>}</> : <><Money value={s.avans_qoldiq_qqs_bilan} /> {t('(QQS bilan)')}</>}</li>}
+        {' · '}{t('avans qoldig‘i')}: {s.avans_qoldiq_qqs_bilan == null ? <>{t('noma‘lum')}{s.avans_qoldiq_sabab ? <> ({avansSababi(s.avans_qoldiq_sabab)})</> : s.avans_zachet_foiz == null && <> ({avansSababi('ZACHET_FOIZ_NOMALUM')})</>}</> : <><Money value={s.avans_qoldiq_qqs_bilan} /> {t('(QQS bilan)')}</>}</li>}
     </ul>
   );
 }
 
 /** Bitta qabul qilingan akt: ushlangan summa, ayirilgan avans, to'lanadigan summa va shu aktga bog'langan to'lov. */
 export function AktUshlanma({ a, s }: { s?: Shartlar | null; a: Pick<HkAkt, 'holat' | 'ushlanma' | 'tolangan_aktga_qqs_bilan' | 'avans_zachet' | 'tolanadi_qqs_bilan' | 'tolanadi_sabab'> }) {
+  if (a.holat === 'qabul' && a.tolanadi_sabab === 'BOSHQA_SHARTNOMA') return <span className="w-full text-[12px] text-text-mute">{t('Bu akt boshqa shartnoma bo‘yicha qabul qilingan, hisobi o‘sha shartnomada')}</span>;
   if (a.holat !== 'qabul' || !a.ushlanma) return null;
   const u = a.ushlanma;
   const z = a.avans_zachet;

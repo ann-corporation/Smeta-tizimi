@@ -67,5 +67,7 @@
   "Bu foiz qabul qilingan {n} ta aktga ham yoziladi va keyin ularda o‘zgarmaydi. Shartnoma bilan solishtirib saqlang.": {"ru": "Этот процент применится и к принятым актам ({n}) и потом в них не изменится. Сверьте с договором перед сохранением.", "en": "This percentage also applies to {n} accepted acts and will not change in them later. Check it against the contract before saving."},
   "Shartnoma shu orada o‘zgargan. Yangilandi, foizlarni qayta tekshiring.": {"ru": "Договор за это время изменился. Данные обновлены, проверьте проценты ещё раз.", "en": "The contract has changed meanwhile. Data refreshed, check the percentages again."},
   "qabul qilingan aktlarda": {"ru": "в принятых актах", "en": "in accepted acts"},
-  "{f}%, akt qabul qilingandagi foiz": {"ru": "{f}%, как при приёмке акта", "en": "{f}%, as when the act was accepted"}
+  "{f}%, akt qabul qilingandagi foiz": {"ru": "{f}%, как при приёмке акта", "en": "{f}%, as when the act was accepted"},
+  "Bu akt boshqa shartnoma bo‘yicha qabul qilingan, hisobi o‘sha shartnomada": {"ru": "Этот акт принят по другому договору, расчёт — в том договоре", "en": "This act was accepted under another contract; its figures are there"},
+  "Faqat oxirgi {n} ta akt ko‘rinmoqda, jami {j} ta. Bu yerdagi son va summaga qolganlari kirmagan.": {"ru": "Показаны только последние акты: {n} из {j}. Остальные не вошли в количество и сумму здесь.", "en": "Only the latest {n} of {j} acts are shown. The rest are not in the count and sum here."}
 }

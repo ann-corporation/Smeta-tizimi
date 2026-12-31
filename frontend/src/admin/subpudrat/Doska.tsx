@@ -8,6 +8,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { FaqatBoshqaruv, useSubBoshqaradi } from './FaqatBoshqaruv';
 import { toast } from '../../umumiy/ui/Toast';
 import { DataTable, EmptyState, ErrorState, LoadingState, Money, PageHeader, Quantity, StatusBadge, type Column } from '../../umumiy/ui/tizim';
+import { AktlarKesildi } from './AktlarKesildi';
 import { subAktQarori, subAktTafsilotOl, subAktlarOl, subBoshqaruvOl, type SubAktQisqa, type SubAktTafsilot, type SubTopshiriq } from '../../api/t2-sub';
 import { eskiTopshiriqlarOl, type EskiTopshiriq } from './eskiTopshiriqlar';
 import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
@@ -36,7 +37,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
   const boshqaradi = useSubBoshqaradi();
   const kid = joriy?.id ?? null;
   const otish = useNavigate();
-  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null);
+  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null); const [aktSoni, setAktSoni] = useState<number | null>(null);
   const [qatorlar, setQatorlar] = useState<DoskaQatori[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [eski, setEski] = useState<EskiTopshiriq[] | null | undefined>(undefined);
@@ -78,7 +79,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
       Promise.all(faol.map(async (q) => [q.id, await hisobOl(kid, q.id)] as const)),
     ]);
     if (!ak.ok) { setXato(t(ak.error)); return; }
-    setAktlar(ak.natija.aktlar);
+    setAktlar(ak.natija.aktlar); setAktSoni(ak.natija.jami_soni ?? null);
     const top = new Map(tops.map(([o, r]) => [o, r.ok ? r.natija.topshiriqlar : null]));
     const his = new Map(hisoblar.map(([id, r]) => [id, r.ok ? r.natija : null]));
     setQatorlar(faol.map((q) => {
@@ -174,6 +175,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
 
       {xato && <ErrorState reason={xato} onRetry={() => setKalit((k) => k + 1)} />}
 
+      <AktlarKesildi korinadi={aktlar?.length ?? 0} jami={aktSoni} />
       {(javobKutayotgan.length > 0 || kelganAktlar.length > 0 || qkKutayotgan.length > 0) && (
         <section className="fz-panel flex flex-col gap-2" aria-label={t('Sizni kutyapti')}>
           <h3 className="m-0 text-[14px] font-semibold">{t('Sizni kutyapti')}</h3>

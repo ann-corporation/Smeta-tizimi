@@ -1,5 +1,6 @@
 /** To'lov tomoni: ushlanma, qaytarish sanasi, avans va aktga to'langan summa; noma'lum 0 ga aylanmaydi, bosh pudratchi siri chizilmaydi. */
 // @vitest-environment jsdom
+import { AktlarKesildi } from './AktlarKesildi';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -105,6 +106,19 @@ describe('foiz almashgan akt', () => {
     render(<AktUshlanma a={{ ...akt, avans_zachet: { foiz: 10, summa_qqs_bilan: 100, sabab: null } }} s={{ ...shartlar, retention_foiz: 8, avans_zachet_foiz: 10 }} />);
     const m = screen.getByTestId('akt-ushlanma').textContent ?? '';
     expect(m).toContain('Ushlanma (5%, akt qabul qilingandagi foiz): 45'); expect(m).toContain('Avansdan: 100');
+  });
+});
+
+describe('avans muhri va kesilgan ro‘yxat', () => {
+  it('qoldiq noma‘lum bo‘lsa sababi aytiladi; boshqa shartnomadagi akt o‘sha yerga yo‘llanadi', () => {
+    render(<ShartlarXulosa s={{ ...shartlar, avans_zachet_foiz: 20, zachet_jami_qqs_bilan: 200, avans_qoldiq_qqs_bilan: null, avans_qoldiq_sabab: 'QAYTARIM_BOGSIZ' }} />);
+    expect(screen.getByTestId('avans-qoldiq').textContent).toMatch(/200.*avans qoldig‘i: noma‘lum \(qaytarilgan pul aktga bog‘lanmagan\)/);
+    render(<AktUshlanma a={{ holat: 'qabul', ushlanma: undefined, tolanadi_sabab: 'BOSHQA_SHARTNOMA' } as unknown as Parameters<typeof AktUshlanma>[0]['a']} />);
+    expect(document.body.textContent).toContain('Bu akt boshqa shartnoma bo‘yicha qabul qilingan');
+  });
+  it('ro‘yxat kesilgan bo‘lsa aytiladi, to‘liq bo‘lsa jim', () => {
+    const { rerender } = render(<AktlarKesildi korinadi={3} jami={3} />); expect(screen.queryByTestId('aktlar-kesildi')).toBeNull();
+    rerender(<AktlarKesildi korinadi={1000} jami={1100} />); expect(screen.getByTestId('aktlar-kesildi').textContent).toContain('oxirgi 1000 ta akt ko‘rinmoqda, jami 1100 ta');
   });
 });
 

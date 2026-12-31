@@ -131,7 +131,7 @@ export type Ushlanma = { foiz: number | null; summa_qqs_siz: number | null; hola
 export type Shartlar = {
   retention_foiz: number | null; kafolat_oy: number | null; avans_zachet_foiz: number | null; retention_jami_qqs_siz: number | null; retention_nomalum_akt: number | null;
   qaytarish_sanasi: string | null; sana_sabab: string | null; avans_jami_qqs_bilan: number | null; avans_soni: number | null;
-  zachet_jami_qqs_bilan?: number | null; avans_qoldiq_qqs_bilan?: number | null;
+  zachet_jami_qqs_bilan?: number | null; avans_qoldiq_qqs_bilan?: number | null; avans_qoldiq_sabab?: string | null;
 };
 export type HisobKitob = { shartlar?: Shartlar | null; shartnoma?: { id: number; versiya: number } | null; tomon: Tomon; aktlar: HkAkt[]; tolangan: number | null; tolov_sabab: string | null; qk: { raqam: number; kim_tomon: Tomon } | null; bp_xarajat: number | null };
 export type Rekvizit = { nom: string | null; inn: string | null; manzil: string | null; rahbar: string | null; telefon: string | null; bank: string | null; hisob_raqam: string | null; mfo: string | null };
@@ -141,7 +141,7 @@ const ushlanmaTozala = (x: unknown): Ushlanma | null => (obj(x) ? { foiz: son(x.
 const shartlarTozala = (x: unknown): Shartlar | null => (obj(x) ? {
   retention_foiz: son(x.retention_foiz), kafolat_oy: son(x.kafolat_oy), avans_zachet_foiz: son(x.avans_zachet_foiz), retention_jami_qqs_siz: son(x.retention_jami_qqs_siz),
   retention_nomalum_akt: son(x.retention_nomalum_akt), qaytarish_sanasi: matn(x.qaytarish_sanasi), sana_sabab: matn(x.sana_sabab), avans_jami_qqs_bilan: son(x.avans_jami_qqs_bilan), avans_soni: son(x.avans_soni),
-  zachet_jami_qqs_bilan: son(x.zachet_jami_qqs_bilan), avans_qoldiq_qqs_bilan: son(x.avans_qoldiq_qqs_bilan),
+  zachet_jami_qqs_bilan: son(x.zachet_jami_qqs_bilan), avans_qoldiq_qqs_bilan: son(x.avans_qoldiq_qqs_bilan), avans_qoldiq_sabab: typeof x.avans_qoldiq_sabab === 'string' ? x.avans_qoldiq_sabab : null,
 } : null);
 /** Akt jami: serverda saqlangan (F-2 podvali) bo'lsa o'sha, aks holda qatorlardan hisob-yadroda (qator bo'yicha QQS, qarz yozuvi bilan bir xil). */
 function aktJami(a: Xom): Pick<HkAkt, 'jami_qqs_siz' | 'jami_qqs_bilan'> {

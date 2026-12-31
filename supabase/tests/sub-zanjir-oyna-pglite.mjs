@@ -204,7 +204,7 @@ assert.deepEqual(await tarif(), oldin);
 await db.exec(oqi(MIG + '.sql'));
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 const ozg = oldin.fn.filter((x) => birinchi.fn.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '')).sort();
-assert.deepEqual(ozg, ['_t2_akt_hisob_v1', '_t2_kutilmoqda_asos', '_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_qaror_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
+assert.deepEqual(ozg, ['_t2_akt_hisob_v1', '_t2_kutilmoqda_asos', '_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', '_t2_tolov_zanjir_sub_aktlar_v1', 't2_sub_akt_qaror_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
   't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_topshir_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1', 't2_tomon_taqdimlar_v1']);
 ok('migratsiya: takror qo\'llash, rollback (funksiya, indeks, trigger, huquq aynan avvalgidek), acceptance; o\'zgargan funksiyalar ro\'yxati aniq');
 
@@ -395,12 +395,12 @@ await db.exec(`insert into t2_tolov(kompaniya_id, shartnoma_id, sana, summa, tur
   (1,202,'2026-12-21',-5000,'qaytarim','faol',${Number(yb.sub_akt_id)}), (1,202,'2026-12-22',3000,'qaytarim','faol',null),
   (1,202,'2026-12-23',-999,'qaytarim','bekor',${Number(yb.sub_akt_id)}), (3,302,'2026-12-21',77,'qaytarim','faol',${Number(yc.sub_akt_id)})`);
 const [qa, qb, qc] = [await hk('A', ab.id), await hk('B', ab.id), await hk('C', bc.id)];
-for (const x of [qa, qb]) { assert.equal(Number(x.tolangan), 42000); assert.equal(Number(x.aktlar[0].tolangan_aktga_qqs_bilan), 25000); assert.deepEqual(x.shartlar, hb.shartlar); }
+for (const x of [qa, qb]) { assert.equal(Number(x.tolangan), 42000); assert.equal(Number(x.aktlar[0].tolangan_aktga_qqs_bilan), 25000); assert.deepEqual(x.shartlar, { ...hb.shartlar, avans_qoldiq_qqs_bilan: null, avans_qoldiq_sabab: 'QAYTARIM_BOGSIZ' }, 'oddiy to\'lovdan keyingi bog\'lanmagan qaytarim: qoldiq noma\'lum, sababi aytiladi'); }
 assert.equal(Number(qc.tolangan), 700); assert.equal(Number(qc.aktlar[0].tolangan_aktga_qqs_bilan), 700);
 ok('qaytarilgan pul (manfiy yoki musbat yozilgan) to\'langandan bir marta ayiriladi, ikki tomon bir xil raqam ko\'radi');
 const hd = await hk('D', cd.id);
 assert.equal(hd.shartlar, null); assert.equal(hd.tolov_sabab, 'SHARTNOMA_YOQ'); assert.equal(hd.tolangan, null);
-await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302; update t2_sub_akt set muhr_ushlanma_foiz = null`); // foizi hech qachon yozilmagan shartnoma
+await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302; update t2_sub_akt set muhr_ushlanma_foiz = null, muhr_zachet = null`); // foizi hech qachon yozilmagan shartnoma
 const hn = await hk('C', bc.id);
 assert.equal(hn.aktlar[0].ushlanma.holat, 'nomalum'); assert.equal(hn.aktlar[0].ushlanma.summa_qqs_siz, null); assert.equal(hn.shartlar.retention_jami_qqs_siz, null);
 ok('ushlanma, qaytish sanasi, avans va aktga to\'lov har shartnomaning o\'zidan; kiritilmagan shart = noma\'lum, 0 emas');
@@ -415,38 +415,39 @@ const tezAkt = async (oy, hajm) => {
   const u = await call('t2_sub_akt_yubor_v1', 31, 3, Number(y.id), null, randomUUID()); assert.equal(u.ok, true, J(u));
   const k = await qaror('A', await V('select taqdim_id from t2_sub_akt where id = $1', [Number(y.id)])); assert.equal(k.ok, true, J(k)); return Number(y.id);
 };
-const dek2 = await tezAkt('2026-12-01', 4), noy = await tezAkt('2026-11-01', 6); // QQS bilan 2240 va 3360; noyabrniki keyin yozilgan, lekin oldin turadi
+const dek2 = await tezAkt('2026-12-01', 4), noy = await tezAkt('2026-11-01', 6); // QQS bilan 2240 va 3360; noyabrniki keyin qabul qilingan, shuning uchun oxirida turadi
 // Bu guruh arifmetikani turli foizda sinaydi, shuning uchun muhr har safar olib tashlanadi; muhrning o'zi keyingi guruhda.
-const zach = async (foiz) => { await q(`update t2_shartnoma set avans_zachet_foiz = $1 where id = 202`, [foiz]); await db.exec('update t2_sub_akt set muhr_avans_foiz = null'); return q(`select * from public._t2_sub_avans_zachet_v1(1, 202)`); };
+const zach = async (foiz) => { await q(`update t2_shartnoma set avans_zachet_foiz = $1 where id = 202`, [foiz]); await db.exec('update t2_sub_akt set muhr_avans_foiz = null, muhr_zachet = null'); return q(`select * from public._t2_sub_avans_zachet_v1(1, 202)`); };
 const AJ1 = Number(await V(`select summa_qqs_bilan from t2_sub_akt where id = $1`, [Number(yb.sub_akt_id)])); assert.equal(tiyin(AJ1), Math.round(r2(70.333333, 1000.55) * 1.12));
 const son = (x) => (x == null ? null : tiyin(x));
 const teng = (r, kut) => assert.deepEqual(r.map((x) => [x.sub_akt_id == null ? null : Number(x.sub_akt_id), son(x.zachet_qqs_bilan), son(x.qoldiq_qqs_bilan), x.sabab]), kut);
 const yid = Number(yb.sub_akt_id);
 // 10%: avans hali tugamaydi.
 const u1 = Math.round(tiyin(AJ1) * 0.1);
-teng(await zach(10), [[noy, 33600, 1966400, null], [yid, u1, 1966400 - u1, null], [dek2, 22400, 1966400 - u1 - 22400, null], [null, null, 1966400 - u1 - 22400, null]]);
-// 26%: ikkinchi aktda foiz bo'yicha 20492 chiqardi, qoldiq bilan cheklanadi; keyingi aktdan 0 ayiriladi. Jami ayirilgan = avans.
-teng(await zach(26), [[noy, 87360, 1912640, null], [yid, 1912640, 0, null], [dek2, 0, 0, null], [null, null, 0, null]]);
+teng(await zach(10), [[yid, u1, 2000000 - u1, null], [dek2, 22400, 2000000 - u1 - 22400, null], [noy, 33600, 2000000 - u1 - 56000, null], [null, null, 2000000 - u1 - 56000, null]]);
+// 25%: birinchi aktdan 19704, ikkinchisida foiz bo'yicha 560 chiqardi, qoldiq bilan cheklanadi; keyingi aktdan 0 ayiriladi. Jami ayirilgan = avans.
+const u25 = Math.round(tiyin(AJ1) * 0.25), q25 = 2000000 - u25; assert.ok(q25 > 0 && q25 < 56000);
+teng(await zach(25), [[yid, u25, q25, null], [dek2, q25, 0, null], [noy, 0, 0, null], [null, null, 0, null]]);
 const [av, bv] = [await hk('A', ab.id), await hk('B', ab.id)];
 assert.deepEqual(av.shartlar, bv.shartlar); assert.deepEqual(av.aktlar, bv.aktlar);
-assert.equal(son(bv.shartlar.zachet_jami_qqs_bilan), 2000000); assert.equal(son(bv.shartlar.avans_qoldiq_qqs_bilan), 0); assert.equal(Number(bv.shartlar.avans_zachet_foiz), 26);
+assert.equal(son(bv.shartlar.zachet_jami_qqs_bilan), 2000000); assert.equal(son(bv.shartlar.avans_qoldiq_qqs_bilan), 0); assert.equal(Number(bv.shartlar.avans_zachet_foiz), 25);
 const ushl = tiyin(Math.round(Number(yb.summa_qqs_siz) * 5) / 100);
-assert.equal(son(bv.aktlar[0].avans_zachet.summa_qqs_bilan), 1912640); assert.equal(son(bv.aktlar[0].tolanadi_qqs_bilan), tiyin(AJ1) - ushl - 1912640); assert.equal(bv.aktlar[0].tolanadi_sabab, null);
+assert.equal(son(bv.aktlar[0].avans_zachet.summa_qqs_bilan), u25); assert.equal(son(bv.aktlar[0].tolanadi_qqs_bilan), tiyin(AJ1) - ushl - u25); assert.equal(bv.aktlar[0].tolanadi_sabab, null);
 assert.deepEqual((await hk('B', ab.id)).aktlar, bv.aktlar, 'takror ochish hech narsani qayta ayirmaydi');
 // Buxgalteriya funksiyasi ham xuddi shu raqamni beradi (obyekt filtri balansni buzmaydi).
 await db.exec(`alter table t2_forma3 add column if not exists raqam text, add column if not exists esf_holat text;
   create function public.t2_qarz_svod_v1(a bigint, b bigint) returns jsonb language sql as $$ select '{"ok":true,"qatorlar":[{"shartnoma_id":202,"raqam":"SH-SUB","yonalish":"kreditor","obyektlar":[{"id":101},{"id":102}]}]}'::jsonb $$`); // STUB: qarzdorlik svodi
 const bx = (await call('t2_avans_zachet_v1', 1, 11, 202)).qatorlar[0];
 assert.deepEqual([son(bx.zachet_jami_qqs_bilan), son(bx.avans_qoldiq_qqs_bilan), Number(bx.zachet_nomalum_akt)], [2000000, 0, 0], J(bx));
-assert.deepEqual(bx.aktlar.map((x) => [Number(x.sub_akt_id), son(x.avans_zachet.summa_qqs_bilan)]), [[noy, 87360], [yid, 1912640], [dek2, 0]]);
+assert.deepEqual(bx.aktlar.map((x) => [Number(x.sub_akt_id), son(x.avans_zachet.summa_qqs_bilan)]), [[noy, 0], [yid, u25], [dek2, q25]]);
 const fz = (await call('t2_tolov_zanjir_v1', 1, 11, 102, null)).quyi.find((x) => Number(x.shartnoma_id) === 202);
 assert.equal(fz.sub_aktlar.length, 2); assert.equal(son(fz.hisob.avans_qoldiq_qqs_bilan), 0);
-for (const x of fz.sub_aktlar) assert.equal(son(x.avans_zachet.summa_qqs_bilan), Number(x.id) === noy ? 87360 : 0);
+for (const x of fz.sub_aktlar) assert.equal(son(x.avans_zachet.summa_qqs_bilan), Number(x.id) === noy ? 0 : q25);
 // Ushlanma qaytish vaqti kelgan akt: ushlanma endi ayirilmaydi.
 await db.exec('savepoint k'); await db.exec(`update t2_shartnoma set yakuniy_qabul_sana = '2020-01-01' where id = 202`);
-assert.equal(son((await hk('B', ab.id)).aktlar[0].tolanadi_qqs_bilan), tiyin(AJ1) - 1912640); await db.exec('rollback to savepoint k');
+assert.equal(son((await hk('B', ab.id)).aktlar[0].tolanadi_qqs_bilan), tiyin(AJ1) - u25); await db.exec('rollback to savepoint k');
 // Noma'lum hech qachon 0 emas: foiz yo'q, aktga bog'lanmagan qaytarim, summasi noma'lum avans.
-teng(await zach(null), [[noy, null, null, 'ZACHET_FOIZ_NOMALUM'], [yid, null, null, 'ZACHET_FOIZ_NOMALUM'], [dek2, null, null, 'ZACHET_FOIZ_NOMALUM'], [null, null, null, null]]);
+teng(await zach(null), [[yid, null, null, 'ZACHET_FOIZ_NOMALUM'], [dek2, null, null, 'ZACHET_FOIZ_NOMALUM'], [noy, null, null, 'ZACHET_FOIZ_NOMALUM'], [null, null, null, null]]);
 let nk = (await hk('B', ab.id)); assert.equal(nk.aktlar[0].tolanadi_qqs_bilan, null); assert.equal(nk.aktlar[0].tolanadi_sabab, 'ZACHET_FOIZ_NOMALUM'); assert.equal(nk.shartlar.zachet_jami_qqs_bilan, null);
 assert.ok((await zach(0)).slice(0, 3).every((x) => Number(x.zachet_qqs_bilan) === 0 && x.sabab === null), 'yozilgan 0% - noma\'lum emas');
 await db.exec('savepoint k'); await db.exec(`insert into t2_tolov(kompaniya_id, shartnoma_id, sana, summa, tur) values (1,202,'2026-12-24',-100,'qaytarim')`);
@@ -457,7 +458,7 @@ assert.ok((await zach(26)).every((x) => x.zachet_qqs_bilan === null && x.sabab =
 await db.exec(`update t2_shartnoma set retention_foiz = 10 where id = 302`);
 const yo = (await hk('C', bc.id)).aktlar[0], AJ2 = Number(await V(`select summa_qqs_bilan from t2_sub_akt where id = $1`, [Number(yc.sub_akt_id)]));
 assert.equal(yo.avans_zachet.sabab, 'AVANS_YOQ'); assert.equal(son(yo.tolanadi_qqs_bilan), tiyin(AJ2) - tiyin(Math.round(Number(yc.summa_qqs_siz) * 10) / 100));
-await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302; update t2_sub_akt set muhr_ushlanma_foiz = null`);
+await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302; update t2_sub_akt set muhr_ushlanma_foiz = null, muhr_zachet = null`);
 nk = (await hk('C', bc.id)).aktlar[0]; assert.equal(nk.tolanadi_qqs_bilan, null); assert.equal(nk.tolanadi_sabab, 'USHLANMA_NOMALUM');
 await db.exec('rollback');
 ok('avans har aktdan shartnoma foizi bo\'yicha ayiriladi, qoldiqdan oshmaydi, ikki tomon va buxgalteriya bir xil raqam ko\'radi; noma\'lum shart 0 emas');
@@ -496,6 +497,60 @@ assert.equal((await foizYoz({ retention_foiz: 3 }, 46)).ok, true, 'buxgalter yoz
 assert.equal((await call('t2_shartnoma_tolov_param_v1', 46, 1, 202, 1, J({ retention_foiz: 4 }), 'qolda', false, randomUUID())).code, 'STALE_VERSION');
 await db.exec('rollback');
 ok('foiz almashsa qabul qilingan akt eski foizda qoladi, yangisi yangi foizda; foizni faqat shartnomani o\'zgartira oladigan yozadi');
+
+// ───── Zachet muhri (nazorat 10b, M1-M4): ayirma qabulda muhrlanadi, faqat aktgacha berilgan avans, manfiy yo'q, 0 so'mlik akt, shartnoma ko'chishi ─────
+await db.exec('begin');
+await db.exec(`update t2_tolov set holat = 'bekor' where shartnoma_id = 202; insert into t2_shartnoma(id, kompaniya_id, raqam, avans_zachet_foiz) select 203, 1, 'YANGI', 50`);
+await db.exec(`update t2_shartnoma set avans_zachet_foiz = 50, retention_foiz = null where id = 202; update t2_sub_akt set muhr_zachet = 0, muhr_ushlanma_foiz = null`);
+await db.exec('update t2_qator set hajm = 100 where id = 11');
+const nt = await call('t2_sub_topshir_v1', 11, 1, 2, 102, J([{ qator_id: 11, hajm: 40, narx: 500 }]), null, 202, 12, null); assert.equal(nt.ok, true, J(nt));
+const nTop = Number(await V(`select id from t2_sub_topshiriq where obyekt_id = 102 and holat = 'faol'`));
+const nAkt = async (oy, hajm, kun) => {
+  const y = await call('t2_sub_akt_yoz_v1', 31, 3, 2, 102, oy, J([{ topshiriq_id: nTop, hajm }]), null, null, null, randomUUID()); assert.equal(y.ok, true, J(y));
+  assert.equal((await call('t2_sub_akt_yubor_v1', 31, 3, Number(y.id), null, randomUUID())).ok, true);
+  const k = await qaror('A', await V('select taqdim_id from t2_sub_akt where id = $1', [Number(y.id)])); assert.equal(k.ok, true, J(k));
+  // Qabul kuni boshqa bo'lgandek: vaqt suriladi va ayirma o'sha kun bilan qayta muhrlanadi.
+  if (kun) { await q(`update t2_sub_akt set muhr_vaqt = $2::date + time '12:00', muhr_zachet = null where id = $1`, [Number(y.id), kun]); await db.exec('select public._t2_sub_avans_muhrla_v1(1, 202)'); }
+  return Number(y.id);
+};
+const zq = async (sh = 202) => { const r = await q(`select * from public._t2_sub_avans_zachet_v1(1, ${sh})`); return Object.fromEntries(r.filter((x) => Number(x.sub_akt_id) !== yid).map((x) => [x.sub_akt_id ?? 'jami', x.sabab && x.zachet_qqs_bilan == null && x.qoldiq_qqs_bilan == null ? x.sabab : son(x.sub_akt_id == null ? x.qoldiq_qqs_bilan : x.zachet_qqs_bilan)])); };
+const avans = (sana, summa, tur = 'avans') => q(`insert into t2_tolov(kompaniya_id, shartnoma_id, sana, summa, tur) values (1,202,$1,$2,$3) returning id`, [sana, summa, tur]).then((r) => Number(r[0].id));
+await db.exec(`update t2_sub_akt set muhr_vaqt = '2026-12-31' where id = ${yid}`);
+// M1: yanvar akti 1120, keyin 5-fevralda avans 600, keyin fevral akti 1120, 50%: yanvardan 0, fevraldan 560, qoldiq 40.
+const yan = await nAkt('2027-01-01', 2, '2027-01-31'); await avans('2027-02-05', 600); assert.deepEqual(await zq(), { [yan]: 0, jami: 60000 });
+const fev = await nAkt('2027-02-01', 2, '2027-02-28'); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, jami: 4000 });
+// Orqaga sanalangan avans va keyin qabul qilingan oldingi oyning akti ham muhrlangan ayirmani o'zgartirmaydi: yangi avans keyingi aktlarga.
+const orqa = await avans('2027-01-10', 100); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, jami: 14000 });
+const mart = await nAkt('2026-12-01', 2, '2027-03-31'); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, [mart]: 14000, jami: 0 });
+await db.exec('savepoint k'); await db.exec(`update t2_shartnoma set avans_zachet_foiz = 100 where id = 202`); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, [mart]: 14000, jami: 0 }); await db.exec('rollback to savepoint k');
+// Avansning o'zi bekor qilinsa yo'q puldan ayirma qolmaydi, qoldiq manfiy bo'lmaydi.
+await db.exec('savepoint k'); await db.exec(`update t2_tolov set holat = 'bekor' where id = ${orqa}`); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, [mart]: 4000, jami: 0 });
+await db.exec(`update t2_tolov set holat = 'bekor' where tur = 'avans' and shartnoma_id = 202`); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 0, [mart]: 0, jami: 'AVANS_YOQ' }); await db.exec('rollback to savepoint k');
+// M4: topshiriq boshqa shartnomaga o'tsa ham qabul qilingan akt o'z shartnomasida qoladi, eski avans qayta ochilmaydi.
+await db.exec('savepoint k'); await db.exec(`update t2_sub_topshiriq set shartnoma_id = 203 where id = ${nTop}`);
+assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, [mart]: 14000, jami: 0 }); assert.deepEqual(await zq(203), { jami: 'AVANS_YOQ' });
+assert.deepEqual((await call('_t2_tolov_zanjir_sub_aktlar_v1', 1, 11, 102, null)).map((x) => [Number(x.id), Number(x.shartnoma_id)]).sort(), [yan, fev, mart].map((x) => [x, 202]).sort());
+await db.exec('rollback to savepoint k');
+// M3: hamma narxi 0 bo'lgan akt = 0 so'm, keyingi qoldiq noma'lum bo'lib qolmaydi.
+await db.exec(`update t2_sub_topshiriq set narx = 0 where id = ${nTop}`); const nol = await nAkt('2027-04-01', 1, '2027-04-30'); await db.exec(`update t2_sub_topshiriq set narx = 500 where id = ${nTop}`);
+assert.equal(await V(`select count(*)::int from t2_qarz_asos where operation_id = md5('sub_akt_qarz:${nol}')::uuid`), 0); await avans('2027-05-01', 1000);
+const may = await nAkt('2027-05-01', 2, '2027-05-31'); assert.deepEqual(await zq(), { [yan]: 0, [fev]: 56000, [mart]: 14000, [nol]: 0, [may]: 56000, jami: 44000 });
+// M2: 100% da avans (akt - ushlanma) dan oshmaydi, "to'lanadi" manfiy emas: akt 5600, ushlanma 5% (250) -> 5350.
+await db.exec(`update t2_shartnoma set avans_zachet_foiz = 100, retention_foiz = 5 where id = 202`); await avans('2027-06-01', 10000);
+const iyun = await nAkt('2027-06-01', 10, '2027-06-30'); assert.equal((await zq())[iyun], 535000);
+// Aktga bog'lanmagan qaytarim: oddiy to'lov bo'lmagan shartnomada u avansdan qaytgan va qoldiqdan ayiriladi; to'lov bo'lgandan keyin esa noma'lum, lekin muhrlangan aktlar o'zgarmaydi.
+const oldinQ = await zq(); await avans('2027-07-01', -1000, 'qaytarim'); assert.deepEqual(await zq(), { ...oldinQ, jami: oldinQ.jami - 100000 });
+await avans('2027-07-02', 5, 'tolov'); await avans('2027-07-03', -7, 'qaytarim'); assert.deepEqual(await zq(), { ...oldinQ, jami: 'QAYTARIM_BOGSIZ' });
+// Ro'yxat: buxgalteriya hammasini oladi, ekranga jami soni ham beriladi.
+const ro = await call('t2_sub_akt_royxat_v1', 11, 1, 'kelgan'); assert.equal(Number(ro.jami_soni), ro.aktlar.length);
+await q(`with a as (insert into t2_sub_akt(kompaniya_id, sub_kompaniya_id, aloqa_id, obyekt_id, oy, holat, kim_actor, summa_qqs_siz, summa_qqs_bilan, muhr_vaqt)
+  select 1, 3, 2, 102, '2028-01-01', 'qabul', 31, 100, 112, timestamptz '2028-01-31' + g * interval '1 second' from generate_series(1, 1100) g returning id) insert into t2_sub_akt_qator(sub_akt_id, topshiriq_id, hajm, narx) select a.id, ${nTop}, 0.1, 500 from a`);
+const kop = await call('t2_sub_akt_royxat_v1', 11, 1, 'kelgan'); assert.equal(kop.aktlar.length, 1000); assert.equal(Number(kop.jami_soni), Number(ro.jami_soni) + 1100);
+if (process.env.VAQT) for (const f of ["count(*) from _t2_sub_avans_zachet_v1(1,202)", "length(t2_sub_akt_royxat_v1(11,1,'kelgan_toliq')::text)", "length(_t2_tolov_zanjir_sub_aktlar_v1(1,11,null,202)::text)", "count(_t2_sub_akt_shartnoma_v1(id)) from t2_sub_akt", "count(_t2_sub_akt_qqs_bilan_v1(id)) from t2_sub_akt"]) { const t1 = Date.now(); await db.exec('select ' + f); console.log(f, Date.now() - t1); }
+const t0 = Date.now(); const kz = (await call('_t2_akt_hisob_v1', 1, J([{ shartnoma_id: 202, yonalish: 'kreditor' }]), '[]', J(await call('_t2_tolov_zanjir_sub_aktlar_v1', 1, 11, null, 202))))[0];
+assert.ok(kz.aktlar.length > 1100, 'buxgalteriya hisobida hamma akt bor'); assert.ok(Date.now() - t0 < 20000, `1100 akt hisobi ${Date.now() - t0} ms`); if (process.env.VAQT) console.log('1100 akt', Date.now() - t0, 'ms');
+await db.exec('rollback');
+ok('avans ayirmasi qabulda muhrlanadi: faqat aktgacha berilgan avans, manfiy yo\'q, 0 so\'mlik akt noma\'lum emas, shartnoma ko\'chsa ham qayta ochilmaydi');
 
 // ───── Subpudratchi prorabi: hajm bor, narx yo'q; bosh pudratchi prorabi avvalgidek ─────
 await db.exec('begin');
@@ -540,6 +595,9 @@ for (const o of [o1, o2]) { // o'zi yuborganini ham, hamkasbi yuborganini ham
 assert.deepEqual(await iz(), izOldin, 'rad etilganda fakt, xarajat va qarz yozilmaydi');
 assert.equal((await ozQ(41, o1, 'korilmoqda')).ok, true); assert.equal((await ozQ(41, o2, 'tuzatish', 'Hajm noto\'g\'ri')).ok, true, 'qaytarish ochiq qoladi');
 assert.equal((await ozQ(42, o1)).holat, 'qabul'); assert.equal((await ozQ(41, o1)).qayta, true, 'qabul bo\'lgan aktga takror so\'rov avvalgidek');
+// Aktni yuborgan odam keyin subpudratchi kompaniyadan chiqib ketsa ham o'z aktini qabul qilmaydi va "qabul qila oladi" ro'yxatida chiqmaydi.
+await db.exec('savepoint c'); await db.exec(`update t2_azolik set holat = 'chiqarilgan' where kompaniya_id = 3 and foydalanuvchi_id = 41`);
+const chiq = await ozQ(41, o3); assert.equal(chiq.code, 'OZ_AKT_QABUL', J(chiq)); assert.deepEqual(chiq.kim_qabul_qiladi, ['Boshqa rahbar', 'G']); await db.exec('rollback to savepoint c');
 // Ikki firmada yagona bir odam: javob boshqa a'zo qo'shishni aytadi.
 await db.exec(`update t2_azolik set holat = 'chiqarilgan' where kompaniya_id = 1 and foydalanuvchi_id in (11, 42)`);
 const yakka = await ozQ(41, o3); assert.equal(yakka.code, 'OZ_AKT_QABUL'); assert.deepEqual(yakka.kim_qabul_qiladi, []); assert.match(yakka.error, /a'zo yo'q: kompaniyangizga yana bir rahbar yoki PTO qo'shing$/);
