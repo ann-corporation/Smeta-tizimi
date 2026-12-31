@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { belgi, dbGuard, dbGuardBilanOt, himoyaTekshir, himoyaTozala, SESSIYA_PARALLEL, sinfla, tokenOmbor } from './bot-himoya';
+import { apiYolNotogri, belgi, dbGuard, dbGuardBilanOt, himoyaTekshir, himoyaTozala, SESSIYA_PARALLEL, sinfla, tokenOmbor } from './bot-himoya';
 
 const S = { sig: 3, soniyada: 1 };
 const so = (yol: string, o: { ip?: string; method?: string; cl?: number; cookie?: string; qs?: string } = {}) => {
@@ -173,4 +173,18 @@ describe('dbGuardBilanOt (/api/sb)', () => {
 
 describe('belgi', () => {
   it('deterministik va qiymatni oshkor qilmaydi', () => { expect(belgi('abc')).toBe(belgi('abc')); expect(belgi('abc')).not.toContain('abc'); });
+});
+
+describe('apiYolNotogri: katta harfli yo‘l ruxsat qatlamini chetlab o‘tmaydi', () => {
+  it('kanonik yo‘llar o‘tadi', () => {
+    for (const y of ['/api/sb', '/api/sb-yoz', '/api/mobil/hujjat-yukla', '/api/desktop/auth', '/api/f2-buyruq/', '/api', '/api/'])
+      expect(apiYolNotogri(y), y).toBe(false);
+  });
+  it('katta harf, %-kodlash va boshqa belgilar rad etiladi', () => {
+    for (const y of ['/api/SB', '/api/Gas', '/API/kirish', '/Api/sb-yoz', '/api/Muhr-Isit', '/api/%67as', '/api/sb%2Dyoz', '/api/mobil/Yukla', '/api//gas', '/api/gas;x'])
+      expect(apiYolNotogri(y), y).toBe(true);
+  });
+  it('/api dan tashqari yo‘llarga tegmaydi', () => {
+    for (const y of ['/', '/admin/F2', '/assets/Index-AbC.js', '/apiX', '/android/QURAI.apk', '/bitim-eshik/AbC']) expect(apiYolNotogri(y), y).toBe(false);
+  });
 });

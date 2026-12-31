@@ -33,7 +33,7 @@ Interfeys 4 tilda: o'zbek lotin (manba), o'zbek kirill, rus, ingliz (`frontend/s
 - Qo'riqchi: `src/i18n/qorovul.test.ts` — t() matnlarida ru/en majburiy; fayldagi t() siz matnlar soni `src/i18n/baza.json` dan oshmaydi (yangi faylda 0). Matnni o'tkazgach: `npm run i18n:baza` (faqat kamaytiradi).
 
 ## 2b. Pul summasi qoidasi (egasi, 2026-10-24 - har ishda majburiy)
-Tizimdagi HAR pul summasi: USTAMALI (nakrutka bilan, asosiy/katta) + ustamasiz (yonida kichik), NDS siz; QQS faqat alohida yorliq bilan. Yangi formula yozilmaydi: rontend/src/umumiy/ui/SummaJuft.tsx + useUstamaliSumma + lib/ustamali-summa.ts. Kategoriya noma'lum bo'lsa - 	axminiy (kat noma'lum: N so'm), 0 emas. Joylar ro'yxati - Obsidian CODEMAP.
+Tizimdagi HAR pul summasi: USTAMALI (nakrutka bilan, asosiy/katta) + ustamasiz (yonida kichik), NDS siz; QQS faqat alohida yorliq bilan. Yangi formula yozilmaydi: `frontend/src/umumiy/ui/SummaJuft.tsx` + `useUstamaliSumma` + `lib/ustamali-summa.ts`. Kategoriya noma'lum bo'lsa - `taxminiy (kat noma'lum: N so'm)`, 0 emas. Joylar ro'yxati - Obsidian CODEMAP.
 
 ## 2c. Smeta versiyasi qoidasi (egasi, 2026-10-29 — har ishda majburiy)
 **t2_qator o'quvchisi versiyani hisobga olishi shart.** Eski smeta qatorlari o'chirilmaydi (`versiya_holat = 'almashtirilgan'`, F2 tarixi ularda); joriy smeta — `versiya_holat = 'faol'`.
