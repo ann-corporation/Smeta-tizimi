@@ -22,8 +22,8 @@ export type RazdelQamrov = { razdel: RazdelInfo; jami: number; qoplangan: number
 export type Qamrov = { ishlar: QamrovIsh[]; razdellar: RazdelQamrov[]; jami: number; qoplangan: number; /** Akti bor, hajmi noma'lum. */ nomalum: number;
   /** Kirish nazorati bog'lanmagan ishlar (o'qilmagan bo'lsa — null). */ sertifikatBogsiz: number | null };
 
-/** Hajm matni: 3 xonagacha, vergul bilan; noma'lum — bo'sh. */
-export const hajmMatni = (v: number | null | undefined): string => (v == null ? '' : String(Math.round(v * 1000) / 1000).replace('.', ','));
+/** Hajm matni: saqlangan aniqlikda (6 xonagacha — faqat suzuvchi nuqta shovqini tashlanadi), vergul bilan; noma'lum — bo'sh. «1000 м3» da 0,0014 = 1,4 м3. */
+export const hajmMatni = (v: number | null | undefined): string => (v == null ? '' : (Math.round(v * 1e6) / 1e6).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 }).replace('.', ','));
 
 export function qamrovHisobi(p: {
   qamrov: readonly QamrovKirish[]; aosrlar: readonly AosrKirish[]; aosrBog: ReadonlyMap<number, readonly number[]>;

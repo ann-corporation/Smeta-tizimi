@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { yangiOperationId } from '../../api/supabase';
 import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
 import { aosrKomissiyaToldir } from '../../api/t2-aosr-imzo';
-import { aosrlarniYubor, aosrQoralamalarYarat, slichitelniyAsosOl } from '../../api/t2-slichitelniy-asos';
+import { aosrlarniYubor, aosrQoralamalarYarat, oldingiHajmSoraladi, slichitelniyAsosOl, type QoralamaOtkaz } from '../../api/t2-slichitelniy-asos';
 import { AMAL_NOMI, amalBoyichaGuruh, tayyorlikFoiz, type AsosJavob } from '../../lib/slichitelniy-asos';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
+import { OldingiHajmTasdiq } from '../quruvchi/OldingiHajmTasdiq';
 
 /**
  * «Slichitelniy tayyorligi» — obyekt bo'yicha: farqli qatorlar N, asosi bor M, texnadzor tasdiqlagan K, «nima yetishmaydi».
@@ -19,6 +20,10 @@ export function SlichitelniyTayyorlik({ kompaniyaId, obyektId, onOzgardi }: { ko
   const [tanlangan, setTanlangan] = useState<Set<number>>(new Set());
   const [aloqalar, setAloqalar] = useState<Array<{ id: number; nom: string }>>([]);
   const [aloqaId, setAloqaId] = useState<number | null>(null);
+
+  /** Oldingi aktida hajm yozilmagan, operator tasdig'i kutilayotgan qatorlar (nomi ro'yxat yangilansa ham qoladi). */
+  const [oldingi, setOldingi] = useState<Array<QoralamaOtkaz & { nom: string }>>([]);
+  useEffect(() => { setOldingi([]); }, [kompaniyaId, obyektId]);
 
   const yangila = useCallback(async () => {
     setYuklanmoqda(true);
@@ -66,7 +71,23 @@ export function SlichitelniyTayyorlik({ kompaniyaId, obyektId, onOzgardi }: { ko
       if (yaratildi.length && !yangiVersiya) await aosrKomissiyaToldir(kompaniyaId, obyektId, false, yaratildi.map((x) => x.aosr_id)).catch(() => null);
       const yetishmaydi = yaratildi.reduce((s, x) => s + (x.yetishmaydi_soni ?? 0), 0);
       toast(`${t('АОСР qoralamalari yaratildi')}: ${yaratildi.length}${r.otkazildi?.length ? ` · ${t('o‘tkazib yuborildi')}: ${r.otkazildi.length}` : ''}${yetishmaydi ? ` · ${t('{n} ta maydon yetishmaydi', { n: yetishmaydi })}` : ''}`, 'ok');
+      const nomi = new Map(royxat.map((x) => [x.qator_id, [x.kod, x.nom].filter(Boolean).join(' ')] as const));
+      setOldingi((r.otkazildi ?? []).filter(oldingiHajmSoraladi).map((x) => ({ ...x, nom: nomi.get(x.qator_id) ?? `#${x.qator_id}` })));
       setTanlangan(new Set()); await yangila(); onOzgardi?.();
+    } finally { setBand(false); }
+  };
+  /** Oldingi hajm tasdiqlandi: shu bitta ishga qolgan hajm qoralamasi. */
+  const oldingiTasdiq = async (x: QoralamaOtkaz, hajm: number) => {
+    if (!x.maydon) return;
+    setBand(true);
+    try {
+      const r = await aosrQoralamalarYarat(kompaniyaId, obyektId, [x.qator_id], yangiOperationId(), { [x.qator_id]: { [x.maydon]: hajm } });
+      if (!r.ok || !r.yaratildi?.length) {
+        toast(!r.ok ? r.error || t('АОСР qoralamalari yaratilmadi') : r.otkazildi?.[0]?.sabab === 'qoplangan' ? t('Bu hajmga akt yoki qoralama allaqachon bor') : t('Oldingi hajm noto‘g‘ri: jami hajmdan ko‘p yoki 0'), r.ok ? 'warn' : 'danger');
+        return;
+      }
+      toast(t('Qolgan hajmga akt qoralamasi tayyor: № {r}', { r: r.yaratildi[0].raqam }), 'ok');
+      setOldingi((l) => l.filter((y) => y.qator_id !== x.qator_id)); await yangila(); onOzgardi?.();
     } finally { setBand(false); }
   };
   const yubor = async () => {
@@ -127,6 +148,10 @@ export function SlichitelniyTayyorlik({ kompaniyaId, obyektId, onOzgardi }: { ko
           </table>
         </div>
       )}
+      {oldingi.map((x) => (
+        <div key={x.qator_id} className="flex flex-col gap-1"><b className="min-w-0 break-words font-medium">{x.nom}</b>
+          <OldingiHajmTasdiq otkaz={x} band={band} onTasdiq={(v) => void oldingiTasdiq(x, v)} /></div>
+      ))}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="fz-btn" disabled={band || !tanlangan.size} onClick={() => void yarat()}>{t('Tanlanganlar uchun АОСР qoralamalarini yaratish')}</button>
         <select className="fz-input" aria-label={t('Texnadzor / buyurtmachi aloqasi')} value={aloqaId ?? ''} onChange={(e) => setAloqaId(e.target.value ? Number(e.target.value) : null)}>

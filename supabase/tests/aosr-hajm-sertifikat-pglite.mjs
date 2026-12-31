@@ -70,15 +70,15 @@ await db.exec(`
   create table t2_sklad_kirish_nazorat(id bigint primary key, kompaniya_id bigint, obyekt_id bigint, sklad_harakat_id bigint, qator_id bigint, sertifikat_turi text, sertifikat_raqam text, sertifikat_sana date,
     natija text, holat text default 'faol');
 `);
-const IMZO = ['_t2_aosr_ulush_ishlatilgan_v1(bigint,bigint)', '_t2_aosr_toldir_v1(bigint,bigint,bigint[])', 't2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean)'];
-const tariflar = async () => Promise.all(IMZO.map(async (f) => (await db.query(`select pg_get_functiondef('public.${f}'::regprocedure) d`)).rows[0].d));
+const IMZO = ['_t2_aosr_natural_ishlatilgan_v1(bigint,bigint)', '_t2_aosr_pozitsiya_belgila_v1(bigint,bigint,numeric,text)', '_t2_aosr_bog_natural_tr_v1()', '_t2_aosr_ulush_ishlatilgan_v1(bigint,bigint)', '_t2_aosr_toldir_v1(bigint,bigint,bigint[])', 't2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean)'];
+const tariflar = async () => Promise.all(IMZO.map(async (f) => (await db.query(`select pg_get_functiondef('public.${f}'::regprocedure) d`)).rows[0].d).concat((async () => (await db.query(`select pg_get_viewdef('public.t2_aosr_natural_qamrov_v1'::regclass) d`)).rows[0].d)()));
 const eski = await tariflar();
 await db.exec(await mig(YANGI)); await db.exec(await mig(YANGI));
 await db.exec(await mig(YANGI, '.rollback'));
-eq(await tariflar(), eski, "rollback uch funksiyani aynan oldingi ta'rifga qaytaradi");
+eq(await tariflar(), eski, "rollback olti funksiya va viewni aynan oldingi ta'rifga qaytaradi");
 await db.exec(await mig(YANGI));
 const acc = (await db.query(await mig(YANGI, '.acceptance'))).rows;
-eq([acc.length, acc.every((x) => x.ok === true)], [5, true], JSON.stringify(acc));
+eq([acc.length, acc.every((x) => x.ok === true)], [6, true], JSON.stringify(acc));
 
 // 1) sertifikat raqami. Material 1020 «Sement M400» (fakt 120.5), 1021 «Qum» (fakt 3 qilinadi) - ishi 1010.
 await db.exec(`update t2_qator_holat set fakt_hajm = 3 where qator_id = 1021;
@@ -112,7 +112,8 @@ eq((await qoralama(1010)).otkazildi, [{ qator_id: 1010, sabab: 'qoplangan' }], '
 
 // 3) oldingi aktning hajmi NULL: qoralama ochilmaydi (avval to'liq 5 ga ikkinchi akt ochilardi); hajm yozilgach qolgani taklif qilinadi
 const nomalum = await akt('aosr', '2', 'tasdiqlangan'); await bog(nomalum, 1011, null);
-eq([(await qoralama(1011)).otkazildi, (await qoralama(1011, { 1011: { hajm: 1 } })).otkazildi], [[{ qator_id: 1011, sabab: 'oldingi_hajm_nomalum' }], [{ qator_id: 1011, sabab: 'oldingi_hajm_nomalum' }]]);
+const kutIsh = { qator_id: 1011, sabab: 'oldingi_hajm_nomalum', maydon: 'oldingi_hajm', birlik: 't', jami: 5, aktlar: [{ id: nomalum, raqam: '2', holat: 'tasdiqlangan' }] };
+eq([(await qoralama(1011)).otkazildi, (await qoralama(1011, { 1011: { hajm: 1 } })).otkazildi], [[kutIsh], [kutIsh]]);
 await db.query('update t2_aosr_bog set hajm = 4.5 where aosr_id = $1', [nomalum]);
 r = await qoralama(1011);
 eq(r.yaratildi[0].hajm, 0.5);
@@ -133,4 +134,44 @@ const h1 = await rpc('t2_aosr_bog_hajm_v1', 100, 123, oraliq3, JSON.stringify([{
 eq(h1.ok, true, JSON.stringify(h1));
 const h2 = await rpc('t2_aosr_bog_hajm_v1', 100, 123, await akt('aosr', '5'), JSON.stringify([{ qator_id: 1010, hajm: 1 }]), op());
 eq(h2.ok, false, 'fakt 5: AOSR 3 + 2 yopgan, yana 1 sig\'maydi');
+
+// 6) NATURAL pozitsiya, oldingi akt hajm = 2, hajm_natural NULL: boshi berk emas - operator oldingi hajmni tasdiqlasa ochiladi
+await db.exec(`insert into t2_qator select g, 153, 1000, 'bl', 'E9-' || g, 'Ish ' || g, 'm3', g from generate_series(1101, 1106) g;
+  insert into t2_qator_holat select id, obyekt_id, ota_id, tur, kod, nom, birlik, 'faol', 5 from t2_qator where id between 1101 and 1106;`);
+const eskiAkt = await akt('aosr', '20', 'tasdiqlangan'); await bog(eskiAkt, 1101, 2);
+const N = { jami_natural: 10, birlik: 'dona', hajm_natural: 3 };
+r = await qoralama(1101, { 1101: N });
+// taklif = 2 / 5 x 10 = 4 (faqat ko'rsatiladi, o'zi qo'llanmaydi)
+const kutN = [{ qator_id: 1101, sabab: 'oldingi_hajm_nomalum', maydon: 'oldingi_natural', birlik: 'dona', jami: 10, aktlar: [{ id: eskiAkt, raqam: '20', holat: 'tasdiqlangan', hajm: 2 }], taklif: 4 }];
+eq([r.yaratildi, r.otkazildi], [[], kutN]);
+eq((await qoralama(1101)).otkazildi, kutN, 'keyingi oddiy bosishda ham nima kerakligi aytiladi');
+for (const oldingi_natural of [0, -1, 11]) eq((await qoralama(1101, { 1101: { hajm_natural: 3, oldingi_natural } })).otkazildi[0].sabab, 'oldingi_hajm_notogri', String(oldingi_natural));
+eq((await qoralama(1101, { 1101: { hajm_natural: 7, oldingi_natural: 4 } })).otkazildi[0].sabab, 'natural_ortiqcha', '4 + 7 > 10');
+r = await qoralama(1101, { 1101: { hajm_natural: 3, oldingi_natural: 4 } });
+eq([r.otkazildi, r.yaratildi[0].hajm_natural, r.yaratildi[0].hajm, r.yaratildi[0].qoldiq_natural], [[], 3, 1.5, 3], '3/10 x 5 = 1.5; 10 - 4 - 3 = 3 qoldi');
+eq([r.ogohlantirish.length, r.ogohlantirish[0].kod, r.ogohlantirish[0].oldingi, r.ogohlantirish[0].birlik], [1, 'OLDINGI_HAJM_TASDIQ', 4, 'dona']);
+eq((await db.query('select ish_tavsifi, izoh from t2_aosr where id = $1', [r.yaratildi[0].aosr_id])).rows[0],
+  { ish_tavsifi: 'Ish 1101 — 3 dona', izoh: "avto: slichitelniy asosi (hajm fakt jurnalidan taklif qilingan); oldingi aktlar yopgani operator tasdig'i bilan: 4 dona" });
+eq((await db.query('select hajm::float8 h, hajm_natural n, a.versiya v from t2_aosr_bog b join t2_aosr a on a.id = b.aosr_id where a.id = $1', [eskiAkt])).rows[0], { h: 2, n: null, v: 1 }, "imzolangan akt va uning bog'i o'zgarmaydi");
+ok((await db.query("select tafsilot from audit_log where amal = 'aosr_oldingi_hajm_tasdiq'")).rows[0].tafsilot.includes('oldingi=4 dona'));
+// natural pozitsiyasiz: imzolangan aktning hajmi NULL - smeta birligida tasdiqlanadi. Fakt 5, oldingi 3, qoralama 2.
+await bog(await akt('aosr', '21', 'tasdiqlangan'), 1102, null);
+r = await qoralama(1102, { 1102: { oldingi_hajm: 3 } }); eq([r.yaratildi[0].hajm, r.ogohlantirish[0].oldingi], [2, 3]);
+eq((await qoralama(1102, { 1102: { oldingi_hajm: 3 } })).otkazildi[0].sabab, 'qoplangan', 'ikkinchi bosish takror akt ochmaydi');
+eq((await qoralama(1102, { 1102: { oldingi_hajm: 4 } })).otkazildi[0].sabab, 'oldingi_hajm_notogri', '4 + 2 > 5');
+
+// 7) oraliq qabul akti natural 10/10 yopgan - AOSR baribir ochiladi (funksiya ham, qo'riqchi trigger ham tur bo'yicha); birlikni almashtirib bo'lmaydi
+r = await rpc('t2_aosr_bog_hajm_v1', 100, 123, await akt('oraliq_qabul', '22'), JSON.stringify([{ qator_id: 1103, jami_natural: 10, birlik: 'dona', hajm_natural: 10 }]), op()); eq(r.ok, true, JSON.stringify(r));
+eq((await rpc('_t2_aosr_natural_ishlatilgan_v1', 1103, null)) * 1, 0);
+r = await qoralama(1103, { 1103: { hajm_natural: 10 } }); eq([r.otkazildi, r.yaratildi[0]?.hajm_natural], [[], 10], JSON.stringify(r));
+eq((await qoralama(1103, { 1103: { hajm_natural: 1 } })).otkazildi[0].sabab, 'qoplangan', "AOSR ning o'zi 10/10");
+eq((await db.query("select matn, akt_soni from t2_aosr_natural_qamrov_v1 where qator_id = 1103")).rows[0], { matn: '10/10 dona yopildi', akt_soni: 1 });
+r = await rpc('t2_aosr_bog_hajm_v1', 100, 123, await akt('oraliq_qabul', '23'), JSON.stringify([{ qator_id: 1104, jami_natural: 10, birlik: 'dona', hajm_natural: 10 }]), op()); eq(r.ok, true);
+eq([(await rpc('t2_aosr_pozitsiya_jami_v1', 100, 123, 1104, 10, 'm', op())).code, (await rpc('t2_aosr_pozitsiya_jami_v1', 100, 123, 1104, 9, null, op())).code], ['BIRLIK_NOMOS', 'JAMI_KICHIK'], 'oraliq aktlar ham birlik va jamini ushlab turadi');
+
+// 8) akt matnida hajm yaxlitlanmaydi: 0.0014 «1000 m3» = 1.4 m3 (avval 0,001 = 1 m3 edi); juda kichik qoldiq ham qoldiq
+await db.exec(`update t2_qator_holat set fakt_hajm = 0.0014, birlik = '1000 m3' where qator_id = 1105; update t2_qator_holat set fakt_hajm = 0.0012, birlik = '1000 m3' where qator_id = 1106;`);
+r = await qoralama(1105); eq((await db.query('select ish_tavsifi t from t2_aosr where id = $1', [r.yaratildi[0].aosr_id])).rows[0].t, 'Ish 1105 — 0,0014 1000 m3');
+await bog(await akt('aosr', '24', 'tasdiqlangan'), 1106, 0.0007);
+r = await qoralama(1106); eq([r.yaratildi[0].hajm, (await db.query('select ish_tavsifi t from t2_aosr where id = $1', [r.yaratildi[0].aosr_id])).rows[0].t], [0.0005, 'Ish 1106 — 0,0005 1000 m3']);
 console.log(`OK: ${checks} tekshiruv`);

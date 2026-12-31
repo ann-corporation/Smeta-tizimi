@@ -1,10 +1,15 @@
 -- 20270303162000 - AOSR qoralamasi: qolgan hajm va material sifat hujjati. QO'LLANMAGAN: egasi tasdig'i kerak.
--- Uchta mavjud funksiya OXIRGI ta'rifidan minimal o'zgaradi (imzolari o'sha, jadval o'zgarmaydi, mavjud aktlarga tegilmaydi):
---   1. _t2_aosr_ulush_ishlatilgan_v1 (20270212002200): faqat shu turdagi aktlar sanaladi - oraliq qabul yoki sinov akti AOSR hajmini «yopmaydi».
+-- Oltita mavjud funksiya va bitta view (t2_aosr_natural_qamrov_v1) OXIRGI ta'rifidan minimal o'zgaradi (imzolari o'sha, jadval o'zgarmaydi, mavjud aktlarga tegilmaydi):
+--   1. _t2_aosr_ulush_ishlatilgan_v1, _t2_aosr_natural_ishlatilgan_v1 (20270212002200): faqat shu turdagi aktlar sanaladi - oraliq qabul yoki sinov akti AOSR
+--      hajmini «yopmaydi» (ulush ham, natural ham). _t2_aosr_bog_natural_tr_v1 (yig'indi qo'riqchisi) ham shu qoidada, aks holda qoralama xato bilan yiqilardi;
+--      _t2_aosr_pozitsiya_belgila_v1: birlik/jami tekshiruvi hamma turdagi aktlar bo'yicha qoladi (tur ichidagi eng katta yig'indi).
 --   2. _t2_aosr_toldir_v1 (20270212009800): materialga kirish nazoratidagi sertifikat/pasport raqami yoziladi (20270212014200 dan beri manba bor);
 --      hujjati topilmagan material bo'lsa `yetishmaydi` ga 'pasport' qo'shiladi.
 --   3. t2_aosr_asos_qoralama_v1 (20270212009800): oldingi AOSR bog'ida hajm NULL bo'lsa - qoralama ochilmaydi, sabab 'oldingi_hajm_nomalum'
---      (NULL 0 deb olinib to'liq hajmga ikkinchi akt ochilardi); akt hajmi `ish_tavsifi` ga ham yoziladi.
+--      (NULL 0 deb olinib to'liq hajmga ikkinchi akt ochilardi). Boshi berk emas: operator oldingi aktlar yopgan hajmni tasdiqlasa
+--      (p_hajm qatorida `oldingi_natural` - pozitsiya birligida, natural pozitsiya bo'lmasa `oldingi_hajm` - smeta birligida) qoralama OGOHLANTIRISH bilan ochiladi;
+--      tasdiq yangi akt izohiga va auditga yoziladi, eski (ehtimol imzolangan) akt o'zgarmaydi. Akt hajmi `ish_tavsifi` ga YAXLITLANMASDAN yoziladi
+--      (0.0014 x «1000 m3» - 1.4 m3, 0,001 emas).
 -- PUL / F-2 / t2_qator ga TEGILMAYDI. Rollback: oldingi ta'riflar qaytadi.
 begin;
 set local lock_timeout = '3s';
@@ -30,6 +35,85 @@ returns numeric language sql stable security definer set search_path = public, p
      and a.tur = coalesce((select i.tur from public.t2_aosr i where i.id = p_istisno_aosr_id), 'aosr')
    where b.qator_id = p_qator_id and (p_istisno_aosr_id is null or b.aosr_id <> p_istisno_aosr_id)
 $$;
+
+create or replace function public._t2_aosr_natural_ishlatilgan_v1(p_qator_id bigint, p_istisno_aosr_id bigint default null)
+returns numeric language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(sum(b.hajm_natural), 0)
+    from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor'
+     and a.tur = coalesce((select i.tur from public.t2_aosr i where i.id = p_istisno_aosr_id), 'aosr')
+   where b.qator_id = p_qator_id and b.hajm_natural is not null and (p_istisno_aosr_id is null or b.aosr_id <> p_istisno_aosr_id)
+$$;
+
+create or replace function public._t2_aosr_pozitsiya_belgila_v1(p_kompaniya_id bigint, p_qator_id bigint, p_jami numeric, p_birlik text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare q record; poz public.t2_aosr_pozitsiya; v_used numeric; v_b text := btrim(coalesce(p_birlik, ''));
+begin
+  if p_jami is null or p_jami <= 0 then
+    return jsonb_build_object('ok', false, 'code', 'JAMI_NOTOGRI', 'error', 'jami_natural > 0 bo''lishi shart: qator ' || p_qator_id);
+  end if;
+  select qq.id, qq.tur into q from public.t2_qator qq join public.t2_obyekt o on o.id = qq.obyekt_id and o.kompaniya_id = p_kompaniya_id
+   where qq.id = p_qator_id and coalesce(qq.versiya_holat, 'faol') = 'faol';
+  if not found or q.tur not in ('bl', 'mat', 'ob') then
+    return jsonb_build_object('ok', false, 'code', 'QATOR_YOQ', 'error', 'Qator (ish/material/uskuna) topilmadi: ' || p_qator_id);
+  end if;
+  select * into poz from public.t2_aosr_pozitsiya where qator_id = p_qator_id for update;
+  if found then
+    if v_b = '' then v_b := poz.birlik; end if;
+    -- Har turning yig'indisi alohida: birlik va jami eng ko'p yopgan turga qarab tekshiriladi.
+    select coalesce(max(z.s), 0) into v_used from (select sum(b.hajm_natural) as s from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor'
+      where b.qator_id = p_qator_id and b.hajm_natural is not null group by a.tur) z;
+    if lower(v_b) <> lower(poz.birlik) and v_used > 0 then
+      return jsonb_build_object('ok', false, 'code', 'BIRLIK_NOMOS', 'error', 'Aktlar ' || poz.birlik || ' da yozilgan, birlikni o''zgartirib bo''lmaydi: qator ' || p_qator_id);
+    end if;
+    if p_jami < v_used then
+      return jsonb_build_object('ok', false, 'code', 'JAMI_KICHIK', 'error', 'jami_natural aktlar yopgan hajmdan (' || v_used || ') kichik bo''lmasin: qator ' || p_qator_id);
+    end if;
+  elsif v_b = '' then
+    return jsonb_build_object('ok', false, 'code', 'BIRLIK_KERAK', 'error', 'birlik majburiy (dona, kompl, m...): qator ' || p_qator_id);
+  end if;
+  insert into public.t2_aosr_pozitsiya (qator_id, kompaniya_id, jami_natural, birlik) values (p_qator_id, p_kompaniya_id, p_jami, v_b)
+    on conflict (qator_id) do update set jami_natural = excluded.jami_natural, birlik = excluded.birlik, yangilandi = now();
+  return jsonb_build_object('ok', true, 'qator_id', p_qator_id, 'jami_natural', p_jami, 'birlik', v_b);
+end $$;
+
+create or replace function public._t2_aosr_bog_natural_tr_v1() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare poz public.t2_aosr_pozitsiya; v_holat text; v_tur text; v_used numeric;
+begin
+  if new.hajm_natural is null then return new; end if;
+  select holat, tur into v_holat, v_tur from public.t2_aosr where id = new.aosr_id;
+  select * into poz from public.t2_aosr_pozitsiya where qator_id = new.qator_id for update;
+  if not found then
+    raise exception 'POZITSIYA_JAMI_YOQ: natural hajm uchun avval pozitsiya jami (jami_natural, birlik) belgilansin: qator %', new.qator_id;
+  end if;
+  if new.birlik is null then new.birlik := poz.birlik;
+  elsif lower(btrim(new.birlik)) <> lower(poz.birlik) then
+    raise exception 'BIRLIK_NOMOS: pozitsiya birligi %, akt birligi %: qator %', poz.birlik, new.birlik, new.qator_id;
+  end if;
+  if v_holat is not distinct from 'bekor' then return new; end if;
+  select coalesce(sum(b.hajm_natural), 0) into v_used
+    from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = coalesce(v_tur, 'aosr')
+   where b.qator_id = new.qator_id and b.hajm_natural is not null and b.aosr_id <> new.aosr_id;
+  if v_used + new.hajm_natural > poz.jami_natural then
+    raise exception 'NATURAL_ORTIQCHA: qator % jami % %, boshqa aktlar % yopgan, bu akt % - oshib ketadi', new.qator_id, poz.jami_natural, poz.birlik, v_used, new.hajm_natural;
+  end if;
+  return new;
+end $$;
+
+-- «X/Y yopildi» ham faqat AOSR bo'yicha (20270212002200 dan yagona farq - a.tur).
+create or replace view public.t2_aosr_natural_qamrov_v1 with (security_invoker = true) as
+select p.qator_id, h.obyekt_id, p.kompaniya_id, h.kod, h.nom, p.birlik, p.jami_natural,
+       coalesce(sum(b.hajm_natural) filter (where a.id is not null), 0) as qamralgan_natural,
+       coalesce(sum(b.hajm_natural) filter (where a.holat in ('tasdiqlangan', 'qogoz')), 0) as tasdiqlangan_natural,
+       p.jami_natural - coalesce(sum(b.hajm_natural) filter (where a.id is not null), 0) as qoldiq_natural,
+       (count(a.id))::integer as akt_soni,
+       (count(a.id) filter (where a.holat = 'yangi'))::integer as ochiq_akt_soni,
+       trim_scale(coalesce(sum(b.hajm_natural) filter (where a.id is not null), 0))::text || '/' || trim_scale(p.jami_natural)::text || ' ' || p.birlik || ' yopildi' as matn
+  from public.t2_aosr_pozitsiya p
+  left join public.t2_qator_holat h on h.qator_id = p.qator_id
+  left join public.t2_aosr_bog b on b.qator_id = p.qator_id and b.hajm_natural is not null
+  left join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr'
+ group by p.qator_id, h.obyekt_id, p.kompaniya_id, h.kod, h.nom, p.birlik, p.jami_natural;
 
 create or replace function public._t2_aosr_toldir_v1(p_kompaniya_id bigint, p_obyekt_id bigint, p_qator_ids bigint[])
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -124,7 +208,7 @@ begin
   -- ishning o'ziga / hech narsaga bog'lanmagan bo'lsa - faqat material nomi aynan mos kelganda. Raqam o'ylab topilmaydi.
   select string_agg(g.asos || coalesce(' (' || s.hujjat || ')', ''), '; ' order by g.mn), coalesce(bool_or(s.hujjat is null), false) into v_mat, v_pasportsiz from (
     select min(h.qator_id) as mn, array_agg(h.qator_id) as ids, array_agg(q.ota_id) as otalar, public._t2_aosr_material_kalit_v1(btrim(h.nom)) as kalit,
-           btrim(h.nom) || ' — ' || trim(trailing '.' from trim(trailing '0' from round(sum(h.fakt_hajm), 3)::text)) || coalesce(' ' || nullif(btrim(h.birlik), ''), '') as asos
+           btrim(h.nom) || ' — ' || trim_scale(sum(h.fakt_hajm))::text || coalesce(' ' || nullif(btrim(h.birlik), ''), '') as asos
       from public.t2_qator_holat h join public.t2_qator q on q.id = h.qator_id
      where h.obyekt_id = p_obyekt_id and h.versiya_holat = 'faol' and h.tur in ('mat', 'ob') and q.ota_id = any (p_qator_ids)
        and coalesce(h.fakt_hajm, 0) > 0 and btrim(coalesce(h.nom, '')) <> ''
@@ -151,6 +235,7 @@ declare
   v_q bigint; h record; v_op uuid; v_id bigint; r jsonb; v_taklif numeric; v_n integer; v_raqam text; v_nom text; en jsonb;
   poz public.t2_aosr_pozitsiya; v_hn numeric; v_rem numeric; v_rs numeric; v_ochiq record; v_b text; v_used numeric; v_bos integer;
   v_yar jsonb := '[]'::jsonb; v_otk jsonb := '[]'::jsonb; v_ogoh jsonb := '[]'::jsonb; v_t jsonb; v_mal jsonb;
+  v_old jsonb; v_oldn numeric; v_ks text;
 begin
   perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'taqdim');
   if p_operation_id is null then
@@ -203,18 +288,27 @@ begin
       v_ogoh := v_ogoh || jsonb_build_object('qator_id', v_q, 'ogohlantirish', 'keyingi bosqich: avvalgi akt yopilmaguncha bu aktni imzolab/tasdiqlab bo''lmaydi', 'aosr_id', v_ochiq.id, 'raqam', v_ochiq.raqam);
     end if;
     select greatest(coalesce(max(b.bosqich), 0), count(*)::integer) + 1 into v_bos from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' where b.qator_id = v_q;
-    v_hn := null; v_b := null;
+    v_hn := null; v_b := null; v_oldn := null; v_ks := null;
     select * into poz from public.t2_aosr_pozitsiya where qator_id = v_q;
     if found then
       if nullif(btrim(coalesce(en->>'birlik', '')), '') is not null and lower(btrim(en->>'birlik')) <> lower(poz.birlik) then
         v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'birlik_nomos', 'birlik', poz.birlik); continue;
       end if;
-      -- Oldingi aktning hajmi yozilmagan bo'lsa qoldiq NOMA'LUM: NULL 0 deb olinib, to'liq hajmga ikkinchi akt ochilmasin.
-      if exists (select 1 from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr'
-                  where b.qator_id = v_q and b.hajm_natural is null) then
-        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'oldingi_hajm_nomalum'); continue;
+      -- Oldingi aktning natural hajmi yozilmagan bo'lsa qoldiq NOMA'LUM: NULL 0 deb olinib, to'liq hajmga ikkinchi akt ochilmasin. Operator oldingi aktlar
+      -- yopganini tasdiqlasa (oldingi_natural) - davom etadi. `taklif` - ulushi ma'lum bo'lsa taxminiy qiymat (ulush / fakt x jami), o'zi qo'llanmaydi.
+      select jsonb_agg(jsonb_build_object('id', a.id, 'raqam', a.raqam, 'holat', a.holat, 'hajm', b.hajm) order by a.id),
+             case when count(*) = count(b.hajm) then round(sum(b.hajm) / h.fakt_hajm * poz.jami_natural, 6) end into v_old, v_rs
+        from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr' where b.qator_id = v_q and b.hajm_natural is null;
+      if v_old is not null then
+        if jsonb_typeof(en->'oldingi_natural') is distinct from 'number' then
+          v_otk := v_otk || jsonb_strip_nulls(jsonb_build_object('qator_id', v_q, 'sabab', 'oldingi_hajm_nomalum', 'maydon', 'oldingi_natural', 'birlik', poz.birlik,
+            'jami', poz.jami_natural, 'aktlar', v_old, 'taklif', case when v_rs > 0 then trim_scale(v_rs) end)); continue;
+        end if;
+        v_oldn := (en->>'oldingi_natural')::numeric; v_ks := poz.birlik;
+        if v_oldn <= 0 or v_oldn + public._t2_aosr_natural_ishlatilgan_v1(v_q) > poz.jami_natural then
+          v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'oldingi_hajm_notogri', 'maydon', 'oldingi_natural', 'birlik', poz.birlik, 'jami', poz.jami_natural); continue; end if;
       end if;
-      v_used := public._t2_aosr_natural_ishlatilgan_v1(v_q);
+      v_used := public._t2_aosr_natural_ishlatilgan_v1(v_q) + coalesce(v_oldn, 0);
       v_rem := poz.jami_natural - v_used;
       if v_rem <= 0 then v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'qoplangan'); continue; end if;
       if jsonb_typeof(en->'hajm_natural') = 'number' then v_hn := (en->>'hajm_natural')::numeric; else v_hn := v_rem; end if;
@@ -230,12 +324,19 @@ begin
         v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'pozitsiya_jami_yoq', 'tafsilot', 'jami_natural (+birlik) bering'); continue;
       end if;
       -- Oldingi aktning hajmi yozilmagan bo'lsa qoldiq NOMA'LUM: NULL 0 deb olinib, to'liq hajmga ikkinchi akt ochilmasin.
-      if exists (select 1 from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr'
-                  where b.qator_id = v_q and b.hajm is null) then
-        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'oldingi_hajm_nomalum'); continue;
+      select jsonb_agg(jsonb_build_object('id', a.id, 'raqam', a.raqam, 'holat', a.holat) order by a.id) into v_old
+        from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr' where b.qator_id = v_q and b.hajm is null;
+      if v_old is not null then
+        if jsonb_typeof(en->'oldingi_hajm') is distinct from 'number' then
+          v_otk := v_otk || jsonb_strip_nulls(jsonb_build_object('qator_id', v_q, 'sabab', 'oldingi_hajm_nomalum', 'maydon', 'oldingi_hajm', 'birlik', nullif(btrim(h.birlik), ''),
+            'jami', h.fakt_hajm, 'aktlar', v_old)); continue;
+        end if;
+        v_oldn := (en->>'oldingi_hajm')::numeric; v_ks := nullif(btrim(h.birlik), '');
+        if v_oldn <= 0 or v_oldn + public._t2_aosr_ulush_ishlatilgan_v1(v_q) > h.fakt_hajm then
+          v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'oldingi_hajm_notogri', 'maydon', 'oldingi_hajm', 'birlik', h.birlik, 'jami', h.fakt_hajm); continue; end if;
       end if;
-      v_taklif := h.fakt_hajm - public._t2_aosr_ulush_ishlatilgan_v1(v_q);
-      if v_taklif <= 0.000001 then
+      v_taklif := h.fakt_hajm - public._t2_aosr_ulush_ishlatilgan_v1(v_q) - coalesce(v_oldn, 0);
+      if v_taklif <= greatest(0.000001, h.fakt_hajm * 0.000000001) then   -- faqat shovqin (frontend: lib/akt-hajm.ts hajmShovqini bilan bir xil)
         v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'qoplangan'); continue;
       end if;
       if jsonb_typeof(en->'hajm') = 'number' then
@@ -254,9 +355,10 @@ begin
     if v_t is null or (v_t->>'ok')::boolean is not true then v_t := jsonb_build_object('sana', (now() at time zone 'Asia/Tashkent')::date); end if;
     v_mal := jsonb_build_object('tur', 'aosr', 'raqam', v_raqam, 'ish_nomi', v_nom, 'sana', v_t->>'sana',
                                 -- Akt hajmi aktning o'zida ham ko'rinadi (1-band): natural hajm bo'lsa shu, aks holda smeta birligida.
-                                'ish_tavsifi', v_nom || ' — ' || replace(trim(trailing '.' from trim(trailing '0' from round(coalesce(v_hn, v_taklif), 3)::text)), '.', ',')
+                                'ish_tavsifi', v_nom || ' — ' || replace(trim_scale(coalesce(v_hn, v_taklif))::text, '.', ',')
                                   || coalesce(' ' || nullif(btrim(case when v_hn is null then h.birlik else v_b end), ''), ''),
-                                'izoh', 'avto: slichitelniy asosi (hajm fakt jurnalidan taklif qilingan)')
+                                'izoh', 'avto: slichitelniy asosi (hajm fakt jurnalidan taklif qilingan)'
+                                  || case when v_oldn is null then '' else '; oldingi aktlar yopgani operator tasdig''i bilan: ' || trim_scale(v_oldn)::text || coalesce(' ' || v_ks, '') end)
           || jsonb_strip_nulls(jsonb_build_object('boshlanish_sana', v_t->>'boshlanish_sana', 'tugash_sana', v_t->>'tugash_sana',
                'komissiya', v_t->'komissiya', 'blank_varianti', v_t->>'blank_varianti', 'loyiha_tashkiloti', v_t->>'loyiha_tashkiloti',
                'keyingi_ishlar', v_t->>'keyingi_ishlar', 'materiallar', v_t->>'materiallar'));
@@ -265,6 +367,13 @@ begin
       v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'yozilmadi', 'tafsilot', left(coalesce(r::text, ''), 300)); continue;
     end if;
     v_id := (r->>'id')::bigint;
+    if v_oldn is not null then
+      v_ogoh := v_ogoh || jsonb_strip_nulls(jsonb_build_object('qator_id', v_q, 'kod', 'OLDINGI_HAJM_TASDIQ', 'ogohlantirish', 'oldingi aktlarda hajm yozilmagan: qoldiq operator tasdiqlagan hajm bo''yicha',
+        'oldingi', v_oldn, 'birlik', v_ks, 'aktlar', v_old));
+      perform public.t2_audit_yoz(p_kompaniya_id, 'aosr_oldingi_hajm_tasdiq', 'aosr', p_obyekt_id,
+        format('aosr=%s qator=%s oldingi=%s %s eski_aktlar=%s', v_id, v_q, trim_scale(v_oldn), coalesce(v_ks, ''), (select string_agg(z->>'id', ',') from jsonb_array_elements(v_old) z)),
+        'actor:' || p_actor_id::text, null);
+    end if;
     insert into public.t2_aosr_bog (aosr_id, qator_id, kompaniya_id, hajm, hajm_natural, birlik, bosqich) values (v_id, v_q, p_kompaniya_id, v_taklif, v_hn, v_b, v_bos)
       on conflict (aosr_id, qator_id) do update set hajm = excluded.hajm, hajm_natural = excluded.hajm_natural, birlik = excluded.birlik, bosqich = excluded.bosqich;
     v_yar := v_yar || jsonb_strip_nulls(jsonb_build_object('qator_id', v_q, 'aosr_id', v_id, 'raqam', v_raqam, 'hajm', v_taklif, 'bosqich', v_bos,
@@ -276,6 +385,12 @@ end $$;
 
 revoke all on function public._t2_aosr_ulush_ishlatilgan_v1(bigint, bigint) from public, anon, authenticated;
 grant execute on function public._t2_aosr_ulush_ishlatilgan_v1(bigint, bigint) to service_role;
+revoke all on function public._t2_aosr_natural_ishlatilgan_v1(bigint, bigint) from public, anon, authenticated;
+grant execute on function public._t2_aosr_natural_ishlatilgan_v1(bigint, bigint) to service_role;
+revoke all on function public._t2_aosr_pozitsiya_belgila_v1(bigint, bigint, numeric, text) from public, anon, authenticated;
+grant execute on function public._t2_aosr_pozitsiya_belgila_v1(bigint, bigint, numeric, text) to service_role;
+revoke all on function public._t2_aosr_bog_natural_tr_v1() from public, anon, authenticated;
+grant execute on function public._t2_aosr_bog_natural_tr_v1() to service_role;
 revoke all on function public._t2_aosr_toldir_v1(bigint, bigint, bigint[]) from public, anon, authenticated;
 grant execute on function public._t2_aosr_toldir_v1(bigint, bigint, bigint[]) to service_role;
 revoke all on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) from public, anon, authenticated;

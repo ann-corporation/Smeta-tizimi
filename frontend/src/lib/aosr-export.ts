@@ -320,7 +320,7 @@ function aosrVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string, logoId: 
 }
 
 /* ── Ilova varaqlari ─────────────────────────────────────────────── */
-const sonMatni = (v: number | null | undefined): string => (v == null ? '' : v.toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
+const sonMatni = (v: number | null | undefined): string => (v == null ? '' : v.toLocaleString('ru-RU', { maximumFractionDigits: 6 }));
 
 /** Ilova varag'i uchun umumiy asos: A4, Times New Roman, ustun kengliklari. */
 function ilovaVaraq(wb: ExcelJS.Workbook, nom: string, eni: number[], orientatsiya: 'portrait' | 'landscape') {

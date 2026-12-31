@@ -1,5 +1,80 @@
--- Rollback 20270303162000: uch funksiya oldingi ta'rifiga (20270212002200, 20270212009800) qaytadi, yordamchi o'chadi. Ma'lumot o'zgarmaydi.
+-- Rollback 20270303162000: olti funksiya oldingi ta'rifiga (20270212002200, 20270212009800) qaytadi, yordamchi o'chadi. Ma'lumot o'zgarmaydi.
 begin;
+create or replace function public._t2_aosr_natural_ishlatilgan_v1(p_qator_id bigint, p_istisno_aosr_id bigint default null)
+returns numeric language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(sum(b.hajm_natural), 0)
+    from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor'
+   where b.qator_id = p_qator_id and b.hajm_natural is not null and (p_istisno_aosr_id is null or b.aosr_id <> p_istisno_aosr_id)
+$$;
+
+create or replace function public._t2_aosr_pozitsiya_belgila_v1(p_kompaniya_id bigint, p_qator_id bigint, p_jami numeric, p_birlik text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare q record; poz public.t2_aosr_pozitsiya; v_used numeric; v_b text := btrim(coalesce(p_birlik, ''));
+begin
+  if p_jami is null or p_jami <= 0 then
+    return jsonb_build_object('ok', false, 'code', 'JAMI_NOTOGRI', 'error', 'jami_natural > 0 bo''lishi shart: qator ' || p_qator_id);
+  end if;
+  select qq.id, qq.tur into q from public.t2_qator qq join public.t2_obyekt o on o.id = qq.obyekt_id and o.kompaniya_id = p_kompaniya_id
+   where qq.id = p_qator_id and coalesce(qq.versiya_holat, 'faol') = 'faol';
+  if not found or q.tur not in ('bl', 'mat', 'ob') then
+    return jsonb_build_object('ok', false, 'code', 'QATOR_YOQ', 'error', 'Qator (ish/material/uskuna) topilmadi: ' || p_qator_id);
+  end if;
+  select * into poz from public.t2_aosr_pozitsiya where qator_id = p_qator_id for update;
+  if found then
+    if v_b = '' then v_b := poz.birlik; end if;
+    v_used := public._t2_aosr_natural_ishlatilgan_v1(p_qator_id);
+    if lower(v_b) <> lower(poz.birlik) and v_used > 0 then
+      return jsonb_build_object('ok', false, 'code', 'BIRLIK_NOMOS', 'error', 'Aktlar ' || poz.birlik || ' da yozilgan, birlikni o''zgartirib bo''lmaydi: qator ' || p_qator_id);
+    end if;
+    if p_jami < v_used then
+      return jsonb_build_object('ok', false, 'code', 'JAMI_KICHIK', 'error', 'jami_natural aktlar yopgan hajmdan (' || v_used || ') kichik bo''lmasin: qator ' || p_qator_id);
+    end if;
+  elsif v_b = '' then
+    return jsonb_build_object('ok', false, 'code', 'BIRLIK_KERAK', 'error', 'birlik majburiy (dona, kompl, m...): qator ' || p_qator_id);
+  end if;
+  insert into public.t2_aosr_pozitsiya (qator_id, kompaniya_id, jami_natural, birlik) values (p_qator_id, p_kompaniya_id, p_jami, v_b)
+    on conflict (qator_id) do update set jami_natural = excluded.jami_natural, birlik = excluded.birlik, yangilandi = now();
+  return jsonb_build_object('ok', true, 'qator_id', p_qator_id, 'jami_natural', p_jami, 'birlik', v_b);
+end $$;
+
+create or replace function public._t2_aosr_bog_natural_tr_v1() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare poz public.t2_aosr_pozitsiya; v_holat text; v_used numeric;
+begin
+  if new.hajm_natural is null then return new; end if;
+  select holat into v_holat from public.t2_aosr where id = new.aosr_id;
+  select * into poz from public.t2_aosr_pozitsiya where qator_id = new.qator_id for update;
+  if not found then
+    raise exception 'POZITSIYA_JAMI_YOQ: natural hajm uchun avval pozitsiya jami (jami_natural, birlik) belgilansin: qator %', new.qator_id;
+  end if;
+  if new.birlik is null then new.birlik := poz.birlik;
+  elsif lower(btrim(new.birlik)) <> lower(poz.birlik) then
+    raise exception 'BIRLIK_NOMOS: pozitsiya birligi %, akt birligi %: qator %', poz.birlik, new.birlik, new.qator_id;
+  end if;
+  if v_holat is not distinct from 'bekor' then return new; end if;
+  select coalesce(sum(b.hajm_natural), 0) into v_used
+    from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor'
+   where b.qator_id = new.qator_id and b.hajm_natural is not null and b.aosr_id <> new.aosr_id;
+  if v_used + new.hajm_natural > poz.jami_natural then
+    raise exception 'NATURAL_ORTIQCHA: qator % jami % %, boshqa aktlar % yopgan, bu akt % - oshib ketadi', new.qator_id, poz.jami_natural, poz.birlik, v_used, new.hajm_natural;
+  end if;
+  return new;
+end $$;
+
+create or replace view public.t2_aosr_natural_qamrov_v1 with (security_invoker = true) as
+select p.qator_id, h.obyekt_id, p.kompaniya_id, h.kod, h.nom, p.birlik, p.jami_natural,
+       coalesce(sum(b.hajm_natural) filter (where a.id is not null), 0) as qamralgan_natural,
+       coalesce(sum(b.hajm_natural) filter (where a.holat in ('tasdiqlangan', 'qogoz')), 0) as tasdiqlangan_natural,
+       p.jami_natural - coalesce(sum(b.hajm_natural) filter (where a.id is not null), 0) as qoldiq_natural,
+       (count(a.id))::integer as akt_soni,
+       (count(a.id) filter (where a.holat = 'yangi'))::integer as ochiq_akt_soni,
+       trim_scale(coalesce(sum(b.hajm_natural) filter (where a.id is not null), 0))::text || '/' || trim_scale(p.jami_natural)::text || ' ' || p.birlik || ' yopildi' as matn
+  from public.t2_aosr_pozitsiya p
+  left join public.t2_qator_holat h on h.qator_id = p.qator_id
+  left join public.t2_aosr_bog b on b.qator_id = p.qator_id and b.hajm_natural is not null
+  left join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor'
+ group by p.qator_id, h.obyekt_id, p.kompaniya_id, h.kod, h.nom, p.birlik, p.jami_natural;
+
 create or replace function public._t2_aosr_ulush_ishlatilgan_v1(p_qator_id bigint, p_istisno_aosr_id bigint default null)
 returns numeric language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(sum(b.hajm), 0)

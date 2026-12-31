@@ -2784,6 +2784,13 @@ export const onRequestPost: PagesFunction<{
       const idlar = Array.isArray(so.qator_ids) ? so.qator_ids.slice(0, 200).map(Number).filter((v: number) => Number.isInteger(v) && v > 0) : [];
       if (!idlar.length) return Response.json({ ok: false, error: 'qator_ids majburiy' });
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_qator_ids: idlar, p_operation_id: operationId, p_kim: sess.email || 'slichitelniy' };
+      // Operator tasdiqlagan oldingi hajm (oldingi aktda yozilmagan): faqat shu ikki maydon, faqat tanlangan qatorlar, faqat musbat son.
+      if (so.hajm != null) {
+        const h: Record<string, Record<string, number>> = {};
+        for (const id of idlar) for (const m of ['oldingi_hajm', 'oldingi_natural']) { const v = so.hajm?.[id]?.[m]; if (typeof v === 'number' && Number.isFinite(v) && v > 0) h[id] = { ...h[id], [m]: v }; }
+        if (!Object.keys(h).length) return Response.json({ ok: false, error: 'hajm noto\'g\'ri: musbat son bo\'lishi kerak' });
+        yuk.p_hajm = h;
+      }
 
     } else if (amal === 'aosr_komissiya_toldir_v1') {
       const kompaniyaId = Number(so.kompaniya_id);

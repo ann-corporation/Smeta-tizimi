@@ -71,6 +71,22 @@ describe('IjroKorinish — akt hajmi', () => {
     expect(within(karta('Ish 3')).queryByTestId('akt-hajm-toldir')).toBeNull();
     expect(within(karta('Ish 3')).getByTestId('akt-hajm-imzolangan').textContent).toContain('imzolangan');
   });
+  it('imzolangan akt hajmsiz — boshi berk emas: oldingi hajm kiritilib tasdiqlanadi; server natural birlik so‘rasa forma almashadi', async () => {
+    m.qoralama.mockResolvedValueOnce({ ok: true, yaratildi: [], otkazildi: [{ qator_id: 3, sabab: 'oldingi_hajm_nomalum', maydon: 'oldingi_natural', birlik: 'шт', jami: 40, aktlar: [{ id: 103, raqam: '103', holat: 'tasdiqlangan' }], taklif: 16 }] })
+      .mockResolvedValueOnce({ ok: true, yaratildi: [{ qator_id: 3, aosr_id: 9, raqam: 'A-0009', hajm: 3 }], otkazildi: [] });
+    och();
+    const forma = () => within(within(karta('Ish 3')).getByTestId('oldingi-hajm'));
+    const tugma = () => forma().getByRole('button') as HTMLButtonElement;
+    expect(within(karta('Ish 2')).queryByTestId('oldingi-hajm')).toBeNull(); // imzosiz akt o'ziga yoziladi
+    expect(tugma().disabled).toBe(true);
+    for (const x of ['0', '-1', 'abc', '6']) { fireEvent.change(forma().getByRole('textbox'), { target: { value: x } }); expect(tugma().disabled, x).toBe(true); } // jami 5
+    fireEvent.change(forma().getByRole('textbox'), { target: { value: '2,5' } }); fireEvent.click(tugma());
+    await waitFor(() => expect(m.qoralama).toHaveBeenCalledWith(1, 7, [3], expect.any(String), { 3: { oldingi_hajm: 2.5 } }));
+    await waitFor(() => expect(forma().getByText(/taxminan 16 шт/)).toBeTruthy());
+    fireEvent.change(forma().getByRole('textbox'), { target: { value: '15' } }); fireEvent.click(tugma());
+    await waitFor(() => expect(m.qoralama).toHaveBeenLastCalledWith(1, 7, [3], expect.any(String), { 3: { oldingi_natural: 15 } }));
+    await waitFor(() => expect(m.toast).toHaveBeenCalledWith('Qolgan hajmga akt qoralamasi tayyor: № A-0009', 'ok'));
+  });
 });
 
 describe('TopshirishKorinish', () => {

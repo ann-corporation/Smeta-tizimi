@@ -4,8 +4,6 @@
  *   ortiq — fakt akt hajmidan pastga tushgan (tuzatish/storno, to'liq qaytarish ham); nomalum — bog'da hajm yozilmagan (NULL).
  * NULL hech qachon 0 yoki «joyida» deb olinmaydi. Imzolangan akt bu yerda ham, serverda ham o'zi o'zgartirilmaydi — faqat belgi.
  */
-import { FARQ_CHEGARA } from './slichitelniy-asos';
-
 export type AktHajmHolat = 'yetarli' | 'kam' | 'ortiq' | 'nomalum';
 export type AktHajm = {
   holat: AktHajmHolat; fakt: number;
@@ -18,7 +16,17 @@ export type AktHajm = {
   aktlar: number[];
   /** Qolgan hajmga akt qoralamasi: faqat `kam` va birorta ham hajmsiz bog' bo'lmasa (avto-qoralamalar ham hisobda). */
   qoralamaMumkin: boolean;
+  /** Hajmi yozilgan avto-qoralamalar (yig'indiga kirmaydi): bor bo'lsa oldingi hajm qayta so'ralmaydi. */
+  qoralamalar?: number[];
 };
+
+/**
+ * Hajm shovqini: smeta birligi «1000 m3» bo'lsa 0,0005 = 500 litr EMAS, yarim kub — farq hisoblanadi. Faqat suzuvchi nuqta/6-xona qoldig'i
+ * tashlanadi. Serverdagi t2_aosr_asos_qoralama_v1 bilan bir xil: max(0.000001; hajm × 1e-9).
+ */
+export const hajmShovqini = (hajm: number): number => Math.max(1e-6, Math.abs(hajm) * 1e-9);
+/** Eski akt matnlari 3 xonagacha yaxlitlangan: faqat nisbatan arzimas (0,1 % gacha) farq yaxlitlash deb olinadi. */
+const matnYaxlitlandi = (matn: number, fakt: number): boolean => { const d = Math.abs(matn - fakt); return d <= hajmShovqini(fakt) || (d <= 0.0005 + 1e-9 && d <= Math.abs(fakt) * 0.001); };
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const son = (x: unknown): number | null => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -27,9 +35,9 @@ const son = (x: unknown): number | null => (x == null || x === '' || !Number.isF
 export function aktHajmHolati(fakt: number, hajmlar: readonly (number | null)[]): Pick<AktHajm, 'holat' | 'akt' | 'farq'> {
   const malum = hajmlar.filter((h): h is number => h != null);
   const akt = malum.length ? r6(malum.reduce((s, h) => s + h, 0)) : null;
-  const farq = r6(fakt - (akt ?? 0));
-  if (akt != null && farq < -FARQ_CHEGARA) return { holat: 'ortiq', akt, farq };
-  if (akt != null && Math.abs(farq) <= FARQ_CHEGARA) return { holat: 'yetarli', akt, farq: 0 };
+  const farq = r6(fakt - (akt ?? 0)), shovqin = hajmShovqini(fakt);
+  if (akt != null && farq < -shovqin) return { holat: 'ortiq', akt, farq };
+  if (akt != null && Math.abs(farq) <= shovqin) return { holat: 'yetarli', akt, farq: 0 };
   if (malum.length < hajmlar.length || akt == null) return { holat: 'nomalum', akt, farq: null };
   return { holat: 'kam', akt, farq };
 }
@@ -79,7 +87,8 @@ export function aktHajmlari(p: AktHajmKirish): AktHajmXarita {
     if (!Number.isFinite(f) || f < 0) continue; // minus qator — akt hajmi bilan solishtirilmaydi
     const h = aktHajmHolati(f, l.map((x) => x.h));
     const hajmsiz = l.filter((x) => x.h == null).map((x) => x.id);
-    out.qator.set(q, { ...h, fakt: f, hajmsiz, aktlar: l.map((x) => x.id), qoralamaMumkin: h.holat === 'kam' && hamma.every((x) => x.h != null) });
+    out.qator.set(q, { ...h, fakt: f, hajmsiz, aktlar: l.map((x) => x.id), qoralamaMumkin: h.holat === 'kam' && hamma.every((x) => x.h != null),
+      ...(hamma.some((x) => x.q && x.h != null) ? { qoralamalar: hamma.filter((x) => x.q && x.h != null).map((x) => x.id) } : {}) });
     if (h.holat === 'yetarli') continue;
     /* «Noma'lum» faqat hajmi yozilmagan aktning o'zida ko'rinadi; kam/ortiq — hajmi bor hamma aktda. */
     for (const x of l) {
@@ -97,7 +106,7 @@ const birlikKalit = (s: string | null | undefined) => String(s ?? '').replace(/[
 
 /**
  * Akt 1-bandidagi «Ish nomi — 12,5 м3» satridan shu aktda KO'RSATILGAN hajm. Satr yo'q, birlik boshqa yoki son o'qilmasa — null.
- * Matnda 3 xonagacha yaxlitlangan: farq shovqin chegarasida bo'lsa, faktning aniq qiymati olinadi.
+ * Eski matnlar 3 xonagacha yaxlitlangan: farq yaxlitlashdan bo'lsa, faktning aniq qiymati olinadi; 0,001 bilan 0,0014 — har xil hajm.
  */
 export function aktdagiHajmlar(ishTavsifi: string | null | undefined, ishlar: readonly { qator_id: number; nom: string | null; birlik: string | null; fakt_hajm: number | null }[]): Map<number, number | null> {
   const satrlar = String(ishTavsifi ?? '').split(/\r?\n/).map(bosliq);
@@ -114,7 +123,7 @@ export function aktdagiHajmlar(ishTavsifi: string | null | undefined, ishlar: re
       break;
     }
     const f = son(c.fakt_hajm);
-    out.set(c.qator_id, h != null && f != null && Math.abs(h - f) <= FARQ_CHEGARA ? f : h);
+    out.set(c.qator_id, h != null && f != null && matnYaxlitlandi(h, f) ? f : h);
   }
   return out;
 }

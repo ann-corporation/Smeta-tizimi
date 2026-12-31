@@ -1,6 +1,8 @@
 /** Akt hajmi ↔ fakt: qo'lda hisoblangan kutilmalar, sintetik ma'lumot. */
 import { describe, expect, it } from 'vitest';
-import { aktdagiHajmlar, aktHajmHolati, aktHajmlari, aosrQamrovi, qolganHajmBilan } from './akt-hajm';
+import { hajmMatni } from './ijro-toplam/qamrov';
+import { qoralamaTanlangandan } from './aosr-qoralama';
+import { aktdagiHajmlar, hajmShovqini, aktHajmHolati, aktHajmlari, aosrQamrovi, qolganHajmBilan } from './akt-hajm';
 
 describe('aktHajmHolati', () => {
   it('yetarli / kam / ortiq / noma’lum', () => {
@@ -16,6 +18,21 @@ describe('aktHajmHolati', () => {
   it('ma’lum hajm faktni yopsa yoki oshirsa, hajmsiz akt xulosani o‘zgartirmaydi', () => {
     expect(aktHajmHolati(10, [10, null]).holat).toBe('yetarli');
     expect(aktHajmHolati(8, [10, null])).toEqual({ holat: 'ortiq', akt: 10, farq: -2 });
+  });
+  it('kichik hajm («1000 м3» birligi): 0,0005 farq yashirilmaydi; chegara hajmga nisbatan', () => {
+    expect(aktHajmHolati(0.0012, [0.0007])).toEqual({ holat: 'kam', akt: 0.0007, farq: 0.0005 });
+    expect(aktHajmHolati(0.0007, [0.0012])).toEqual({ holat: 'ortiq', akt: 0.0012, farq: -0.0005 });
+    expect([hajmShovqini(0), hajmShovqini(12), hajmShovqini(-5_000_000)]).toEqual([1e-6, 1e-6, 0.005]);
+  });
+  it('akt matni hajmni yaxlitlamaydi va o‘zidan qayta aynan o‘qiladi', () => {
+    const ish = { qator_id: 1, nom: 'Kotlovan', birlik: '1000 м3', kat: null, fakt_hajm: 0.0014 } as never;
+    const m = qoralamaTanlangandan([ish]).ish_tavsifi;
+    expect(m).toContain('0,0014 1000 м3'); expect(aktdagiHajmlar(m, [ish]).get(1)).toBe(0.0014);
+    expect([hajmMatni(0.0014), hajmMatni(1234.5), hajmMatni(0.1 + 0.2), hajmMatni(null)]).toEqual(['0,0014', '1234,5', '0,3', '']);
+  });
+  it('eski 3 xonali matn: 0,001 — 0,0014 emas; 12,346 — 12,3456 ning yaxlitlangani', () => {
+    const h = (matn: string, fakt: number) => aktdagiHajmlar(`Ish — ${matn} м3`, [{ qator_id: 1, nom: 'Ish', birlik: 'м3', fakt_hajm: fakt }]).get(1);
+    expect(h('0,001', 0.0014)).toBe(0.001); expect(h('12,346', 12.3456)).toBe(12.3456); expect(h('12,35', 12.3456)).toBe(12.35);
   });
   it('0,1 + 0,2 shovqini farq emas', () => expect(aktHajmHolati(0.3, [0.1, 0.2]).holat).toBe('yetarli'));
 });
