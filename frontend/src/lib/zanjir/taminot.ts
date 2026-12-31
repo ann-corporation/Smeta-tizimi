@@ -57,6 +57,8 @@ const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'o
 const son = (v: unknown): number | null => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(v); return Number.isFinite(n) ? n : null; };
 const matn = (v: unknown): string | null => (typeof v === 'string' ? v : v == null ? null : String(v));
 const butun = (v: unknown): number | null => { const n = son(v); return n != null && Number.isSafeInteger(n) ? n : null; };
+/** Darvoza pulni yopgan javob (`narx_yopiq`): narx «noma'lum» emas, «ko'rinmaydi». */
+const narxOchiq = (j: Record<string, unknown>): boolean => obj(j.ruxsat) && j.ruxsat.narx === true && j.narx_yopiq !== true;
 const id = (v: unknown, nom: string): number => { const n = butun(v); if (n == null) throw new ZanjirJavobXato(`${nom} yo‘q`); return n; };
 /** Massiv bo'lishi shart (null — ruxsat yo'q, faqat `ixtiyoriy` bo'lsa). */
 function royxat<T>(v: unknown, nom: string, fn: (x: Record<string, unknown>) => T, ixtiyoriy = false): T[] | null {
@@ -92,7 +94,7 @@ export function qatorZanjirTozala(j: unknown): QatorZanjir {
     qator: { akt_qator_id: id(q.akt_qator_id, 'akt_qator_id'), akt_id: id(q.akt_id, 'akt_id'), akt_raqam: matn(q.akt_raqam), oy: matn(q.oy), akt_holat: matn(q.akt_holat),
       obyekt_id: id(q.obyekt_id, 'obyekt_id'), qator_id: butun(q.qator_id), kod: matn(q.kod), nom: matn(q.nom), birlik: matn(q.birlik), kat: matn(q.kat),
       hajm: son(q.hajm), narx: son(q.narx), summa: son(q.summa) },
-    ruxsat: { ombor: r.ombor === true, moliya: r.moliya === true, narx: r.narx === true, f2_narx: r.f2_narx === true },
+    ruxsat: { ombor: r.ombor === true, moliya: r.moliya === true, narx: narxOchiq(j), f2_narx: r.f2_narx === true && j.narx_yopiq !== true },
     kirimlar: royxat(j.kirimlar, 'kirimlar', kirim, r.ombor !== true),
     nomzodlar: royxat(j.nomzodlar, 'nomzodlar', kirim, r.ombor !== true),
     shartnomalar: royxat(j.shartnomalar, 'shartnomalar', (s) => ({ id: id(s.id, 'shartnoma.id'), raqam: matn(s.raqam), nom: matn(s.nom), taraf: matn(s.taraf), summa_bez_nds: son(s.summa_bez_nds), holat: matn(s.holat) }), r.moliya !== true),
@@ -107,7 +109,7 @@ export function navbatTozala(j: unknown): Navbat {
     manbalar: royxat(j.manbalar, 'manbalar', (m) => ({ manba: matn(m.manba) ?? '?', soni: butun(m.soni) ?? 0, summa: son(m.summa), narxsiz_soni: butun(m.narxsiz_soni) ?? 0 })) ?? [],
     qatorlar: royxat(j.qatorlar, 'qatorlar', (x) => ({ kirim_id: id(x.kirim_id, 'kirim_id'), sana: matn(x.sana), nomi: matn(x.nomi), birligi: matn(x.birligi), obyomi: son(x.obyomi), narx: son(x.narx),
       summa: son(x.summa), postavshik: matn(x.postavshik), manba: matn(x.manba), obyekt_id: butun(x.obyekt_id), obyekt_manba: matn(x.obyekt_manba) ?? 'belgisiz' })) ?? [],
-    limit: butun(j.limit) ?? 0, narxKorinadi: obj(j.ruxsat) && j.ruxsat.narx === true,
+    limit: butun(j.limit) ?? 0, narxKorinadi: narxOchiq(j),
   };
 }
 
@@ -124,7 +126,7 @@ export function fakturalarTozala(j: unknown): Fakturalar {
       obyekt_id: butun(f.obyekt_id), obyekt_manba: matn(f.obyekt_manba) ?? 'belgisiz',
       teg: obj(f.teg) ? { obyekt_id: butun(f.teg.obyekt_id), tegishli: f.teg.tegishli !== false, actor_id: butun(f.teg.actor_id), vaqt: matn(f.teg.vaqt) } : null,
     }))?.filter((f) => f.kalit !== '') ?? [],
-    limit: butun(j.limit) ?? 0, narxKorinadi: obj(j.ruxsat) && j.ruxsat.narx === true,
+    limit: butun(j.limit) ?? 0, narxKorinadi: narxOchiq(j),
   };
 }
 

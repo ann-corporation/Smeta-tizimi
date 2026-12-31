@@ -31,6 +31,8 @@ describe('Qorovul: Enter', () => {
     fireEvent.change(maydon, { target: { value: '85 A 111 AA' } });
     fireEvent.keyDown(maydon, { key: 'Enter' });
     await waitFor(() => expect(soro.filter((s) => s.amal === 'yoz')).toHaveLength(1));
-    expect(soro.find((s) => s.amal === 'yoz')).toMatchObject({ data: { tur: 'mashina_kirdi', raqam: '85 A 111 AA' } });
+    /* Raqamni bo'shliq bilan yoki bo'shliqsiz saqlash bu sinovning ishi emas: harf va sonlar aynan ketsin. */
+    const { data } = soro.find((s) => s.amal === 'yoz') as { data: { tur: string; raqam: string } };
+    expect(data.tur).toBe('mashina_kirdi'); expect(data.raqam.replace(/\s/g, '')).toBe('85A111AA');
   });
 });

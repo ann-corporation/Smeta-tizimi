@@ -123,6 +123,15 @@ describe('chegara tekshiruvi (qoida 16)', () => {
     expect(n.jami).toEqual({ soni: 2, summa: null, narxsiz_soni: 2 });
     expect(n.qatorlar[0].summa).toBeNull();
   });
+  it('darvoza pulni yopgan javob: narx «noma‘lum» emas, ko‘rinmaydi', () => {
+    const ruxsat = { ombor: true, moliya: true, narx: true, f2_narx: true };
+    const z = (yopiq: object) => qatorZanjirTozala({ ok: true, ...yopiq, qator: { akt_qator_id: 1, akt_id: 2, obyekt_id: 3, hajm: 5, narx: null }, ruxsat, kirimlar: [], nomzodlar: [], shartnomalar: [], tolovlar: [] }).ruxsat;
+    expect(z({ narx_yopiq: true })).toMatchObject({ ombor: true, narx: false, f2_narx: false });
+    expect(z({})).toMatchObject({ narx: true, f2_narx: true });
+    const jami = { soni: 0, summa: null };
+    expect(navbatTozala({ ok: true, narx_yopiq: true, ruxsat, jami, manbalar: [], qatorlar: [] }).narxKorinadi).toBe(false);
+    expect(fakturalarTozala({ ok: true, narx_yopiq: true, ruxsat, jami, fakturalar: [] }).narxKorinadi).toBe(false);
+  });
   it('fakturalar: teg, variantlar', () => {
     const f = fakturalarTozala({ ok: true, jami: { soni: 1, summa: '120000', belgisiz_soni: 1, belgisiz_summa: 2500 }, fakturalar: [
       { kalit: 'nom:x#6', variantlar: ['06', 6, '№ 6'], kirim_summa: 2500, obyekt_manba: 'belgisiz', teg: null },
