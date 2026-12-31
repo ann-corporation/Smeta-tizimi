@@ -30,8 +30,8 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | Bosh muhandis | `bosh_muhandis` | Texnik qarorlar navbati: nechta kutmoqda, nechtasining muddati o'tgan | F-2 tasdig'i, ichki nazorat, hujjat zanjiri qadami | Smeta, narx, fakt, chizma, sifat; buxgalteriya, oylik va kassa yopiq | Texnik tasdiq | Smeta o'zgarishi va subpudrat F-2 yakuniy qabuli berilmagan (egasi qarori) | YO'Q → **YANGI** |
 | PTO | `pto` | Obyektlar | F-2, АОСР, nakopitelniy | Hajm, hujjat holati | F-2, АОСР, М-29 | Birinchi ekran ro'yxat, vazifa emas | BOR |
 | Smetachi | `smetachi` | Narxsiz qatorlar, asossiz qo'shimcha ishlar, tugallanmagan smetalar | Yuklash, narxlash, zamena, qo'shimcha ish | Smeta, narx, F-2 (o'qish) | Smeta, asos | Obyekt ochish va hudud narxini tanlash huquqi yo'q (egasi qarori) | CHALA → **YANGI** |
-| Prorab | `prorab` | Obyektlar; `/admin/maydon` «Bugun» | «Sizni kutmoqda»: usta hajmi, mashina, remark, ishchi xabari; fakt, tabel | Brigada, texnika, darvoza | Ish jurnali, fakt | Birinchi ekran `maydon` emas, obyektlar ro'yxati; kunlik hisobot aloqasiz saqlanmaydi | BOR |
-| Usta, brigadir | `usta`, `brigadir` | «Bugun» telefon ekrani, oflayn navbat | Hajm + surat, naryad «Bajardim», material so'rash; brigadir tabeli 3 bosishda, oflayn ham | O'z obyekti, o'z naryadi va so'rovining javobi; summasiz | Fakt qoralamasi | Obyektga kompaniya a'zolari sahifasi va obyekt sahifasida biriktiriladi; biriktirilmagan usta ro'yxatni bo'sh ko'radi va kimga aytishi yoziladi. Prorab o'zi biriktira olmaydi (egasi qarori) | CHALA → **BOR** (migratsiyadan keyin) |
+| Prorab | `prorab` | `/admin/maydon` «Bugun» | «Sizni kutmoqda»: usta hajmi, mashina, remark, ishchi xabari; fakt, tabel; smetada yo'q ishni narxsiz yozadi (20270303205000); kunlik hisobotni buyurtmachiga yuboradi (20270303205200); biriktirilgan bo'lsa faqat o'z obyektiga yozadi | Brigada, texnika, darvoza | Ish jurnali, fakt | Kunlik hisobot aloqasiz saqlanmaydi | BOR |
+| Usta, brigadir | `usta`, `brigadir` | «Bugun» telefon ekrani, oflayn navbat | Hajm + surat, naryad «Bajardim», material so'rash; brigadir tabeli 3 bosishda, oflayn ham | O'z obyekti, o'z naryadi va so'rovining javobi; summasiz; «Qoldi» smeta minus fakt; brigada ulushi (KTU) hisob varaqasida (20270303205100) | Fakt qoralamasi | Obyektga kompaniya a'zolari sahifasi va obyekt sahifasida biriktiriladi; biriktirilmagan usta ro'yxatni bo'sh ko'radi va kimga aytishi yoziladi. Prorab o'zi biriktira olmaydi (egasi qarori) | CHALA → **BOR** (migratsiyadan keyin) |
 | Oddiy ishchi | `ishchi` | Eslatmalar va oy kalendari | «Xavf ko'rdim» + rasm (javobi ko'rinadi), «bu kun noto'g'ri», oyligi | O'z kunlari, instruktaj, himoya vositasi | Xavf xabari | Android ilovasi hali eski ekranni ochadi | YO'Q → **YANGI** |
 | Omborchi | `omborchi` | Logistika | Kirim, chiqim, propusk | Qoldiq, kelayotgan yuk | Kirim, М-29 | Darvozadan kirgan mashina qabul ekranining tepasida to'ldirilgan holda turadi (20270303201000, qo'llanmagan) | BOR |
 | Ta'minotchi | `taminotchi` | Logistika | Zayavka, tender | Narx, yetkazish | Zayavka, buyurtma | Tender g'olibi shartnoma ochmaydi [hujjat: EKOTIZIM] | BOR |
@@ -89,10 +89,11 @@ Reys / buyurtma / propusk  ->  qorovul ekranida tayyor turadi  ->  «Kirdi»
 
 1. ~~Usta va brigadir rasmi~~ — tayyor: server xatosida ham yo'qolmaydi, prorab qabul ekranida ko'radi.
 2. ~~Usta, brigadir, haydovchini obyektga biriktirish oynasi~~ — tayyor (a'zolar va obyekt sahifalari). Prorab biriktirsinmi: egasi qarori.
-3. Birinchi ekranlar: prorab `maydon` ga, buxgalter `buxgalteriya` ga, HR `hr` ga, mexanik «to'xtab turgan texnika» ga tushsin.
+3. Birinchi ekranlar: ~~prorab `maydon` ga~~ (tayyor), buxgalter `buxgalteriya` ga, HR `hr` ga, mexanik «to'xtab turgan texnika» ga tushsin.
 4. ~~Kassir va geodezist uchun tor rol~~: ikkalasi ham bor.
 5. Bank va investor uchun bitta o'qish sahifasi.
 6. ~~Darvozadan kirgan yukdan ombor kirimi qoralamasi~~ — tayyor (20270303201000, qo'llanmagan). Qoldi: «Sotib oldim» xaridi qorovul ro'yxatida kutilgan yuk bo'lib chiqmaydi.
+7. ~~KTU taqsimoti faqat brauzer xotirasida~~, ~~kunlik hisobot buyurtmachiga yetmaydi~~: ikkalasi ham tayyor (20270303205100, 205200, qo'llanmagan). Hisobotni rahbar «Tomonlar bilan aloqa»da obyekt bo'yicha ochadi.
 
 ## 7. Tekshirilmagan
 
