@@ -50,7 +50,7 @@ const OLCHAM_USTUNI = /^(?:длин|ширин|высот|глубин|разм�
 const JAMI_SOZ = /(?:^|\s)(?:всего|итого|общ\p{L}*|jami|жами|umumiy|умумий)(?!\p{L})/u;
 const LOYIHA_SOZ = /договор|контракт|(?:^|\s)тз(?:\s|$)|по ведомост|shartnoma|шартнома|по смете|по проекту|сметн|проектн|(?:^|\s)(?:smeta|loyiha|смета|лойи[ҳх]а)/u;
 
-const KARRA = /(?:кол|число)\S* ?(?:сло|этажей|секций|подъезд|захват|повтор|мест(?!н)|раз(?!\p{L}))|(?:qatlam|marta|qavat|seksiya|қатлам|марта|қават)\p{L}* ?(?:soni|сони)/u;
+const KARRA = /(?:кол|число)\S* ?(?:сло|этажей|секций|подъезд|захват|повтор|мест(?!н)|чел|рабоч|звен|людей|дней|смен|раз(?!\p{L}))|(?:ishchi|odam|kishi|ишчи|одам|киши|kun|кун|qatlam|marta|qavat|seksiya|қатлам|марта|қават)\p{L}* ?(?:soni|сони)/u;
 /** Sarlavha katagining turi; sarlavha so'zi bo'lmasa null. */
 export function ustunTuri(v: Xom): UstunTuri | null {
   if (typeof v === 'number') return null;
@@ -121,15 +121,17 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const nom = ishUst >= 0 ? ishUst : bir('nom');
   const narxBor = tur.includes('narx');
   // Yolg'iz «всего/jami»: pul ustunlari bo'lsa summa, aks holda jami miqdor.
+  const summaBor = matnlar.some((m, i) => tur[i] === 'narx' && /сумм|стоим|summa|qiymat|қиймат/u.test(soz(m)));
   const hajmlar = tur.flatMap((t, i) => (t === 'hajm' || (t === 'jami' && (!narxBor || tur[i - 1] === 'hajm')) ? [i] : []));
   const birlik = bir('birlik');
   // «Наименование | Площадь, м2»: miqdor ustuni «кол-во» deb nomlanmagan, lekin birligi yozilgan yagona ustun.
-  if (!hajmlar.length && nom >= 0 && birlik < 0) { const c = matnlar.flatMap((m, i) => (tur[i] == null && birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(m))?.[1]) && !/толщ|диаметр|qalinl|қалинл/u.test(soz(m)) ? [i] : [])); if (c.length === 1) { hajmlar.push(c[0]); tur[c[0]] = 'hajm'; } }
+  if (!hajmlar.length && nom >= 0 && birlik < 0) { const c = matnlar.flatMap((m, i) => (tur[i] == null && birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(m))?.[1]) && !/толщ|диаметр|qalinl|қалинл/u.test(soz(m)) ? [i] : [])), h = c.length > 1 ? c.filter(i => !OLCHAM_USTUNI.test(soz(matnlar[i]))) : c; if (h.length === 1) { hajmlar.push(h[0]); tur[h[0]] = 'hajm'; } }
   // «Ед. | Длина | Ширина | Площадь», «Ед. | Масса»: miqdor ustuni o'lcham nomi bilan atalgan, u bitta bo'lsa shu olinadi (birligi mos kelmagan qator so'raladi).
   if (!hajmlar.length && nom >= 0 && birlik >= 0) { const c = matnlar.flatMap((m, i) => (tur[i] == null && ustunOlchami(m) && !/ед|1 /u.test(soz(m)) ? [i] : [])); if (c.length === 1) { hajmlar.push(c[0]); tur[c[0]] = 'hajm'; } }
   const turlar = new Set(tur.filter(Boolean));
   if (nom < 0 ? !(birlik >= 0 && hajmlar.length) : turlar.size < 2) return null;
-  const jami = hajmlar.find(i => JAMI_SOZ.test(soz(matnlar[i])));
+  // «Цена | Объем | Итого» (summa ustuni alohida yo'q): «Итого» pul bo'lishi mumkin, birinchi bo'lib taklif qilinmaydi.
+  const jami = hajmlar.find(i => !(tur[i] === 'jami' && narxBor && !summaBor) && JAMI_SOZ.test(soz(matnlar[i])));
   const loyiha = hajmlar.find(i => LOYIHA_SOZ.test(soz(matnlar[i])));
     // Birlik ustuni yo'q: «Кол-во | Объем, м3» da birligi yozilgani hajm, ikkinchisi elementlar soni.
   const birlikli = birlik < 0 && hajmlar.length > 1 ? hajmlar.filter(i => /^м[23]$/.test(birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(matnlar[i]))?.[1])?.birlik ?? '')) : [];
