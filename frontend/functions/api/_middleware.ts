@@ -56,6 +56,25 @@ async function doirasizOyna(ctx:Parameters<PagesFunction<Env>>[0], api:string, u
   return niqobJavob(await ctx.next());
 }
 
+/** Bir kalit bir nechta joyda (tana, manzil, filtr) turli raqam bilan kelsa, birinchisidan QOLGANLARI: aks holda o'z obyekti raqami yonida boshqasini so'rash mumkin edi. */
+async function qolganNishonlar(env:Env, jadvallar:Record<string,string>, b:Record<string,unknown>, q:URLSearchParams, filtr:string):Promise<number[]|'TARGET_SCOPE_INVALID'|'SCOPE_UNAVAILABLE'> {
+  const izla:[string,number][]=[];
+  for (const [key,table] of Object.entries(jadvallar)) {
+    const f=[...filtr.matchAll(new RegExp(`(?:^|&)${key}=eq\\.(\\d+)(?=&|$)`,'g'))].map(m=>m[1]);
+    const birinchi=positive(b[key] ?? q.get(key) ?? f[0]);
+    for (const id of new Set([b[key],...q.getAll(key),...f].map(positive))) if (id && id!==birinchi) izla.push([table,id]);
+  }
+  if (izla.length>20) return 'TARGET_SCOPE_INVALID';
+  const out:number[]=[];
+  for (const [table,id] of izla) try {
+    const r=await fetch(supabaseBaseUrl(env.SUPABASE_URL)+`/rest/v1/${table}?id=eq.${id}&select=kompaniya_id&limit=1`,{headers:{apikey:env.SUPABASE_KEY,Authorization:'Bearer '+env.SUPABASE_KEY}});
+    if (!r.ok) return 'SCOPE_UNAVAILABLE';
+    const company=positive((await r.json() as {kompaniya_id:number}[])[0]?.kompaniya_id);
+    if (!company) return 'TARGET_SCOPE_INVALID'; out.push(company);
+  } catch { return 'SCOPE_UNAVAILABLE'; }
+  return out;
+}
+
 /** Mandatory tenant feature gate; underlying endpoints retain ownership/version/business validation. */
 const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<typeof vakolatOldindan>):Promise<Response> => {
   const url = new URL(ctx.request.url);
@@ -96,24 +115,27 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   if (!authority.permissionsByCompany) return fail('AUTHORITY_SCHEMA_REQUIRED',503);
   const targets=new Set<number>();
   if(api==='company') for(const key of ['profile','azolik_ruxsatlari']) { const id=positive(url.searchParams.get(key)); if(id)targets.add(id); }
+  const filtrKompaniya=[...String(b.filtr||'').matchAll(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/g)].map(m=>m[1]);
   for (const key of ['kompaniya_id','company_id','tenant_id']) {
-    for (const v of [b[key], ...url.searchParams.getAll(key)]) { const id=positive(v); if (id) targets.add(id); }
+    for (const v of [b[key], ...url.searchParams.getAll(key), ...filtrKompaniya]) { const id=positive(v); if (id) targets.add(id); }
   }
   const filter=String(b.filtr||'');
-  for (const m of filter.matchAll(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/g)) targets.add(Number(m[1]));
+  const companyFilter=filter.match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/);
+  if (companyFilter) targets.add(Number(companyFilter[1]));
   // Resolve entity ownership even if a caller also supplies an allowed company_id.
   const entities:Record<string,string>={obyekt_id:'t2_obyekt',obyekt:'t2_obyekt',loyiha_id:'t2_loyiha',qator_id:'t2_qator',akt_id:'t2_akt',job_id:'t2_f2_import_job',document_id:'t2_document_registry',azolik_id:'t2_azolik'};
   for (const [key,table] of Object.entries(entities)) {
-    /* Uchala manba ham tekshiriladi (tana, manzil, filtr): bittasi olinsa, o'z obyekti raqami yonida boshqasini so'rash mumkin bo'lib qoladi. */
-    const idlar=new Set([b[key], ...url.searchParams.getAll(key), ...[...filter.matchAll(new RegExp(`(?:^|&)${key}=eq\\.(\\d+)(?=&|$)`,'g'))].map(m=>m[1])].map(positive).filter(x=>x!==null));
-    if (idlar.size>20) return fail('TARGET_SCOPE_INVALID');
-    for (const id of idlar) try {
+    const filterId=filter.match(new RegExp(`(?:^|&)${key}=eq\\.(\\d+)(?=&|$)`))?.[1];
+    const id=positive(b[key] ?? url.searchParams.get(key) ?? filterId); if (!id) continue;
+    try {
       const r=await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL)+`/rest/v1/${table}?id=eq.${id}&select=kompaniya_id&limit=1`,{headers:{apikey:ctx.env.SUPABASE_KEY,Authorization:'Bearer '+ctx.env.SUPABASE_KEY}});
       if (!r.ok) return fail('SCOPE_UNAVAILABLE',503);
       const rows=await r.json() as {kompaniya_id:number}[]; const company=positive(rows[0]?.kompaniya_id);
       if (!company) return fail('TARGET_SCOPE_INVALID'); targets.add(company);
     } catch { return fail('SCOPE_UNAVAILABLE',503); }
   }
+  const qolgan=await qolganNishonlar(ctx.env,entities,b,url.searchParams,filter); // yuqoridagi halqa har kalitdan birinchisini oladi
+  if (typeof qolgan==='string') return fail(qolgan,qolgan==='SCOPE_UNAVAILABLE'?503:403); qolgan.forEach(k=>targets.add(k));
   const candidates=targets.size?[...targets]:(authority.kompaniyalar??[]).map(a=>a.kompaniya_id);
   /* Subpudratchi prorabi kelishuvdan tug'ilgan obyektda hajmni ko'radi, narxni emas (_shared/oyna-narx.ts). */
   const oyna=await oynaNarxCheklov(ctx.env,authority,{api,method:ctx.request.method,ruxsat:permission,tana:b,q:url.searchParams});
