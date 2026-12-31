@@ -3,6 +3,7 @@
  * Server funksiyasi hali yo'q bo'lsa code = FUNKSIYA_YOQ: ekran bu qismni yashiradi va sababini yozadi.
  */
 import { yangiOperationId } from './supabase';
+import type { Varaq } from './t2-lab-sorov';
 
 export type LabSozlama = { klass_talab: Record<string, number | string>; standart: string | null; versiya: number };
 export type LabNamuna = {
@@ -12,7 +13,9 @@ export type LabNamuna = {
   /** O'z laboratoriyasi protokollari (reestr id) va ish qatori: 20270303203000. */
   protokol7_id?: number | null; protokol28_id?: number | null; qator_id?: number | null;
 };
-export type LabIsh = { sozlama: LabSozlama; namunalar: LabNamuna[] };
+/** O'z laboratoriyasi yozgan protokol, hamma varag'i bilan (eski serverda ro'yxat kelmaydi). */
+export type OzProtokol = { id: number; raqam: string; sana: string | null; sinov_turi: string; konstruksiya: string | null; natija: string; obyekt_nom: string | null; aosr_raqam: string | null; varaqlar: Varaq[] };
+export type LabIsh = { sozlama: LabSozlama; namunalar: LabNamuna[]; protokollar?: OzProtokol[] };
 export type NamunaJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
 type Xom = Record<string, unknown> & { ok?: boolean; error?: string; code?: string };
@@ -31,7 +34,7 @@ export async function labIshOl(kompaniyaId: number): Promise<NamunaJavob<LabIsh>
   const d = await chaqir(`/api/laboratoriya?bolim=ish&kompaniya_id=${kompaniyaId}`, { credentials: 'same-origin' });
   const s = d.sozlama as LabSozlama | undefined;
   if (d.ok !== true || !s || typeof s.klass_talab !== 'object' || s.klass_talab == null || !Array.isArray(d.namunalar)) return xato(d, NOTOGRI);
-  return { ok: true, natija: { sozlama: s, namunalar: d.namunalar as LabNamuna[] } };
+  return { ok: true, natija: { sozlama: s, namunalar: d.namunalar as LabNamuna[], protokollar: Array.isArray(d.protokollar) ? d.protokollar as OzProtokol[] : [] } };
 }
 
 /** aloqa_id = null — o'z kompaniyamizning obyekti. */

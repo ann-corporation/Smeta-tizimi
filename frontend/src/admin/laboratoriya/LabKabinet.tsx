@@ -80,7 +80,7 @@ function Ichi({ joriy, uid }: { joriy: { id: number; nom: string; rol?: string }
         </div>
         {rejim !== 'namuna' && rejim !== 'bugun' && <NamunaEslatma kompaniyaId={kompaniyaId} onOchish={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }} />}
         {rejim === 'bugun' ? <LabBugun kompaniyaId={kompaniyaId} labNom={joriy.nom} uid={uid} navbat={navbat} yangilash={yangilash} onNamuna={() => setRejim('namuna')} onOzgardi={tayyor} />
-          : rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} labNom={joriy.nom} uid={uid} saqla={navbat.saqla} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} uid={uid} labNom={joriy.nom} yangilash={yangilash} /> : (<>
+          : rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} labNom={joriy.nom} uid={uid} laborant={joriy.rol === 'laborant'} saqla={navbat.saqla} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} uid={uid} labNom={joriy.nom} yangilash={yangilash} /> : (<>
         {sanoqXato && <XatoQayta matn={sanoqXato} qayta={() => { setSanoqXato(''); tayyor(); }} />}
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('Bugun')}>
           <button type="button" onClick={() => { setRejim('kelgan'); setTanlangan(null); setQayta(null); }} className={`fz-card p-4 text-left ${rejim === 'kelgan' ? 'ring-2 ring-accent' : ''}`}>

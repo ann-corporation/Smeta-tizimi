@@ -2925,6 +2925,10 @@ export const onRequestPost: PagesFunction<{
       if (!Number.isInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isInteger(id) || id <= 0) {
         return Response.json({ ok: false, error: 'kompaniya_id va protokol_id majburiy' });
       }
+      /* Bu yozuv protokolning hamma akt bog'ini almashtiradi va aktning holatini tekshirmaydi: laborant uchun tekshiruvli yo'l - /api/laboratoriya (oz_protokol). */
+      if (Array.isArray(sess.kompaniyalar) && sess.kompaniyalar.some((a) => a.kompaniya_id === kompaniyaId && a.rol === 'laborant')) {
+        return Response.json({ ok: false, code: 'PTO_KERAK', error: 'Protokolni aktga PTO ulaydi. Laborant protokolni «Laboratoriya» sahifasida yozadi' }, { status: 403 });
+      }
       const sonlar = (x: unknown, n: number) => (Array.isArray(x) ? x.slice(0, n).map(Number).filter((v) => Number.isInteger(v) && v > 0) : []);
       yuk = { p_kompaniya_id: kompaniyaId, p_protokol_id: id, p_aosr_ids: sonlar(so.aosr_ids, 200), p_qator_ids: sonlar(so.qator_ids, 1000) };
 

@@ -79,7 +79,8 @@ export function NazoratQabul({ kompaniyaId, aloqaId, obyektId, obyektNom, beruvc
         {q.aosr_hujjat.map((a) => <Link key={`a${a.taqdim_id}`} className="text-accent underline" to={`/admin/taqdimlar?id=${a.taqdim_id}`}>{a.nom}</Link>)}
         {q.lab.map((p) => {
           const nom = `${t('Lab')} ${p.raqam}: ${p.natija === 'mos' ? t('Mos') : p.natija === 'mos_emas' ? t('Mos emas') : t('Kutilmoqda')}`;
-          return <span key={`l${p.protokol_id}`} className={p.natija === 'mos_emas' ? 'text-danger' : ''}>{p.document_id ? <Fayl id={p.document_id} nom={nom} /> : nom}</span>;
+          return <span key={`l${p.protokol_id}`} className={p.natija === 'mos_emas' ? 'text-danger' : ''}>{p.document_id ? <Fayl id={p.document_id} nom={nom} /> : nom}
+            {p.document_id ? (p.varaqlar ?? []).slice(1).map((id, i) => <span key={id}> · <Fayl id={id} nom={t('{n}-varaq', { n: i + 2 })} /></span>) : null}</span>;
         })}
         {q.foto.map((id, i) => <Fayl key={`f${id}`} id={id} nom={t('Ilova {n}', { n: i + 1 })} />)}
         {q.chizma.map((c) => <Link key={`c${c.taqdim_id}`} className="text-accent underline" to={`/admin/taqdimlar?id=${c.taqdim_id}`}>{t('Chizma {m}, rev. {r}', { m: `${c.marka}-${c.varaq}`, r: c.revizya })}</Link>)}

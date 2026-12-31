@@ -134,5 +134,85 @@
   "АОСР № {n} ga": {
     "ru": "К АОСР № {n}",
     "en": "To AOSR No. {n}"
+  },
+  "{n}-varaq": {
+    "ru": "лист {n}",
+    "en": "sheet {n}"
+  },
+  "Protokol bir necha varaq bo‘lsa hammasini shu tartibda qo‘shing.": {
+    "ru": "Если в протоколе несколько листов, добавьте все по порядку.",
+    "en": "If the report has several sheets, add them all in order."
+  },
+  "Bitta protokolga ko‘pi bilan {n} ta varaq. Ortig‘ini bitta PDF qilib qo‘shing.": {
+    "ru": "К одному протоколу не более {n} листов. Остальное добавьте одним PDF.",
+    "en": "A report can have at most {n} sheets. Add the rest as one PDF."
+  },
+  "Protokol saqlandi. Aktni PTO tasdiqlagan: protokolni unga PTO ulaydi, u ro‘yxatida ko‘radi": {
+    "ru": "Протокол сохранён. Акт утверждён ПТО: протокол к нему приложит ПТО, он виден в его списке",
+    "en": "Report saved. The act is approved by the PTO engineer, who will attach the report; it is in their list"
+  },
+  "Protokol saqlandi. Akt imzolangan yoki yuborilgan: unga qo‘shilmaydi, PTO ga xabar bering": {
+    "ru": "Протокол сохранён. Акт подписан или отправлен: к нему не добавляется, сообщите в ПТО",
+    "en": "Report saved. The act is signed or sent, so nothing is added to it; tell the PTO engineer"
+  },
+  "Protokol saqlandi, aktga ulanmadi: namuna olingan sana akt ishlari davridan tashqarida": {
+    "ru": "Протокол сохранён, к акту не приложен: дата отбора образца вне периода работ по акту",
+    "en": "Report saved but not attached: the sampling date is outside the act's work period"
+  },
+  "Protokol saqlandi. Namuna sanasi yoki akt davri yozilmagan: aktga PTO ulaydi": {
+    "ru": "Протокол сохранён. Не указана дата образца или период работ по акту: к акту приложит ПТО",
+    "en": "Report saved. The sampling date or the act's work period is missing, so the PTO engineer will attach it"
+  },
+  "Protokol saqlandi. Bu akt boshqa ish uchun tuzilgan: aktga PTO ulaydi": {
+    "ru": "Протокол сохранён. Этот акт составлен на другую работу: к акту приложит ПТО",
+    "en": "Report saved. This act covers different work, so the PTO engineer will attach it"
+  },
+  "Protokol saqlandi. Bir nechta akt mos keladi: PTO bittasini tanlaydi": {
+    "ru": "Протокол сохранён. Подходит несколько актов: ПТО выберет один",
+    "en": "Report saved. Several acts match; the PTO engineer will pick one"
+  },
+  "namuna olingan sana akt ishlari davridan tashqarida, ulab bo‘lmaydi": {
+    "ru": "дата отбора образца вне периода работ по акту, приложить нельзя",
+    "en": "sampling date is outside the act's work period, cannot be attached"
+  },
+  "namuna sanasi yoki akt davri noma‘lum, o‘zingiz tekshiring": {
+    "ru": "дата образца или период работ неизвестны, проверьте сами",
+    "en": "sampling date or work period is unknown, check it yourself"
+  },
+  "akt boshqa ish uchun tuzilgan, o‘zingiz tekshiring": {
+    "ru": "акт составлен на другую работу, проверьте сами",
+    "en": "the act covers different work, check it yourself"
+  },
+  "akt tasdiqlangan, protokolni faqat siz ulaysiz": {
+    "ru": "акт утверждён, приложить протокол можете только вы",
+    "en": "the act is approved, only you can attach the report"
+  },
+  "akt imzolangan yoki yuborilgan, ilova qo‘shilmaydi": {
+    "ru": "акт подписан или отправлен, приложение не добавляется",
+    "en": "the act is signed or sent, attachments cannot be added"
+  },
+  "Diqqat: namuna olingan sana akt ishlari davridan tashqarida": {
+    "ru": "Внимание: дата отбора образца вне периода работ по акту",
+    "en": "Note: the sampling date is outside the act's work period"
+  },
+  "namuna olingan": {
+    "ru": "образец отобран",
+    "en": "sampled"
+  },
+  "Talab loyihadan olinadi: yozilgan qiymatni rahbar yoki PTO o‘zgartiradi, siz bo‘shini to‘ldirasiz.": {
+    "ru": "Требование берётся из проекта: записанное значение меняет руководитель или ПТО, вы заполняете пустые.",
+    "en": "Requirements come from the design: a manager or PTO engineer changes recorded values, you fill in the empty ones."
+  },
+  "Talabni (klass, MPa) rahbar yoki PTO o‘zgartiradi: laborant faqat natijani yozadi": {
+    "ru": "Требование (класс, МПа) меняет руководитель или ПТО: лаборант записывает только результат",
+    "en": "A manager or PTO engineer changes the requirement (class, MPa); the technician records results only"
+  },
+  "Yozilgan protokollar": {
+    "ru": "Записанные протоколы",
+    "en": "Recorded reports"
+  },
+  "aktga ulanmagan": {
+    "ru": "к акту не приложен",
+    "en": "not attached to an act"
   }
 }

@@ -193,7 +193,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor, namuna, uid = null }:
             <label className="text-xs text-text-dim">{t('Hisob-faktura №')}<input className={`${inp} mt-1 block w-full`} value={invRaqam} onChange={(e) => setInvRaqam(e.target.value)} /></label>
             <label className="text-xs text-text-dim">{t('Hisob-faktura sanasi')}<input type="date" className={`${inp} mt-1 block w-full`} value={invSana} onChange={(e) => setInvSana(e.target.value)} /></label></>}
           </div>
-          <ProtokolFayli fayllar={fayllar} setFayllar={(f) => { setRad(null); setFayllar(f); }} xato={korinadi.fayl} yon={<DiskdanTanlashTugma kopmi accept=".pdf,image/*" onFayllar={(f) => { qoralama.tegildi(); setFayllar(f); }} />}
+          <ProtokolFayli fayllar={fayllar} setFayllar={(f) => { setRad(null); setFayllar(f); }} xato={korinadi.fayl} yon={<DiskdanTanlashTugma kopmi accept=".pdf,image/*" onFayllar={(f) => { qoralama.tegildi(); setFayllar((x) => [...x, ...f]); }} />}
             mavjud={d.hujjatlar.length > 0 && <ul>{d.hujjatlar.map((h) => (
               <li key={h.document_id} className="text-xs"><KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(h.document_id)} nom={h.fayl} kalit={`doc:${h.document_id}`}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</KorishHavola></li>))}</ul>} />
           {rad && <p role="alert" className="text-sm font-semibold text-danger" data-testid="server-rad">{rad.matn}</p>}

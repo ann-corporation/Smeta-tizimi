@@ -29,6 +29,8 @@ beforeEach(() => {
     if (nom?.startsWith('t2_')) { if (/^t2_(lab|aosr|akt|tolov|fakt)/.test(nom)) rpclar.push({ nom, yuk: JSON.parse(String(init?.body ?? '{}')) }); return Response.json({ ok: true, id: 1 }); }
     /* 21 - o'z obyekti, 31 - pudratchining obyekti */
     if (u.pathname.endsWith('/t2_obyekt')) return Response.json([{ id: 1, kompaniya_id: u.searchParams.get('id') === 'eq.31' ? 9 : 8 }]);
+    const jadval = /\/(t2_lab_protokol|t2_aosr)$/.test(u.pathname) && /^(eq\.|in\.\()?([0-9]+)/.exec(u.searchParams.get('id') ?? '');
+    if (jadval) return Response.json([{ id: Number(jadval[2]), kompaniya_id: 8, obyekt_id: 21 }]);
     return Response.json([]);
   }));
 });
@@ -66,6 +68,16 @@ describe('laborant: o\'z laboratoriyasi', () => {
   it('operation_id, fayl va sana majburiy', async () => {
     for (const b of [{ ...OZ, operation_id: undefined }, { ...OZ, document_ids: [] }, { ...OZ, protokol_sana: null }, { ...OZ, natija: 'nomalum' }, { ...NAMUNA }, { ...NAMUNA, obyekt_id: 21, operation_id: 'x' }]) expect((await lab(b)).status).toBe(400);
     expect(rpclar).toEqual([]);
+  });
+  it('protokolning akt bog\'ini to\'g\'ridan-to\'g\'ri almashtira olmaydi (tasdiqlangan aktga tegmasin); PTO avvalgidek', async () => {
+    const b = { amal: 'lab_protokol_bog_saqla', protokol_id: 1, aosr_ids: [6], qator_ids: [] };
+    const r = await yoz(b); expect([r.status, r.json.code]).toEqual([403, 'PTO_KERAK']); expect(rpclar).toEqual([]);
+    rol = 'pto'; vakolatKeshTozala();
+    expect((await yoz(b)).status).toBe(200); expect(rpclar.map((x) => x.nom)).toEqual(['t2_lab_protokol_bog_saqla_v1']);
+  });
+  it('hamma varaq tartibi bilan bazaga boradi; 10 tadan ko\'pi rad', async () => {
+    expect((await lab({ ...OZ, document_ids: [9, 5, 7] })).status).toBe(200); expect(rpclar[0].yuk.p_document_ids).toEqual([9, 5, 7]);
+    expect((await lab({ ...OZ, document_ids: Array.from({ length: 11 }, (_, i) => i + 1) })).status).toBe(400);
   });
   it('fakt, F-2 va to\'lov darvozada rad etiladi', async () => {
     for (const b of [{ amal: 'fakt_yoz_v2', obyekt_id: 21 }, { amal: 'akt_yarat_v2', obyekt_id: 21 }, { amal: 'tolov_yoz', obyekt_id: 21 }]) expect((await yoz(b)).status, b.amal).toBe(403);
