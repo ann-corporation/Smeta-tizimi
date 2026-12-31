@@ -81,8 +81,8 @@ begin
     ('t2_maydon_ol_v1(bigint,bigint,text,jsonb)', $l$i.mazmun <> public._t2_naryad_mazmun_v1(i.naryad_id) end/*/MYD*/$l$,
       $l$i.mazmun <> public._t2_naryad_mazmun_v1(i.naryad_id) end/*/MYD*//*NQI*/, 'yaroqli', public._t2_naryad_imzo_yaroqli_v1(i.naryad_id, i.rol)/*/NQI*/$l$),
     ('t2_maydon_ol_v1(bigint,bigint,text,jsonb)', $l$/*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id,$l$,
-      $l$/*NQI*/, 'kerak', (select coalesce(jsonb_agg(o order by o desc), '[]'::jsonb) from unnest(array['master', 'brigadir']) o where public._t2_naryad_imzo_kerak_v1(p_kompaniya_id, o))/*/NQI*//*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object(/*NQI*/'satrlar', (select coalesce(jsonb_agg(jsonb_build_object('nom', b.nom, 'birlik', s.birlik, 'hajm', coalesce(s.qabul_hajm, s.bajarilgan_hajm)) order by s.tartib), '[]'::jsonb)
-        from public.t2_naryad_qator s join public.t2_qator b on b.id = s.qator_id where s.naryad_id = z.id and not exists (select 1 from public.t2_naryad_qator y where y.naryad_id = s.naryad_id and y.qator_id = s.qator_id and y.tartib < s.tartib)),/*/NQI*/'id', z.id,$l$)
+      $l$/*NQI*/, 'kerak', (select coalesce(jsonb_agg(o order by o desc), '[]'::jsonb) from unnest(array['master', 'brigadir']) o where public._t2_naryad_imzo_kerak_v1(p_kompaniya_id, o))/*/NQI*//*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object(/*NQI*/'satrlar', (select coalesce(jsonb_agg(jsonb_build_object('nom', s.nom, 'birlik', s.birlik, 'hajm', coalesce(s.qabul_hajm, s.bajarilgan_hajm)) order by s.tartib), '[]'::jsonb)
+        from public.t2_naryad_qator s where s.naryad_id = z.id and not exists (select 1 from public.t2_naryad_qator y where y.naryad_id = s.naryad_id and y.qator_id = s.qator_id and y.tartib < s.tartib)),/*/NQI*/'id', z.id,$l$)
   ) v(f, langar, yangi) loop
     d := pg_get_functiondef(('public.' || r.f)::regprocedure);
     if position(r.yangi in d) > 0 then continue; end if;
