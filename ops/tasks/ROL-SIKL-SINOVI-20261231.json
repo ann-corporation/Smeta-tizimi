@@ -18,7 +18,7 @@
     "supabase/tests/lib/rol-sinovi.mjs",
     "supabase/tests/lib/jonli/*",
     "supabase/tests/rollar/**",
-    "supabase/tests/rol-sikl-pglite.mjs",
+    "supabase/tests/rol-sikl.mjs",
     "supabase/tests/rol-sikl-tuzatish-pglite.mjs",
     "supabase/tests/quruvchi-yoli-pglite.mjs",
     "supabase/baseline/inventory/prod_tuzilma_2026-12-30.json",

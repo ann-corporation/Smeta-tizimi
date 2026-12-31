@@ -1,5 +1,5 @@
 // 20270303150000_t2_rol_sikl_tuzatish_v1: prod tuzilmasi ustida qo'llanadi, takror qo'llansa o'zgarmaydi, acceptance yashil, rollback AYNAN eski ta'riflarga qaytaradi.
-// Yuritish: PGLITE_DIR=<@electric-sql/pglite> node supabase/tests/rol-sikl-tuzatish-pglite.mjs   (xatti-harakat: rol-sikl-pglite.mjs)
+// Yuritish: PGLITE_DIR=<@electric-sql/pglite> node supabase/tests/rol-sikl-tuzatish-pglite.mjs   (xatti-harakat: rol-sikl.mjs)
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { bazaQur, kutayotganmi } from './lib/quruvchi-bootstrap.mjs';

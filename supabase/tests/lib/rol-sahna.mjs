@@ -119,7 +119,7 @@ async function sahnaQur(db) {
 
 const yukla = async (fayl) => new PGlite({ loadDataDir: new Blob([readFileSync(fayl)]), extensions: { pg_trgm } });
 
-/** Keshli sahna fayli: <kesh>/sahna-<rejim>.tgz + .json. Kesh papkasi har ishga tushirishda yangidan quriladi (rol-sikl-pglite.mjs). */
+/** Keshli sahna fayli: <kesh>/sahna-<rejim>.tgz + .json. Kesh papkasi har ishga tushirishda yangidan quriladi (rol-sikl.mjs). */
 export async function sahnaTayyorla({ kesh, rejim = 'main' }) {
   mkdirSync(kesh, { recursive: true }); const f = resolve(kesh, `sahna-${rejim}`);
   if (!existsSync(f + '.json')) {
@@ -134,7 +134,7 @@ export async function sahnaTayyorla({ kesh, rejim = 'main' }) {
 
 /** Rol sinovi uchun: bazaning o'z nusxasi + shlyuz. */
 export async function sahnaOch({ kesh = process.env.SINOV_KESH, rejim = process.env.SINOV_REJIM === 'prod' ? 'prod' : 'main' } = {}) {
-  if (!kesh) throw new Error('SINOV_KESH kerak (yoki rol-sikl-pglite.mjs orqali ishga tushiring)');
+  if (!kesh) throw new Error('SINOV_KESH kerak (yoki rol-sikl.mjs orqali ishga tushiring)');
   const f = await sahnaTayyorla({ kesh, rejim }); const { S, muhim } = JSON.parse(readFileSync(f + '.json', 'utf8'));
   const db = await yukla(f + '.tgz'); const G = await darvozaOch(db);
   return { db, S, muhim, G, ...sqlYordam(db), uuid };

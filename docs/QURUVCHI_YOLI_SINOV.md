@@ -2,7 +2,7 @@
 
 Quruvchining to'liq yo'li bitta kompaniya ichida: kompaniya, a'zolar, obyekt, shartnoma, smeta, reja, ta'minot, ombor, fakt, АОСР, F-2 va tasdiq, M-29,
 nakopitelniy, Forma-3, to'lov, solishtirma, 2-oy (zamena va storno), subpudrat, yuk. Prodga ulanmaydi. Har rolning o'z yo'li shlyuz orqali alohida:
-`supabase/tests/rol-sikl-pglite.mjs` (hujjati: `docs/ROL_SIKL_SINOVI.md`).
+`supabase/tests/rol-sikl.mjs` (hujjati: `docs/ROL_SIKL_SINOVI.md`).
 
 ```
 PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/quruvchi-yoli-pglite.mjs     # ~10 s; FAIL yoki CANNOT bo'lsa chiqish kodi 1

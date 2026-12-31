@@ -1,4 +1,4 @@
--- 20270303150000_t2_rol_sikl_tuzatish_v1 — rol sikli sinovi (supabase/tests/rol-sikl-pglite.mjs) topgan xatolarni sababida tuzatish.
+-- 20270303150000_t2_rol_sikl_tuzatish_v1 — rol sikli sinovi (supabase/tests/rol-sikl.mjs) topgan xatolarni sababida tuzatish.
 --
 -- Usul: funksiya tanasi repo matnidan QAYTA YOZILMAYDI. Joriy (production) ta'rif pg_get_functiondef bilan olinadi va faqat langar parcha almashtiriladi:
 -- boshqa ish shu funksiyani oldinroq yangilagan bo'lsa, uning o'zgarishi saqlanadi. Langar bitta bo'lmasa hammasi bekor bo'ladi (fail-closed). Idempotent.

@@ -1,6 +1,6 @@
 // HAR ROL — BUTUN SIKL: haqiqiy shlyuz (frontend/functions) + haqiqiy SQL (prod tuzilmasi + shu PR migratsiyalari), uydirma ma'lumot.
-//   (cd frontend && npm ci) ; PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/rol-sikl-pglite.mjs [rol ...]
-// Bitta rolni alohida: node supabase/tests/rol-sikl-pglite.mjs omborchi      Batafsil: SINOV_BATAFSIL=1      Bugungi prod: SINOV_REJIM=prod
+//   (cd frontend && npm ci) ; PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/rol-sikl.mjs [rol ...]
+// Bitta rolni alohida: node supabase/tests/rol-sikl.mjs omborchi      Batafsil: SINOV_BATAFSIL=1      Bugungi prod: SINOV_REJIM=prod
 // Tarmoqqa chiqmaydi, prodga ulanmaydi, AI chaqirmaydi. Hujjat: docs/ROL_SIKL_SINOVI.md
 import { mkdtempSync, readdirSync, rmSync, appendFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';

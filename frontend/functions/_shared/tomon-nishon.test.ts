@@ -10,7 +10,7 @@ describe('qarshi tomon yozuvi: aniq ro‘yxat (tomon, laboratoriya)', () => {
     expect(k('laboratoriya', 'POST', { kompaniya_id: '7', amal: 'protokol_yukla' }, q())).toEqual(['obyekt_id', 'qator_id']);
   });
   it('ro‘yxatda yo‘q amal, o‘z obyektida qilinadigan amal va noma‘lum nom: umumiy qoida', () => {
-    for (const amal of ['sub_topshir', 'ulash', 'texnika_ijara_yarat', 'yangi_amal', 'constructor', '__proto__', undefined, ['tolov_xabar']]) expect(k('tomon', 'POST', { kompaniya_id: 7, amal }, q())).toEqual([]);
+    for (const amal of ['sub_topshir', 'ulash', 'vakolat_ber', 'texnika_ijara_yarat', 'yangi_amal', 'constructor', '__proto__', undefined, ['tolov_xabar']]) expect(k('tomon', 'POST', { kompaniya_id: 7, amal }, q())).toEqual([]);
     expect(k('laboratoriya', 'POST', { kompaniya_id: 7, amal: 'sorov_yarat' }, q())).toEqual([]);
     for (const bolim of ['sub_boshqaruv', 'ulashlar', 'f2_tekshiruv', 'aosr_qamrov']) expect(k('tomon', 'GET', {}, q(`bolim=${bolim}&kompaniya_id=7`))).toEqual([]);
   });

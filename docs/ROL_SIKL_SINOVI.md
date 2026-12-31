@@ -7,9 +7,9 @@ Har rol o'z ishini boshidan oxirigacha bosadi: haqiqiy shlyuz (`frontend/functio
 cd frontend && npm ci && cd ..
 npm install --prefix /tmp/baza --ignore-scripts @electric-sql/pglite@0.3.14
 export PGLITE_DIR=/tmp/baza/node_modules/@electric-sql/pglite
-node supabase/tests/rol-sikl-pglite.mjs              # hamma rol, ~1 daqiqa
-node supabase/tests/rol-sikl-pglite.mjs omborchi     # bitta rol (rollar/ dagi fayl nomi)
-SINOV_REJIM=prod node supabase/tests/rol-sikl-pglite.mjs   # kutayotgan migratsiyalarsiz: bugungi prod
+node supabase/tests/rol-sikl.mjs              # hamma rol, ~1 daqiqa
+node supabase/tests/rol-sikl.mjs omborchi     # bitta rol (rollar/ dagi fayl nomi)
+SINOV_REJIM=prod node supabase/tests/rol-sikl.mjs   # kutayotgan migratsiyalarsiz: bugungi prod
 cd frontend && npx vite build && npx playwright test -c e2e/rollar/playwright.config.ts   # ekranlar
 ```
 Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar `e2e.yml` da. `SINOV_BATAFSIL=1` o'tgan tekshiruvlarni ham chiqaradi.
@@ -18,7 +18,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - **Baza** (`supabase/tests/lib/quruvchi-bootstrap.mjs`): repo inventari, migratsiyalar, so'ng prod tuzilmasi (`supabase/baseline/inventory/prod_tuzilma_2026-12-30.json`, faqat tuzilma, ma'lumot yo'q). Prodga hali qo'llanmagan migratsiyalar prod tuzilmasi ustida butun fayl bo'lib qo'llanadi: bu ayni paytda ularning mashqi.
 - **Sahna** (`lib/rol-sahna.mjs`): K pudratchi (28 rol, har biri alohida odam), B buyurtmachi, T texnik nazorat, P subpudratchi, L laboratoriya, X begona kompaniya. Obyekt, shartnoma, smeta, ombor, F-2 va Forma-3 tayyor.
 - **Rol fayllari** (`supabase/tests/rollar/*.mjs`): `mumkin` (qila olishi shart), `taqiq` (rad etilishi shart; 5xx va shakl xatosi rad hisoblanmaydi), `radKod` (aniq biznes rad), `teng` (raqam qo'lda hisoblangan).
-- `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Obyekt egasi so'ralmaydigan amallar aniq ro'yxatda (`_shared/tomon-nishon.ts`, 11 ta yozuv). Sinov ro'yxatni shu fayldan o'qiydi va har birini o'z faol aloqasi bor begona nomidan ham, K ning haqiqiy yozuvi ustida bosadi: RPC rad etmasa yiqiladi. Yangi amal ro'yxatga yozilmaguncha umumiy qoidada (yopiq) turadi.
+- `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Obyekt egasi so'ralmaydigan amallar aniq ro'yxatda (`_shared/tomon-nishon.ts`, 10 ta yozuv). Sinov ro'yxatni shu fayldan o'qiydi va har birini o'z faol aloqasi bor begona nomidan ham, K ning haqiqiy yozuvi ustida bosadi: RPC rad etmasa yiqiladi. Yangi amal ro'yxatga yozilmaguncha umumiy qoidada (yopiq) turadi.
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi

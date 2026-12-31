@@ -48,7 +48,7 @@ jobs:
         run: npm ci
         working-directory: frontend
       - name: Har rol, butun qurilish sikli (haqiqiy shlyuz + SQL)
-        run: node supabase/tests/rol-sikl-pglite.mjs
+        run: node supabase/tests/rol-sikl.mjs
       - name: Bitta qurilish, 21 qadam
         if: ${{ !cancelled() }}
         run: node supabase/tests/quruvchi-yoli-pglite.mjs

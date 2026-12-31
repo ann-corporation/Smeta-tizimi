@@ -10,14 +10,14 @@
  */
 type Royxat = Readonly<Record<string, readonly string[]>>;
 
-/** POST: amal → egasi so'ralmaydigan kalitlar. O'z obyektida qilinadigan amallar (sub_topshir, ulash, texnika_ijara_yarat, sorov_yarat) ataylab yo'q. */
+/** POST: amal → egasi so'ralmaydigan kalitlar. O'z obyektida qilinadigan amallar (sub_topshir, ulash, texnika_ijara_yarat, sorov_yarat) ataylab yo'q.
+ *  vakolat_ber ham yo'q: RPC beruvchi haqiqatan buyurtmachi ekanini tekshirmaydi (bank yoki subpudratchi begona firmani nazoratchi qila oladi). Tuzatilgach qo'shiladi. */
 export const TOMON_YOZISH: Readonly<Record<string, Royxat>> = {
   tomon: {
     murojaat_yarat: ['obyekt_id', 'qator_id'], // aloqa faol + obyekt shu aloqa tomoniniki + «obyekt_holat» granti
     tolov_xabar: ['obyekt_id'],                // to'lovchi obyekt egasi bilan faol aloqada
     tekshiruv_yoz: ['obyekt_id'],              // aloqa faol + obyekt aloqa egasiniki + nazorat roli (20270303150000)
     imzochi_saqla: ['obyekt_id'],              // «obyekt_holat» granti; faqat o'z tomonining imzochisi
-    vakolat_ber: ['obyekt_id'],                // buyurtmachi o'ziga ochilgan obyektga nazoratchini vakil qiladi
     tayinlash: ['obyekt_id'],                  // «obyekt_holat» granti; faqat o'z xodimi
     sub_akt_yoz: ['obyekt_id', 'akt_id'],      // «sub_ish» granti; akt_id — t2_sub_akt raqami (t2_akt emas)
     sub_kun_qaror: ['qator_id'],               // qator_id — t2_sub_akt_qator raqami (t2_qator emas)
