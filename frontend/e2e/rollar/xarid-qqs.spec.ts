@@ -22,7 +22,7 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
   test('buyurtma -> qisman qabul -> qaytarish -> qarz; noma\'lum QQS', async ({ page, k, S: s0 }, info) => {
     test.setTimeout(900_000); const S = s0 as S2; let n = 0; const nom = 'Sement ' + olcham; const qum = 'Qum ' + olcham;
     const surat = async (x: string) => {
-      await k.tin(6_000); n++; const f = `${olcham}-${String(n).padStart(2, '0')}-${x}`;
+      await k.tin(6_000); await expect(page.locator('main').last()).not.toBeEmpty({ timeout: 12_000 }).catch(() => ayt('   SAHIFA BO‘SH QOLDI')); n++; const f = `${olcham}-${String(n).padStart(2, '0')}-${x}`;
       await page.screenshot({ path: `yurish/${f}.png` }).catch(() => undefined);
       const t = await page.evaluate(() => ({ en: document.documentElement.scrollWidth, oyna: window.innerWidth, chiq: [...document.querySelectorAll<HTMLElement>('[role=dialog] button, [role=dialog] input, [role=dialog] select, main button, main input, main select')].filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || (r.right <= window.innerWidth + 1 && r.left >= -1)) return false; for (let p = e.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowX)) return false; return true; }).slice(0, 6).map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 40)) }));
       ayt(`[${f}] kenglik ${t.en}/${t.oyna}${t.en > t.oyna + 1 ? ' TOSHDI' : ''}${t.chiq.length ? ' CHIQIB KETGAN: ' + t.chiq.join(' | ') : ''}`);
@@ -60,7 +60,7 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
     const qabul = async (id: number, m: string | null) => { if (!id) throw new Error('buyurtma yo‘q');
       await zayavkaSahifa('taminotchi'); const q = buyurtmaQator().filter({ hasText: '#' + id }).first(); await q.getByRole('button', { name: /Qabul qildim|qabul qiling/ }).click(); const oy = page.getByRole('dialog', { name: /Buyurtmani qabul qilish/ });
       if (m) { await oy.getByRole('button', { name: 'Qisman yoki muammo bor' }).click(); await oy.getByLabel(/^Kelgan miqdor/).fill(m); await surat('qabul-qisman'); await oy.getByRole('button', { name: 'Qabulni saqlash' }).click(); } else { await oy.getByRole('button', { name: 'Hammasi to‘liq keldi' }).click(); }
-      await expect(oy).toBeHidden(); await surat('qabuldan-keyin');
+      await expect(oy).toBeHidden(); await surat('qabuldan-keyin'); if (m) await expect(page.getByRole('row').filter({ hasText: nom }).first()).toContainText('Qisman yetkazildi');
     };
     /** Yetkazib beruvchining «Qarz» bo'limi va hisobi. */
     const yetQarz = async (id: number, kut: RegExp) => { if (!id) throw new Error('buyurtma yo‘q');
@@ -70,12 +70,18 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
     };
     const xarQarz = async (kut: RegExp | null, yol: string, rol: string, x: string) => { await kir(k, 'K', rol, yol); await k.tin(); await surat(x); if (kut) await expect(page.locator('main').getByText(kut).filter({ visible: true }).first()).toBeVisible(); };
 
-    let a = 0, b = 0;
+    /** Kam kelgan yoki rad etilgan qismi: tugma chiqadi, miqdor qolgani; berilgach tugma yo'qoladi. */
+    const qoldiqBuyurtma = async (m: string, kut: string) => {
+      await zayavkaSahifa('taminotchi'); const q = page.getByRole('row').filter({ hasText: m }).first(); await q.getByRole('button', { name: 'Buyurtma berish' }).click(); const oy = page.getByRole('dialog', { name: 'Buyurtma berish' });
+      await expect(oy.getByLabel(/^Miqdor/)).toHaveValue(kut); await oy.getByLabel('Yetkazuvchi').selectOption({ label: S.Y.nom }); await surat('qoldiq-forma'); await oy.getByRole('button', { name: 'Buyurtma berish' }).click(); await expect(oy).toBeHidden(); await k.tin();
+      await expect(q.getByRole('button', { name: 'Buyurtma berish' })).toHaveCount(0); await surat('qoldiq-berildi');
+    };
+    let a = 0, b = 0; const tel = olcham === 'telefon';
     await qadam('12 % va sana bilan buyurtma', async () => { await zayavka(nom, 10, 't'); a = await buyurtma(nom, '850000', /^12/, '2027-02-10', P('8 500 000[^]*1 020 000[^]*9 520 000')); });
     await qadam('yetkazib beruvchi yo‘li', async () => { await yetkaz(a); });
     await qadam('qisman qabul 8', async () => { await qabul(a, '8'); });
     await qadam('yetkazib beruvchi 7 616 000 ko‘radi', async () => { await yetQarz(a, P('7 616 000')); });
-    await qadam('xaridor qarzi 7 616 000', async () => { await xarQarz(P('7 616 000'), '/admin/qarzdorlik', 'bugalter', 'xaridor-qarzdorlik'); });
+    await qadam('xaridor qarzi 7 616 000', async () => { await xarQarz(P(tel ? '12 856 000' : '7 616 000'), '/admin/qarzdorlik', 'bugalter', 'xaridor-qarzdorlik'); });
     await qadam('sifat 3 t ni rad etadi va qaytaradi', async () => {
       await kir(k, 'K', 'sifat', '/admin/nazorat'); const mn = page.getByTestId('material-nazorati'); await expect(mn).toBeVisible(); const ob = mn.getByLabel('Obyekt'); if (!(await ob.inputValue())) await ob.selectOption({ label: 'Sinov obyekt' });
       const q = page.getByTestId('kirish-qator').filter({ hasText: nom }).first(); await expect(q).toBeVisible(); await q.scrollIntoViewIfNeeded(); await surat('sifat-kirim'); await q.getByTestId('kirish-tekshir').click(); await q.getByTestId('natija-rad').click();
@@ -83,16 +89,20 @@ for (const [olcham, viewport] of OLCHAM) test.describe(olcham, () => {
       await q.getByRole('button', { name: /qaytar/i }).first().click(); const f = page.getByTestId('qaytarish-forma'); await f.getByLabel('Pulini qaytarsin').check(); await f.scrollIntoViewIfNeeded(); await surat('qaytarish-forma'); await f.getByRole('button', { name: 'Dalolatnoma tuzish' }).click(); await expect(f).toBeHidden(); await surat('qaytarildi');
       await page.getByRole('button', { name: 'Dalolatnomani ko‘rish' }).first().click(); await surat('dalolatnoma');
     });
-    await qadam('qaytarishdan keyin ikki tomon 4 760 000', async () => { await yetQarz(a, P('4 760 000')); await xarQarz(P('4 760 000'), '/admin/qarzdorlik', 'bugalter', 'xaridor-qarzdorlik-keyin'); });
+    await qadam('qaytarishdan keyin ikki tomon 4 760 000', async () => { await yetQarz(a, P('4 760 000')); await xarQarz(P(tel ? '10 000 000' : '4 760 000'), '/admin/qarzdorlik', 'bugalter', 'xaridor-qarzdorlik-keyin'); });
     await qadam('QQS noma‘lum buyurtma', async () => { await zayavka(qum, 4, 'm3'); b = await buyurtma(qum, '120000', null, null, P('480 000[^]*QQS noma’lum')); await yetkaz(b); await qabul(b, null); await yetQarz(b, P('480 000')); });
     await qadam('QQSni belgilash: 0 %', async () => {
       await zayavkaSahifa('taminotchi'); await buyurtmaQator().filter({ hasText: '#' + b }).first().getByRole('button', { name: 'QQSni belgilash' }).click(); const oy = page.getByRole('dialog', { name: /QQSni belgilash/ }); await surat('qqs-belgilash');
       const sel = oy.locator('select').first(); const v = await sel.locator('option').filter({ hasText: /^0|QQSsiz/ }).first().getAttribute('value'); await sel.selectOption(v!); await oy.getByRole('button', { name: 'Saqlash' }).click(); await expect(oy).toBeHidden(); await surat('qqs-belgilandi'); await yetQarz(b, P('480 000'));
     });
+    await qadam('qolgan 5 t ga qayta buyurtma', async () => { await qoldiqBuyurtma(nom, '5'); });
     await qadam('omborchi buyurtmani ko‘radi', async () => { await zayavkaSahifa('omborchi'); await surat('omborchi-buyurtmalar'); await kir(k, 'K', 'omborchi', '/admin/xarid'); await surat('omborchi-xarid'); });
     await qadam('kechikkan buyurtma ikki tomonda', async () => {
       const z = await zayavka('Kechikkan ' + olcham, 2, 't'); const j = await amal(page, k, 'K', 'taminotchi', { amal: 'buyurtma_yarat_v1', ijrochi_kompaniya_id: S.Y.id, obyekt_id: S.o, aloqa_id: S.aloqa.Y, tur: 'material', shart: { qqs_foiz: 12, oyna_gacha: '2026-12-20' }, qatorlar: [{ nom: 'Kechikkan ' + olcham, birlik: 't', miqdor: 2, narx: 1000, zayavka_id: z }] }, S);
       await zayavkaSahifa('taminotchi'); await buyurtmaQator().filter({ hasText: '#' + String(j.id) }).first().scrollIntoViewIfNeeded(); await surat('kechikkan-xaridor'); await kir(k, 'Y' as Komp, 'boss', '/admin/yetkazuvchi'); await page.getByRole('tab', { name: /^Buyurtma/ }).click(); await surat('kechikkan-yetkazuvchi');
+      const q = page.locator('li').filter({ has: page.getByText('#' + String(j.id), { exact: true }) }); await q.getByRole('button', { name: 'Rad etish' }).click(); await k.tin(); await surat('rad-oyna');
+      const o2 = page.getByRole('dialog').last(); if (await o2.isVisible().catch(() => false)) { const i = o2.locator('textarea, input').first(); if (await i.isVisible().catch(() => false)) await i.fill('Omborda yo‘q'); await o2.getByRole('button', { name: /Rad etish|Ha/ }).last().click(); await k.tin(); }
+      await qoldiqBuyurtma('Kechikkan ' + olcham, '2');
     });
     await info.attach('xulosa', { body: xulosa.join('\n'), contentType: 'text/plain' });
   });
