@@ -44,5 +44,15 @@
   "Hajmni kiritib qoralamani saqlang. Aktni bosh pudratchiga rahbar yoki PTO yuboradi.": {"ru": "Введите объём и сохраните черновик. Акт генподрядчику отправит руководитель или ПТО.", "en": "Enter the volume and save the draft. The company head or the PTO engineer sends the act to the general contractor."},
   "Smetada narx yo‘q: ulgurji summa hajm bo‘yicha bo‘lindi. Narxlarni tekshiring.": {"ru": "В смете нет цен: общая сумма распределена по объёму. Проверьте цены.", "en": "The estimate has no prices: the lump sum was split by volume. Check the prices."},
   "{n} ta ishda narxsiz resurs bor: ulush ma’lum narxlar bo‘yicha hisoblandi. Narxlarni tekshiring.": {"ru": "В {n} работах есть ресурсы без цены: доля рассчитана по известным ценам. Проверьте цены.", "en": "{n} works have resources without a price: the share was calculated from the known prices. Check the prices."},
-  "Ba'zi ishlarning smeta narxi yo'q: ulgurji summani bo'lib bo'lmaydi. Ularga narxni alohida yozing": {"ru": "У некоторых работ нет сметной цены: общую сумму нельзя распределить. Укажите для них цену отдельно", "en": "Some works have no estimate price, so the lump sum cannot be split. Enter their prices separately"}
+  "Ba'zi ishlarning smeta narxi yo'q: ulgurji summani bo'lib bo'lmaydi. Ularga narxni alohida yozing": {"ru": "У некоторых работ нет сметной цены: общую сумму нельзя распределить. Укажите для них цену отдельно", "en": "Some works have no estimate price, so the lump sum cannot be split. Enter their prices separately"},
+  "shartnomada avansni ayirish foizi yozilmagan": {"ru": "в договоре не указан процент зачёта аванса", "en": "the contract has no advance recovery percentage"},
+  "shartnomada ushlanma foizi yozilmagan": {"ru": "в договоре не указан процент удержания", "en": "the contract has no retention percentage"},
+  "qaytarilgan pul aktga bog‘lanmagan": {"ru": "возврат денег не привязан к акту", "en": "a refund is not linked to an act"},
+  "avans summasi yozilmagan": {"ru": "сумма аванса не указана", "en": "the advance amount is missing"},
+  "oldingi aktda avans hisobi noma‘lum": {"ru": "зачёт аванса по предыдущему акту неизвестен", "en": "advance recovery on an earlier act is unknown"},
+  "akt summasi noma‘lum": {"ru": "сумма акта неизвестна", "en": "the act amount is unknown"},
+  "Aktlardan ayirilgan avans": {"ru": "Зачтено аванса по актам", "en": "Advance recovered from acts"},
+  "avans qoldig‘i": {"ru": "остаток аванса", "en": "advance balance"},
+  "Avansdan": {"ru": "Зачёт аванса", "en": "Advance recovery"},
+  "To‘lanadi": {"ru": "К оплате", "en": "Payable"}
 }

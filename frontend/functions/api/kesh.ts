@@ -11,6 +11,7 @@
  * kompaniya/obyekt a'zoligi. `p_actor_id` DOIM sessiyadan (tanadagi p_actor_id e'tiborsiz). A'zolik + f2/financial ruxsati RPC
  * ichida ham birinchi qatorda tekshiriladi. Bot/DB guard: `_middleware` (bot-himoya, `kesh` DB_GUARD_YO da).
  */
+import { narxNiqob } from '../_shared/oyna-narx';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -82,7 +83,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (!up.ok && keshFunksiyaYoqmi(nom, up.status, xom)) return xato(501, 'FUNKSIYA_YOQ', 'Bu hisob serverda hali yoqilmagan');
     if (!up.ok) return xavfsizUpstream(up.status, xom, up.status === 403 || up.status === 401 ? 403 : up.status === 400 ? 400 : 502);
     const natija: unknown = await up.json();
-    return Response.json({ ok: true, natija, ms: Date.now() - t0 }, { headers: NO_STORE });
+    return Response.json({ ok: true, natija: narxNiqob(natija, sess.narxYopiqObyektlar), ms: Date.now() - t0 }, { headers: NO_STORE });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);
   }

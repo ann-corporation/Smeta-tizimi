@@ -202,8 +202,8 @@ assert.deepEqual(await tarif(), oldin);
 await db.exec(oqi(MIG + '.sql'));
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 const ozg = oldin.fn.filter((x) => birinchi.fn.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '')).sort();
-assert.deepEqual(ozg, ['_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
-  't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_topshir_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1']);
+assert.deepEqual(ozg, ['_t2_akt_hisob_v1', '_t2_kutilmoqda_asos', '_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
+  't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_topshir_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1', 't2_tomon_taqdimlar_v1']);
 ok('migratsiya: takror qo\'llash, rollback (funksiya, indeks, trigger, huquq aynan avvalgidek), acceptance; o\'zgargan funksiyalar ro\'yxati aniq');
 
 // ───── Yordamchilar ─────
@@ -402,6 +402,83 @@ await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302`);
 const hn = await hk('C', bc.id);
 assert.equal(hn.aktlar[0].ushlanma.holat, 'nomalum'); assert.equal(hn.aktlar[0].ushlanma.summa_qqs_siz, null); assert.equal(hn.shartlar.retention_jami_qqs_siz, null);
 ok('ushlanma, qaytish sanasi, avans va aktga to\'lov har shartnomaning o\'zidan; kiritilmagan shart = noma\'lum, 0 emas');
+
+// ───── Avans zachoti: har aktdan shartnoma foizi bo'yicha, avans qoldig'idan oshmasdan (egasi qarori 2026-12-31) ─────
+await db.exec('begin');
+await db.exec(`update t2_tolov set holat = 'bekor' where tur = 'qaytarim' and sub_akt_id is null`);
+const tp = await call('t2_sub_topshir_v1', 11, 1, 2, 102, J([{ qator_id: 11, hajm: 10, narx: 500 }]), null, 202, 12, null); assert.equal(tp.ok, true, J(tp));
+const tpId = Number(await V(`select id from t2_sub_topshiriq where obyekt_id = 102 and holat = 'faol'`));
+const tezAkt = async (oy, hajm) => {
+  const y = await call('t2_sub_akt_yoz_v1', 31, 3, 2, 102, oy, J([{ topshiriq_id: tpId, hajm }]), null, null, null, randomUUID()); assert.equal(y.ok, true, J(y));
+  const u = await call('t2_sub_akt_yubor_v1', 31, 3, Number(y.id), null, randomUUID()); assert.equal(u.ok, true, J(u));
+  const k = await qaror('A', await V('select taqdim_id from t2_sub_akt where id = $1', [Number(y.id)])); assert.equal(k.ok, true, J(k)); return Number(y.id);
+};
+const dek2 = await tezAkt('2026-12-01', 4), noy = await tezAkt('2026-11-01', 6); // QQS bilan 2240 va 3360; noyabrniki keyin yozilgan, lekin oldin turadi
+const zach = async (foiz) => { await q(`update t2_shartnoma set avans_zachet_foiz = $1 where id = 202`, [foiz]); return q(`select * from public._t2_sub_avans_zachet_v1(1, 202)`); };
+const AJ1 = Number(await V(`select summa_qqs_bilan from t2_sub_akt where id = $1`, [Number(yb.sub_akt_id)])); assert.equal(tiyin(AJ1), Math.round(r2(70.333333, 1000.55) * 1.12));
+const son = (x) => (x == null ? null : tiyin(x));
+const teng = (r, kut) => assert.deepEqual(r.map((x) => [x.sub_akt_id == null ? null : Number(x.sub_akt_id), son(x.zachet_qqs_bilan), son(x.qoldiq_qqs_bilan), x.sabab]), kut);
+const yid = Number(yb.sub_akt_id);
+// 10%: avans hali tugamaydi.
+const u1 = Math.round(tiyin(AJ1) * 0.1);
+teng(await zach(10), [[noy, 33600, 1966400, null], [yid, u1, 1966400 - u1, null], [dek2, 22400, 1966400 - u1 - 22400, null], [null, null, 1966400 - u1 - 22400, null]]);
+// 26%: ikkinchi aktda foiz bo'yicha 20492 chiqardi, qoldiq bilan cheklanadi; keyingi aktdan 0 ayiriladi. Jami ayirilgan = avans.
+teng(await zach(26), [[noy, 87360, 1912640, null], [yid, 1912640, 0, null], [dek2, 0, 0, null], [null, null, 0, null]]);
+const [av, bv] = [await hk('A', ab.id), await hk('B', ab.id)];
+assert.deepEqual(av.shartlar, bv.shartlar); assert.deepEqual(av.aktlar, bv.aktlar);
+assert.equal(son(bv.shartlar.zachet_jami_qqs_bilan), 2000000); assert.equal(son(bv.shartlar.avans_qoldiq_qqs_bilan), 0); assert.equal(Number(bv.shartlar.avans_zachet_foiz), 26);
+const ushl = tiyin(Math.round(Number(yb.summa_qqs_siz) * 5) / 100);
+assert.equal(son(bv.aktlar[0].avans_zachet.summa_qqs_bilan), 1912640); assert.equal(son(bv.aktlar[0].tolanadi_qqs_bilan), tiyin(AJ1) - ushl - 1912640); assert.equal(bv.aktlar[0].tolanadi_sabab, null);
+assert.deepEqual((await hk('B', ab.id)).aktlar, bv.aktlar, 'takror ochish hech narsani qayta ayirmaydi');
+// Buxgalteriya funksiyasi ham xuddi shu raqamni beradi (obyekt filtri balansni buzmaydi).
+await db.exec(`alter table t2_forma3 add column if not exists raqam text, add column if not exists esf_holat text;
+  create function public.t2_qarz_svod_v1(a bigint, b bigint) returns jsonb language sql as $$ select '{"ok":true,"qatorlar":[{"shartnoma_id":202,"raqam":"SH-SUB","yonalish":"kreditor","obyektlar":[{"id":101},{"id":102}]}]}'::jsonb $$`); // STUB: qarzdorlik svodi
+const bx = (await call('t2_avans_zachet_v1', 1, 11, 202)).qatorlar[0];
+assert.deepEqual([son(bx.zachet_jami_qqs_bilan), son(bx.avans_qoldiq_qqs_bilan), Number(bx.zachet_nomalum_akt)], [2000000, 0, 0], J(bx));
+assert.deepEqual(bx.aktlar.map((x) => [Number(x.sub_akt_id), son(x.avans_zachet.summa_qqs_bilan)]), [[noy, 87360], [yid, 1912640], [dek2, 0]]);
+const fz = (await call('t2_tolov_zanjir_v1', 1, 11, 102, null)).quyi.find((x) => Number(x.shartnoma_id) === 202);
+assert.equal(fz.sub_aktlar.length, 2); assert.equal(son(fz.hisob.avans_qoldiq_qqs_bilan), 0);
+for (const x of fz.sub_aktlar) assert.equal(son(x.avans_zachet.summa_qqs_bilan), Number(x.id) === noy ? 87360 : 0);
+// Ushlanma qaytish vaqti kelgan akt: ushlanma endi ayirilmaydi.
+await db.exec('savepoint k'); await db.exec(`update t2_shartnoma set yakuniy_qabul_sana = '2020-01-01' where id = 202`);
+assert.equal(son((await hk('B', ab.id)).aktlar[0].tolanadi_qqs_bilan), tiyin(AJ1) - 1912640); await db.exec('rollback to savepoint k');
+// Noma'lum hech qachon 0 emas: foiz yo'q, aktga bog'lanmagan qaytarim, summasi noma'lum avans.
+teng(await zach(null), [[noy, null, null, 'ZACHET_FOIZ_NOMALUM'], [yid, null, null, 'ZACHET_FOIZ_NOMALUM'], [dek2, null, null, 'ZACHET_FOIZ_NOMALUM'], [null, null, null, null]]);
+let nk = (await hk('B', ab.id)); assert.equal(nk.aktlar[0].tolanadi_qqs_bilan, null); assert.equal(nk.aktlar[0].tolanadi_sabab, 'ZACHET_FOIZ_NOMALUM'); assert.equal(nk.shartlar.zachet_jami_qqs_bilan, null);
+assert.ok((await zach(0)).slice(0, 3).every((x) => Number(x.zachet_qqs_bilan) === 0 && x.sabab === null), 'yozilgan 0% - noma\'lum emas');
+await db.exec('savepoint k'); await db.exec(`insert into t2_tolov(kompaniya_id, shartnoma_id, sana, summa, tur) values (1,202,'2026-12-24',-100,'qaytarim')`);
+assert.ok((await zach(26)).every((x) => x.zachet_qqs_bilan === null && x.sabab === 'QAYTARIM_BOGSIZ')); assert.equal((await hk('B', ab.id)).shartlar.avans_qoldiq_qqs_bilan, null); await db.exec('rollback to savepoint k');
+await db.exec('savepoint k'); await db.exec(`insert into t2_tolov(kompaniya_id, shartnoma_id, sana, summa, tur) values (1,202,'2026-12-24',null,'avans')`);
+assert.ok((await zach(26)).every((x) => x.zachet_qqs_bilan === null && x.sabab === 'AVANS_SUMMA_NOMALUM')); await db.exec('rollback to savepoint k');
+// Avans umuman yo'q: ayirma 0, to'lanadi = akt - ushlanma. Ushlanma foizi yozilmagan bo'lsa to'lanadi noma'lum.
+await db.exec(`update t2_shartnoma set retention_foiz = 10 where id = 302`);
+const yo = (await hk('C', bc.id)).aktlar[0], AJ2 = Number(await V(`select summa_qqs_bilan from t2_sub_akt where id = $1`, [Number(yc.sub_akt_id)]));
+assert.equal(yo.avans_zachet.sabab, 'AVANS_YOQ'); assert.equal(son(yo.tolanadi_qqs_bilan), tiyin(AJ2) - tiyin(Math.round(Number(yc.summa_qqs_siz) * 10) / 100));
+await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302`);
+nk = (await hk('C', bc.id)).aktlar[0]; assert.equal(nk.tolanadi_qqs_bilan, null); assert.equal(nk.tolanadi_sabab, 'USHLANMA_NOMALUM');
+await db.exec('rollback');
+ok('avans har aktdan shartnoma foizi bo\'yicha ayiriladi, qoldiqdan oshmaydi, ikki tomon va buxgalteriya bir xil raqam ko\'radi; noma\'lum shart 0 emas');
+
+// ───── Subpudratchi prorabi: hajm bor, narx yo'q; bosh pudratchi prorabi avvalgidek ─────
+await db.exec('begin');
+await db.exec(`insert into t2_foydalanuvchi(id, login, ism) values (34,'pr','PR'),(35,'pt','PT'); insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol) values (34,3,'prorab'),(35,3,'pto')`);
+const prKor = async (a) => vaqtsiz(J([await call('t2_sub_ishlarim_v1', a, 3), await call('t2_sub_zanjir_v1', a, 3, 2), await call('t2_sub_zanjir_v1', a, 3, 4), await call('t2_sub_akt_royxat_v1', a, 3, 'kelgan'), await call('t2_sub_akt_royxat_v1', a, 3, 'yuborilgan'),
+  await call('t2_sub_akt_tafsilot_v1', a, 3, yb.sub_akt_id), await call('t2_sub_akt_tafsilot_v1', a, 3, yc.sub_akt_id), await call('t2_sub_tolov_holati_v1', a, 3), await call('t2_sub_boshqaruv_v1', a, 3, ab.oyna), await call('t2_sub_oy_xulosa_v1', a, 3, '2026-12-01', null),
+  await call('t2_sub_qamrov_tafsilot_v1', a, 3, ab.id), await call('t2_sub_qamrov_tafsilot_v1', a, 3, bc.id), await call('t2_sub_qamrov_hisob_kitob_v1', a, 3, ab.id), await call('t2_sub_qamrov_hisob_kitob_v1', a, 3, bc.id), await call('t2_sub_qamrov_royxat_v1', a, 3),
+  await call('t2_tomon_taqdim_tafsilot_v1', a, 3, Number(yb.taqdim_id)), await call('t2_tomon_taqdim_tafsilot_v1', a, 3, Number(yc.taqdim_id)), await call('t2_tomon_taqdimlar_v1', a, 3, 'yuborilgan', null, null, 50),
+  await call('t2_tomon_taqdimlar_v1', a, 3, 'kelgan', null, null, 50), await call('t2_tomon_yol_v1', a, 3, null), await call('t2_kutilmoqda_v1', 3, a, 50, 0, null)]));
+// Navbat ro'yxati faqat OCHIQ aktni ko'rsatadi: pastdan kelgan akt qayta ochiq qilinadi.
+await db.exec(`set local session_replication_role = replica; update t2_tomon_taqdim set holat = 'yuborilgan' where id = ${Number(yc.taqdim_id)}; set local session_replication_role = origin`);
+const ochiq = J(await call('t2_kutilmoqda_v1', 3, 31, 50, 0, null)); assert.match(ochiq, /26669/);
+const PUL = [NARX.ab, NARX.bc, /70372/, /26669/, /78816/];
+assert.equal(await V(`select public.t2_permission_allowed_v2(3, 34, 'narx.read')`), true, 'rol ro\'yxatiga tegilmagan');
+let prJ = await prKor(34); for (const x of PUL) assert.doesNotMatch(prJ, x); assert.match(prJ, /70\.333333/); assert.match(prJ, /PUL_YOPIQ/);
+const ptJ = await prKor(35); for (const x of PUL.slice(0, 4)) assert.match(ptJ, x, 'PTO ga avvalgidek');
+await q(`insert into t2_azolik_ruxsat_qoshimcha(azolik_id, ruxsat) select id, 'financial.read' from t2_azolik where foydalanuvchi_id = 34`);
+prJ = await prKor(34); for (const x of PUL.slice(0, 4)) assert.match(prJ, x, 'rahbar alohida ruxsat bersa ochiladi');
+const gp = vaqtsiz(J([await call('t2_sub_boshqaruv_v1', 12, 1, 101), await call('t2_sub_akt_tafsilot_v1', 12, 1, yb.sub_akt_id)])); assert.match(gp, NARX.ab, 'bosh pudratchining o\'z obyektida prorab avvalgidek ko\'radi');
+await db.exec('rollback');
+ok('subpudratchi prorabi hajmni ko\'radi, yuqori va past shartnoma narxini ko\'rmaydi; rahbar alohida ruxsat bilan ochadi; bosh pudratchi prorabi o\'zgarmagan');
 
 // ───── To'lov holati: yozuv yo'q = 0 (qarz to'liq), summasi noma'lum yozuv = NULL ─────
 await db.exec('begin');

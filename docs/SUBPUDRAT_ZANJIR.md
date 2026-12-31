@@ -42,7 +42,10 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
 
 * Oyna nomida asosiy obyekt nomi va kelishuv raqami bor, tomonlar nomi yo'q.
 * Narx ko'rish ruxsati (`narx.read` yoki `financial.read`) yo'q xodim hajm va faktni ko'radi, narx va summani ko'rmaydi (`PUL_YOPIQ`, `narx_yopiq`).
-  Kelishuv, zanjir, sub akti, uning taqdim nusxasi, oylik xulosa, to'lov holati va boshqaruv ro'yxati — hammasi `_t2_tomon_pul_korinadi` bilan.
+  Kelishuv, zanjir, sub akti, uning taqdim nusxasi va ro'yxati, «Sizdan kutilmoqda», oylik xulosa, to'lov holati va boshqaruv ro'yxati — hammasi `_t2_sub_pul_korinadi_v1` bilan.
+* **Subpudratchi prorabi** ham xuddi shunday: hajm bor, narx yo'q. Rol ro'yxati o'zgarmagan: prorabdagi `narx.read` kompaniyaning o'z obyektida kuchda, begona obyekt va oyna obyektda esa `financial.read` kerak (rahbar uni bitta xodimga alohida ruxsat bilan ocha oladi).
+  Shlyuzdagi juftligi `functions/_shared/oyna-narx.ts`: oyna obyektda jadval o'qishi pul ustunlarisiz (null + `narx_yopiq`), paket, F-2, smeta summasi va AI yo'llari rad. Hajm yozish («Bugun») ochiq. F-2 ni oyna obyektda rahbar yoki PTO tayyorlaydi.
+  Chegarasi: Diskdagi tayyor fayllar (masalan imzolangan F-2) va kompaniya bo'yicha umumiy yig'indilar bu qoida bilan alohida yopilmagan.
 * `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past. Daraja raqami faqat bosh pudratchiga chiqadi.
 
 ### Kim bajaradi
@@ -61,22 +64,30 @@ Ma'lumot bo'lmasa NULL («noma'lum»), 0 emas. Pul har bo'g'inda o'z F-2 sidan o
 To'lov holatida shartnoma ma'lum va to'lov yozuvi yo'q bo'lsa to'langan = 0 (qarz to'liq); shartnoma yoki summa noma'lum bo'lsa NULL.
 Tez topshirishda ulgurji summa smeta puliga mutanosib bo'linadi: ish qatorining puli resurslaridan (`_t2_sub_ish_smeta_v1`). Bir ishning smeta puli ma'lum, boshqasiniki umuman yo'q bo'lsa `SMETA_NARXI_YOQ` rad; hech birida yo'q bo'lsa hajm bo'yicha bo'linadi va ekranda aytiladi. Narxsiz resursli ishlar soni ham aytiladi.
 Qaytarilgan pul to'langandan bir marta ayiriladi (`-abs(summa)`): forma uni manfiy, 1C importi musbat saqlaydi. Migratsiya ham, rollback ham 20270303100000 tuzatishini saqlaydi.
-Ushlanma QQS siz, to'lov va avans QQS bilan bo'lgani uchun ular bir-biridan ayirilmaydi: «hozir to'lanadigan sof summa» egasi qarorini kutadi (§8).
+
+### Avans zachoti va to'lanadigan summa
+
+* `_t2_sub_avans_zachet_v1(kompaniya, shartnoma)`: shartnomaning hamma qabul qilingan akti (oy, id tartibida); har aktdan `min(akt QQS bilan x foiz, qolgan avans)`, tiyingacha. Obyekt filtri yoki ro'yxat chegarasi qoldiqqa ta'sir qilmaydi.
+  Akt QQS bilan: saqlangan qiymat yoki qabulda yozilgan qarz asosi (yangi QQS formulasi yo'q). Hisob har safar yozuvlardan chiqadi, hech narsa yozilmaydi: takror ochish ikki marta ayirmaydi.
+* `_t2_akt_hisob_v1` kreditor shartnomada shuni ishlatadi, shuning uchun `t2_avans_zachet_v1`, `t2_tolov_zanjir_v1` (buxgalteriya) va hisob-kitob ekrani bir xil raqam beradi. Debitor (buyurtmachi) hisobi o'zgarmagan.
+* `tolanadi = akt (QQS bilan) - ushlanma - avans`. Qaytish vaqti kelgan ushlanma ayirilmaydi.
+* Noma'lum = NULL + sababi: `ZACHET_FOIZ_NOMALUM`, `USHLANMA_NOMALUM`, `AVANS_SUMMA_NOMALUM`, `AKT_SUMMA_NOMALUM`, `AVANS_QOLDIQ_NOMALUM`, `QAYTARIM_BOGSIZ` (aktga bog'lanmagan qaytarim avansdan qaytganmi, yozuvdan bilinmaydi).
 
 ## 7. Egasi hal qilgan (26 va 28.12.2026)
 
 To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi F-2 dan; material avtomatik ushlanmaydi; genpodryad ushlanmasi yo'q; imzodan keyin faqat qo'shimcha kelishuv; ortiq hajm to'xtatiladi; subpudratchi koeffitsientni va smeta narxini ko'rmaydi.
 
-## 8. Egasidan kutilayotgan qarorlar
+## 8. Egasi hal qilgan: beshta pul qoidasi (31.12.2026)
 
-1. **Ushlanma bazasi.** Akt summasining QQS siz qismidan (hozir shunday) yoki QQS bilan? Javobsiz sof to'lanadigan summa chiqarilmaydi.
-2. **Subpudratchi avansi.** Har aktdan shartnomadagi foiz bo'yicha hisobga olinadimi? Hozir faqat avans summasi ko'rinadi.
-3. **Eng ko'p daraja** 4 tami?
-4. **Bosh pudratchi pastdagi kompaniyalar nomini** (narxsiz) obyektga kirish va xavfsizlik uchun ko'radimi? Hozir ko'rmaydi.
-5. **Subpudratchi prorabi** kelishilgan narx, ushlanma va avansni ko'radimi? Hozir `prorab` rolida `narx.read` bor, shuning uchun ko'radi.
+1. Ushlanma akt summasining **QQS siz** qismidan.
+2. Avans **har aktdan** shartnomadagi foiz bo'yicha ayiriladi, avans qoldig'idan oshmaydi (§6).
+3. Zanjir ko'pi bilan **4 daraja**.
+4. Bosh pudratchi pastdagi kompaniyalar **nomini ko'rmaydi**.
+5. Subpudratchi **prorabi hajmni ko'radi, narxni ko'rmaydi** (§4).
 
 Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov
 
-`supabase/tests/sub-zanjir-oyna-pglite.mjs`: 5 kompaniya (A-B-C-D-E), kasr hajmlar, qayta yuborish va qabul, tuzatish, halqa va chuqurlik, qatorni bo'lish, qo'shimcha kelishuv, hamma o'qish funksiyasida narx va nom siri, ushlanma.
+`supabase/tests/sub-zanjir-oyna-pglite.mjs`: 5 kompaniya (A-B-C-D-E), kasr hajmlar, qayta yuborish va qabul, tuzatish, halqa va chuqurlik, qatorni bo'lish, qo'shimcha kelishuv, hamma o'qish funksiyasida narx va nom siri, ushlanma, avans zachoti (foiz, qoldiq chegarasi, tartib, takror, noma'lum shartlar), subpudratchi prorabi.
+`frontend/functions/_shared/oyna-narx.test.ts`: shlyuz uchidan uchigacha, prorab, PTO, rahbar, alohida ruxsatli prorab.

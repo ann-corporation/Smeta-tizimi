@@ -10,6 +10,8 @@
     "supabase/migrations/20270303190000_t2_sub_zanjir_oyna_v1*.sql",
     "supabase/tests/sub-zanjir-oyna-pglite.mjs",
     "frontend/src/admin/subpudrat/UshlanmaAvans.tsx",
+    "frontend/functions/_shared/oyna-narx.ts",
+    "frontend/functions/_shared/oyna-narx.test.ts",
     "frontend/src/i18n/lugat/qism/subpudrat-zanjir-oyna.json"
   ],
   "depends_on": [],

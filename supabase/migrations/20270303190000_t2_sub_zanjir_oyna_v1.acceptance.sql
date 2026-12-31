@@ -5,6 +5,9 @@ union all select 'zanjir qorovuli', exists (select 1 from pg_trigger where tgnam
 union all select 'qurishda halqa tekshiruvi', pg_get_functiondef('public._t2_sub_qamrov_qur_v1(bigint,bigint,bigint,text,jsonb,jsonb,jsonb,bigint,boolean)'::regprocedure) like '%_t2_sub_oyna_zanjir_xato_v1%'
 union all select 'qo''shimcha kelishuvda pastki hajm', pg_get_functiondef('public.t2_sub_qamrov_qk_javob_v1(bigint,bigint,bigint,integer,text,text)'::regprocedure) like '%_t2_sub_qk_pastga_v1%'
 union all select 'ulgurji summa smeta puliga mutanosib', pg_get_functiondef('public.t2_sub_topshir_v1(bigint,bigint,bigint,bigint,jsonb,bigint,bigint,numeric,numeric)'::regprocedure) like '%_t2_sub_ish_smeta_v1%'
+union all select 'subpudratchi avansi aktdan ayiriladi', pg_get_functiondef('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)'::regprocedure) like '%_t2_sub_avans_zachet_v1%'
+             and pg_get_functiondef('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)'::regprocedure) not like '%KREDITOR_DARAJA_MOS_EMAS%'
+union all select 'subpudratchi prorabiga narx yopiq', pg_get_functiondef('public.t2_sub_ishlarim_v1(bigint,bigint)'::regprocedure) like '%_t2_sub_pul_korinadi_v1%'
 union all select 'ichki funksiyalar yopiq', not has_function_privilege('anon', 'public._t2_sub_oyna_zanjir_xato_v1(bigint,bigint,bigint)', 'execute')
              and not has_function_privilege('authenticated', 'public._t2_sub_qk_pastga_v1(bigint,jsonb,boolean)', 'execute')
 union all select 'o''qish faqat service_role', not has_function_privilege('authenticated', 'public.t2_sub_zanjir_v1(bigint,bigint,bigint)', 'execute')

@@ -18,6 +18,7 @@
  *   { ok: true, qatorlar: [...], soni: 1234, ms: 87 }
  *   { ok: false, error: "..." }
  */
+import { narxNiqob, oynaJadval } from '../_shared/oyna-narx';
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, hajmOqishi, hajmUstunlari, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -1117,7 +1118,7 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
-      return Response.json({ ok: true, natija, ms: Date.now() - t0 });
+      return Response.json({ ok: true, natija: narxNiqob(natija, sess.narxYopiqObyektlar), ms: Date.now() - t0 });
     }
 
     const jadval = String(so.jadval || '');
@@ -1145,7 +1146,9 @@ export const onRequestPost: PagesFunction<{
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
-    const majburiyFiltr = (vq.filtr ? [...qaror.qoshimchaFiltr, vq.filtr] : qaror.qoshimchaFiltr).map((f) => {
+    /* Subpudratchi prorabi: oyna obyekt qatorlarida pul ustunlari null (_shared/oyna-narx.ts). */
+    const oyna = oynaJadval(jadval, so, sess.narxYopiqObyektlar);
+    const majburiyFiltr = [...qaror.qoshimchaFiltr, ...(vq.filtr ? [vq.filtr] : []), ...(oyna.filtr ? [oyna.filtr] : [])].map((f) => {
       const i = f.indexOf('=');
       return encodeURIComponent(f.slice(0, i)) + '=' + encodeURIComponent(f.slice(i + 1));
     }).join('&');
@@ -1377,7 +1380,7 @@ export const onRequestPost: PagesFunction<{
 
     return Response.json({
       ok: true,
-      qatorlar,
+      qatorlar: oyna.niqob(qatorlar),
       soni: qatorlar.length,
       jamiServerda,
       toliq,

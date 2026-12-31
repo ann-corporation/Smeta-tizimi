@@ -63,6 +63,23 @@ describe('subpudratchi to‘lov holati', () => {
   });
 });
 
+describe('avans aktdan ayiriladi', () => {
+  const hk = (a: object, s: object = {}) => ({ ...(javoblar.sub_qamrov_jarayon as object), aktlar: [{ ...akt, ...a }], shartlar: { ...shartlar, avans_zachet_foiz: 20, zachet_jami_qqs_bilan: 200, avans_qoldiq_qqs_bilan: 0, ...s } });
+  const kor = async (x: object) => { soxta((b) => (b === 'sub_qamrov_jarayon' ? x : javoblar[b])); chiz(); await waitFor(() => expect(screen.getByTestId('akt-tolanadi')).toBeTruthy()); return screen.getByTestId('akt-ushlanma').textContent ?? ''; };
+  it('ayirilgan avans, to‘lanadigan summa va qoldiq serverdan ko‘rsatiladi', async () => {
+    const m = await kor(hk({ avans_zachet: { summa_qqs_bilan: 200, sabab: null }, tolanadi_qqs_bilan: 763, tolanadi_sabab: null }));
+    expect(m).toMatch(/Avansdan: 200.*To‘lanadi: 763.*Shu aktga to‘langan: 300/);
+    expect(screen.getByTestId('avans-qoldiq').textContent).toMatch(/ayirilgan avans: 200.*qoldig‘i: 0/);
+  });
+  it('foiz yozilmagan bo‘lsa «noma‘lum» va sababi, 0 emas; avans berilmagan bo‘lsa faqat to‘lanadi', async () => {
+    const m = await kor(hk({ avans_zachet: { summa_qqs_bilan: null, sabab: 'ZACHET_FOIZ_NOMALUM' }, tolanadi_qqs_bilan: null, tolanadi_sabab: 'ZACHET_FOIZ_NOMALUM' }, { avans_zachet_foiz: null, zachet_jami_qqs_bilan: null, avans_qoldiq_qqs_bilan: null }));
+    expect(m).toMatch(/Avansdan: noma‘lum \(shartnomada avansni ayirish foizi yozilmagan\).*To‘lanadi: noma‘lum/); expect(m).not.toMatch(/ZACHET|: 0/);
+    cleanup();
+    const y = await kor(hk({ avans_zachet: { summa_qqs_bilan: null, sabab: 'AVANS_YOQ' }, tolanadi_qqs_bilan: 963, tolanadi_sabab: null }, { avans_soni: 0 }));
+    expect(y).not.toContain('Avansdan'); expect(y).toMatch(/To‘lanadi: 963/); expect(screen.queryByTestId('avans-qoldiq')).toBeNull();
+  });
+});
+
 describe('shartlar matni', () => {
   const yoz = (s: Partial<Shartlar>) => { cleanup(); render(<ShartlarXulosa s={{ ...shartlar, ...s }} />); return screen.getByTestId('shartlar').textContent ?? ''; };
   it('noma‘lum — 0 emas, sababi bilan; ongli 0 — «yo‘q»', () => {

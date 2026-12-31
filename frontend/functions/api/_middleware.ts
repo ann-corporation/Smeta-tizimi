@@ -7,6 +7,7 @@ import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
 import { azolikDarvoza } from '../_shared/azolik-doira';
+import { oynaNarxCheklov, type OynaNishon } from '../_shared/oyna-narx';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -81,6 +82,7 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   const filter=String(b.filtr||'');
   const companyFilter=filter.match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/);
   if (companyFilter) targets.add(Number(companyFilter[1]));
+  const nishonlar:OynaNishon[]=[]; // so'ralgan obyekt / qator / akt: _shared/oyna-narx.ts uchun
   // Resolve entity ownership even if a caller also supplies an allowed company_id.
   const entities:Record<string,string>={obyekt_id:'t2_obyekt',obyekt:'t2_obyekt',loyiha_id:'t2_loyiha',qator_id:'t2_qator',akt_id:'t2_akt',job_id:'t2_f2_import_job',document_id:'t2_document_registry',azolik_id:'t2_azolik'};
   for (const [key,table] of Object.entries(entities)) {
@@ -91,9 +93,13 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
       if (!r.ok) return fail('SCOPE_UNAVAILABLE',503);
       const rows=await r.json() as {kompaniya_id:number}[]; const company=positive(rows[0]?.kompaniya_id);
       if (!company) return fail('TARGET_SCOPE_INVALID'); targets.add(company);
+      if (table==='t2_obyekt'||table==='t2_qator'||table==='t2_akt') nishonlar.push({jadval:table,id});
     } catch { return fail('SCOPE_UNAVAILABLE',503); }
   }
   const candidates=targets.size?[...targets]:(authority.kompaniyalar??[]).map(a=>a.kompaniya_id);
+  /* Subpudratchi prorabi kelishuvdan tug'ilgan obyektda hajmni ko'radi, narxni emas (_shared/oyna-narx.ts). */
+  const oyna=await oynaNarxCheklov(ctx.env,authority,{api,ruxsat:permission,tana:b,nishon:nishonlar,kompaniyalar:candidates});
+  if (oyna!=='ok') return oyna==='rad'?fail('PERMISSION_DENIED'):fail('SCOPE_UNAVAILABLE',503);
   // |b (masalan naryad «bajarildi»: self.work.write YOKI smeta.write): bitta ruxsat tanlanadi — hamma nishon kompaniyada bor bo'lgani, aks holda birinchisi (rad).
   if (permission.includes('|')) { const alt=permission.split('|'); const talab=permission; const yopiq=candidates.some(id=>muqobilRadmi(talab,authority.explicitDenialsByCompany?.[id])); permission=(yopiq?undefined:alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p))))??alt[0]; }
   // Missing scope may never pick a more privileged company. All possible targets must permit it.
