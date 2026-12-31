@@ -186,7 +186,7 @@ class MaydonOflaynYolTest {
         a.yop()
 
         val b = Ilova("usta")                                                          // opened again, still no network
-        kut("saqlangan ro'yxat") { b.imzo.state.value.guruhlar.firstOrNull()?.qatorlar?.firstOrNull()?.navbat?.kutmoqda == true }
+        kut("saqlangan ro'yxat") { b.imzo.state.value.guruhlar.firstOrNull()?.qatorlar?.firstOrNull()?.navbat?.kutmoqda == true && !b.imzo.state.value.yuklanmoqda }
         server.tarmoq = true
         listOf(async(Dispatchers.Default) { b.fon() }, async(Dispatchers.Default) { b.fon() }).awaitAll()   // the worker and an open screen at the same moment
         assertEquals(1, server.sorovlar.size); assertEquals(1, server.soni("maydon_naryad_imzo_v1")); assertEquals(listOf(OutboxState.DONE), holat())
@@ -223,7 +223,7 @@ class MaydonOflaynYolTest {
         kut("navbatda") { a.hodisa.state.value.natija != null }
         assertEquals(1, navbat.rows.value.size); assertTrue(rasm.isFile); a.yop()
 
-        val b = Ilova("prorab"); kut("navbat ko'rinadi") { b.hodisa.state.value.navbat.size == 1 }
+        val b = Ilova("prorab"); kut("navbat ko'rinadi") { b.hodisa.state.value.let { it.navbat.size == 1 && it.cid != null && !it.yuklanmoqda } }   // the first load finished without network
         assertNull("the sent form does not come back", b.hodisa.state.value.qoralama); assertTrue("the photo is still needed", rasm.isFile)
         server.tarmoq = true; server.javobYoqoladi = 1
         b.fon()                                                                          // written, but the answer was lost
