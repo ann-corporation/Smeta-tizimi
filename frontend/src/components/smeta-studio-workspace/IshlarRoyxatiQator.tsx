@@ -4,6 +4,8 @@ import { t } from '../../i18n/til';
 import type { AiIsh, AiKatalog } from '../../lib/smeta-ai/worker';
 import type { IncludedWorkReview } from '../../lib/smeta-ai/included-work';
 import { BIRLIKLAR, type Birlik, type TanlovNomzodi } from '../../lib/smeta-ai/protokol';
+import { hajmSavolMatni, ichidaSavoli, normaSavoli } from '../../lib/smeta-royxat/moslash';
+import { aslMatni } from '../../lib/smeta-royxat/savollar';
 import type { RoyxatOgohi, RoyxatQatori } from '../../lib/smeta-royxat/turlar';
 import { KatalogQidiruv } from './KatalogQidiruv';
 import { HOLAT_NOMI, manbaMatni, type KorinishHolati, type NusxaJoyi } from './IshlarRoyxatiHolat';
@@ -14,6 +16,7 @@ export type QatorAmallari = {
   hajm(id: string, ifoda: string): void;
   birlik(id: string, birlik: Birlik): void;
   tasdiqla(id: string): void;
+  /** Hajm hujjat bilan solishtirildi; norma savoli o‘zicha qoladi. */ hajmTogri(id: string): void;
   alohida(id: string): void;
   takrorRuxsat(id: string): void;
   chiqar(id: string, chiqarilgan: boolean): void;
@@ -47,12 +50,13 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
   const uchta = niyat.nomzodlar.slice(0, 3);
   const nomzodlar = tanlangan && !uchta.some(n => n.id === tanlangan.workId)
     ? [...uchta, niyat.nomzodlar.find(n => n.id === tanlangan.workId) ?? { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom, birlik: tanlangan.birlik }] : uchta;
+  const hajmSavoli = hajmSavolMatni(q);
   const taxmin = taxminMatni(niyat) || q.qoshimchalar.map(taxminMatni).filter(Boolean).join(' · ');
   return <li className="studio-royxat__qator" data-holat={holat}><fieldset className="studio-royxat__qulf" disabled={qulf}>
     <input type="checkbox" className="studio-royxat__belgi" checked={!q.chiqarilgan} aria-label={t('Smetaga olinadi: {i}', { i: ish.nom })} onChange={e => amallar.chiqar(id, !e.target.checked)}/>
     <div className="studio-royxat__hujjat">
       <strong>{ish.raqam ? `${ish.raqam}. ` : ''}{ish.nom}</strong>
-      <small>{manbaMatni(ish.manba)}{ish.hajm != null || ish.birlik ? <> · {t('hujjatda')}: {ish.hajm != null ? vergul(ish.hajm) : '—'} {ish.birlik ?? ''}</> : null}{ish.kod ? ` · ${ish.kod}` : ''}</small>
+      <small>{manbaMatni(ish.manba)}{ish.asl || ish.hajm != null || ish.birlik ? <> · {t('hujjatda')}: <q>{aslMatni(q) || '—'}</q></> : null}{ish.kod ? ` · ${ish.kod}` : ''}</small>
       {ish.izoh && <small>{ish.izoh}</small>}
       {ish.ogoh.map(o => <small key={o} className="studio-royxat__ogoh">{OGOH_MATNI[o]()}</small>)}
     </div>
@@ -96,8 +100,13 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
       <p>{nusxa === 'SMETA' ? t('Smetada shu norma aynan shu hajm bilan bor: ro‘yxat ikkinchi marta qo‘shilmayaptimi?') : t('Ro‘yxatning shu bo‘limida xuddi shunday qator yuqorida ham bor.')} {t('Ortiqcha bo‘lsa, belgidan chiqaring.')}</p>
       <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Yana qo‘shilsin: {i}', { i: ish.nom })} onClick={() => amallar.takrorRuxsat(id)}>{t('Yana qo‘shilsin')}</button>
     </div>}
-    {holat === 'TASDIQ' && ((!takror && !nusxa) || (!!taxmin && !niyat.tasdiqlandi)) && <div className="studio-royxat__savol">
-      <p><b>{t('Tizim taxmini — to‘g‘rimi?')}</b> {taxmin || t('Norma va hajmni hujjat bilan solishtiring.')}</p>
+    {!q.chiqarilgan && !q.birlikNomalum && hajmSavoli && <div className="studio-royxat__savol">
+      <p><b>{t('Hajm to‘g‘ri o‘qilganmi?')}</b> {hajmSavoli}. <q>{aslMatni(q)}</q> → <b>{niyat.hajm ? `${vergul(niyat.hajm.qiymat)} ${niyat.birlik}` : '—'}</b></p>
+      {niyat.hajm && <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Hajm to‘g‘ri: {i}', { i: ish.nom })} onClick={() => amallar.hajmTogri(id)}>{t('Hajm to‘g‘ri')}</button>}
+    </div>}
+    {!q.chiqarilgan && ichidaSavoli(q) && <p className="studio-royxat__savol">{t('Jami va qismlari yoki takror: qaysi biri olinishini yuqoridagi savolda belgilang.')}</p>}
+    {!q.chiqarilgan && normaSavoli(q) && <div className="studio-royxat__savol">
+      <p><b>{t('Norma to‘g‘rimi?')}</b> {taxmin || t('Normani hujjat bilan solishtiring.')}</p>
       <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Ha, to‘g‘ri: {i}', { i: ish.nom })} onClick={() => amallar.tasdiqla(id)}>{t('Ha, to‘g‘ri')}</button>
     </div>}
   </fieldset></li>;

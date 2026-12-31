@@ -9,7 +9,7 @@ export const BIRLIK_YOZUVI: ReadonlyArray<readonly ['м2' | 'м3' | 'км' | 'м
   ['м2', String.raw`кв\.? ?м(?:етр\p{L}*)?|м\.? ?кв|[мm] ?\^? ?[2²]|квадрат\p{L}* ?метр\p{L}*|kv\.? ?m(?:etr\p{L}*)?|m\.? ?kv|kvadrat ?metr\p{L}*|metr ?kvadrat`],
   ['м3', String.raw`куб\.? ?м(?:етр\p{L}*)?|м\.? ?куб|[мm] ?\^? ?[3³]|кубометр\p{L}*|кубическ\p{L}* ?метр\p{L}*|кубик\p{L}*|кубов|куба|куб|kub\.? ?m(?:etr\p{L}*)?|m\.? ?kub|kub ?metr\p{L}*|metr ?kub|kub`],
   ['км', String.raw`км|km|километр\p{L}*|kilometr\p{L}*`],
-  ['м', String.raw`п\.? ?м|пог\.? ?м(?:етр\p{L}*)?|погонн?\p{L}* ?метр\p{L}*|м\.? ?п(?:ог)?|п\/м|м\/п|p\.? ?m|pog\.? ?m(?:etr\p{L}*)?|m\.? ?p(?:og)?|метр\p{L}*|metr\p{L}*|м|m`],
+  ['м', String.raw`п\.? ?м|пог\.? ?м(?:етр\p{L}*)?|погонн?\p{L}* ?м(?:етр\p{L}*)?|pogon\p{L}* ?m(?:etr\p{L}*)?|м\.? ?п(?:ог)?|п\/м|м\/п|p\.? ?m|pog\.? ?m(?:etr\p{L}*)?|m\.? ?p(?:og)?|метр\p{L}*|metr\p{L}*|м|m`],
   ['т', String.raw`тонн\p{L}*|тн|т|tonna\p{L}*|tn|t`],
   ['кг', String.raw`кг|килограмм\p{L}*|kg|kilogramm\p{L}*`],
   ['шт', String.raw`штук\p{L}*|шт|sht|dona|дона|та|ta`],
@@ -17,7 +17,7 @@ export const BIRLIK_YOZUVI: ReadonlyArray<readonly ['м2' | 'м3' | 'км' | 'м
 ];
 const HAR_BIRLIK = `(?:${BIRLIK_YOZUVI.map(([, r]) => r).join('|')})`;
 /** «тыс.», «сотнях», «ming», «yuz m2»; «yuza» (sirt) emas. */
-const SHKALA = String.raw`(?:тыс(?:яч)?\p{L}*|сот(?:н\p{L}*|\.)?|десят(?:к\p{L}*|и|ь)|миллион\p{L}*|млн|ming(?:ta|lik|da|larda|lab)?|минг(?:та|лик|да|ларда|лаб)?|yuz(?:ta|lik|larda|lab)?|юз(?:та|лик|ларда|лаб)?|mln|million\p{L}*|hundreds?|thousands?)`;
+const SHKALA = String.raw`(?:тыс(?:яч)?\p{L}*|сот(?:н\p{L}*|\.)?|десят(?:к\p{L}*|и|ь)|миллион\p{L}*|млн|ming(?:ta|lik|da|larda|lab)?|минг(?:та|лик|да|ларда|лаб)?|yuz(?:ta|lik\p{L}*|larda|lab)?|юз(?:та|лик\p{L}*|ларда|лаб)?|mln|million\p{L}*|hundreds?|thousands?)`;
 const OXIR = String.raw`(?![\p{L}\d])`;
 const BOSH = String.raw`(?<![\p{L}\d])`;
 const MASSHTAB = [
@@ -33,7 +33,7 @@ export const masshtabBormi = (s: string): boolean => { const x = kichik(s); retu
 const TANILGAN = new RegExp(`${BOSH}(?:${[
   String.raw`\d{1,2} ?-? ?(?:й|ый|ой|chi|чи)? ?-?(?:этаж\p{L}*|qavat\p{L}*|қават\p{L}*|кават\p{L}*)`, String.raw`(?:этаж|qavat|қават|блок|blok|корпус|секци\p{L}*|участ\p{L}*|подъезд|podyezd|лот|lot) ?№? ?\d{1,2}`,
   String.raw`\d{1,2}\.\d{1,2}\.\d{2,4}`, String.raw`20\d\d ?(?:г|год\p{L}*|yil|йил)?`,
-  'кол-? ?-? ?во', 'кол', String.raw`количеств\p{L}*`, String.raw`об[ъь']?ем\p{L}*`, String.raw`работ\p{L}*`, String.raw`(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор)\p{L}*`, 'soni', 'сони', 'jami', 'жами', 'umumiy', 'умумий', String.raw`(?:ish|иш)(?:lar|лар)?(?:i|и|ning|нинг)?`,
+  'кол-? ?-? ?во', 'к-? ?во', 'кол', String.raw`количеств\p{L}*`, String.raw`об[ъь']?ем\p{L}*`, String.raw`работ\p{L}*`, String.raw`(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор)\p{L}*`, 'soni', 'сони', 'jami', 'жами', 'umumiy', 'умумий', String.raw`(?:ish|иш)(?:lar|лар)?(?:i|и|ning|нинг)?`,
   'всего', 'итого', String.raw`общ\p{L}*`, String.raw`(?:смет|проект|факт|план|акт)\p{L}*`, 'smeta', 'loyiha', 'fakt', 'reja', 'лойиҳа', 'режа', 'amalda', 'амалда', "bo'yicha", 'бўйича', String.raw`ед(?:иниц\p{L}*)?`, String.raw`изм\p{L}*`, String.raw`(?:birli|бирли)\p{L}*`, String.raw`(?:o'lchov|ўлчов|улчов|o'lch|ўлч)\p{L}*`,
   'qty', 'quantity', 'volume', 'unit', 'total', String.raw`т\.? ?ч`, 'по', 'на', 'в', 'и', 'va', 'ва', 'за', 'к', 'с', 'том', 'числе', HAR_BIRLIK,
 ].join('|')})(?![\\p{L}\\d])`, 'gu');
@@ -43,6 +43,8 @@ export function sarlavhaTushunarli(s: string): boolean {
   const x = kichik(s);
   // «Кол-во этажей», «Qavatlar soni»: bu necha marta takrorlanishi, ish hajmi emas.
   if (/(?:кол|число|soni|сони)/u.test(x) && /этажей|квартир|секци|сло[её]в|слоев|помещен|комнат|подъезд|захват|повтор|раз(?!\p{L})|(?:qavat|xona|xonadon|seksiya|podyezd|qatlam|қават|хона|хонадон|қатлам)(?:lar|лар)?(?:i|и)? ?(?:soni|сони)/u.test(x)) return false;
+  // «Кол-во (1 этаж)», «Miqdori (1 qavatga)»: hajm bitta qism uchun.
+  if (/\(\s*(?:на )?1 ?(?:эт|секц|qavat|қават|blok|блок|дом|uy|уй|подъезд|кварт|xonadon)\p{L}*\.?\s*\)|(?<!\d)1 \p{L}+(?:ga|га|uchun|учун)(?!\p{L})/u.test(x)) return false;
   // «Объем на 1 этаж», «на каждую секцию»: yozilgan son butun ish hajmi emas.
   if (masshtabBormi(x) || /(?:^| )на (?:1|один|одн[уо]|кажд\p{L}*) /u.test(x) || /[*×%^]/u.test(x)) return false;
   return qoldiq(x).every(q => /^\p{L}{5,}$/u.test(q));
@@ -51,6 +53,15 @@ export function sarlavhaTushunarli(s: string): boolean {
 const PUL = new RegExp(String.raw`[\d\s.,]*(?:${SHKALA}\.? ?)?(?:сум|сўм|so'm|руб|долл|usd|uzs|у\.е|тенге|\$)\p{L}*`, 'gu');
 const HAJM_SOZI = /об[ъь']?ем|кол-? ?во|количеств|hajm|ҳажм|хажм|miqdor|миқдор|микдор|измер|(?<!\p{L})ед\.|birlig|birlik|бирлиг|бирлик|o'lchov|ўлчов|улчов/u;
 const BINO = /здани|сооружен|помещени|строительн\p{L}* об|резервуар|bino|бино/u;
+/** Hujjat izohi hamma hajmga ta'sir qiladi: «Объемы умножить на 1,1», «применить коэффициент 1,15», «Hajmlar bitta blok uchun, bloklar soni 3». */
+export function umumiyKoef(s: string): { koef: number | null } | null {
+  const x = kichik(s);
+  if (!HAJM_SOZI.test(x) && !/ведомост|список|ro'yxat|рўйхат/u.test(x)) return null;
+  const m = /(?:умнож\p{L}*|увелич\p{L}*|коэфф?\p{L}*|коэф\.?|ko'paytir\p{L}*|кўпайтир\p{L}*|koeffits\p{L}*|коэффиц\p{L}*|(?:bitta|битта|1 ta|1|одн\p{L}{2,3}|один|har bir|ҳар бир|кажд\p{L}*) (?:blok|блок|qavat|қават|seksiya|секц|uy|уй|дом|этаж|корпус|подъезд|podyezd|bino|бино|xonadon|кварт)\p{L}*)([^]*)/u.exec(x);
+  if (!m) return null;
+  const n = Number((/\d+(?:[.,]\d+)?/.exec(m[1]) ?? /\d+(?:[.,]\d+)?/.exec(x.replace(m[0], '')))?.[0]?.replace(',', '.') ?? 0);
+  return { koef: n > 0 && n !== 1 && n <= 500 ? n : null };
+}
 /** Matnning ajratilgan bo'lagi («(тыс. м2)», «…, 100 м2») faqat masshtabdan iboratmi. */
 const SHKALA_SOZI = new RegExp(`${BOSH}(?:${SHKALA}|т|10+|[хx×*] ?10+)(?!\\p{L})`, 'gu');
 export function masshtabBolagi(s: string): string | null {
@@ -63,20 +74,40 @@ export function izohMasshtabi(s: string): boolean {
   return HAJM_SOZI.test(x) || new RegExp(String.raw`(?:^|[ (])(?:в|in) (?:${SHKALA}|10+)(?!\p{L})`, 'u').test(x) || /^[^\p{L}]*$/u.test(x.replace(SHKALA_SOZI, '').replace(new RegExp(`${BOSH}${HAR_BIRLIK}(?!\\p{L})`, 'gu'), ''));
 }
 
-const QISM_SOZI = String.raw`(?:этаж|секц|подъезд|блок|дом|кварт|корпус|здани|захват|участ|qavat|қават|seksiya|podyezd|xonadon|uy|bino)`;
+const QISM_SOZI = String.raw`(?:этаж|секц(?!ионн)|подъезд|блок|дом|кварт|корпус|здани|захват|участ|qavat|қават|seksiya|podyezd|xonadon|uy|bino)`;
 /** Ro'yxat bir qavat, seksiya … uchun tuzilgan («на 1 секцию (всего 4)», «на каждом этаже», «x3 этажа»): hajm ko'paytirilishi kerakdir. */
 export const takrorIzohi = (s: string): boolean => { const x = kichik(s); return new RegExp(String.raw`(?:^|[ (])(?:на|для) (?:1|один|одн[уо]\p{L}*|кажд\p{L}*) ${QISM_SOZI}|(?:har bir|ҳар бир|1 ta|bitta) ${QISM_SOZI}|[xх×*] ?\d+ ${QISM_SOZI}|${QISM_SOZI}\p{L}* ?[-–:]? ?[xх×*] ?\d|(?:всего|jami) \d+ ${QISM_SOZI}`, 'u').test(x); };
+const TAKROR_SONI = [/[xх×*] ?(\d+)(?![\d.,]*\d* ?(?:мм|см|м|mm|sm|m)(?!\p{L}))/u, new RegExp(String.raw`(\d+) ?-? ?(?:этажей|этажа|эт\.?(?!\p{L})|кварт|дом|секци|подъезд|блок|корпус|здани|шт|компл|та(?!\p{L})|ta(?!\p{L})|dona|дона|qavat|қават|xonadon|хонадон|uy|уй|bino|бино|seksiya|podyezd|колод|опор|комнат|xona|хона)`, 'u'), /(?:всего|jami|жами)[^\d]{0,14}(\d+)/u];
+const BOLIM_TARTIBI = /^[\s(]*\d+(?:[.\-/]\d+)*(?:[.)]|(?=\s))(?!\s*(?:м|m|шт|т|кг|та|ta|dona|дона|кварт|дом|секц|этажей|этажа|xonadon|хонадон)(?!\p{L}{4}))/u;
+/** «(12 квартир)», «- 8 шт», «×9», «всего 4», «S=450», «320 м2», «(5 беседок)»: nechta yoki qancha ekani. Raqamlash («2 этаж», «участок 3», «ТП-7», «ПК7+14») emas. */
+const NECHTA = new RegExp([String.raw`(?:^|[\s(—–-])\d+(?:[.,]\d+)? ?-? ?(?:шт|sht|та(?!\p{L})|ta(?!\p{L})|dona|дона|компл|kompl|этажей|этажа|квартир(?!н)|дома(?!\p{L})|домов|секции|секций|подъезд(?:а|ов)|блок(?:а|ов)|корпус(?:а|ов)|колодц|колодез|опор(?!н)|комнат(?!н)|помещени[йя]|раза?(?!\p{L})|xonadon(?!li)|хонадон(?!ли)|m[23²³]|м[23²³]|м\.? ?п|п\.? ?м|м(?!\p{L})|т(?!\p{L}))`,
+  String.raw`(?:^|[\s(])[xх×*] ?\d+(?![\d.,]*\d)`, String.raw`(?:всего|jami|жами)[^\d]{0,14}\d`, String.raw`(?<!\p{L})[slvf] ?= ?\d`, String.raw`\(\d+ \p{L}{3,}(?:ов|ев|ей|ок|ек|ых|их|а|я|lar|лар)\)`].join('|'), 'u');
+/** Bo'lim bitta takrorlanuvchi qism uchun tuzilgan bo'lishi mumkin («Типовой этаж (3-9)», «Квартира тип А - 12 шт», «Одна секция (всего 4)»): sarlavha so'raladi. `koef` — necha marta, o'qilsa. */
+/** Ro'yxat boshidagi o'lchovsiz satr takrorlanuvchi qism nomimi («Типовой этаж x9»): pastdagi ishning nomiga qo'shilmaydi. */
+export const takrorBolimi = (s: string): boolean => /^(?:\d+[.)] ?)?(?:типов|tipov|namunaviy|намунавий|квартир|секци|дом(?!\p{L}{3})|xonadon|хонадон|этаж|корпус|блок(?!и))/u.test(kichik(s)) && bolimTakrori(s) != null;
+export function bolimTakrori(s: string): { koef: number | null } | null {
+  const x = kichik(s);
+  if (!x) return null;
+  const tipov = /(?<!\p{L})(?:типов|tipov|namunaviy|намунавий)|(?<!\p{L})(?:одн[аоу]\p{L}*|один|bitta|битта|1 ta|кажд\p{L}*|har bir|ҳар бир) (?:\p{L}+ )?(?:этаж|секц|дом|кварт|блок|подъезд|корпус|здани|комнат|qavat|қават|xonadon|хонадон|uy|уй|seksiya|bino|бино)/u.test(x);
+  if (!tipov && !NECHTA.test(x.replace(/(?:дом|здани|корпус|школ|сад|больниц)\p{L}* на \d+ /u, ' ').replace(BOLIM_TARTIBI, ' ').replace(/\d+(?:[.,]\d+)?(?: ?[xх×*] ?\d+(?:[.,]\d+)?)* ?(?:мм|см|кв|квт|в|mm|sm|cm|kv|kvt)(?!\p{L})|(?:отм\p{L}*|от|до)\.? ?[+\-±]? ?\d+[.,]\d+ ?м?|\d+(?:, ?\d+)+(?= ?этаж)|(?<!\d)1 ?-? ?(?:шт|sht|та|ta|dona|дона|компл)(?!\p{L})/gu, ' '))) return null;
+  const oraliq = tipov ? /(\d+) ?[-–—] ?(\d+)/u.exec(x) : null, n = oraliq ? Number(oraliq[2]) - Number(oraliq[1]) + 1 : TAKROR_SONI.map(re => Number(re.exec(x)?.[1] ?? 0)).find(k => k > 1 && k <= 500) ?? 0;
+  return { koef: n > 1 ? n : null };
+}
 /** Hujjatda shu ishlarning boshqa tahriri yoki yig'ma jadvali ham bor deyilgan. */
 export const nusxaIzohi = (s: string): boolean => /взамен|вариант|(?<!\p{L})(?:список|ro'yxat|рўйхат)|редакц|(?<!\p{L})ред\. ?\d|исправлен|уточнен|аннулир|отмен|(?<!\p{L})свод|сводн|o'rniga|ўрнига|(?<!\p{L})variant|svod|bekor/u.test(kichik(s));
+/** Varaq nomi oldingi varaqning nusxasi yoki yangi tahriri ekanini aytadimi («ВОР испр.», «v2 (новый)», «Лист1 (2)»). */
+export const nusxaVaraq = (s: string): boolean => nusxaIzohi(s) || /(?<!\p{L})(?:испр|копия|копи\p{L}|copy|nusxa|нусха|rev|версия|финал|final|послед|нов(?:ый|ая)|стар(?:ый|ая)|eski|yangi|эски|янги)(?!\p{L}{4})|(?<!\p{L})(?:v|в\.) ?\d+(?!\d)|\(\d\)$/u.test(kichik(s));
+/** Norma qo'shimchasining o'z yozuvi («на каждые 5 мм изменения толщины добавлять или исключать», «исключить зат. труда»): hajmga aloqasi yo'q. */
+export const normaYozuvisiz = (s: string): string => kichik(s).replace(/(?:на кажд\p{L}*|при изменении|изменени\p{L}*)[^;]*?(?:добавл\p{L}*|исключ\p{L}*)(?:[^;]*?или (?:исключ\p{L}*|добавл\p{L}*))?|на каждый (?:последующ\p{L}* )?(?:слой|раз|мм|см)|(?:исключ\p{L}*|добав\p{L}*) (?:к норме|зат)/gu, ' ');
 export const variantmi = (s: string): boolean => /(?<!\p{L})(?:вариант|variant|альтернатив|muqobil|муқобил)/u.test(kichik(s));
 /** Shu qatorning o'zida hajm bekor qilingan, taxminiy yoki boshqacha deyilgan («не выполнять», «уточнить на месте», «факт 64», «на каждый»). */
-export const hajmShubhasi = (s: string): boolean => /(?<!\p{L})не (?:вход|выполн|дела|треб|нуж|учит|учтен|включ|предусм|будет|надо)|(?<!\p{L})(?:исключ|отмен|аннулир|уточн|ориентир|приблиз|примерн|факт(?!ур|ор)|фактич|возможно|вместо|должн|умнож|исправлен|было|учтен[оаы]?(?!\p{L})|на кажд|кажд|около|исправ|верно|правильн|опечат|дубл|опцион|по желан|брутто|нетто|к оплате|без вычет|за вычет|заказчик|повтор(?!н)|max(?!\p{L})|min(?!\p{L})|макс(?!\p{L}{3})|мин\.)|(?<!\p{L})не \p{L}{3,}(?:ть|ся|м)(?!\p{L})|(?<!\p{L})снят[оа](?!\p{L})|bekor|бекор|kirmaydi|кирмайди|buyurtmachi|буюртмачи|ixtiyoriy|ихтиёрий|kerak emas|керак эмас|(?:bajar|qil|бажар|қил)\p{L}*(?:ma|ма)(?:y|й|s|с|g|ган)|\d\S*(?: [^\s\d]+)? (?:или|либо|yoki|еки) \d|(?<!\p{L})(?:har bir|har (?:xona|qavat)|ҳар бир|ҳар (?:хона|қават)|хар бир)|\d ?(?:metr|метр|та|ta|kub|куб|kv|кв)\p{L}*(?:cha|ча)(?!\p{L})|[~≈±]|taxmin|ko'paytir|кўпайтир|kerak(?!\p{L})|керак(?!\p{L})|(?:^|[ (])[xх×*] ?\d|тахмин|aniqla(?:n|sh|ng)|аниқла|o'rniga|ўрнига|\?/u.test(kichik(s));
+export const hajmShubhasi = (s: string): boolean => /(?<!\p{L})не (?:вход|выполн|дела|треб|нуж|учит|учтен|включ|предусм|будет|надо)|(?<!\p{L})(?:исключ|отмен|аннулир|уточн|ориентир|приблиз|примерн|факт(?!ур|ор)|фактич|возможно|вместо|должн|умнож|исправлен|было|учтен[оаы]?(?!\p{L})|на кажд|кажд|около|исправ|верно|правильн|опечат|дубл|опцион|по желан|брутто|нетто|к оплате|без вычет|за вычет|(?<!(?:поставк|материал|оборудован|плитк)\p{L}* )заказчик|повтор(?!н)|\d+ \p{L}{3,} по \d+(?![\d.,]* ?(?:мм|см))|max(?!\p{L})|min(?!\p{L})|макс(?!\p{L}{3})|мин\.)|(?<!\p{L})не \p{L}{3,}(?:ть|ся|м)(?!\p{L})|(?<!\p{L})снят[оа](?!\p{L})|bekor|бекор|kirmaydi|кирмайди|buyurtmachi|буюртмачи|ixtiyoriy|ихтиёрий|kerak emas|керак эмас|(?:bajar|qil|бажар|қил)\p{L}*(?:ma|ма)(?:y|й|s|с|g|ган)|\d\S*(?: [^\s\d]+)? (?:или|либо|yoki|еки) \d|(?<!\p{L})(?:har bir|har (?:xona|qavat)|ҳар бир|ҳар (?:хона|қават)|хар бир)|\d ?(?:metr|метр|та|ta|kub|куб|kv|кв)\p{L}*(?<!ga|га)(?:cha|ча)(?!\p{L})|[~≈±]|taxmin|ko'paytir|кўпайтир|kerak(?!\p{L})|керак(?!\p{L})|(?:^|[ (])[xх×*] ?\d|тахмин|aniqla(?:n|sh|ng)|аниқла|o'rniga|ўрнига|\?/u.test(kichik(s));
 /** Oldin yozilgan ishning hajmini tuzatuvchi satr («Исправление: плитка 54 м2», «suvoq 200 emas 260 m2»). */
 export const tuzatishmi = (s: string): boolean => /^(?:ой|ошибк|ошибся|исправл|поправк|поправил|вернее|точнее|xato|хато|tuzat|тузат|to'g'rila|тўғрила|aniqrog'i|аниқроғи)|(?<!\p{L})не \d[\d.,]*(?: \S+)?,? ?а \d|\d \S* ?(?:emas|эмас)(?!\p{L})/u.test(kichik(s));
 /** Tonna va kilogramm birga («Арматура 2 т» + «300 кг»): nom dumida katta birlik qolgan. */
 export const aralashOlchov = (nom: string, birlik: string): boolean => new RegExp(`\\d ?(?:${({ 'кг': 'т|t|тн|tn|тонн\\p{L}*|tonna', 'м': 'км|km' } as Record<string, string>)[birlik] ?? '(?!)'})\\.?$`, 'u').test(kichik(nom));
 /** Nomda qism hajmlari sanalgan («1 эт - 120, 2 эт - 135», «кухня 12, зал 20»). */
-export const qismHajmlari = (nom: string): boolean => { const x = kichik(nom); return new RegExp(String.raw`(?<!\p{L})(?:эт|qav|қав|${QISM_SOZI.slice(3, -1)})\p{L}*\.? ?[-–—:]? ?\d`, 'u').test(x) && /\d ?[,;+]/.test(x) || /(?<!(?:м|m|гост|марк\p{L}*|кл|класс\p{L}*|№|п|фр|тип\p{L}*|толщ\p{L}*|на|до|от|по) ?)(?<=[\p{L}:–—-] )\d+(?:[.,]\d+)?[,;+] \p{L}/u.test(x); };
+export const qismHajmlari = (nom: string): boolean => { const x = kichik(nom); return new RegExp(String.raw`(?<!\p{L})(?:эт|qav|қав|${QISM_SOZI.slice(3, -1)})\p{L}*\.? ?[-–—:]? ?\d`, 'u').test(x) && /\d ?[,;+](?!\d)/.test(x) || /(?<!(?:м|m|гост|марк\p{L}*|кл|класс\p{L}*|№|п|фр|тип\p{L}*|толщ\p{L}*|на|до|от|по) ?)(?<=[\p{L}:–—-] )\d+(?:[.,]\d+)?[,;+] \p{L}/u.test(x); };
 
 /** Matn satridagi nomda tushuniladigan sonlar: marka, o'lcham, sinf, qavat, qatlam. Shundan ortiq raqam qolsa — miqdorning bo'lagi yoki boshqa ish bo'lishi mumkin. */
 const NOM_SONI = [
@@ -90,8 +121,15 @@ const NOM_SONI = [
   /(?:гост|снип|шнк|серия|лист|поз|п)\.? ?[\d.,-]+/gu,
 ];
 export const ortiqchaSon = (nom: string): boolean => /\d/.test(NOM_SONI.reduce((s, re) => s.replace(re, ' '), kichik(nom).replace(/(гост|марк\p{L}*|кл|класс\p{L}*|фр\p{L}*|тип\p{L}*|бетон\p{L}*|сталь|ф|у|ду|dy|du)[.:]? ?(?=\d)/gu, '$1')));
+/** Izohda shu ishning boshqa hajmi yozilgan («в смете 38», «по проекту 90», yolg'iz «90»); «лист АР-12», «кабинеты 101-108» — emas. */
+export const izohSoni = (s: string): boolean => /(?:смет|проект|план(?!к)|факт|акт|замер|договор|об[ъь']?ем|всего|итого|должно|smeta|loyiha|reja|jami|лойиҳа|режа|жами)\p{L}*\.? ?(?:[-–:=]|bo'yicha|бўйича)? ?\d+(?:[.,]\d+)?(?! ?(?:лист|л\.|г(?!\p{L})|\.\d))|^\d+(?:[.,]\d+)?$/u.test(kichik(s));
+/** «12х8=86», «100×0,6×1 = 600»: yozilgan natija hisobiga to'g'ri kelmaydi. */
+export const hisobXato = (s: string): boolean => [...s.matchAll(/(?<![\d.,])((?:\d+(?:[.,]\d+)?\s?[*xхХX×+]\s?)+\d+(?:[.,]\d+)?)\s*=\s*(\d+(?:\s\d{3})*(?:[.,]\d+)?)/gu)].some(([, ifoda, natija]) => {
+  const n = Number(natija.replace(/\s/g, '').replace(',', '.')), q = ifoda.split('+').reduce((a, b) => a + b.split(/[*xхХX×]/).reduce((x, y) => x * Number(y.trim().replace(',', '.')), 1), 0);
+  return ![1, 10, 100, 1000, 1e6].some(k => Math.abs(q / k - n) <= Math.max(n * 0.01, 0.0051));
+});
 /** Obyekt o'lchami yoki xona («Высота этажа», «Этажность», «Кухня», «Помещение 101»): ish emas, son esa hajm emas. */
-export const obyektOlchami = (nom: string): boolean => /^(?:(?:общая )?площадь|про[её]мы?$|этажность|высота|периметр|площадь|длина|ширина|протяженность|(?:кол-? ?-?во|количество|число) (?:этаж|секц|подъезд|квартир|блок|корпус|помещ|комнат)\p{L}*|(?:помещение|кабинет|кухня|зал|спальня|коридор|санузел|ванная|туалет|комната|холл|тамбур|прихожая|гостиная|балкон|лоджия|oshxona|yotoqxona|mehmonxona|zal|xona|koridor|hojatxona|vannaxona|ошхона|ётоқхона|етоқхона|меҳмонхона|хона|ҳожатхона|ваннахона)(?: ?№? ?\d+\p{L}?)?$)(?!\p{L})/u.test(kichik(nom)) && !/окрас|облиц|уклад|отдел|монтаж|устр|ремонт/u.test(kichik(nom));
+export const obyektOlchami = (nom: string): boolean => /^(?:примечани\p{L}*|масса|вес|izoh|изоҳ|(?:общая )?площадь|про[её]мы?$|этажность|высота|периметр|площадь|длина|ширина|протяженность|(?:кол-? ?-?во|количество|число) (?:этаж|секц|подъезд|квартир|блок|корпус|помещ|комнат)\p{L}*|(?:помещение|кабинет|кухня|зал|спальня|коридор|санузел|ванная|туалет|комната|холл|тамбур|прихожая|гостиная|балкон|лоджия|oshxona|yotoqxona|mehmonxona|zal|xona|koridor|hojatxona|vannaxona|ошхона|ётоқхона|етоқхона|меҳмонхона|хона|ҳожатхона|ваннахона)(?: ?№? ?\d+\p{L}?)?$)(?!\p{L})/u.test(kichik(nom)) && !/окрас|облиц|уклад|отдел|монтаж|устр|ремонт/u.test(kichik(nom));
 
 /** Nomda ish yo'q, faqat bo'lagi («1 этаж», «секция 2»): yuqoridagi ishning qismi bo'lishi mumkin. */
 export const faqatQism = (nom: string): boolean => new RegExp(String.raw`^[\d\s.,№()–—-]*${QISM_SOZI}\p{L}{0,3}[\d\s.,№()–—-]*$`, 'u').test(kichik(nom));

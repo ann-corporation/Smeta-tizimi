@@ -5,12 +5,13 @@
  *   3) yozuv ish / sarlavha / jami / resurs / izoh deb ajratiladi.
  * Bo'sh bo'lmagan har qator ishlar yoki otkazilgan ichida qoladi.
  */
+import { t } from '../../i18n/til';
 import { birlikKatagimi, birlikTanildimi, hajmOqi, harfSoni, ishKodimi, izohdaSon, kodOqi, mashinaBirligimi, mehnatBirligimi, nomTozala, nomdagiHajmlar, nomdanBirlik, nomdanKod, raqamOqi, resursKodimi, satrOqi, soz, noaniqBirlik, toza, xabarBelgisiz, yolgizOlchov, type Xom } from './oqish-katak';
-import { kopaytmaOl, sarlavhaBloki, ustunlarniAjrat, ustunTaxmin, ustunTuri, type Ustunlar } from './oqish-ustun';
+import { begonaUstunlar, ishoraliSon, kopaytmaOl, sarlavhaBloki, ustunlarniAjrat, ustunTaxmin, ustunTuri, type Ustunlar } from './oqish-ustun';
 import { birlikOl } from './birlik';
-import { aralashOlchov, ayirmaNomi, binoTavsifi, chiqarilganBolim, faqatQism, hajmShubhasi, izohMasshtabi, obyektOlchami, ortiqchaSon, masshtabBolagi, masshtabIzohimi, nusxaIzohi, qismHajmlari, takrorIzohi, tuzatishmi, variantmi } from './hajm-lugat';
+import { aralashOlchov, ayirmaNomi, binoTavsifi, chiqarilganBolim, faqatQism, hajmShubhasi, izohMasshtabi, obyektOlchami, ortiqchaSon, masshtabBolagi, masshtabIzohimi, normaYozuvisiz, bolimTakrori, hisobXato, izohSoni, nusxaIzohi, nusxaVaraq, qismHajmlari, takrorBolimi, takrorIzohi, tuzatishmi, umumiyKoef, variantmi } from './hajm-lugat';
 import { birlikAsoslari } from '../smeta-ai/norm-moslash';
-import type { OtkazilganSatr, RoyxatIshi, RoyxatManba, RoyxatNatija, RoyxatOgohi, RoyxatTuri } from './turlar';
+import type { OtkazilganSatr, RoyxatIshi, RoyxatManba, RoyxatNatija, RoyxatOgohi, RoyxatTuri, HajmSavoli } from './turlar';
 
 export type Varaq = { nom?: string; sahifa?: number; rows: Xom[][] };
 /** Ichki ko'rinish: PDF/Word o'z manba raqamlarini va bir oqimligini beradi. */
@@ -32,7 +33,11 @@ export type IchkiVaraq = Varaq & {
 type Yozuv = {
   raqam: string | null; nom: string; birlik: string; hajm: Xom; kod: string | null; izoh: string;
   /** Boshqa miqdor ustunlari shu qatorda boshqacha qiymat bergan. */
+  /** Shu qatorning o'zidagi g'alati yozuv: alohida so'raladi. */
   hajmFarqli: boolean;
+  /** Butun ustunga tegishli savollar. */
+  savol?: HajmSavoli[];
+  ustunNomi?: string;
   kopaytma?: RoyxatIshi['kopaytma'];
   /** «Наименование ресурса» jadvalidan. */
   resursJadvali: boolean;
@@ -67,15 +72,20 @@ export const davomi = (oldingi: string, keyingi: string): boolean => kichikBosh(
 
 // ---------------------------------------------------------------- 1. qator → yozuv
 /** Mexanizm sig'imi («экскаватором 0,65 м3», «самосвал 10 м3») ish hajmi emas. */
-const sigimsiz = (s: string): string => s.replace(/(?:экскават|ковш|самосвал|бетоносмес|бункер|[её]мкост|вместимост|ekskavator|cho'mich|sig'im|экскаватор|чўмич|сиғим)\p{L}*(?:\s+[^\s\d]+){0,4}\s+\d+(?:[.,]\d+)?\s*м[3³]/giu, ' ');
+const sigimsiz = (s: string): string => s.replace(/(?:экскават|ковш|самосвал|бетоносмес|бункер|[её]мкост|вместимост|ekskavator|cho'mich|sig'im|экскаватор|чўмич|сиғим)\p{L}*(?:\s+[^\s\d]+){0,4}\s+\d+(?:[.,]\d+)?\s*(?:м[3³]|m3|куб|kub)(?!\p{L})/giu, ' ').replace(/\d+(?:[.,]\d+)?\s*(?:м|m|кв|куб|kv|kub)\p{L}{0,3}[23²³]?\s*-?(?:гача|gacha)(?!\p{L})/giu, ' ');
 /** «Уголок 1,2 т, лист» + 0,8 т: nomda boshqa ishning tonnasi qolgan. */
 const BOSHQA_ISH_TONNA = /(?<![\d.,\p{L}])\d+(?:[.,]\d+)?\s*(?:т|t|л|l|га|ga)\.?\s*(?:[,;+/]|\s(?:и|va|ва|ҳамда|hamda)\s)/iu;
+const savolQosh = (y: Yozuv, tur: HajmSavoli['tur'], javoblar: HajmSavoli['javoblar']): void => { y.savol = [...(y.savol ?? []), { tur, javoblar }]; };
+const ustunNomi = (u: Ustunlar, i: number): string => u.nomlar[i] || t('{n}-ustun', { n: i + 1 });
 const birlashtir = (row: readonly Xom[]): string => row.map(toza).filter(Boolean).join(' | ');
 
+/** «Раздел 1. … S=450 м2», «Квартира тип А - 12 шт», «Колодец К-1, 14 шт»: takrorlanadigan qism yoki bo'lim nomi, ish emas. */
+const bolimSarlavhasi = (s: string): boolean => BOLIM_RE.test(soz(s)) || /^(?:\d+[.)]?\s*)?(?:квартир|дом(?!\p{L}{3})|секци|подъезд|корпус|блок-?секц|колод|типов|xonadon|хонадон|podyezd|tipovoy|namunaviy)/u.test(soz(s));
 function yozuvOl(row: readonly Xom[], u: Ustunlar, asos: Pick<Yozuv, 'manba' | 'kop' | 'mustaqil' | 'uzilgan' | 'oldin' | 'yangi'>, birlashgan = false): Yozuv {
   const k = (i: number): string => (i >= 0 ? toza(row[i]) : '');
   const y: Yozuv = { raqam: null, nom: k(u.nom), birlik: k(u.birlik), hajm: u.hajm >= 0 ? row[u.hajm] ?? null : null, kod: null, izoh: '', hajmFarqli: false, resursJadvali: u.resursJadvali, matn: birlashtir(row), jadvalSarlavhasi: false, ...asos };
   const izoh: string[] = [];
+  let birKatak = false;
   const toliq = row.flatMap((v, i) => (toza(v) ? [i] : []));
   const ish = new Set(toliq);
   const ol = (i: number) => { ish.delete(i); };
@@ -109,6 +119,11 @@ function yozuvOl(row: readonly Xom[], u: Ustunlar, asos: Pick<Yozuv, 'manba' | '
   }
   if (y.nom && !toza(y.birlik) && !toza(y.hajm)) {
     const s = satrOqi(y.nom, false);
+    // Jadvalda o'lchov ustunlari bor, bu esa bitta katak: «Кровля S=450 м2», «Квартира тип А - 12 шт» — bo'lim sarlavhasi bo'lishi mumkin.
+    if (s && toliq.length === 1 && u.birlik >= 0 && u.hajm >= 0) {
+      if (bolimSarlavhasi(y.nom)) return y;
+      y.hajmFarqli = birKatak = true;
+    }
     if (s) { y.nom = s.nom; y.birlik = s.birlik ?? ''; y.hajm = s.hajm; if (s.izoh) y.izoh = [y.izoh, s.izoh].filter(Boolean).join('; '); }
   }
   // Resurs vedomosti: ish qatorida hajm «на единицу» ustuniga yozilgan (birlik normasi ish uchun ma'nosiz).
@@ -119,30 +134,46 @@ function yozuvOl(row: readonly Xom[], u: Ustunlar, asos: Pick<Yozuv, 'manba' | '
   if (u.kopaytma && h.hajm != null && !h.birlik && y.birlik !== u.sarlavhaBirligi && Number(birlikOl(y.birlik)?.koef ?? 1) !== u.kopaytma.koef) y.kopaytma = u.kopaytma;
   const hb = birlikOl(u.hajmBirligi), qb = birlikOl(h.birlik ?? y.birlik), k2 = u.koef >= 0 ? hajmOqi(row[u.koef]) : null;
   // Boshqa miqdor ustunlari («1 этаж», «2 этаж», «факт»): yig'indisi shu hajm bo'lsa yoki tanlangani aniq («по смете», «всего») va hammasi teng bo'lsagina savol yo'q.
-  const boshqa = h.hajm == null ? [] : u.hajmBoshqa.flatMap(i => { const b = hajmOqi(row[i]).hajm; return b == null ? [] : [Number(b)]; });
+  const boshqa = h.hajm == null ? [] : u.hajmBoshqa.flatMap(i => { const b = ishoraliSon(row[i]); return b == null || (b === 0 && !u.hajmAniq) ? [] : [b]; });
+  // «сущ. | новое | всего»: yig'indisi to'g'ri bo'lsa ham ish faqat bittasi bo'lishi mumkin.
+  const qayta = u.hajmBoshqa.some(i => /сущ|нов(?:ы|о)|демонт|выполн|остат|bajar|qoldi|бажар|қолди|mavjud|yangi|мавжуд|янги/u.test(soz(u.nomlar[i])));
   const yaqin = (a: number) => Math.abs(a - Number(h.hajm)) <= Number(h.hajm) * 1e-3 + 1e-9;
-  y.hajmFarqli = (boshqa.length > 0 && !(u.hajmAniq && boshqa.every(yaqin)) && !(!u.hajmQavat && boshqa.length > 1 && yaqin(boshqa.reduce((a, b) => a + b, 0)))) || (h.hajm != null && u.hajmTaxmin) || birlashgan
-    || (!!hb && !!qb && hb.birlik !== qb.birlik) || (h.hajm != null && !!k2 && (k2.noaniq || (k2.hajm != null && k2.hajm !== '1')));
+  if (h.hajm != null && ((boshqa.length > 0 && !(u.hajmAniq && boshqa.every(yaqin)) && !(!u.hajmQavat && boshqa.length > 1 && !qayta && yaqin(boshqa.reduce((a, b) => a + b, 0)))) || u.hajmTaxmin)) {
+    const ustunlar = [u.hajm, ...u.hajmBoshqa].sort((a, b) => a - b), son = (i: number) => (i === u.hajm ? h.hajm : ishoraliSon(row[i])?.toString()) ?? '';
+    const jami = ustunlar.reduce((a, i) => a + Number(son(i) || 0), 0);
+    savolQosh(y, 'USTUN', [...ustunlar.map(i => ({ nom: ustunNomi(u, i), hajm: Number(son(i)) > 0 ? son(i) : '' })), ...(ustunlar.length > 1 && jami > 0 ? [{ nom: t('Hammasining yig‘indisi'), hajm: String(Number(jami.toFixed(9))) }] : [])]);
+  }
+  // «Длина | Ширина | Высота | Кол-во» va birlik м2/м3/м: miqdor ko'paytmaga teng bo'lmasa, u elementlar soni bo'lishi mumkin.
+  if (h.hajm != null && qb && /^(?:м[23]?|т|кг)$/.test(qb.birlik)) {
+    const o = u.olchamlar.flatMap(i => { const x = toza(row[i]), z = /\d\s*[xх×*]\s*\d/iu.test(x) ? hajmOqi(x.replace(/\s*(?:мм|см|м|mm|sm|m)\.?$/iu, '')).hajm : ishoraliSon(row[i])?.toString(); return z && Number(z) > 0 ? [z] : []; });
+    const p = o.reduce((a, x) => a * Number(x), 1), n = Number(h.hajm) * Number(qb.koef);
+    if (o.length && ![1, 1e3, 1e6, 1e9].some(k => Math.abs(p / k - n) <= n * 0.02)) savolQosh(y, 'USTUN', [{ nom: ustunNomi(u, u.hajm), hajm: h.hajm }, { nom: t('O‘lchamlar × soni'), hajm: `${h.hajm}*${o.join('*')}` }]);
+  }
+  y.hajmFarqli = birKatak || birlashgan
+    || (!!hb && !!qb && hb.birlik !== qb.birlik) || (h.hajm != null && !!k2?.noaniq);
+  if (h.hajm != null && k2?.hajm != null && !k2.noaniq && k2.hajm !== '1') savolQosh(y, 'KOEF', [{ nom: t('Koeffitsient hisobga olingan'), hajm: h.hajm }, { nom: t('Koeffitsientga ko‘paytirilsin'), hajm: `${h.hajm}*${k2.hajm}` }]);
   const bo = u.boshqaOlchov.find(i => hajmOqi(row[i]).hajm != null);
-  if (h.hajm != null && bo != null) y.hajmFarqli = true;
+  if (h.hajm != null && bo != null) savolQosh(y, 'USTUN', [{ nom: ustunNomi(u, u.hajm), hajm: h.hajm }]);
   // «Площадь, м2 | Объём, м3»: tanlangan ustun bo'sh, yonidagi o'lchovda son bor — ish yo'qolmaydi, birligi so'raladi.
   if (!toza(y.hajm) && bo != null && y.nom) { y.hajm = hajmOqi(row[bo]).hajm; y.birlik = ''; y.hajmFarqli = true; }
   // Birlik yonidagi alohida katakdagi «100» — birlikning ko'paytuvchisi bo'lishi mumkin.
   if (h.hajm != null && u.birlik >= 0 && !y.birlik.match(/^1\s?0{1,3}/) && [u.birlik - 1, u.birlik + 1].some(i => ![u.nom, u.hajm, u.tartib, u.kod, ...u.hajmBoshqa, ...u.tashlanadigan].includes(i) && /^1\s?0{1,3}$/.test(k(i)))) y.hajmFarqli = true;
   // «10*2*3 = 60» hisobi yozilgan, natijasi miqdorga teng emas.
   if (h.hajm != null && row.some((v, i) => { const m = i !== u.hajm && typeof v === 'string' ? /\d\s*[*xх×+]\s*\d.*[\d)²³]\s*=\s*(\d+(?:[.,]\d+)?)\s*\p{L}{0,2}[23²³]?\.?$/iu.exec(toza(v)) : null; const n = m ? Number(m[1].replace(',', '.')) : null; return n != null && ![1, Number(qb?.koef ?? 1)].some(q => Math.abs(n - Number(h.hajm) * q) <= n * 0.01); })) y.hajmFarqli = true;
+  if (h.hajm != null && (hisobXato(y.matn) || izohSoni(y.izoh))) y.hajmFarqli = true;
   // Nomda shu birlikdagi boshqa hajm yozilgan («Окраска 2 слоя, S=45 м2» — 90 м2).
   if (h.hajm != null && qb && nomdagiHajmlar(sigimsiz(y.nom)).some(x => { const b = birlikOl(x.birlik); return !!b && b.birlik === qb.birlik && /^м[23]$/.test(b.birlik) && Math.abs(Number(x.hajm) * Number(b.koef) - Number(h.hajm) * Number(qb.koef)) > 1e-6; })) y.hajmFarqli = true;
   // Birlik ustuni bor, lekin bu qatorda bo'sh; nom dumidagi «100 м2» birlikmi yoki o'lchammi — noma'lum.
   const nd = u.birlik >= 0 && !toza(y.birlik) && !h.birlik ? birlikOl(nomdanBirlik(y.nom)?.birlik) : null;
   if (nd && nd.koef !== '1') y.hajmFarqli = true;
-  if (h.hajm != null && (takrorIzohi(`${y.nom} ${y.izoh}`) || hajmShubhasi(y.nom) || hajmShubhasi(y.izoh) || nomdagiHajmlar(y.izoh).some(x => birlikOl(x.birlik)?.birlik === qb?.birlik && Number(x.hajm) !== Number(h.hajm)))) y.hajmFarqli = true;
+  if (h.hajm != null && (takrorIzohi(`${y.nom} ${y.izoh}`) || hajmShubhasi(normaYozuvisiz(y.nom)) || hajmShubhasi(y.izoh) || nomdagiHajmlar(y.izoh).some(x => birlikOl(x.birlik)?.birlik === qb?.birlik && Number(x.hajm) !== Number(h.hajm)))) y.hajmFarqli = true;
   // Shu qatorning nomi yoki izohidagi «(100 м2)», «в тыс. м2».
   const nomda = masshtabBolagi(y.nom), nb = nomda && birlikOl(nomda);
   if (!y.kopaytma && h.hajm != null && ((nomda && (!nb || (qb && nb.birlik === qb.birlik && nb.koef !== qb.koef))) || izohMasshtabi(y.izoh) || masshtabBolagi(y.izoh)))
     y.kopaytma = { matn: (nomda ?? y.izoh).slice(0, 80), koef: kopaytmaOl(nomda ?? y.izoh) };
   // Tanlangan ustun bo'sh, boshqa miqdor ustunida son bor: qaysi biri kerakligi noma'lum.
   if (!toza(y.hajm) && toza(y.birlik) && u.hajmBoshqa.some(i => hajmOqi(row[i]).hajm != null)) y.hajmFarqli = true;
+  y.ustunNomi = u.hajm >= 0 ? u.nomlar[u.hajm] ?? '' : '';
   return y;
 }
 
@@ -175,7 +206,7 @@ function satrYozuvi(matn: string, oldRaqam: string | null, asos: Pick<Yozuv, 'ma
   if (s) { y.nom = s.nom; y.birlik = s.birlik ?? ''; y.hajm = s.hajm; y.izoh = s.izoh ?? ''; }
   else y.nom = toza(t).replace(/^[-–—•*·▪]+\s+/, '');
   // Bir satrda bir necha hajm yoki hajmdan keyin sonli izoh: qaysi biri shu ishniki — noma'lum.
-  if (s && s.hajm && (nomdagiHajmlar(y.nom).length || BOSHQA_ISH_TONNA.test(y.nom) || izohdaSon(y.izoh) || /^\d/.test(y.izoh) || takrorIzohi(asl) || hajmShubhasi(asl) || (/\d/.test(y.nom) && ortiqchaSon(y.nom)) || aralashOlchov(y.nom, birlikOl(y.birlik)?.birlik ?? '') || qismHajmlari(y.nom) || /\s\d+(?:[.,]\d+)?$/.test(y.nom) && !/^\s*[-–—:;,=]/.test(t.slice(t.indexOf(y.nom) + y.nom.length)))) y.hajmFarqli = true;
+  if (s && s.hajm && (nomdagiHajmlar(y.nom).length || BOSHQA_ISH_TONNA.test(y.nom) || izohdaSon(y.izoh) || /^\d/.test(y.izoh) || takrorIzohi(asl) || hajmShubhasi(normaYozuvisiz(asl)) || (/\d/.test(y.nom) && ortiqchaSon(y.nom)) || hisobXato(asl) || aralashOlchov(y.nom, birlikOl(y.birlik)?.birlik ?? '') || qismHajmlari(y.nom) || /\s\d+(?:[.,]\d+)?$/.test(y.nom) && !/^\s*[-–—:;,=]/.test(t.slice(t.indexOf(y.nom) + y.nom.length)))) y.hajmFarqli = true;
   // Miqdor boshda va undan oldin yana son: «1.4 100 м2 …», «4 12 шт …», «1 200 м2 …» — tartib raqamimi yoki miqdorning o'zi.
   if (s?.hajm && /^\d{1,3}(?:[.,]\d{1,3})?\s+\d/.test(asl) && /^\d/.test(t) && (!y.raqam || /^\d{1,3} \d{3}(?!\d)/.test(asl))) { y.hajmFarqli = true; y.mustaqil = true; }
   // Miqdor boshida yozilgan satr oldingi satrning davomi emas.
@@ -231,6 +262,7 @@ function varaqYozuvlari(v: IchkiVaraq, manba: { fayl: string; tur: RoyxatTuri },
       if (n && n >= x.length / 2) b.u = { ...b.u, kod: b.u.rascenka, tashlanadigan: b.u.tashlanadigan.filter(i => i !== b.u.rascenka) };
     }
     if (b.u.nom < 0 || b.u.birlik < 0 || b.u.hajm < 0) b.u = ustunTaxmin(oraliq, b.u) ?? b.u;
+    b.u = begonaUstunlar(oraliq, b.u);
   });
   const birinchi = blok[0]?.bosh ?? rows.length;
   // Sarlavhasiz boshi (yoki butun varaq): oldingi sahifaning ustunlari yoki mazmundan taxmin.
@@ -284,7 +316,7 @@ const ulash = (a: Yozuv, b: Yozuv): void => {
   a.nom = nomUla(a.nom, b.nom); a.matn = `${a.matn} ${b.matn}`; a.kop = true;
   a.raqam ??= b.raqam; a.kod ??= b.kod;
   if (!toza(a.birlik)) a.birlik = b.birlik;
-  if (!toza(a.hajm)) { a.hajm = b.hajm; a.hajmFarqli = a.hajmFarqli || b.hajmFarqli; }
+  if (!toza(a.hajm)) { a.hajm = b.hajm; a.savol = a.savol ?? b.savol; a.ustunNomi = b.ustunNomi; a.kopaytma ??= b.kopaytma; a.hajmFarqli = a.hajmFarqli || b.hajmFarqli; }
   a.izoh = nomUla(a.izoh, b.izoh);
 };
 
@@ -294,7 +326,7 @@ function birlashtirish(ys: readonly Yozuv[], u: Umumiy): Yozuv[] {
   for (const y of ys) {
     const a = out.at(-1);
     const boglanadi = a && !a.jadvalSarlavhasi && !y.jadvalSarlavhasi && !y.uzilgan && !y.yangi && !a.oldin && !y.oldin;
-    if (boglanadi && !maxsus(a)) {
+    if (boglanadi && !maxsus(a) && !(!olchovli(a) && takrorBolimi(a.nom))) {
       const aO = olchovli(a); const yO = olchovli(y);
       if (!y.nom && !y.raqam && !y.kod) {
         // Nomsiz qator: miqdor/birlik keyingi satrga tushgan yoki izoh davomi.
@@ -360,10 +392,10 @@ function ajrat(ys: readonly Yozuv[], u: Umumiy): Pick<RoyxatNatija, 'ishlar' | '
   const jamiBoshla = (i: number, belgi: boolean) => { const x = ishlar[i]; jami = x?.hajm != null ? { i, qoldi: Number(x.hajm), birlik: birlikKaliti(x), belgi, qismlar: [] } : null; };
   /** «- наружные», «• …»: oldingi qatorning qismi bo'lishi mumkin. */
   const chiziqli = new Set<string>();
-  const ichida = (i: number) => { if (!ishlar[i].ogoh.includes('ICHIDA')) ishlar[i].ogoh.push('ICHIDA'); };
+  const ichida = (i: number, ...birga: number[]) => ichidaGuruhla(ishlar, [i, ...birga]);
   const jamiTekshir = (i: number) => {
     const x = ishlar[i], j = jami;
-    if (ICHIDA_RE.test(soz(x.nom))) { if (!j?.belgi && i > 0) jamiBoshla(i - 1, true); ichida(i); if (i > 0) ichida(jami?.i ?? i - 1); }
+    if (ICHIDA_RE.test(soz(x.nom))) { if (!j?.belgi && i > 0) jamiBoshla(i - 1, true); ichida(i, ...(i > 0 ? [jami?.i ?? i - 1] : [])); }
     else if (JAMI_DUM.test(soz(x.nom))) return jamiBoshla(i, false);
     if (!jami || jami.i === i) return;
     // «в том числе» qismlari raqamsiz ketayotgan edi, raqamli qator esa yangi ish.
@@ -372,7 +404,7 @@ function ajrat(ys: readonly Yozuv[], u: Umumiy): Pick<RoyxatNatija, 'ishlar' | '
     if (birlikKaliti(x) !== jami.birlik || !(h <= jami.qoldi + chet)) { jami = null; return; }
     jami.qoldi -= h; jami.qismlar.push(i);
     const tugadi = Math.abs(jami.qoldi) <= Math.max(1e-6, Number(ishlar[jami.i].hajm) * 0.005);
-    if (jami.belgi || tugadi) { ichida(jami.i); jami.qismlar.forEach(ichida); }
+    if (jami.belgi || tugadi) ichida(jami.i, ...jami.qismlar);
     if (tugadi) jami = null;
   };
 
@@ -422,7 +454,7 @@ function ajrat(ys: readonly Yozuv[], u: Umumiy): Pick<RoyxatNatija, 'ishlar' | '
     if (keyinIsh[i] && y.nom.length <= 160) return sarlavha();
     return tashla(y, 'IZOH');
   });
-  ichidaBelgila(ishlar, chiziqli, otkazilgan.some(o => nusxaIzohi(o.matn)) || ishlar.some(x => nusxaIzohi(x.manba.varaq ?? '')));
+  ichidaBelgila(ishlar, chiziqli, otkazilgan.some(o => nusxaIzohi(o.matn)) || ishlar.some(x => nusxaVaraq(x.manba.varaq ?? '')));
   return { ishlar, otkazilgan };
 }
 
@@ -439,13 +471,19 @@ const boshqaIsh = (jami: string, qism: string): boolean => { const a = amallar(j
 const boshSoz = (s: string): string => (/\p{L}{4,}/u.exec(soz(s))?.[0] ?? '').slice(0, 5);
 /** Ish nomi emas, faqat aniqlovchi («наружных», «внутренняя», «tashqi»): yuqoridagi yoki pastdagi jami qatorning qismi bo'lishi mumkin. */
 const aniqlovchi = (s: string): boolean => /^(?:\p{L}{3,}(?:ых|их|ая|яя|ое|ее|ые|ие|ый|ий|ой)|tashqi|ichki|ташқи|ички)(?!\p{L})/u.test(soz(s));
+/** Birga hal qilinadigan qatorlar bitta guruh: «jami» olinsa qismlari chiqadi yoki aksincha. Guruhlar kesishsa, qo'shiladi. */
+function ichidaGuruhla(ishlar: RoyxatIshi[], idx: readonly number[]): void {
+  const eski = new Set(idx.flatMap(j => ishlar[j].ichidaGuruh ?? [])), g = [...eski][0] ?? ishlar[idx[0]].id;
+  for (const x of ishlar) if (x.ichidaGuruh && eski.has(x.ichidaGuruh)) x.ichidaGuruh = g;
+  for (const j of idx) { ishlar[j].ichidaGuruh = g; if (!ishlar[j].ogoh.includes('ICHIDA')) ishlar[j].ogoh.push('ICHIDA'); }
+}
 /**
  * Jami va uning qismlari ikkalasi ham ish bo'lib o'tsa hajm ikki marta sanaladi. Uch belgi: raqam («1» → «1.1», «1а»), chiziqcha («- наружные»),
  * yig'indi (ketma-ket qatorlar yig'indisi shu qatorga teng, ishi bir xil yoki qismlari faqat aniqlovchi). Faqat bir o'lchamdagi birliklar.
  */
 function ichidaBelgila(ishlar: RoyxatIshi[], chiziqli: ReadonlySet<string>, nusxali: boolean): void {
   const q = ishlar.map(x => { const b = birlikOl(x.birlik); return { x, b: b?.birlik ?? null, n: x.hajm == null || !b ? null : Number(x.hajm) * Number(b.koef) }; });
-  const belgila = (...i: number[]) => i.forEach(j => { if (!ishlar[j].ogoh.includes('ICHIDA')) ishlar[j].ogoh.push('ICHIDA'); });
+  const belgila = (...i: number[]) => ichidaGuruhla(ishlar, i);
   // Yig'ma jadval yoki oxiridagi «всего»: bir xil nomli qatorlardan birining hajmi qolganlarining yig'indisiga teng.
   const guruh = new Map<string, number[]>();
   q.forEach(({ x, b, n }, i) => { if (n != null) { const k = `${nomKaliti(x.nom)}|${b}`; guruh.set(k, [...(guruh.get(k) ?? []), i]); } });
@@ -463,20 +501,48 @@ function ichidaBelgila(ishlar: RoyxatIshi[], chiziqli: ReadonlySet<string>, nusx
     belgila(i, ...(oxshash.length ? oxshash : i ? [i - 1] : []));
   });
   // «Вариант А / Вариант Б»: faqat bittasi bajariladi.
-  q.forEach(({ x }, i) => { if (variantmi(x.nom) || variantmi(x.bolim)) belgila(i); });
+  const variantlar = q.flatMap(({ x }, i) => (variantmi(x.nom) || variantmi(x.bolim) ? [i] : []));
+  if (variantlar.length) belgila(...variantlar);
   // «в комплекте: петли, замок»: butlovchilar ishning ichida, keyingi raqamli ish yoki bo'limgacha.
-  let komplekt = false;
+  let komplekt = false, ega = -1;
   q.forEach(({ x }, i) => {
     if (i && (x.raqam || x.bolim !== ishlar[i - 1].bolim)) komplekt = false;
     const s = soz(x.nom), bosh = /^[-–—(\s]*(?:в комплекте|в составе|комплектация|to'plamda|тўпламда|komplektda)/u.test(s);
-    if (bosh) komplekt = true;
-    if (komplekt) belgila(i);
+    if (bosh) { komplekt = true; ega = i; }
+    if (komplekt) belgila(i, ...(ega >= 0 && ega !== i ? [ega] : []));
     if (/(?:в комплекте|в составе|комплектация|komplektda)\s*:?$/u.test(s)) komplekt = true;
   });
   // Bir bo'limda nomi, birligi va hajmi aynan bir xil ikki qator — ro'yxat ikki marta qo'yilgan bo'lishi mumkin.
   const aynan = new Map<string, number>();
   q.forEach(({ x, b, n }, i) => { if (n == null) return; const k = `${x.manba.varaq ?? ''}|${x.bolim}|${soz(x.nom)}|${soz(x.izoh)}|${b}|${n}`; if (aynan.has(k)) belgila(aynan.get(k)!, i); else aynan.set(k, i); });
   const joyi = (i: number) => `${ishlar[i].manba.varaq ?? ''}|${ishlar[i].bolim}`;
+  // Bir xil ro'yxat ikki varaqda: hamma ishining nomi, birligi va hajmi aynan bir xil.
+  const varaq = new Map<string, number[]>();
+  ishlar.forEach((x, i) => { const k = x.manba.varaq ?? ''; varaq.set(k, [...(varaq.get(k) ?? []), i]); });
+  const izi = (i: number) => `${nomKaliti(ishlar[i].nom)}|${q[i].b}|${q[i].n}`, varaqlar = [...varaq.values()];
+  varaqlar.forEach((a, k) => { for (const b of varaqlar.slice(k + 1)) { const iz = new Map(a.map(i => [izi(i), i])), juft = b.filter(i => iz.has(izi(i))); if (juft.length && juft.length >= Math.min(a.length, b.length) * 0.8) for (const i of juft) belgila(iz.get(izi(i))!, i); } });
+  // Jadval boshqa tilda yana bir marta yozilgan: birlik va hajmlar ketma-ketligi bir xil, yozuvi esa boshqa.
+  const kir = (i: number) => /[а-я]/iu.test(ishlar[i].nom), lot = (i: number) => /[a-z]{4}/iu.test(ishlar[i].nom) && !kir(i), teng = (i: number, j: number) => q[i].n != null && q[i].b === q[j].b && q[i].n === q[j].n && ((kir(i) && lot(j)) || (lot(i) && kir(j)));
+  for (let i = 0; i < q.length; i++) for (let j = i + 2; j < q.length; j++) {
+    let m = 0; while (i + m < j && j + m < q.length && teng(i + m, j + m)) m++;
+    if (m >= 2 && new Set(Array.from({ length: m }, (_, a) => q[i + a].n)).size > 1) for (let a = 0; a < m; a++) belgila(i + a, j + a);
+  }
+  // «Кладка, всего» yonida shu birlikdagi kichikroq qator: yaxlitlash sabab yig'indi aniq chiqmasa ham qismi bo'lishi mumkin.
+  q.forEach(({ x, b, n }, i) => {
+    if (n == null || !JAMI_DUM.test(soz(x.nom))) return;
+    for (const yon of [1, -1]) {
+      const g: number[] = []; let s = 0;
+      for (let j = i + yon; j >= 0 && j < q.length && joyi(j) === joyi(i) && q[j].b === b && q[j].n != null && s + q[j].n! <= n * 1.05; j += yon) { s += q[j].n!; g.push(j); }
+      if (s >= n * 0.95) return belgila(i, ...g);
+    }
+  });
+  // «Umumiy pol yuzasi», «Штукатурка (сумма)»: oldingi qatorlardan bir nechtasining yig'indisi (oradagi boshqa birlikdagi ishlar hisobga olinmaydi).
+  q.forEach(({ x, b, n }, i) => {
+    if (n == null || !/^(?:общ(?:ая|ий|ее|ие) |umumiy|умумий)|(?<!\p{L})(?:сумма|всего|итого|jami|жами|yig'indi\p{L}*|йиғинди\p{L}*)(?!\p{L})/u.test(soz(x.nom))) return;
+    const oldin: number[] = [];
+    for (let j = i - 1; j >= 0 && ishlar[j].manba.varaq === x.manba.varaq; j--) if (q[j].b === b && q[j].n != null) oldin.push(j);
+    for (let a = 0; a < oldin.length; a++) { let s = 0; for (let z = a; z < oldin.length && s < n * 0.999; z++) { s += q[oldin[z]].n!; if (Math.abs(s - n) <= n * 1e-3) return belgila(i, ...oldin.slice(a, z + 1)); } }
+  });
   q.forEach(({ x, b, n }, i) => {
     if (n == null) return;
     const bola: number[] = [];
@@ -499,6 +565,20 @@ function ichidaBelgila(ishlar: RoyxatIshi[], chiziqli: ReadonlySet<string>, nusx
   });
 }
 
+function masshtabSavoli(k: NonNullable<RoyxatIshi['kopaytma']>, hajm: string): HajmSavoli {
+  return { tur: 'MASSHTAB', javoblar: [{ nom: t('Yozilganidek, ko‘paytirilmaydi'), hajm }, ...(k.koef != null ? [k.koef] : bolimTakrori(k.matn) ? [] : [100, 1000]).map(x => ({ nom: `× ${x}`, hajm: `${hajm}*${x}` }))] };
+}
+
+/** «2500х3000х200» м3 (mm), «2,5х3» м3, «2,5х3х0,2» м2: o'lchamlar soni birlikka to'g'ri kelmaydi. «*» — oddiy hisob («4*2,5*3»), unda faqat м3 tekshiriladi. */
+function olchamXato(s: string, birlik: string): boolean {
+  if (!/^м[23]?$/.test(birlik)) return false;
+  return s.split('=')[0].split('+').some(q => {
+    const x = q.split(/[xхXХ×*]/).map(a => Number(a.replace(/[^\d.,]/g, '').replace(',', '.'))).filter(a => a > 0);
+    if (x.length < 2) return false;
+    return (/[xхXХ×]/.test(q) && ((birlik === 'м3' && x.length !== 3) || (birlik === 'м2' && x.length !== 2))) || (birlik !== 'м' && x.filter(a => a >= 100).length > 1);
+  });
+}
+
 function ishQil(y: Yozuv, id: string, bolim: string): RoyxatIshi {
   const h = hajmOqi(y.hajm);
   const ogoh: RoyxatOgohi[] = [];
@@ -513,12 +593,18 @@ function ishQil(y: Yozuv, id: string, bolim: string): RoyxatIshi {
     const a = birlikAsoslari(soz(h.birlik)); const b = birlikAsoslari(soz(y.birlik));
     if (a.size && b.size && ![...a].some(x => b.has(x))) noaniq = true;
   }
+  if (h.hajm != null && olchamXato(toza(y.hajm), birlikOl(birlik)?.birlik ?? '')) noaniq = true;
   if (y.kopaytma) ogoh.push('KOPAYTMA');
+  // Bitta, butun ustunga tegishli savol birga hal qilinadi; bir nechta savol yoki qatorning o'zidagi g'alatilik — alohida.
+  const savollar = [...(y.savol ?? []), ...(y.kopaytma && h.hajm != null ? [masshtabSavoli(y.kopaytma, h.hajm)] : [])];
+  const hajmSavoli = !noaniq && savollar.length === 1 ? savollar[0] : null;
+  if (y.savol?.length) noaniq = true;
   if (noaniq) ogoh.push('HAJM_NOANIQ'); else if (h.hajm == null) ogoh.push('HAJM_YOQ');
   if (!birlik) ogoh.push('BIRLIK_YOQ'); else if (!birlikTanildimi(birlik)) ogoh.push('BIRLIK_NOMALUM');
   if (harfSoni(nom) < 6) ogoh.push('NOM_QISQA');
   if (y.kop) ogoh.push('KOP_QATORLI');
-  return { id, raqam: y.raqam, bolim, nom, birlik, hajm: h.hajm, kod: y.kod, izoh: y.izoh || null, manba: y.manba, ogoh, ...(y.kopaytma ? { kopaytma: y.kopaytma } : {}) };
+  return { id, raqam: y.raqam, bolim, nom, birlik, hajm: h.hajm, kod: y.kod, izoh: y.izoh || null, manba: y.manba, ogoh, ...(y.kopaytma ? { kopaytma: y.kopaytma } : {}), ...(hajmSavoli ? { hajmSavoli } : {}),
+    asl: { hajm: (y.manba.tur === 'matn' && !y.ustunNomi ? y.matn : toza(y.hajm)).slice(0, 160), birlik: toza(y.birlik), ustun: y.ustunNomi ?? '' } };
 }
 
 // ---------------------------------------------------------------- kirish nuqtalari
@@ -528,9 +614,15 @@ function onlikTekshir(ys: readonly Yozuv[]): void {
   const aniq = (s: string, a: string): boolean => [...s.matchAll(/(?<![\d.,])(\d+)([.,])(\d+)(?![\d.,])/g)].some(m => m[2] === a && (m[3].length !== 3 || /^0+$/.test(m[1]) || m[1].length > 3));
   const ming = (a: string): boolean => matn.some(s => (a === '.' ? /\d\.\d{3},\d/ : /\d,\d{3}\.\d/).test(s));
   const nuqta = matn.some(s => aniq(s, '.')) && !ming('.'), vergul = matn.some(s => aniq(s, ',')) && !ming(',');
-  ys.forEach((y, i) => { for (const m of matn[i].matchAll(/(?<![\d.,])[1-9]\d{0,2}([.,])\d{3}(?![\d.,])/g)) if (m[1] === '.' ? !nuqta || vergul : !vergul || nuqta) y.hajmFarqli = true;
-    // «1.200»: kasrida nol bilan tugagan uch xona — mingliklar ajratgichi bo'lishi ehtimoli katta; hujjatda uch xonali aniq kasr («0,125») bo'lsagina o'nlik.
-    if (/(?<![\d.,])[1-9]\d{0,2}[.,]\d\d0(?![\d.,])/.test(matn[i]) && !matn.some(s => /(?<![\d.,])0[.,]\d{3}(?!\d)/.test(s))) y.hajmFarqli = true; });
+  ys.forEach((y, i) => {
+    const shubhali = [...matn[i].matchAll(/(?<![\d.,])[1-9]\d{0,2}([.,])\d{3}(?![\d.,])/g)].some(m => (m[1] === '.' ? !nuqta || vergul : !vergul || nuqta))
+      // «1.200»: kasrida nol bilan tugagan uch xona — mingliklar ajratgichi bo'lishi ehtimoli katta; hujjatda uch xonali aniq kasr («0,125») bo'lsagina o'nlik.
+      || (/(?<![\d.,])[1-9]\d{0,2}[.,]\d\d0(?![\d.,])/.test(matn[i]) && !matn.some(s => /(?<![\d.,])0[.,]\d{3}(?!\d)/.test(s)));
+    if (!shubhali) return;
+    const m = /^(\d{1,3})[.,](\d{3})(?!\d)/.exec(matn[i]);
+    if (m && m[0] === matn[i]) savolQosh(y, 'ONLIK', [{ nom: t('Kasr (1,234)'), hajm: `${m[1]}.${m[2]}` }, { nom: t('Mingliklar (1 234)'), hajm: `${m[1]}${m[2]}` }]);
+    else y.hajmFarqli = true;
+  });
 }
 /** Bir varaqda yonma-yon ikki jadval («№ | Наименование | Ед | Кол-во | № | Наименование | Ед | Кол-во»): har biri alohida o'qiladi. */
 function yonmaYon(v: IchkiVaraq): IchkiVaraq[] {
@@ -568,12 +660,13 @@ export function varaqlardan(varaqlar: readonly IchkiVaraq[], manba: { fayl: stri
   const kataklar = [...varaqlar.map(v => v.nom ?? ''), ...[...otkazilgan, ...qoshimcha].flatMap(o => (sarlavha.has(o.matn) ? o.matn.split(' | ').filter(c => ustunTuri(c) === 'nom' || c.length > 40) : [o.matn]))];
   // Sarlavha bilan birinchi ish orasida miqdor yoki birlik ustunida nomsiz yozuv («100», «k»): masshtab bo'lishi mumkin.
   const yetim = ys.find((y, i) => { let j = i - 1; while (j >= 0 && !olchovli(ys[j]) && !ys[j].jadvalSarlavhasi) j--; return !y.nom && !y.jadvalSarlavhasi && olchovli(y) && !!ys[j]?.jadvalSarlavhasi; });
-  const izoh = yetim?.matn ?? kataklar.find(c => izohMasshtabi(c) || (takrorIzohi(c) && !c.includes('|')) || (!!masshtabBolagi(c) && !bolimlar.has(nomTozala(c)) && !c.includes('|') && c.length <= 60)) ?? null;
+  const izoh = yetim?.matn ?? kataklar.find(c => izohMasshtabi(c) || (!bolimlar.has(nomTozala(c)) && !c.includes('|') && umumiyKoef(c)) || (takrorIzohi(c) && !c.includes('|')) || (!!masshtabBolagi(c) && !bolimlar.has(nomTozala(c)) && !c.includes('|') && c.length <= 60)) ?? null;
   const ishlar = xom.map((x): RoyxatIshi => {
-    const m = izohMasshtabi(x.bolim) || takrorIzohi(x.bolim) || masshtabBolagi(x.bolim) ? x.bolim : izoh;
+    const takror = bolimTakrori(x.bolim);
+    const m = takror || izohMasshtabi(x.bolim) || takrorIzohi(x.bolim) || masshtabBolagi(x.bolim) ? x.bolim : izoh;
     if (!m || x.hajm == null || x.kopaytma) return x;
-    const koef = kopaytmaOl(m);
-    return koef != null && Number(birlikOl(x.birlik)?.koef ?? 1) === koef ? x : { ...x, kopaytma: { matn: m.slice(0, 80), koef }, ogoh: ['KOPAYTMA', ...x.ogoh] };
+    const koef = kopaytmaOl(m) ?? (m === x.bolim ? takror?.koef : umumiyKoef(m)?.koef) ?? null;
+    return koef != null && Number(birlikOl(x.birlik)?.koef ?? 1) === koef ? x : { ...x, kopaytma: { matn: m.slice(0, 80), koef }, ogoh: ['KOPAYTMA', ...x.ogoh], ...(x.ogoh.includes('HAJM_NOANIQ') ? { hajmSavoli: undefined } : { hajmSavoli: masshtabSavoli({ matn: m, koef }, x.hajm) }) };
   });
   return { ishlar, otkazilgan: [...otkazilgan, ...qoshimcha], skanSahifalar: [], xato: ishlar.length ? null : 'JADVAL_TOPILMADI' };
 }

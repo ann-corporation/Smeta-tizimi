@@ -75,7 +75,10 @@
     "ops/tasks/SMETA-ROYXAT-AISIZ-20270303.json",
     "frontend/src/lib/smeta-royxat/hajm-lugat.ts",
     "frontend/src/lib/smeta-royxat/hajm-jim-xato.test.ts",
-    "frontend/src/lib/smeta-royxat/hajm-mustaqil.test.ts"
+    "frontend/src/lib/smeta-royxat/hajm-mustaqil.test.ts",
+    "frontend/src/components/smeta-studio-workspace/IshlarRoyxatiSavollar.tsx",
+    "frontend/src/lib/smeta-royxat/savollar.ts",
+    "frontend/src/lib/smeta-royxat/savollar.test.ts"
   ],
   "depends_on": [],
   "must_read": [

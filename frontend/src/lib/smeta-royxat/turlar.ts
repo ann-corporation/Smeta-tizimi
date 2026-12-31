@@ -12,6 +12,12 @@ export type RoyxatManba = { fayl: string; tur: RoyxatTuri; varaq?: string; sahif
 /** Qatorni o'qishda ko'rilgan shubha. NULL qiymat jimgina to'ldirilmaydi — shubha bilan foydalanuvchiga ko'rsatiladi. */
 export type RoyxatOgohi = /** Sarlavha yoki izohda 100, «тыс.» … yoki tushunilmagan yozuv bor: hajm masshtabi noma'lum */ 'KOPAYTMA' | /** «Jami» va uning «shu jumladan» qismi: ikkalasi ham olinsa hajm ikki marta sanaladi */ 'ICHIDA' | 'HAJM_YOQ' | 'HAJM_NOANIQ' | 'BIRLIK_YOQ' | 'BIRLIK_NOMALUM' | 'NOM_QISQA' | 'KOP_QATORLI';
 
+/**
+ * Hajm haqidagi savol butun ustunga tegishli bo'lsa (qaysi ustun, «12.500» o'nlikmi, sarlavhadagi «100 м2», koeffitsient): bir xil savolli qatorlarga bitta javob.
+ * `javoblar` har qatorda bir xil tartib va nomda, qiymati shu qatorniki. HAJM_NOANIQ bor-u bu yo'q bo'lsa, qatorning o'zida g'alati yozuv bor: alohida so'raladi.
+ */
+export type HajmSavoli = { tur: 'USTUN' | 'ONLIK' | 'MASSHTAB' | 'KOEF'; javoblar: Array<{ nom: string; hajm: string }> };
+
 export type RoyxatIshi = {
   id: string;
   /** Hujjatdagi tartib raqami («3», «2.1»), bo'lsa. */
@@ -28,6 +34,11 @@ export type RoyxatIshi = {
   izoh: string | null;
   manba: RoyxatManba;
   ogoh: RoyxatOgohi[];
+  /** Hujjatdagi asl yozuv: hajm katagi (matnda butun satr), birlik katagi va hajm ustunining sarlavhasi. O'qilgan qiymat yonida ko'rsatiladi. */
+  asl?: { hajm: string; birlik: string; ustun: string };
+  hajmSavoli?: HajmSavoli;
+  /** Birga hal qilinadigan qatorlar (jami va qismlari, variantlar, takror): guruh belgisi. */
+  ichidaGuruh?: string;
   /** `KOPAYTMA` manbasi: hujjatdagi yozuv va undagi koeffitsient (o'qilmasa null). */
   kopaytma?: { matn: string; koef: number | null };
   /** Foydalanuvchi tanlagan birlik; hujjatdagi `birlik` va masshtabi o'zgarmaydi. */
@@ -57,6 +68,10 @@ export type RoyxatQatori = {
   yakka?: true;
   /** Foydalanuvchi shu qatorning o'ziga «ha» degan (umumiy tugma emas): faqat shunday tanlov keyingi smetalarga o'rgatiladi. */
   yakkaTasdiq?: true;
+  /** Hajm hujjatdagi yozuv bilan solishtirilgan: ustun bo'yicha birga, alohida yoki foydalanuvchi o'zi yozgan. Usiz qator smetaga o'tmaydi. */
+  hajmTasdiq?: true;
+  /** Jami va qismlaridan qaysi biri olinishi hal qilingan. */
+  ichidaTasdiq?: true;
   /** Smetada yoki ro'yxatda xuddi shunday qator borligini ko'rib, qo'shishga ruxsat bergan. */
   takrorRuxsat?: true;
   /** Birlik hujjatda yo'q yoki tanilmadi: foydalanuvchi tanlamaguncha hajm hisoblanmaydi. */

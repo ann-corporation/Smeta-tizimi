@@ -44,6 +44,11 @@ test('Excel ro‘yxatidan smeta qoralamasigacha, pullik modelga murojaatsiz', as
     await expect(oyna.getByRole('button', { name: /^Tayyor 3$/ })).toBeVisible();
     await expect(oyna.getByRole('button', { name: /^Tasdiq kerak 5$/ })).toBeVisible();
     await rasm(page, '2-normalar');
+    // Hajmlar bir marta, asl yozuvi yonida solishtiriladi: usiz hech narsa smetaga o‘tmaydi.
+    await expect(oyna.getByRole('button', { name: 'Smetaga qo‘shish (0)' })).toBeDisabled();
+    await expect(oyna.getByRole('region', { name: 'Birga hal qilinadigan savollar' })).toBeVisible();
+    await oyna.getByRole('button', { name: /^Hamma hajm to‘g‘ri o‘qilgan/ }).click();
+    await expect(oyna.getByRole('button', { name: 'Smetaga qo‘shish (3)' })).toBeEnabled();
   });
 
   await test.step('100 m2 dagi hajm va qalinlik qo‘shimchasi to‘g‘ri hisoblanadi', async () => {
@@ -99,6 +104,6 @@ test('telefonda (390 px) ro‘yxat oynasi yon tomonga chiqib ketmaydi', async ({
   const oyna = page.getByRole('dialog', { name: 'Ishlar ro‘yxatini smetaga aylantirish' });
   await oyna.getByLabel('Ishlar ro‘yxati fayli').setInputFiles(royxatFayli());
   await expect(oyna.locator('.studio-royxat__qator')).toHaveCount(8, { timeout: 20_000 });
-  expect(await oyna.evaluate((d) => [d, ...d.querySelectorAll('.studio-royxat__qator, .studio-royxat__qator select, .studio-royxat__qator input')].every((x) => { const r = x.getBoundingClientRect(); return r.width === 0 || (r.left >= -1 && r.right <= window.innerWidth + 1); }))).toBe(true);
+  expect(await oyna.evaluate((d) => [d, ...d.querySelectorAll('.studio-royxat__qator, .studio-royxat__karta, .studio-royxat__qator select, .studio-royxat__qator input')].every((x) => { const r = x.getBoundingClientRect(); return r.width === 0 || (r.left >= -1 && r.right <= window.innerWidth + 1); }))).toBe(true);
   await rasm(page, '8-telefon');
 });

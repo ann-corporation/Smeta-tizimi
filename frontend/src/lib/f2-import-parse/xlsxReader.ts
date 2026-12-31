@@ -313,15 +313,24 @@ function xmlAttributes(tag: string): Record<string, string> {
   return attrs;
 }
 
-function parseSharedStrings(xml: string | undefined): string[] {
-  if (!xml) return [];
-  const out: string[] = [];
-  for (const m of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
-    let t = '';
-    for (const tm of m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)) t += tm[1];
-    out.push(decodeXmlEntities(t));
-  }
-  return out;
+const USTKI: Record<string, string> = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+/**
+ * Bir katak ichida turli shrift bilan yozilgan bo'laklar. Ko'r-ko'rona ulansa son buziladi: «120» + izoh raqami ¹ → 1201, o'chirib chizilgan
+ * «100» yonidagi «120» → 100120. Shuning uchun sondan keyingi ustki raqam ustki belgi bo'lib qoladi («м²» dagi 2 esa harfdan keyin — o'zgarmaydi),
+ * qisman o'chirilgan matnning o'chirilgan bo'lagi olinmaydi (`chizilgan` bilan belgilanadi).
+ */
+function boyitilganMatn(xml: string): { matn: string; chizilgan: boolean } {
+  // Fonetik izoh (<rPh>) ko'rinadigan matn emas, lekin oldingi xulq saqlanadi: u ham oddiy bo'lak.
+  const bolak = [...xml.matchAll(/<r>([\s\S]*?)<\/r>|<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => {
+    const uslub = m[1] == null ? '' : /<rPr>([\s\S]*?)<\/rPr>/.exec(m[1])?.[1] ?? '';
+    return { matn: decodeXmlEntities(m[1] == null ? m[2] : [...m[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')), ustki: /<vertAlign\b[^>]*val="superscript"/.test(uslub), chiziq: /<strike(?:\s*\/>|\s+val="(?:1|true)")/.test(uslub) };
+  });
+  const chizilgan = bolak.some(b => b.chiziq && b.matn.trim()), qolgan = bolak.filter(b => !b.chiziq);
+  return { chizilgan, matn: (chizilgan && qolgan.some(b => b.matn.trim()) ? qolgan : bolak).reduce((a, b) => a + (b.ustki && /\d\s*$/.test(a) ? b.matn.replace(/\d/g, d => USTKI[d]) : b.matn), '') };
+}
+
+function parseSharedStrings(xml: string | undefined): Array<{ matn: string; chizilgan: boolean }> {
+  return xml ? [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(m => boyitilganMatn(m[1])) : [];
 }
 
 function colIdx(ref: string): number {
@@ -342,7 +351,7 @@ function parseFormats(xml: string | undefined): Uslub[] {
   return [...xfs.matchAll(/<xf\b[^>]*>/g)].map(m => { const a = xmlAttributes(m[0]), n = Number(a.numFmtId ?? 0), f = maxsus.get(n) ?? ICHKI_FORMAT[n]; return { ...(f && f !== 'General' ? { format: f } : {}), ...(shrift[Number(a.fontId ?? 0)] ? { chizilgan: true } : {}) }; });
 }
 
-function parseSheetXml(xml: string, sharedStrings: string[], formats: Uslub[] = []): Pick<XlsxSheet, 'sonFormati' | 'chizilgan' | 'rows' | 'merges' | 'formulalar' | 'outline' | 'numericText' | 'yashirinQatorlar' | 'yashirinUstunlar'> {
+function parseSheetXml(xml: string, sharedStrings: ReadonlyArray<{ matn: string; chizilgan: boolean }>, formats: Uslub[] = []): Pick<XlsxSheet, 'sonFormati' | 'chizilgan' | 'rows' | 'merges' | 'formulalar' | 'outline' | 'numericText' | 'yashirinQatorlar' | 'yashirinUstunlar'> {
   const rows: SheetGrid = [];
   const formulalar: NonNullable<XlsxSheet['formulalar']> = [];
   const outline: NonNullable<XlsxSheet['outline']> = [];
@@ -375,12 +384,14 @@ function parseSheetXml(xml: string, sharedStrings: string[], formats: Uslub[] = 
       // <v> atributli bo'lishi mumkin: formula katagining keshlangan matni <v xml:space="preserve">…</v> (t="str").
       const vm = body.match(/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/);
       if (vm) v = decodeXmlEntities(vm[1]);
-      else { const im = body.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/); if (im) v = decodeXmlEntities(im[1]); }
+      else { const im = /<is>([\s\S]*?)<\/is>/.exec(body), b = im && boyitilganMatn(im[1]); if (b) { v = b.matn; if (b.chizilgan) chizilgan.push(`${rIdx}:${cIdx}`); } }
       if (vm && (t === '' || t === 'n')) (numericText[rIdx] ??= [])[cIdx] = decodeXmlEntities(vm[1]);
       const uslub = formats[Number(/\ss="(\d+)"/.exec(` ${attrs}`)?.[1] ?? 0)], fmt = vm && (t === '' || t === 'n') ? uslub?.format : undefined;
       if (uslub?.chizilgan && vm) chizilgan.push(`${rIdx}:${cIdx}`);
       if (fmt) (sonFormati[rIdx] ??= [])[cIdx] = fmt;
-      if (t === 's') v = sharedStrings[Number(v)] ?? '';
+      if (t === 's') { const b = sharedStrings[Number(v)]; v = b?.matn ?? ''; if (b?.chizilgan && !uslub?.chizilgan) chizilgan.push(`${rIdx}:${cIdx}`); }
+      // Mantiqiy katak (TRUE/FALSE) son emas: 1 yoki 0 bo'lib hajm yoki pulga aylanmaydi.
+      else if (t === 'b') v = v === '' ? '' : v === '1' ? 'TRUE' : 'FALSE';
       else if (t !== 'str' && t !== 'inlineStr' && v !== '' && !isNaN(Number(v))) v = Number(v);
       arr[colIdx(refM[1])] = v;
     }

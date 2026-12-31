@@ -68,6 +68,8 @@ export function formatliQiymat(n: number, format: string): Xom {
     return Number.isNaN(d.getTime()) || n < 1 ? `${n} (${t('vaqt')})` : [d.getUTCDate(), d.getUTCMonth() + 1].map(x => String(x).padStart(2, '0')).join('.') + `.${d.getUTCFullYear()}`;
   }
   if (kod.includes('%')) return `${Number((n * 100).toPrecision(12))}%`;
+  if (/[~≈±<>]/.test(yozuv)) return `~${n}`;
+  if (/[*×/]|[xхXХ]\s*\d/.test(yozuv)) return `${n} (${yozuv})`;
   if (/[\p{L}\d²³$€₽%]/u.test(yozuv)) return `${n} ${yozuv}`;
   return /[0#],+(?![0#?])/.test(kod) ? `${n} (${t('mingga bo‘lib ko‘rsatilgan')})` : n;
 }

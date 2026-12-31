@@ -12,10 +12,8 @@ vi.mock('../../i18n/til', () => ({ t: (s: string, p?: Record<string, string | nu
 vi.mock('../../api/t2-asl-fayl', () => ({ aslFaylSaqla: vi.fn(async () => ({ ok: true })) }));
 vi.mock('../../hujjat-maydoni/DiskdanTanlash', () => ({ DiskdanTanlashTugma: () => null }));
 vi.mock('../../lib/smeta-royxat/oqish', () => ({ royxatFayldan: m.fayldan, royxatMatndan: m.matndan }));
-vi.mock('../../lib/smeta-royxat/moslash', () => ({
-  royxatMosla: m.mosla, royxatQoshish: m.qosh,
-  birgaTasdiqlanadimi: (q: RoyxatQatori) => !q.yakka && !q.ish.ogoh.some(o => o === 'HAJM_NOANIQ' || o === 'KOPAYTMA' || o === 'ICHIDA'),
-  qatorHolati: (q: RoyxatQatori) => !q.niyat.tanlangan ? 'NORMA_YOQ' : !q.niyat.hajm ? 'HAJM_YOQ' : q.niyat.taxmin && !q.niyat.tasdiqlandi ? 'TASDIQ' : 'TAYYOR',
+vi.mock('../../lib/smeta-royxat/moslash', async asl => ({
+  ...(await asl<object>()), royxatMosla: m.mosla, royxatQoshish: m.qosh,
   normaTanla: (q: RoyxatQatori, workId: string | null) => {
     const n = q.niyat.nomzodlar.find(x => x.id === workId);
     return { ...q, niyat: { ...q.niyat, tanlangan: n ? { workId: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, sabab: 'qo‘lda tanlandi', qolda: true } : null } };
@@ -55,11 +53,13 @@ function Sahna({ command, fayl }: { command?: (c: StudioCommand) => boolean; fay
       command={c => { if (command && !command(c)) return false; if (c.type === 'BATCH') setDoc(d => ({ ...d, occurrences: Object.fromEntries(c.commands.flatMap(x => x.type === 'ADD_OCCURRENCE' ? [[x.occurrenceId, { id: x.occurrenceId, sectionId: 's', source: { code: 'Е8-1-1', name: 'НОРМА' } }]] : [])) as unknown as EstimateDoc['occurrences'] })); return true; }}/>}</>;
 }
 function qoy() { fireEvent.change(screen.getByLabelText(/Yoki jadvaldan nusxa/), { target: { value: 'matn' } }); fireEvent.click(screen.getByRole('button', { name: 'Matnni o‘qish' })); }
-async function och(qatorlar: RoyxatQatori[], o: Partial<RoyxatNatija> = {}, command?: (c: StudioCommand) => boolean) {
+const hajmHa = () => fireEvent.click(screen.getByRole('button', { name: /^Hamma hajm to‘g‘ri o‘qilgan/ }));
+async function och(qatorlar: RoyxatQatori[], o: Partial<RoyxatNatija> = {}, command?: (c: StudioCommand) => boolean, hajm = true) {
   m.matndan.mockReturnValue(natija(qatorlar.map(q => q.ish), o)); m.mosla.mockResolvedValue(qatorlar);
   render(<StrictMode><Sahna command={command}/></StrictMode>);
   qoy();
   if (qatorlar.length) await screen.findByRole('checkbox', { name: `Smetaga olinadi: ${qatorlar[0].ish.nom}` });
+  if (qatorlar.length && hajm) hajmHa();
 }
 const chip = (nom: string) => within(screen.getByRole('group', { name: 'Holat bo‘yicha saralash' })).getByRole('button', { name: nom });
 
@@ -92,17 +92,19 @@ it('faqat TAYYOR qatorlarni bitta BATCH bilan qo‘shadi, qolganini sababi bilan
   expect(sorovlar.filter(s => /ai|agent|parse/.test(s.url) && s.amal !== 'tajriba_yoz')).toEqual([]);
 });
 
-it('«hammasini tasdiqlash» faqat filtrda ko‘rinib turgan taxminlarga tegadi', async () => {
-  await och([qator(ish('r1', 'Bir'), { taxmin: 'A' }), qator(ish('r2', 'Ikki'), { taxmin: 'B' }), qator(ish('r3', 'Uch', { hajm: null }), { taxmin: 'C' }),
+it('birga tasdiq faqat ro‘yxatda ko‘rsatilgan taxminlarga tegadi; belgisi olingani alohida savolga o‘tadi', async () => {
+  await och([qator(ish('r1', 'Bir'), { taxmin: 'A' }), qator(ish('r2', 'Ikki'), { taxmin: 'B' }), qator(ish('r3', 'Uch', { hajm: null }), { taxmin: 'C' }), qator(ish('r6', 'Olti'), { taxmin: 'F' }),
     // Ishonchsiz norma va noaniq hajm birga tasdiqlanmaydi.
-    { ...qator(ish('r4', 'Tort'), { taxmin: 'D' }), yakka: true }, qator(ish('r5', 'Besh', { ogoh: ['KOPAYTMA'] }), { taxmin: 'E' })]);
+    { ...qator(ish('r4', 'Tort'), { taxmin: 'D' }), yakka: true }, { ...qator(ish('r5', 'Besh', { ogoh: ['KOPAYTMA'], kopaytma: { matn: '100 м2', koef: 100 } }), { taxmin: 'E' }), yakka: true }]);
   fireEvent.click(screen.getByRole('button', { name: 'Ha, to‘g‘ri: Bir' }));
   expect(chip('Tayyor 1')).toBeTruthy();
-  fireEvent.click(chip('Hajm yo‘q 1'));
-  expect(screen.queryByRole('checkbox', { name: /Ikki/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Ishonchli taxminlarni/ })).toBeNull();
-  fireEvent.click(chip('Tasdiq kerak 3'));
-  fireEvent.click(screen.getByRole('button', { name: 'Ishonchli taxminlarni birga tasdiqlash (1)' }));
+  const karta = screen.getByText('Bu normalar yaqin, lekin har birida izoh bor. Bir ishmi?').closest('article')!;
+  expect(within(karta).queryByRole('checkbox', { name: /Tort|Besh|Bir/ })).toBeNull();
+  fireEvent.click(within(karta).getByRole('checkbox', { name: /^Olti/ }));
+  fireEvent.click(within(karta).getByRole('checkbox', { name: /^Uch/ }));
+  fireEvent.click(within(karta).getByRole('button', { name: 'Belgilangan normalar to‘g‘ri (1)' }));
+  expect(screen.queryByText('Bu normalar yaqin, lekin har birida izoh bor. Bir ishmi?')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Ha, to‘g‘ri: Olti' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (2)' })).toBeTruthy();
   fireEvent.click(chip('Hajm yo‘q 1'));
   // Hajm yozilganda qator filtrdan sakrab ketmaydi, taxmini esa hali tasdiqlanmagan.
@@ -198,6 +200,7 @@ it('skaner PDF: nima qilish kerakligi aytiladi; tarmoq xatosida hech narsa yo‘
   qoy();
   fireEvent.click(await screen.findByRole('button', { name: 'Qayta urinish' }));
   await screen.findByRole('checkbox', { name: 'Smetaga olinadi: Bir' });
+  hajmHa();
   m.qosh.mockRejectedValueOnce(new Error('NETWORK'));
   fireEvent.click(screen.getByRole('button', { name: 'Smetaga qo‘shish (1)' }));
   await screen.findByText(/hech narsa qo‘shilmadi/);
@@ -229,4 +232,36 @@ it('katta ro‘yxat bo‘laklab ko‘rsatiladi, sanoq esa hammasi bo‘yicha', a
   expect(screen.getAllByRole('checkbox')).toHaveLength(160);
   fireEvent.click(screen.getByRole('button', { name: 'Smetaga qo‘shish (160)' }));
   await waitFor(() => expect(sorovlar.filter(s => s.amal === 'tajriba_yoz').map(s => s.body!.tanlovlar!.length)).toEqual([60, 60, 40]));
+});
+
+it('hajm bir marta, ustun bo‘yicha solishtiriladi: usiz hech narsa smetaga o‘tmaydi, norma savoli alohida qoladi', async () => {
+  const asl = (hajm: string, birlik = '100 м3') => ({ asl: { hajm, birlik, ustun: 'Кол-во' }, birlik });
+  await och([qator(ish('r1', 'Bir', asl('3,4')), { hajm: { qiymat: '340', ifoda: '3.4*100' } }), qator(ish('r2', 'Ikki', asl('0,5')), { hajm: { qiymat: '50', ifoda: '0.5*100' } }), qator(ish('r3', 'Uch', asl('12', 'м3')), { taxmin: 'M-100', hajm: { qiymat: '12', ifoda: '12' } })], {}, undefined, false);
+  expect((screen.getByRole('button', { name: 'Smetaga qo‘shish (0)' }) as HTMLButtonElement).disabled).toBe(true);
+  const savol = screen.getByRole('region', { name: 'Birga hal qilinadigan savollar' });
+  expect(savol.textContent).toContain('«Кол-во» · birlik «100 м3» = м3 × 100 · 2 qator');
+  expect(savol.textContent).toContain('3,4 100 м3 → 340 м3');
+  fireEvent.click(within(savol).getByRole('button', { name: 'To‘g‘ri: «Кол-во» 100 м3' }));
+  expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (2)' })).toBeTruthy();
+  fireEvent.click(within(savol).getByRole('button', { name: 'Hamma hajm to‘g‘ri o‘qilgan (1)' }));
+  expect(screen.queryByRole('region', { name: 'Birga hal qilinadigan savollar' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (2)' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Ha, to‘g‘ri: Uch' }));
+  expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (3)' })).toBeTruthy();
+});
+
+it('ustun savoliga bitta javob hamma qatorga o‘z qiymatini qo‘yadi; jami va qismlaridan belgilangani olinadi; bitta norma birga tasdiqlanadi', async () => {
+  const ust = (a: string, b: string) => ({ ogoh: ['HAJM_NOANIQ' as const], hajmSavoli: { tur: 'USTUN' as const, javoblar: [{ nom: 'По смете', hajm: a }, { nom: 'Факт', hajm: b }] } });
+  const bir = { tanlangan: { workId: 'n9', kod: 'Е9-1', nom: 'NORMA', birlik: 'М3', sabab: 'yaqin', taxmin: true } };
+  await och([qator(ish('r1', 'Bir', ust('5', '7'))), qator(ish('r2', 'Ikki', ust('6', '8'))), qator(ish('r3', 'Jami', { ogoh: ['ICHIDA'], ichidaGuruh: 'g' })), qator(ish('r4', 'Qism', { ogoh: ['ICHIDA'], ichidaGuruh: 'g', hajm: '2' })),
+    qator(ish('r5', '1-qavat suvoq'), bir), qator(ish('r6', '2-qavat suvoq'), bir)]);
+  fireEvent.click(screen.getByRole('button', { name: 'Факт (2)' }));
+  expect([screen.getByText('= 7 м3'), screen.getByText('= 8 м3')]).toHaveLength(2);
+  const olish = screen.getByRole('button', { name: 'Belgilanganlari olinsin (0 / 2)' }) as HTMLButtonElement;
+  expect(olish.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Jami/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Belgilanganlari olinsin (1 / 2)' }));
+  expect(chip('Chiqarib qo‘yilgan 1')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Shu norma to‘g‘ri: Е9-1' }));
+  expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (5)' })).toBeTruthy();
 });

@@ -19,6 +19,14 @@
     "ru": "Точной цены нет: выберите из списка или пересчитайте",
     "en": "No exact price: choose from the list or recalculate"
   },
+  "Belgilangan normalar to‘g‘ri ({n})": {
+    "ru": "Отмеченные нормы верны ({n})",
+    "en": "The ticked norms are correct ({n})"
+  },
+  "Belgilanganlari olinsin ({a} / {b})": {
+    "ru": "Взять отмеченные ({a} / {b})",
+    "en": "Use the ticked rows ({a} / {b})"
+  },
   "Bepul manbalarda mos narx topilmadi": {
     "ru": "В бесплатных источниках подходящей цены нет",
     "en": "No matching price in the free sources"
@@ -26,6 +34,10 @@
   "Bir shifrga ikki ish mos — qo‘lda tanlang": {
     "ru": "Одному шифру соответствуют две работы — выберите вручную",
     "en": "Two works match one code — choose by hand"
+  },
+  "Birga hal qilinadigan savollar": {
+    "ru": "Вопросы, которые решаются сразу",
+    "en": "Questions settled together"
   },
   "Birlik tanilmadi, o‘zingiz tanlang": {
     "ru": "Единица не распознана, выберите сами",
@@ -59,6 +71,10 @@
     "ru": "Это работа: {i}",
     "en": "This is a work: {i}"
   },
+  "Bu normalar yaqin, lekin har birida izoh bor. Bir ishmi?": {
+    "ru": "Нормы близкие, но у каждой есть замечание. Это одна и та же работа?",
+    "en": "These norms are close, but each has a remark. Is it the same work?"
+  },
   "Bu qo‘shimcha norma: necha marta qo‘llanishini tekshiring": {
     "ru": "Это добавочная норма: проверьте, сколько раз она применяется",
     "en": "This is an add-on norm: check how many times it applies"
@@ -70,6 +86,18 @@
   "Bu turdagi fayl o‘qilmaydi. Excel (.xlsx, .xls), Word (.docx) yoki PDF tanlang; eski .doc faylni Word’da .docx qilib saqlang.": {
     "ru": "Файл такого типа не читается. Выберите Excel (.xlsx, .xls), Word (.docx) или PDF; старый .doc сохраните в Word как .docx.",
     "en": "This file type cannot be read. Choose Excel (.xlsx, .xls), Word (.docx) or PDF; save an old .doc as .docx in Word."
+  },
+  "Bular jami va qismlari, variantlar yoki takror bo‘lishi mumkin. Qaysilari olinsin?": {
+    "ru": "Возможно, это итог и его части, варианты или повтор. Какие строки взять?",
+    "en": "These may be a total and its parts, options or a repeat. Which rows should be used?"
+  },
+  "Chapda hujjatdagi nom, o‘ngda norma. Mos kelmaganining belgisini oling: u jadvalda alohida so‘raladi. Yana {n} ta qator navbatda.": {
+    "ru": "Слева название в документе, справа норма. Снимите отметку с неподходящей: о ней спросим отдельно в таблице. В очереди ещё {n}.",
+    "en": "The document’s name is on the left, the norm is on the right. Untick any that does not fit: it is asked about separately in the table. {n} more rows are waiting."
+  },
+  "Chapda hujjatdagi yozuv, o‘ngda o‘qilgan hajm. Har guruhning eng kichik va eng katta hajmi ko‘rsatilgan. Tasdiqlanmagan hajm smetaga o‘tmaydi.": {
+    "ru": "Слева запись в документе, справа прочитанный объём. Для каждой группы показаны наименьший и наибольший объём. Неподтверждённый объём в смету не попадёт.",
+    "en": "The document’s text is on the left, the quantity read is on the right. Each group shows its smallest and largest quantity. An unconfirmed quantity does not go into the estimate."
   },
   "Chiqarib qo‘yilgan": {
     "ru": "Исключено",
@@ -111,6 +139,10 @@
     "ru": "Только бесплатные источники (без AI)",
     "en": "Free sources only (no AI)"
   },
+  "Faqat shu savolga tegishli {n} ta qator ko‘rsatilyapti.": {
+    "ru": "Показаны только строки этого вопроса: {n}.",
+    "en": "Showing only the {n} rows of this question."
+  },
   "Fayl juda katta. Ishlar ro‘yxati turgan varaqni alohida faylga saqlab yuklang yoki jadvalni nusxalab pastdagi maydonga qo‘ying.": {
     "ru": "Файл слишком большой. Сохраните лист со списком работ отдельным файлом или скопируйте таблицу в поле ниже.",
     "en": "The file is too large. Save the sheet with the list of works as a separate file or copy the table into the field below."
@@ -143,6 +175,30 @@
     "ru": "Объём в документе записан неоднозначно",
     "en": "The quantity is written ambiguously in the document"
   },
+  "Hajm qaysi ustundan olinsin?": {
+    "ru": "Из какого столбца брать объём?",
+    "en": "Which column holds the quantity?"
+  },
+  "Hajm shu ustundan olinganmi: {u}?": {
+    "ru": "Объём берётся из этого столбца: {u}?",
+    "en": "Is the quantity in this column: {u}?"
+  },
+  "Hajm to‘g‘ri": {
+    "ru": "Объём верен",
+    "en": "Quantity is correct"
+  },
+  "Hajm to‘g‘ri o‘qilganmi?": {
+    "ru": "Объём прочитан верно?",
+    "en": "Was the quantity read correctly?"
+  },
+  "Hajm to‘g‘ri: {i}": {
+    "ru": "Объём верен: {i}",
+    "en": "Quantity is correct: {i}"
+  },
+  "Hajm ustuni": {
+    "ru": "Столбец объёма",
+    "en": "Quantity column"
+  },
   "Hajm yo‘q": {
     "ru": "Нет объёма",
     "en": "No quantity"
@@ -150,6 +206,26 @@
   "Hajm: {i}": {
     "ru": "Объём: {i}",
     "en": "Quantity: {i}"
+  },
+  "Hajmlar shunday o‘qildi. To‘g‘rimi?": {
+    "ru": "Объёмы прочитаны так. Верно?",
+    "en": "The quantities were read like this. Correct?"
+  },
+  "Hamma hajm to‘g‘ri o‘qilgan ({n})": {
+    "ru": "Все объёмы прочитаны верно ({n})",
+    "en": "All quantities were read correctly ({n})"
+  },
+  "Hammasiga boshqa norma: {k}": {
+    "ru": "Другая норма для всех: {k}",
+    "en": "Another norm for all: {k}"
+  },
+  "Hammasiga boshqa norma…": {
+    "ru": "Другая норма для всех…",
+    "en": "Another norm for all…"
+  },
+  "Hammasining yig‘indisi": {
+    "ru": "Сумма всех",
+    "en": "Sum of all"
   },
   "Hech bir ish qo‘shilmadi.": {
     "ru": "Ни одна работа не добавлена.",
@@ -175,10 +251,6 @@
     "ru": "В документе единица указана как «{b}»: проверьте объём",
     "en": "The document gives the unit as “{b}”: check the quantity"
   },
-  "Hujjatda jami va uning qismi alohida yozilgan: ikkalasi olinsa hajm ikki marta sanaladi, bittasini chiqaring": {
-    "ru": "В документе отдельно указаны итог и его часть: вместе они удвоят объём, исключите лишнее",
-    "en": "The document lists a total and its part separately: taking both counts the quantity twice, exclude one"
-  },
   "Hujjatda miqdor yozilmagan": {
     "ru": "В документе не указано количество",
     "en": "The document gives no quantity"
@@ -186,6 +258,10 @@
   "Hujjatda «{m}» yozilgan, to‘liq tushunilmadi: hajm shu birlikda ekanini tekshiring": {
     "ru": "В документе указано «{m}», запись понята не полностью: проверьте, в какой единице дан объём",
     "en": "The document says “{m}”, which was not fully understood: check which unit the quantity is in"
+  },
+  "Hujjatda «{m}» yozilgan: hajm ko‘paytirilsinmi?": {
+    "ru": "В документе написано «{m}»: умножить объём?",
+    "en": "The document says “{m}”: multiply the quantity?"
   },
   "Hujjatdagi shifr katalogda aniq topilmadi, nom bo‘yicha eng yaqin norma": {
     "ru": "Шифр из документа в каталоге точно не найден, ближайшая норма по названию",
@@ -235,17 +311,33 @@
     "ru": "Толщина в документе прочитана неоднозначно, в норме {n} мм: проверьте",
     "en": "The thickness was not read clearly from the document, the norm has {n} mm: please check"
   },
-  "Ishonchli taxminlarni birga tasdiqlash ({n})": {
-    "ru": "Подтвердить надёжные предположения вместе ({n})",
-    "en": "Confirm the reliable guesses together ({n})"
-  },
   "Jami va qismi alohida yozilgan": {
     "ru": "Итог и его часть указаны отдельно",
     "en": "The total and its part are listed separately"
   },
+  "Jami va qismlari yoki takror: qaysi biri olinishini yuqoridagi savolda belgilang.": {
+    "ru": "Итог и части или повтор: отметьте нужные строки в вопросе выше.",
+    "en": "A total and its parts, or a repeat: tick the rows to use in the question above."
+  },
+  "Kasr (1,234)": {
+    "ru": "Дробь (1,234)",
+    "en": "Decimal (1.234)"
+  },
   "Katalog ishi yuklanmadi": {
     "ru": "Работа каталога не загрузилась",
     "en": "The catalogue work did not load"
+  },
+  "Koeffitsient hajmga ko‘paytirilsinmi?": {
+    "ru": "Умножить объём на коэффициент?",
+    "en": "Multiply the quantity by the coefficient?"
+  },
+  "Koeffitsient hisobga olingan": {
+    "ru": "Коэффициент уже учтён",
+    "en": "Coefficient already included"
+  },
+  "Koeffitsientga ko‘paytirilsin": {
+    "ru": "Умножить на коэффициент",
+    "en": "Multiply by the coefficient"
   },
   "Ko‘rib chiqiladigan ishlar": {
     "ru": "Работы на проверке",
@@ -266,6 +358,10 @@
   "Matnni o‘qish": {
     "ru": "Прочитать текст",
     "en": "Read the text"
+  },
+  "Mingliklar (1 234)": {
+    "ru": "Тысячи (1 234)",
+    "en": "Thousands (1,234)"
   },
   "Miqdor noaniq yozilgan, hujjat bilan solishtiring": {
     "ru": "Количество записано неоднозначно, сверьте с документом",
@@ -299,9 +395,9 @@
     "ru": "Норма не найдена",
     "en": "No norm found"
   },
-  "Norma va hajmni hujjat bilan solishtiring.": {
-    "ru": "Сверьте норму и объём с документом.",
-    "en": "Check the norm and quantity against the document."
+  "Norma to‘g‘rimi?": {
+    "ru": "Норма верна?",
+    "en": "Is the norm correct?"
   },
   "Norma {n} mm gacha, hujjatda {a} mm: farqni ayirish kerakmi, o‘zingiz hal qiling": {
     "ru": "Норма до {n} мм, в документе {a} мм: решите, нужно ли вычитать разницу",
@@ -327,6 +423,10 @@
     "ru": "Подбор норм остановился. Прочитанные работы сохранены.",
     "en": "Matching stopped. The works already read are kept."
   },
+  "Normani hujjat bilan solishtiring.": {
+    "ru": "Сверьте норму с документом.",
+    "en": "Compare the norm with the document."
+  },
   "Normativ ish tanlanmagan": {
     "ru": "Нормативная работа не выбрана",
     "en": "No norm chosen"
@@ -334,6 +434,10 @@
   "Normativ ish: {i}": {
     "ru": "Нормативная работа: {i}",
     "en": "Norm: {i}"
+  },
+  "Nuqta yoki vergul nimani bildiradi: kasrnimi yoki mingliklarnimi?": {
+    "ru": "Что означает точка или запятая: дробь или тысячи?",
+    "en": "What does the dot or comma mean: a decimal or thousands?"
   },
   "Ortiqcha bo‘lsa, belgidan chiqaring.": {
     "ru": "Если строка лишняя, снимите отметку.",
@@ -354,6 +458,18 @@
   "Qalinlik qo‘shimchasi qo‘shilmadi": {
     "ru": "Добавка на толщину не добавлена",
     "en": "The thickness add-on was not added"
+  },
+  "Qatorlarini ko‘rish": {
+    "ru": "Показать строки",
+    "en": "Show rows"
+  },
+  "Qatorlarini ko‘rish: {i}": {
+    "ru": "Показать строки: {i}",
+    "en": "Show rows: {i}"
+  },
+  "Qolgan {n} qatorni ham ko‘rish": {
+    "ru": "Показать ещё {n} строк",
+    "en": "Show the other {n} rows"
   },
   "Qo‘shilgan {n} ta ish smetada yo‘q (bekor qilingan).": {
     "ru": "Добавленных работ ({n}) нет в смете (отменены).",
@@ -399,6 +515,14 @@
     "ru": "Масштаб объёма в заголовке или примечании неясен, проверьте",
     "en": "The quantity scale in the heading or a note is unclear, check it"
   },
+  "Shu norma to‘g‘ri ({n})": {
+    "ru": "Норма верна ({n})",
+    "en": "This norm is correct ({n})"
+  },
+  "Shu norma to‘g‘ri: {k}": {
+    "ru": "Норма верна: {k}",
+    "en": "This norm is correct: {k}"
+  },
   "Smetada shu norma aynan shu hajm bilan bor: ro‘yxat ikkinchi marta qo‘shilmayaptimi?": {
     "ru": "В смете уже есть эта норма с таким же объёмом: список не добавляется второй раз?",
     "en": "The estimate already has this norm with the same quantity: is the list being added twice?"
@@ -423,13 +547,17 @@
     "ru": "Если есть готовый список работ (Excel, Word, PDF), превратите его в смету сразу, без AI.",
     "en": "If you already have a list of works (Excel, Word, PDF), turn it into an estimate in one go, without AI."
   },
-  "Tizim taxmini — to‘g‘rimi?": {
-    "ru": "Предположение системы — верно?",
-    "en": "The system’s assumption — is it right?"
-  },
   "Token sarflanmaydi: fayl shu brauzerda o‘qiladi va ishlar normaga moslanadi": {
     "ru": "Токены не расходуются: файл читается в этом браузере, работы сопоставляются с нормами",
     "en": "No tokens are spent: the file is read in this browser and the works are matched to norms"
+  },
+  "To‘g‘ri": {
+    "ru": "Верно",
+    "en": "Correct"
+  },
+  "To‘g‘ri: {i}": {
+    "ru": "Верно: {i}",
+    "en": "Correct: {i}"
   },
   "Xuddi shu nomli boshqa norma ham bor: {k}": {
     "ru": "Есть другая норма с таким же названием: {k}",
@@ -459,9 +587,17 @@
     "ru": "Или скопируйте из таблицы и вставьте сюда",
     "en": "Or copy from a table and paste it here"
   },
+  "Yozilganidek, ko‘paytirilmaydi": {
+    "ru": "Как написано, не умножать",
+    "en": "As written, do not multiply"
+  },
   "avval birlikni tanlang": {
     "ru": "сначала выберите единицу",
     "en": "choose the unit first"
+  },
+  "birlik «{a}» = {b}": {
+    "ru": "единица «{a}» = {b}",
+    "en": "unit “{a}” = {b}"
   },
   "chizmaning eski tahriri yoki takrori": {
     "ru": "старая редакция или повтор чертежа",
@@ -519,6 +655,10 @@
     "ru": "Добавлено работ в смету: {n}. Одно «Отменить» в Studio вернёт всё назад.",
     "en": "{n} works were added to the estimate. One “Undo” in Studio reverses them all."
   },
+  "{n} ta qatorga bitta norma taklif qilindi. To‘g‘rimi?": {
+    "ru": "Для {n} строк предложена одна норма. Верно?",
+    "en": "One norm is suggested for {n} rows. Correct?"
+  },
   "{n}-qator": {
     "ru": "строка {n}",
     "en": "row {n}"
@@ -530,6 +670,10 @@
   "{n}-sahifada o‘qiladigan jadval topilmadi": {
     "ru": "На странице {n} таблица для чтения не найдена",
     "en": "No readable table found on page {n}"
+  },
+  "{n}-ustun": {
+    "ru": "столбец {n}",
+    "en": "column {n}"
   },
   "«{f}» faylini o‘qish": {
     "ru": "Прочитать файл «{f}»",

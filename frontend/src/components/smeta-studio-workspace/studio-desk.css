@@ -381,6 +381,21 @@
 .studio-royxat__savol { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); font-size: 12px; }
 .studio-royxat__savol p { flex: 1; min-width: 200px; margin: 0; }
 .studio-royxat__savol a { text-decoration: underline; }
+.studio-royxat__savollar { font-size: 12.5px; }
+.studio-royxat__savollar > fieldset { display: flex; flex-direction: column; gap: var(--space-3); }
+.studio-royxat__karta { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: var(--radius-sm); background: var(--surface); }
+.studio-royxat__karta h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.studio-royxat__karta p { margin: 0; color: var(--text-dim); overflow-wrap: anywhere; }
+.studio-royxat__karta ul { list-style: none; margin: 0; padding: 0; }
+.studio-royxat__karta > ul > li + li { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.studio-royxat__namuna li, .studio-royxat__tanlov li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-3); padding: 3px 0; font-variant-numeric: tabular-nums; }
+.studio-royxat__namuna li > span, .studio-royxat__tanlov li > * { min-width: 0; overflow-wrap: anywhere; }
+.studio-royxat__namuna small, .studio-royxat__tanlov small { display: block; color: var(--text-mute); }
+.studio-royxat__tanlov label { display: flex; gap: var(--space-2); align-items: flex-start; }
+.studio-royxat__jadvalcha { overflow-x: auto; }
+.studio-royxat__jadvalcha table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.studio-royxat__jadvalcha :is(th, td) { padding: 4px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.studio-royxat__karta select { max-width: 100%; min-width: 0; }
 .studio-royxat__otkazilgan summary { cursor: pointer; padding: 6px 0; font-size: 12.5px; color: var(--text-dim); }
 .studio-royxat__otkazilgan ul { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
 .studio-royxat__otkazilgan li { display: flex; align-items: center; gap: var(--space-3); padding: 6px 0; border-top: 1px solid var(--border); font-size: 12px; }

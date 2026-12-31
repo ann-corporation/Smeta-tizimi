@@ -29,8 +29,12 @@ export type Ustunlar = {
   hajmTaxmin: boolean;
   /** Birlik ustuni yo'q, sarlavhasida boshqa birlik yozilgan o'lchov ustunlari («Кол-во, шт» yonidagi «Масса, т»): ish qaysi birligida hisoblanishi noma'lum. */
   boshqaOlchov: number[];
+  /** Ustun sarlavhalari (sarlavhasiz jadvalda bo'sh): qaysi ustundan olingani foydalanuvchiga ko'rsatiladi. */
+  nomlar: string[];
   /** Tanlangan ustun faqat bir qavatniki: qolganlari yig'indisiga teng chiqishi tasodif. */
   hajmQavat: boolean;
+  /** «Длина | Ширина | Высота» ustunlari: «Кол-во» o'lchamlar soni bo'lsa, hajm ularning ko'paytmasi. */
+  olchamlar: number[];
   /** «Коэф.» ustuni: 1 dan farqli bo'lsa hajmga ta'sir qiladi. */
   koef: number;
   /** «Расценка» — shifr ham, narx ham bo'ladi; mazmuniga qarab hal qilinadi. */
@@ -56,7 +60,7 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   if (/^наименование\s+ед/u.test(t)) return 'birlik';
   if (/наименован|^наимен|(?:^|\s)(?:ish|иш)(?:lar|лар)?(?:ning|нинг)?\s+(?:nom|ном|tur|тур)|(?:^|\s)(?:nomi|номи|nomlanishi|номланиши)(?:$|[\s,/(])|вид\p{L}?\s+работ|перечень\s+работ|состав\s+работ|описание\s+работ|^(?:работ[аы]|описание|ishlar|ишлар|bajariladigan ish\p{L}*|бажариладиган иш\p{L}*|name|description|позиция)$/u.test(t)) return 'nom';
   if (/цена|расценк|тариф|стоимост|сумм|(?:^|\s)(?:narx|нарх|summa|qiymat|қиймат|baho|баҳо)|руб|сўм|so'm|(?:^|\s)сум(?:\s|$)|оплат|зарплат/u.test(t)) return 'narx';
-  const hajm = /^кол\.?$|кол-?\s*-?\s*во|количеств|об[ъь]?ем|(?:^|\s)(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони)|^(?:qty|quantity|volume)/u.test(t);
+  const hajm = /^кол\.?$|кол-?\s*-?\s*во|^к-?\s?во(?!\p{L})|количеств|об[ъь]?ем|(?:^|\s)(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони)|^(?:qty|quantity|volume)/u.test(t);
   if (/на\s*ед|на единицу|birligi(?:ga)? bo'yicha|(?:^|\s)(?:расход|norma|норма)(?:\s|$)/u.test(t)) return hajm || !birlik ? 'norma' : 'birlik';
   if (hajm) return 'hajm';
   if (birlik) return 'birlik';
@@ -66,7 +70,7 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   return null;
 }
 
-const DAVOM_SOZ = /^(?:по\s|факт|план|всего|jami|жами|итого|общ|[пp]\s*[/.]\s*[пp]|[тt]\s*\/\s*[рr]|изм|измер|работ|и\s|во$|смет|проект|\d+\s*-?\s*(?:й\s*)?(?:этаж|qavat|қават)|этаж|qavat|қават|ед|на\s*ед|\(|bo'yicha|бўйича|birligi|бирлиги|miqdori|миқдори|hajmi|ҳажми|nomi|номи|soni|сони|amalda|амалда)/u;
+const DAVOM_SOZ = /^(?:по\s|позиц|факт|план|всего|jami|жами|итого|общ|[пp]\s*[/.]\s*[пp]|[тt]\s*\/\s*[рr]|изм|измер|работ|и\s|во$|смет|проект|\d+\s*-?\s*(?:й\s*)?(?:этаж|qavat|қават)|этаж|qavat|қават|ед|на\s*ед|\(|bo'yicha|бўйича|birligi|бирлиги|miqdori|миқдори|hajmi|ҳажми|nomi|номи|soni|сони|amalda|амалда)/u;
 const YAKKA_DAVOM = /^(?:изм|измер|[пp]\s*[/.]\s*[пp]|[тt]\s*\/\s*[рr]|работ|во$|birligi|бирлиги|miqdori|миқдори|hajmi|ҳажми|nomi|номи|soni|сони|и\s)/u;
 const toliq = (row: readonly Xom[]): number[] => row.flatMap((v, i) => (toza(v) ? [i] : []));
 
@@ -131,7 +135,7 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
     tashlanadigan: tur.flatMap((t, i) => (t === 'narx' || t === 'norma' || (t === 'jami' && !hajmlar.includes(i)) ? [i] : [])),
     kopaytma: kopMatn ? { matn: kopMatn, koef: kopaytmaOl(kopMatn) } : null, hajmBirligi: hBirlik, hajmTaxmin: false,
     koef: matnlar.findIndex(m => /^(?:коэф|к-?т\s|кф|koef|кратн|множит|повтор|число повт|marta|марта)/u.test(soz(m))), rascenka: matnlar.findIndex(m => /^расценк\p{L}*$/u.test(soz(m))),
-    hajmQavat: qavat,
+    hajmQavat: qavat, olchamlar: [], nomlar: matnlar.map(m => toza(m).slice(0, 60)),
     boshqaOlchov: birlik >= 0 || hajm < 0 ? [] : matnlar.flatMap((m, i) => { const x = i === hajm || tur[i] === 'nom' ? null : birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(m))?.[1]); return x && x.birlik !== birlikOl(sarlavhaBirligi)?.birlik ? [i] : []; }),
     sarlavhaBirligi, norma: bir('norma'),
     resursJadvali: nom >= 0 && /ресурс|материал|оборудован|resurs|material|ашё/u.test(soz(matnlar[nom])) && !/работ|затрат|(?:^|\s)(?:ish|иш)/u.test(soz(matnlar[nom])),
@@ -187,6 +191,31 @@ export function sarlavhaBloki(rows: readonly (readonly Xom[])[], bosh: number): 
   return { ustunlar, oxir, raqamlar: n };
 }
 
+/** «Длина, м», «a», «Bo'yi», «Размеры»: elementning o'lchami. Qalinlik va diametr normaga tegishli, hajm emas. */
+const OLCHAM_USTUNI = /^(?:длин|ширин|высот|глубин|размер|габарит|uzunl|kengl|balandl|chuqurl|bo'yi|eni|o'lcham|узунл|кенгл|баландл|чуқурл|бўйи|эни|ўлчам|length|width|height|[abhl](?:,|\s|$))/u;
+/** Soni hajmga ta'sir qilmaydigan ustunlar: joyi, sanasi, markasi, chizma varag'i, og'irligi. */
+const BEZARAR_USTUN = /^№? ?(?:помещ|комнат|кабинет|каб|этаж|эт|блок|корпус|секци|подъезд|ось|оси|осях|участ|xona|qavat|blok|хона|қават)\p{L}*\.?(?: №)?$|лист|черт|отметк|дата|срок|начал|оконч|год(?:\s|$)|диаметр|толщ|марк|класс|№|номер|тип(?:\s|$)|группа|категор|sana|muddat|qalinl|diametr|marka|сана|муддат|қалинл|мощност|напряж|плотност|чел|бригад|дн(?:ей|и)|смен|kun|кун|процент|готовност|%|foiz|фоиз|вес ед|масса ед|единиц|приоритет|очередь|код|шифр|инв/u;
+/** Ishorali son ham («+12», «-1,1»): «Изменение», «Исключено» ustunlari. */
+export const ishoraliSon = (v: Xom): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const m = /^([+\-−–])?\s*(\d.*)$/.exec(toza(v)), h = m ? hajmOqi(m[2]).hajm : null;
+  return h == null ? null : (m![1] && m![1] !== '+' ? -1 : 1) * Number(h);
+};
+/** Sarlavhasi tanilmagan, lekin ichi son bo'lgan ustunlar ham miqdor bo'lishi mumkin («Изменение», «Бажарилди», «Декабрь»): e'tiborsiz qolmaydi, ustun bo'yicha bir marta so'raladi. */
+export function begonaUstunlar(rows: readonly (readonly Xom[])[], u: Ustunlar): Ustunlar {
+  if (u.hajm < 0 || !u.nomlar.length) return u;
+  const band = new Set([u.tartib, u.nom, u.birlik, u.hajm, u.kod, u.izoh, u.koef, u.norma, u.rascenka, ...u.hajmBoshqa, ...u.tashlanadigan, ...u.boshqaOlchov]), boshqa: number[] = [], olchamlar: number[] = [];
+  u.nomlar.forEach((m, c) => {
+    const s = soz(m);
+    if (band.has(c) || !s || ustunTuri(m) != null && ustunTuri(m) !== 'hajm' && ustunTuri(m) !== 'jami') return;
+    const v = rows.map(r => r[c]).filter(x => toza(x) && !/^[-–—]$/.test(toza(x)));
+    if (OLCHAM_USTUNI.test(s)) { if (v.some(x => ishoraliSon(x) != null || /\d\s*[xх×*]\s*\d/iu.test(toza(x)))) olchamlar.push(c); return; }
+    if (BEZARAR_USTUN.test(s) || !v.length || v.filter(x => ishoraliSon(x) != null).length < v.length / 2) return;
+    boshqa.push(c);
+  });
+  return boshqa.length || olchamlar.length ? { ...u, hajmBoshqa: [...u.hajmBoshqa, ...boshqa], olchamlar } : u;
+}
+
 const ulush = (n: number, jami: number) => (jami ? n / jami : 0);
 
 /** Sarlavhasiz jadval (yoki sarlavhada yetishmagan ustun): turi mazmunidan. `bor` — sarlavhadan ma'lumlari. */
@@ -225,7 +254,7 @@ export function ustunTaxmin(rows: readonly (readonly Xom[])[], bor: Ustunlar | n
   if (birlik < 0 && hajm < 0 && !bor) return null;
   return {
     tartib, nom, birlik, hajm, kod, izoh: bor?.izoh ?? -1, hajmBoshqa: boshqa, hajmAniq: bor && bor.hajm >= 0 ? bor.hajmAniq : boshqa.length === 0,
-    hajmTaxmin: !!bor && bor.hajm < 0 && hajm >= 0, hajmBirligi: bor?.hajmBirligi ?? null, koef: bor?.koef ?? -1, rascenka: bor?.rascenka ?? -1, boshqaOlchov: bor?.boshqaOlchov ?? [], hajmQavat: bor?.hajmQavat ?? false,
+    hajmTaxmin: !!bor && bor.hajm < 0 && hajm >= 0, hajmBirligi: bor?.hajmBirligi ?? null, koef: bor?.koef ?? -1, rascenka: bor?.rascenka ?? -1, boshqaOlchov: bor?.boshqaOlchov ?? [], hajmQavat: bor?.hajmQavat ?? false, olchamlar: bor?.olchamlar ?? [], nomlar: bor?.nomlar ?? [],
     tashlanadigan: bor?.tashlanadigan ?? [], sarlavhaBirligi: birlik < 0 ? bor?.sarlavhaBirligi ?? null : null,
     kopaytma: bor?.kopaytma ?? null, norma: bor?.norma ?? -1, resursJadvali: bor?.resursJadvali ?? false,
   };

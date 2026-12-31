@@ -15,7 +15,8 @@ type Jadval = { rows: string[][]; qator: string[] | null; katak: { par: string[]
 export function docxXmlVaraqlari(xml0: string): IchkiVaraq[] {
   const xml = xml0.replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '');
   const out: IchkiVaraq[] = []; const stek: Jadval[] = [];
-  let par = ''; let matnda = false; let n = 0;
+  // Sondan keyingi ustki raqam («120» + izoh ¹) songa yopishmaydi; «м²» dagi 2 harfdan keyin, o'zgarmaydi.
+  let par = ''; let matnda = false; let ustki = false; let n = 0;
   const parYop = () => {
     const t = par.split('\n').map(s => s.trim()).filter(Boolean); par = '';
     const j = stek.at(-1);
@@ -26,12 +27,14 @@ export function docxXmlVaraqlari(xml0: string): IchkiVaraq[] {
       v.rows.push([s]); v.raqamlar!.push(++n);
     }
   };
-  for (const m of xml.matchAll(/<(\/?)w:(tbl|tr|tc|p|t|tab|br|cr|noBreakHyphen|gridSpan|gridBefore|vMerge|strike|dstrike)(?=[\s/>])([^>]*)>|([^<]+)|<[^>]+>/g)) {
-    if (m[4] != null) { if (matnda) par += och(m[4]).replace(/\n/g, ' '); continue; }
+  for (const m of xml.matchAll(/<(\/?)w:(tbl|tr|tc|p|t|tab|br|cr|noBreakHyphen|gridSpan|gridBefore|vMerge|strike|dstrike|r|vertAlign)(?=[\s/>])([^>]*)>|([^<]+)|<[^>]+>/g)) {
+    if (m[4] != null) { if (matnda) { const s = och(m[4]).replace(/\n/g, ' '); par += ustki && /\d\s*$/.test(par) ? s.replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]) : s; } continue; }
     if (!m[2]) continue;
     const yop = m[1] === '/'; const ozi = m[3].endsWith('/'); const j = stek.at(-1);
     const son = () => Math.min(64, Number(/w:val="(\d+)"/.exec(m[3])?.[1] ?? 1));
     switch (m[2]) {
+      case 'r': ustki = false; break;
+      case 'vertAlign': ustki = /w:val="superscript"/.test(m[3]); break;
       case 't': matnda = !yop && !ozi; break;
       case 'tab': if (!yop && ozi && /^\s*\/?$/.test(m[3])) par += j ? ' ' : '\t'; break;
       case 'br': case 'cr': par += '\n'; break;

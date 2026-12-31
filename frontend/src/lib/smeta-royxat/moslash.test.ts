@@ -6,7 +6,7 @@ import { sourceMeasureBasis } from '../smeta-studio/source-measure-basis';
 import { calcDoc } from '../smeta-studio/calc';
 import { avtoTanlov, type AiKatalog } from '../smeta-ai/worker';
 import { royxatMatndan } from './oqish';
-import { birgaTasdiqlanadimi, hajmQoy, normaTanla, qatorHolati, royxatMosla, royxatQoshish, type Moslovchi } from './moslash';
+import { birgaTasdiqlanadimi, hajmQoy, normaTanla, qatorHolati, royxatMosla, royxatQoshish, type Moslovchi, hajmSavolMatni, ichidaSavoli, normaSavoli } from './moslash';
 import type { RoyxatIshi } from './turlar';
 
 // Shifrlar ataylab yo'q bo'lim raqamlari (90+) bilan: sintetik katalog, haqiqiy smeta yoki narx emas.
@@ -35,9 +35,9 @@ const m: Moslovchi = { mosla: async (ishlar, qoshni, xotira) => ishlar.map(i => 
 let nn = 0;
 const ish = (nom: string, hajm: string | null, birlik: string | null, over: Partial<RoyxatIshi> = {}): RoyxatIshi => ({ id: `i${++nn}`, raqam: null, bolim: 'Pol', nom, birlik, hajm, kod: null, izoh: null, manba: { fayl: 'sinov', tur: 'matn', qator: nn }, ogoh: [], ...over });
 const mosla = (...x: RoyxatIshi[]) => royxatMosla(x, katalog, m, null);
-const tasdiqla = (q: Awaited<ReturnType<typeof mosla>>[number]) => ({ ...q, niyat: { ...q.niyat, tasdiqlandi: true } });
+const tasdiqla = (q: Awaited<ReturnType<typeof mosla>>[number]) => ({ ...q, hajmTasdiq: true as const, niyat: { ...q.niyat, tasdiqlandi: true } });
 const kod = (q: Awaited<ReturnType<typeof mosla>>[number]) => q.niyat.tanlangan?.kod ?? null;
-const qosh = async (qatorlar: Awaited<ReturnType<typeof mosla>>) => { let i = 0; return royxatQoshish(emptyDoc('d'), qatorlar, katalog, () => `id${++i}`); };
+const qosh = async (qatorlar: Awaited<ReturnType<typeof mosla>>) => { let i = 0; return royxatQoshish(emptyDoc('d'), qatorlar.map(q => ({ ...q, hajmTasdiq: true as const })), katalog, () => `id${++i}`); };
 
 describe('royxatMosla — hujjat qatori -> norma', () => {
   it('birlik masshtabi hajmga ko‘paytiriladi, hajm yo‘qligi 0 bo‘lmaydi', async () => {
@@ -126,8 +126,10 @@ describe('hajm va norma shubhasi birga tasdiqlanmaydi', () => {
     const x = (over: Partial<RoyxatIshi>) => ish('Устройство стяжек цементных толщиной 20 мм', '1.5', 'м2', over);
     const [a, b, c] = await mosla(x({}), x({ ogoh: ['KOPAYTMA'], kopaytma: { matn: 'Кол-во, 100 м2', koef: 100 } }), x({ ogoh: ['ICHIDA'] }));
     expect([a, b, c].map(qatorHolati)).toEqual(['TAYYOR', 'TASDIQ', 'TASDIQ']);
-    expect([a, b, c].map(birgaTasdiqlanadimi)).toEqual([true, false, false]);
-    expect(b.niyat.taxmin).toContain('Кол-во, 100 м2');
+    expect([a, b, c].map(normaSavoli)).toEqual([false, false, false]);
+    expect([a, b, c].map(ichidaSavoli)).toEqual([false, false, true]);
+    expect([hajmSavolMatni(a), hajmSavolMatni({ ...b, hajmTasdiq: true })]).toEqual([null, null]);
+    expect(hajmSavolMatni(b)).toContain('Кол-во, 100 м2');
     expect(b.niyat.hajm?.qiymat).toBe('1.5');
   });
   it('eng yaqin variant alohida tasdiqlanadi, foydalanuvchi tanlagani esa yo‘q', async () => {

@@ -3,7 +3,7 @@ import type { EstimateDoc } from '../../lib/smeta-studio/model';
 import type { RoyxatQatori } from '../../lib/smeta-royxat/turlar';
 import { korinishHolati, nusxalar } from './IshlarRoyxatiHolat';
 
-const q = (id: string, hajm: string, over: Partial<RoyxatQatori> = {}, koef?: string) => ({ ish: { id, nom: `Ish ${hajm}`, bolim: 'Pol' }, chiqarilgan: false,
+const q = (id: string, hajm: string, over: Partial<RoyxatQatori> = {}, koef?: string) => ({ ish: { id, nom: `Ish ${hajm}`, bolim: 'Pol', ogoh: [] }, chiqarilgan: false,
   niyat: { id, tanlangan: { workId: 'w1' }, hajm: { qiymat: hajm, ifoda: hajm }, ...(koef ? { birlikOtkazish: { norma: 'КМ', koef } } : {}) }, qoshimchalar: [], ...over }) as unknown as RoyxatQatori;
 const doc = (...hajm: (string | null)[]) => ({ occurrences: Object.fromEntries(hajm.map((quantity, i) => [`o${i}`, { quantity, source: { workId: 'w1' } }])) }) as unknown as EstimateDoc;
 

@@ -78,17 +78,27 @@ export function qalinlikOl(matn: string): Qalinlik {
 
 const taxminQosh = (eski: string | null | undefined, yangi: string) => (eski ? `${eski}; ${yangi}` : yangi);
 
+/**
+ * Hajm haqidagi ochiq savol (norma savolidan alohida: biriga «ha» ikkinchisini yopmaydi). null — shubha yo'q; hujjat bilan solishtirilgani `hajmTasdiq`.
+ */
+export function hajmSavolMatni(q: RoyxatQatori): string | null {
+  if (q.hajmTasdiq) return null;
+  const { ish } = q, k = ish.kopaytma;
+  if (ish.ogoh.includes('KOPAYTMA') && k) return k.koef == null ? t('Hujjatda «{m}» yozilgan, to‘liq tushunilmadi: hajm shu birlikda ekanini tekshiring', { m: k.matn }) : t('Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing', { m: k.matn, k: k.koef });
+  if (ish.ogoh.includes('HAJM_NOANIQ')) return t('Hajm hujjatda noaniq yozilgan');
+  if (ish.birlikTanlangan && ish.birlik && !birlikOl(ish.birlik)) return t('Hujjatda birlik «{b}» yozilgan: hajm to‘g‘riligini tekshiring', { b: ish.birlik });
+  return null;
+}
+export const ichidaSavoli = (q: RoyxatQatori): boolean => q.ish.ogoh.includes('ICHIDA') && !q.ichidaTasdiq;
+export const normaSavoli = (q: RoyxatQatori): boolean => !!q.niyat.tanlangan && (tasdiqKerak(q.niyat) || q.qoshimchalar.some(tasdiqKerak));
+
 /** Tanlangan normaga bog'liq hamma narsa: birlik o'tkazish, qalinlik qo'shimchasi va ularning taxminlari. Har o'zgarishda qayta quriladi. */
 function bogla(q: RoyxatQatori, k: AiKatalog): RoyxatQatori {
   const { birlikOtkazish: _b, taxmin: _t, ...qolgan } = q.niyat;
   const niyat: AiIsh = { ...qolgan, taxmin: null };
   const tanlangan = niyat.tanlangan;
   let taxmin: string | null = null;
-  if (q.ish.ogoh.includes('HAJM_NOANIQ')) taxmin = taxminQosh(taxmin, t('Hajm hujjatda noaniq yozilgan'));
-  if (q.ish.ogoh.includes('KOPAYTMA') && q.ish.kopaytma) taxmin = taxminQosh(taxmin, q.ish.kopaytma.koef == null ? t('Hujjatda «{m}» yozilgan, to‘liq tushunilmadi: hajm shu birlikda ekanini tekshiring', { m: q.ish.kopaytma.matn }) : t('Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing', { m: q.ish.kopaytma.matn, k: q.ish.kopaytma.koef }));
-  if (q.ish.ogoh.includes('ICHIDA')) taxmin = taxminQosh(taxmin, t('Hujjatda jami va uning qismi alohida yozilgan: ikkalasi olinsa hajm ikki marta sanaladi, bittasini chiqaring'));
   if (q.ish.ibora) taxmin = taxminQosh(taxmin, q.ish.ibora === q.ish.nom ? t('Chizma jadvalidan olindi') : t('Chizmadagi element «{i}» ishi deb qidirildi', { i: q.ish.ibora }));
-  if (q.ish.birlikTanlangan && q.ish.birlik && !birlikOl(q.ish.birlik)) taxmin = taxminQosh(taxmin, t('Hujjatda birlik «{b}» yozilgan: hajm to‘g‘riligini tekshiring', { b: q.ish.birlik }));
   const qoshimchalar: AiIsh[] = [];
   if (tanlangan) {
     const w = k.allWorks?.().length ? ishTop(k, tanlangan.workId) : null;
@@ -212,7 +222,7 @@ export async function royxatMosla(xomIshlar: readonly RoyxatIshi[], katalog: AiK
 export function qatorHolati(q: RoyxatQatori): QatorHolati {
   if (!q.niyat.tanlangan) return 'NORMA_YOQ';
   if (!q.niyat.hajm || Number(q.niyat.hajm.qiymat) === 0) return 'HAJM_YOQ';
-  return tasdiqKerak(q.niyat) ? 'TASDIQ' : 'TAYYOR';
+  return tasdiqKerak(q.niyat) || hajmSavolMatni(q) || ichidaSavoli(q) ? 'TASDIQ' : 'TAYYOR';
 }
 
 /** Tanlovni almashtirish: qo'shimcha (qalinlik) normalari yangi normaga qarab qayta hisoblanadi. */
@@ -223,8 +233,8 @@ export function normaTanla(q: RoyxatQatori, workId: string | null, katalog: AiKa
   return bogla({ ...qator, niyat: { ...niyat, tanlangan } }, katalog);
 }
 
-/** Umumiy tugma bilan tasdiqlasa bo'ladimi: norma ishonchli va hajmga shubha yo'q. */
-export const birgaTasdiqlanadimi = (q: RoyxatQatori): boolean => !q.yakka && !q.ish.ogoh.some(o => o === 'HAJM_NOANIQ' || o === 'KOPAYTMA' || o === 'ICHIDA');
+/** Norma savoli umumiy tugma bilan yopilsa bo'ladimi: norma ishonchli tanlangan, zidlik yo'q. Hajm savoli bunga kirmaydi. */
+export const birgaTasdiqlanadimi = (q: RoyxatQatori): boolean => !q.yakka && normaSavoli(q);
 
 export function hajmQoy(q: RoyxatQatori, ifoda: string, katalog: AiKatalog): RoyxatQatori {
   return bogla({ ...q, niyat: { ...q.niyat, ...hajmHisobla(ifoda), ...(q.birlikNomalum ? { hajm: null } : {}) } }, katalog);
@@ -232,7 +242,7 @@ export function hajmQoy(q: RoyxatQatori, ifoda: string, katalog: AiKatalog): Roy
 
 /** Tayyor qatorlar (asosiy norma + qo'shimchasi) bitta BATCH uchun buyruqlarga aylanadi; asosiysi o'tmasa, qo'shimchasi ham o'tmaydi. */
 export async function royxatQoshish(doc: EstimateDoc, qatorlar: readonly RoyxatQatori[], katalog: AiKatalog, newId: () => string): Promise<QoshishNatija> {
-  const tayyor = qatorlar.filter(q => !q.chiqarilgan && qatorHolati(q) === 'TAYYOR');
+  const tayyor = qatorlar.filter(q => !q.chiqarilgan && q.hajmTasdiq && qatorHolati(q) === 'TAYYOR');
   const bir = await smetagaQoshish(doc, tayyor.flatMap(q => [q.niyat, ...q.qoshimchalar]), katalog, newId);
   const otmadi = new Set(bir.otkazildi.map(x => x.id));
   // Asosiy ish va uning qalinlik qo'shimchasi bitta birlik: yarmi qo'shilib qolmaydi.

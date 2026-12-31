@@ -17,7 +17,7 @@ export const harfSoni = (s: string): number => (s.match(/\p{L}/gu) ?? []).length
 /** Hajm birliklari (nom dumida ham, matn satrida ham ishonchli). мм/см/км/% bu yerda yo'q: ular odatda o'lcham. */
 const HAJM_BIRLIK = [
   String.raw`(?:кв|куб)\.?\s?м(?:етр\p{L}*)?`, String.raw`(?:kv|kub)\.?\s?m(?:etr\p{L}*)?`, String.raw`[мm]\.?\s?(?:кв|куб|kv|kub)`,
-  String.raw`[мm]\s?\^?\s?[23²³]`, String.raw`куб(?:ометр\p{L}*|ов|а|ик\p{L}*)?`, String.raw`(?:квадратн?\p{L}*|kvadrat|кубическ\p{L}*)\s?(?:метр\p{L}*|metr)`, String.raw`kub`, String.raw`(?:пог|pog)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`, `pm`,
+  String.raw`[мm]\s?\^?\s?[23²³]`, String.raw`куб(?:ометр\p{L}*|ов|а|ик\p{L}*)?`, String.raw`(?:квадратн?\p{L}*|kvadrat|кубическ\p{L}*)\s?(?:метр\p{L}*|metr)`, String.raw`kub`, String.raw`(?:пог(?:он\p{L}*)?|pog(?:on\p{L}*)?)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`, `pm`,
   String.raw`[мm]\.?\s?(?:пог|pog|п|p)`, String.raw`метр\p{L}*`, `metr`, String.raw`тонн\p{L}*`, `tonna`, `тн`, `tn`, `т`, `t`, `кг`, `kg`, `га`, `ga`, `gektar`, `гектар`, `сотка`, `sotix`,
   String.raw`штук\p{L}*`, `шт`, `sht`, `dona`, `дона`, `та`, `ta`, String.raw`комплект\p{L}*`, `компл`, `komplekt`, `kompl`, `к-?т`, `к-?кт`, "to'plam", 'тўплам', String.raw`литр\p{L}*`, `litr`, `л`, `l`,
   String.raw`рейс\p{L}*`, `reys`, String.raw`рулон\p{L}*`, `rulon`, String.raw`меш(?:ок|ка|ков)`, `qop`, `қоп`, 'пара', 'juft', 'жуфт', 'м', 'm',
@@ -75,6 +75,9 @@ const musbat = (h: string | null, birlik: string | null): Hajm => (h != null && 
 /** Miqdor katagi: son, «14,4 м2», «12*0,6*0,1», «2,5х4=10». Bo'sh yoki «-» — yo'q; qolgan tushunarsizi — noaniq. */
 export function hajmOqi(v: Xom): Hajm {
   if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? musbat(sonMatni(v), null) : { hajm: null, birlik: null, noaniq: true };
+  // Bir katakda alt-alta (yoki keng oraliq bilan) yozilgan ikki son bitta songa yopishmaydi: «120⏎150» — 120 150 emas.
+  const bolak = String(v ?? '').split(/[\r\n\t]+|(?<=\d)[ \u00A0]{2,}(?=\d)/).map(s => s.trim()).filter(s => /\d/.test(s));
+  if (bolak.length > 1 && bolak.slice(1).some(s => !/^[+*×=]/.test(s))) return { hajm: null, birlik: null, noaniq: true };
   let t = toza(v).replace(/^=\s*/, '');
   if (!/[\p{L}\p{N}#?]/u.test(t)) return YOQ;
   let birlik: string | null = null;
