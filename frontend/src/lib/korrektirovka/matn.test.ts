@@ -1,12 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { ogohMatni, qismSababi, TEKSHIRILMADI_MATN } from './matn';
-import type { F2Ogoh, ShartnomaQism } from '../../api/t2-korrektirovka';
+import { f2OgohMatnlari, ogohMatni, qismSababi, TEKSHIRILMADI_MATN } from './matn';
+import type { F2Ogoh, F2OgohJavob, ShartnomaQism } from '../../api/t2-korrektirovka';
+import { tarjimon } from '../../../functions/_shared/tarjimon';
+import namuna from './ogoh-namuna.json';
 
 /* Hamma ma'lumot o'ylab topilgan. */
 const q = (x: Partial<ShartnomaQism>): ShartnomaQism => ({ tur: 'shartnoma', id: 1, shartnoma_id: 1, raqam: 'T-1', sana: '2026-01-10', jami_nds_bilan: null, izoh: null, olindi: false, joriy: false, mos: true, ...x });
 const sh = (x: Partial<Extract<F2Ogoh, { kod: 'SHARTNOMA_SUMMASI' }>> = {}): F2Ogoh => ({
   kod: 'SHARTNOMA_SUMMASI', kiritilgan_qqs_bilan: 1000, f2_jami_qqs_bilan: 1300, shu_f2_qqs_bilan: 200, farq_qqs_bilan: 300, obyekt_soni: 1, shartnoma_id: 1, jami_nds_bilan: 1000, boshqa_soni: 0, boshqa_nds_bilan: null,
   qismlar: [q({ izoh: 'boshqa yil alohida' }), q({ tur: 'ds', id: 5, raqam: '2', jami_nds_bilan: 1000, olindi: true, joriy: true })], ...x,
+});
+
+/* Sayt, Telegram va ilova bitta namunadan (ogoh-namuna.json) sinaladi: shu yerda serverning uch tildagi matni, Telegram matni
+   telegram-f2-ogoh.test.ts da, ilovaniki F2OgohTest.kt da. Raqam yoki manba bittasida o'zgarsa, uchalasi ham yiqiladi. */
+describe('uch joyda bir xil raqam va manba', () => {
+  it.each(['uz', 'ru', 'en'] as const)('%s: namunadagi matnning aynan o‘zi', async (til) => {
+    expect(f2OgohMatnlari(namuna.natija as unknown as F2OgohJavob, await tarjimon(til))).toEqual(namuna.matnlar[til]);
+  });
+  it('har ogohlantirish raqamlari hamma tilda bir xil, tarjimasi bor', () => {
+    const raqam = (s: string) => (s.match(/\d[\d\s]*/g) ?? []).map((x) => x.replace(/\s/g, '')).sort();
+    namuna.matnlar.uz.ogohlar.forEach((o, i) => (['ru', 'en'] as const).forEach((til) => {
+      const b = namuna.matnlar[til].ogohlar[i];
+      expect(raqam(b.matn)).toEqual(raqam(o.matn)); expect(b.manba).toBe(o.manba); expect(b.sarlavha).not.toBe(o.sarlavha); expect(b.qadam).not.toBe(o.qadam);
+    }));
+  });
 });
 
 describe('F-2 ogohlantirish matni', () => {

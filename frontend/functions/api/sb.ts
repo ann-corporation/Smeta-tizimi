@@ -30,6 +30,7 @@ import { roleAuthority, ruxsatBormi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } f
 import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared/kalit-oraliq';
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
+import { f2OgohMatnBilan } from '../_shared/f2-ogoh-matn';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
@@ -1132,6 +1133,8 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
+      /* F-2 ogohlantirishi: ilova va Telegram tayyor matn oladi (`matn_til`), F-2 sahifasi bilan bir xil yozuvdan. */
+      if (so.soro === 'f2_ogoh_v1') natija = await f2OgohMatnBilan(natija, (so as Record<string, unknown>).matn_til);
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 

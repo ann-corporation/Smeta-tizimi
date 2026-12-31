@@ -43,7 +43,7 @@ Yangi yozish yo'li yo'q; har yozish — so'rov ekrani + tasdiq tugmasi (versiya 
 | Oqim | Qanday | Eslatma |
 |---|---|---|
 | Fakt jurnali | obyekt kartasi → «Fakt jurnali»: oy (‹ ›), 5 tadan sahifa, yozuv tafsiloti (`f2-buyruq` `fakt_jurnal`, o'qish) | qator nomi `sb`; summa QQS siz |
-| F-2 lifecycle | akt xulosasida holatga mos tugma: yuborish → tekshirildi → tasdiqlash, «tekshirilgan» da **rad (sabab majburiy)**; `sb-yoz` `akt_lifecycle_transition_v1` | ruxsat/SoD/versiya serverda; PIN/biometrik (STEP_UP) → Mini App; bekor/tuzatish — Mini App |
+| F-2 lifecycle | akt xulosasida holatga mos tugma: yuborish → tekshirildi → tasdiqlash, «tekshirilgan» da **rad (sabab majburiy)**; `sb-yoz` `akt_lifecycle_transition_v1`; tasdiq so'ralganda F-2 sahifasidagi ogohlantirishlar (shartnoma, ekspertiza, ustama) to'liq chiqadi, tugma to'xtamaydi (`telegram-f2-ogoh.ts`, `tq:` oqimida ham) | ruxsat/SoD/versiya serverda; PIN/biometrik (STEP_UP) → Mini App; bekor/tuzatish — Mini App |
 | Bildirishnoma «o'qildi» | har o'qilmagan qatorga tugma + «Hammasi o'qildi» (`hujjat-aylanish` `bildirishnoma_oqildi`) | ro'yxat yangilanadi |
 | Tokenlar | balans, obuna, oxirgi 5 sarf (`sb` `token_holat_v1`); ish joyi tanlash | to'ldirish — Mini App havolasi |
 | Xat / murojaat | kiruvchi xatlar (kechikkan belgisi), ochish, «Qabul qildim», javob xati (`xat_qabul` / `xat_yubor`) | murojaatlar — faqat soni + Mini App |

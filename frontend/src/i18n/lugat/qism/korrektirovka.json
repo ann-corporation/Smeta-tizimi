@@ -243,6 +243,10 @@
     "ru": "Пределы договора и экспертизы не проверены: {x}",
     "en": "Contract and expertise limits were not checked: {x}"
   },
+  "Shartnoma va ekspertiza chegarasi tekshirilmoqda…": {
+    "ru": "Проверяются сумма договора и лимиты экспертизы…",
+    "en": "Checking the contract sum and expert review limits…"
+  },
   "Shartnoma va ekspertiza summalari sizga ochiq emas, shu qismi ko‘rsatilmadi.": {
     "ru": "Суммы договора и экспертизы вам недоступны, эта часть не показана.",
     "en": "Contract and expertise sums are closed to you, so this part is not shown."

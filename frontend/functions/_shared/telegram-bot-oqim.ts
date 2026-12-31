@@ -14,6 +14,7 @@
 import { type TgEnv, type TgTil, miniAppUrl, miniAppYoliTugma, tgApi, tgRpc, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
 import { kompaniyaNomlari, obNomi } from './telegram-kompaniya';
+import { f2OgohXabari } from './telegram-f2-ogoh';
 import {
   FAKT_BEKOR, FAKT_SAQLA, FOTO_BOLIM, FOTO_BOLIMLAR, FOTO_QATOR, TASDIQ_HA, TASDIQ_SO_ROV, TASDIQ_YOQ,
   qadamBelgisi, sonlarOl, zanjirHaOl, zanjirIdOl,
@@ -108,6 +109,7 @@ async function hujjatTafsiloti(env: BotEnv, uid: number, til: TgTil, h: ZanjirHo
   return {
     tur: turNomi(akt?.tur === 'f2' ? 'f2' : z.hujjat_turi, til), raqam: bosh(akt?.raqam, 40) || '—', obyekt: ob ? obNomi(ob) : (await kompaniyaNomlari(env, uid)).get(h.kompaniya_id) ?? '—', sana,
     jami: akt ? pulMatni(akt.hujjat_jami) : '—', sarlavha: bosh(z.sarlavha, 120) || '—',
+    f2: akt?.tur === 'f2' && ob && musbat(akt.id) ? { obyektId: ob.id, aktId: akt.id } : null,
   };
 }
 
@@ -121,11 +123,12 @@ export async function tasdiqSorovi(env: BotEnv, uid: number, til: TgTil, zanjirI
       markup: { inline_keyboard: [[miniAppYoliTugma(env, til, `/admin/hujjat-aylanish?zanjir=${zanjirId}`, 'Ko‘rish')]] } } };
   }
   const t = await hujjatTafsiloti(env, uid, til, h);
+  const ogoh = t.f2 ? await f2OgohXabari(env, uid, til, h.kompaniya_id, t.f2.obyektId, t.f2.aktId) : null;
   return { toast: tgT('Tasdiqni tasdiqlang', til), amal: 'tasdiq_sorov', xabar: {
     matn: [tgT('Hujjat № {id} ni tasdiqlaysizmi?', til, { id: zanjirId }),
       tgT('Turi: {v}', til, { v: t.tur }), tgT('Raqami: {v}', til, { v: t.raqam }), tgT('Obyekt: {v}', til, { v: t.obyekt }),
       tgT('Sana: {v}', til, { v: t.sana }), tgT('Jami: {v}', til, { v: t.jami === '—' ? '—' : t.jami + ' ' + tgT('soʻm', til) }),
-      tgT('Sarlavha: {v}', til, { v: t.sarlavha }), tgT('Bu qaror qaytarilmaydi.', til)].join('\n'),
+      tgT('Sarlavha: {v}', til, { v: t.sarlavha }), ...(ogoh ? ['', ogoh, ''] : []), tgT('Bu qaror qaytarilmaydi.', til)].join('\n'),
     markup: { inline_keyboard: [[{ text: tgT('Ha, tasdiqlayman', til), callback_data: `${TASDIQ_HA}${zanjirId}:${h.belgi}` }, { text: tgT('Bekor', til), callback_data: TASDIQ_YOQ + zanjirId }],
       [miniAppYoliTugma(env, til, `/admin/hujjat-aylanish?zanjir=${zanjirId}`, 'Ko‘rish')]] } } };
 }
