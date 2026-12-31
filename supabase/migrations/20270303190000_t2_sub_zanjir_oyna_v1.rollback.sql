@@ -238,6 +238,18 @@ begin
 end $$;
 
 select pg_temp.sub_yama('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)', array[
+  array[$a$  v_rf numeric; v_af numeric; v_ret_jami numeric; v_ret_nomalum int;$a$, $b$  v_ret_jami numeric; v_ret_nomalum int;$b$],
+  array[$a$      v_rf := s.retention_foiz; v_af := s.avans_zachet_foiz;
+      if not v_debitor then
+        select coalesce(x.muhr_ushlanma_foiz, v_rf), coalesce(x.muhr_avans_foiz, v_af) into v_rf, v_af from public.t2_sub_akt x where x.id = (e->>'id')::bigint;
+      end if;
+      v_ret := case when v_rf is not null and v_baza is not null then v_baza * v_rf / 100 end;
+      v_ret_holat := case when v_rf is null then 'nomalum'
+                          when v_rf = 0 then 'yoq'$a$, $b$      v_ret := case when s.retention_foiz is not null and v_baza is not null then v_baza * s.retention_foiz / 100 end;
+      v_ret_holat := case when s.retention_foiz is null then 'nomalum'
+                          when s.retention_foiz = 0 then 'yoq'$b$],
+  array[$a$'foiz', v_rf, 'summa', v_ret,$a$, $b$'foiz', s.retention_foiz, 'summa', v_ret,$b$],
+  array[$a$'foiz', v_af, 'summa_qqs_bilan', v_z,$a$, $b$'foiz', s.avans_zachet_foiz, 'summa_qqs_bilan', v_z,$b$],
   array[$a$      elsif not v_debitor then
         -- Subpudratchi: akt jami QQS bilan (avans ham QQS bilan), hisob shartnomaning HAMMA qabul qilingan aktidan - filtr yoki ro'yxat chegarasi balansga ta'sir qilmaydi.
         select z.baza_qqs_bilan, z.zachet_qqs_bilan, z.qoldiq_qqs_bilan, z.sabab into v_zb, v_z, v_qoldiq, v_z_sabab
@@ -263,6 +275,14 @@ select pg_temp.sub_yama('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,te
     if public._t2_sub_akt_xesh(a.id)$a$, $b$  if v_yangi = 'qabul' then
     if public._t2_sub_akt_xesh(a.id)$b$]]);
 
+drop trigger if exists t2_sub_foiz_muhr on public.t2_shartnoma;
+drop function if exists public._t2_sub_foiz_muhr();
+-- Muhrlangan foiz bo'lsa ustunlar qoladi (ma'lumot yo'qolmaydi), qayta qo'llanganda yana ishlaydi.
+do $$ begin
+  if not exists (select 1 from public.t2_sub_akt where muhr_ushlanma_foiz is not null or muhr_avans_foiz is not null) then
+    alter table public.t2_sub_akt drop column if exists muhr_ushlanma_foiz, drop column if exists muhr_avans_foiz;
+  end if;
+end $$;
 drop function if exists public._t2_sub_oyna_zanjir_qorovul();
 drop function if exists public._t2_sub_oz_akt_rad_v1(bigint, bigint);
 drop function if exists public._t2_sub_oyna_zanjir_xato_v1(bigint, bigint, bigint);

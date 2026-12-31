@@ -50,6 +50,8 @@ export function xatoMatni(r: Pick<Rad, 'code' | 'error'>): string {
     case 'ZANJIR_HALQA': return t('Bu ishni sizga shu kompaniya bergan — uni o‘ziga qaytarib topshirib bo‘lmaydi.');
     case 'ZANJIR_BERILMAYDI': return t('Bu ishni shu kompaniyaga topshirib bo‘lmaydi. Boshqa subpudratchini tanlang.');
     case 'ZANJIR_CHUQUR': return t('Subpudrat zanjiri juda chuqurlashib ketdi — bu ishni yana pastga berib bo‘lmaydi.');
+    case 'PUL_YOZISH_YOQ': case 'WRITE_ROLE_REQUIRED': return t('Foizlarni buxgalter yoki direktor yozadi.');
+    case 'STALE_VERSION': return t('Shartnoma shu orada o‘zgargan. Yangilandi, foizlarni qayta tekshiring.');
     case 'PUL_YOPIQ': return t('Narx va summalarni ko‘rish sizga ochilmagan. Kompaniyangiz rahbaridan so‘rang.');
     case 'TARMOQ': return t('Internet aloqasi yo‘q. Qayta urinib ko‘ring.');
     case 'SHAKL': return t('Server javobi noto‘g‘ri. Qayta urinib ko‘ring.');

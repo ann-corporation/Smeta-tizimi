@@ -125,7 +125,7 @@ export const f2Yubor = (kid: number, qamrovId: number, f2AktId: number, operatio
 // ───── 20270302110000: qo'shimcha kelishuv, hisob-kitob, rekvizit ─────
 export type HkAkt = { id: number; oy: string | null; raqam: string | null; holat: string; taqdim_id: number | null; jami_qqs_siz: number | null; jami_qqs_bilan: number | null; qaror_izoh: string | null; muddat: string | null; ushlanma?: Ushlanma | null; tolangan_aktga_qqs_bilan?: number | null;
   /** Shu aktdan ayirilgan avans va to'lanadigan summa (akt - ushlanma - avans). Noma'lum = null + sababi. */
-  avans_zachet?: { summa_qqs_bilan: number | null; sabab: string | null } | null; tolanadi_qqs_bilan?: number | null; tolanadi_sabab?: string | null };
+  avans_zachet?: { foiz?: number | null; summa_qqs_bilan: number | null; sabab: string | null } | null; tolanadi_qqs_bilan?: number | null; tolanadi_sabab?: string | null };
 /** Kafolat ushlanmasi (QQS siz akt jamidan, shartnoma foizi) — serverda hisoblanadi, bu yerda faqat ko'rsatiladi. */
 export type Ushlanma = { foiz: number | null; summa_qqs_siz: number | null; holat: string; qaytarish_sanasi: string | null; sana_sabab: string | null };
 export type Shartlar = {
@@ -133,7 +133,7 @@ export type Shartlar = {
   qaytarish_sanasi: string | null; sana_sabab: string | null; avans_jami_qqs_bilan: number | null; avans_soni: number | null;
   zachet_jami_qqs_bilan?: number | null; avans_qoldiq_qqs_bilan?: number | null;
 };
-export type HisobKitob = { shartlar?: Shartlar | null; tomon: Tomon; aktlar: HkAkt[]; tolangan: number | null; tolov_sabab: string | null; qk: { raqam: number; kim_tomon: Tomon } | null; bp_xarajat: number | null };
+export type HisobKitob = { shartlar?: Shartlar | null; shartnoma?: { id: number; versiya: number } | null; tomon: Tomon; aktlar: HkAkt[]; tolangan: number | null; tolov_sabab: string | null; qk: { raqam: number; kim_tomon: Tomon } | null; bp_xarajat: number | null };
 export type Rekvizit = { nom: string | null; inn: string | null; manzil: string | null; rahbar: string | null; telefon: string | null; bank: string | null; hisob_raqam: string | null; mfo: string | null };
 export type Rekvizitlar = { bp: Rekvizit; sp: Rekvizit; shartnoma: { id: number; raqam: string | null; sana: string | null } | null };
 
@@ -162,10 +162,11 @@ export const hisobKitobOl = (kid: number, id: number) => oqi<HisobKitob>('sub_qa
       id: Number(a.id), oy: matn(a.oy), raqam: matn(a.raqam), holat: String(a.holat ?? ''), taqdim_id: son(a.taqdim_id),
       ...aktJami(a), qaror_izoh: matn(a.qaror_izoh), muddat: matn(a.muddat),
       ushlanma: ushlanmaTozala(a.ushlanma), tolangan_aktga_qqs_bilan: son(a.tolangan_aktga_qqs_bilan),
-      avans_zachet: obj(a.avans_zachet) ? { summa_qqs_bilan: son(a.avans_zachet.summa_qqs_bilan), sabab: matn(a.avans_zachet.sabab) } : null,
+      avans_zachet: obj(a.avans_zachet) ? { foiz: son(a.avans_zachet.foiz), summa_qqs_bilan: son(a.avans_zachet.summa_qqs_bilan), sabab: matn(a.avans_zachet.sabab) } : null,
       tolanadi_qqs_bilan: son(a.tolanadi_qqs_bilan), tolanadi_sabab: matn(a.tolanadi_sabab),
     })),
     tolangan: son(d.tolangan), tolov_sabab: matn(d.tolov_sabab), shartlar: shartlarTozala(d.shartlar),
+    shartnoma: tomon === 'bp' && obj(d.shartnoma) && son(d.shartnoma.id) != null && son(d.shartnoma.versiya) != null ? { id: Number(d.shartnoma.id), versiya: Number(d.shartnoma.versiya) } : null,
     qk: obj(d.qk) ? { raqam: Number(d.qk.raqam), kim_tomon: tomonQiymat(d.qk.kim_tomon) } : null,
     // Subpudratchi ko'rinishida bosh pudratchining xarajati javobda bo'lsa ham ekranga o'tmaydi.
     bp_xarajat: tomon === 'bp' ? son(d.bp_xarajat) : null,
@@ -190,5 +191,10 @@ export const qkJavob = (kid: number, p: { id: number; raqam: number; javob: 'qab
 export const muddatSaqla = (kid: number, subAktId: number, muddat: string | null) => yoz<{ id: number }>('sub_qamrov_muddat', kid, { sub_akt_id: subAktId, muddat }, idJavob);
 export const xarajatSaqla = (kid: number, qamrovId: number, summa: number | null) => yoz<{ id: number }>('sub_qamrov_xarajat', kid, { qamrov_id: qamrovId, summa }, idJavob);
 export const shartnomaBogla = (kid: number, qamrovId: number, shartnomaId: number) => yoz<{ id: number }>('sub_qamrov_shartnoma', kid, { qamrov_id: qamrovId, shartnoma_id: shartnomaId }, idJavob);
+
+/** Shartnoma foizlari: faqat o'zgargan maydonlar; null = yozilmagan. */
+export type FoizParam = Partial<Record<'retention_foiz' | 'avans_zachet_foiz' | 'kafolat_oy', number | null>>;
+export const foizSaqla = (kid: number, p: { shartnomaId: number; versiya: number; param: FoizParam; operationId: string }) =>
+  yoz<{ id: number }>('sub_qamrov_foiz', kid, { shartnoma_id: p.shartnomaId, versiya: p.versiya, param: p.param, operation_id: p.operationId }, idJavob);
 
 export { yangiOperationId };

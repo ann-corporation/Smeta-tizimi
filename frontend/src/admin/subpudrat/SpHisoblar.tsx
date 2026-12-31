@@ -78,7 +78,7 @@ export default function SpHisoblar({ kid }: { kid: number }) {
           {h.aktlar.filter((a) => a.holat === 'qabul').map((m) => (
             <span key={m.id} className="flex flex-col text-[12px] text-text-mute">
               <span>{(m.oy ?? '').slice(0, 7)} · {m.muddat ? t('To‘lov muddati: {sana}', { sana: sanaMatn(m.muddat) }) : t('To‘lov muddati belgilanmagan')}</span>
-              <AktUshlanma a={m} />
+              <AktUshlanma a={m} s={h.shartlar} />
             </span>
           ))}
           <Link className="fz-btn fz-btn--sm self-start" data-testid={`tolov-sorash-${q.id}`} to={tolovSorashYoli(q)}>{t('To‘lov holatini so‘rash')}</Link>

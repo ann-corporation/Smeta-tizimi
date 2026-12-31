@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => 'op-1' }));
 import SpHisoblar from './SpHisoblar';
 import HisobKitob from './HisobKitob';
-import { ShartlarXulosa } from './UshlanmaAvans';
+import { AktUshlanma, ShartlarXulosa } from './UshlanmaAvans';
 import { hisobKitobOl, type Shartlar } from './api';
 import { jarayonHisobi } from './jarayonHisob';
 import { sababMatni, tolovSorashYoli, xatoMatni } from './matn';
@@ -95,6 +95,16 @@ describe('shartlar matni', () => {
     if (!h.ok) throw new Error('hk');
     render(<MemoryRouter><HisobKitob kid={1} qamrovId={5} hk={h.natija} jarayon={jarayonHisobi(null, h.natija.aktlar, h.natija.tolangan)} yangila={() => {}} /></MemoryRouter>);
     expect(screen.getByTestId('akt-ushlanma').textContent).toMatch(/qaytarish vaqti kelgan.*bog‘langan to‘lov yo‘q/);
+  });
+});
+
+describe('foiz almashgan akt', () => {
+  it('eski foizda ushlangan pul yashirilmaydi, akt yonida o‘z foizi yoziladi', () => {
+    render(<ShartlarXulosa s={{ ...shartlar, retention_foiz: 0, retention_jami_qqs_siz: 45 }} />);
+    expect(screen.getByTestId('shartlar').textContent).toMatch(/shartnomada yo‘q · qabul qilingan aktlarda 45.*Ushlanma qaytadigan sana/);
+    render(<AktUshlanma a={{ ...akt, avans_zachet: { foiz: 10, summa_qqs_bilan: 100, sabab: null } }} s={{ ...shartlar, retention_foiz: 8, avans_zachet_foiz: 10 }} />);
+    const m = screen.getByTestId('akt-ushlanma').textContent ?? '';
+    expect(m).toContain('Ushlanma (5%, akt qabul qilingandagi foiz): 45'); expect(m).toContain('Avansdan: 100');
   });
 });
 

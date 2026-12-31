@@ -148,6 +148,8 @@ await jadval('t2_obyekt_imzochi');
 for (const x of iboralar('20261111500000_t2_obyekt_imzochi_v1.sql')) if (/^create unique index[^;]*t2_obyekt_imzochi_/i.test(x)) await db.exec(x);
 await db.exec('set check_function_bodies = off');
 await db.exec(oqi('20270208000500_t2_tolov_zanjir_v1.sql'));
+await db.exec('alter table public.t2_shartnoma add column if not exists versiya integer not null default 1, add column if not exists yangilandi timestamptz');
+await db.exec(oqi('20270208001300_t2_shartnoma_tolov_param_v1.sql'));
 await jadval('t2_sub_kun_qaror');
 await db.exec('alter table public.t2_sub_akt_qator add column if not exists kunlik jsonb');
 for (const [nom, k] of [['_t2_pul_yaxlit_v1', null], ['t2_sub_oy_xulosa_v1', 4]]) await f(nom, k);
@@ -398,7 +400,7 @@ assert.equal(Number(qc.tolangan), 700); assert.equal(Number(qc.aktlar[0].tolanga
 ok('qaytarilgan pul (manfiy yoki musbat yozilgan) to\'langandan bir marta ayiriladi, ikki tomon bir xil raqam ko\'radi');
 const hd = await hk('D', cd.id);
 assert.equal(hd.shartlar, null); assert.equal(hd.tolov_sabab, 'SHARTNOMA_YOQ'); assert.equal(hd.tolangan, null);
-await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302`);
+await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302; update t2_sub_akt set muhr_ushlanma_foiz = null`); // foizi hech qachon yozilmagan shartnoma
 const hn = await hk('C', bc.id);
 assert.equal(hn.aktlar[0].ushlanma.holat, 'nomalum'); assert.equal(hn.aktlar[0].ushlanma.summa_qqs_siz, null); assert.equal(hn.shartlar.retention_jami_qqs_siz, null);
 ok('ushlanma, qaytish sanasi, avans va aktga to\'lov har shartnomaning o\'zidan; kiritilmagan shart = noma\'lum, 0 emas');
@@ -414,7 +416,8 @@ const tezAkt = async (oy, hajm) => {
   const k = await qaror('A', await V('select taqdim_id from t2_sub_akt where id = $1', [Number(y.id)])); assert.equal(k.ok, true, J(k)); return Number(y.id);
 };
 const dek2 = await tezAkt('2026-12-01', 4), noy = await tezAkt('2026-11-01', 6); // QQS bilan 2240 va 3360; noyabrniki keyin yozilgan, lekin oldin turadi
-const zach = async (foiz) => { await q(`update t2_shartnoma set avans_zachet_foiz = $1 where id = 202`, [foiz]); return q(`select * from public._t2_sub_avans_zachet_v1(1, 202)`); };
+// Bu guruh arifmetikani turli foizda sinaydi, shuning uchun muhr har safar olib tashlanadi; muhrning o'zi keyingi guruhda.
+const zach = async (foiz) => { await q(`update t2_shartnoma set avans_zachet_foiz = $1 where id = 202`, [foiz]); await db.exec('update t2_sub_akt set muhr_avans_foiz = null'); return q(`select * from public._t2_sub_avans_zachet_v1(1, 202)`); };
 const AJ1 = Number(await V(`select summa_qqs_bilan from t2_sub_akt where id = $1`, [Number(yb.sub_akt_id)])); assert.equal(tiyin(AJ1), Math.round(r2(70.333333, 1000.55) * 1.12));
 const son = (x) => (x == null ? null : tiyin(x));
 const teng = (r, kut) => assert.deepEqual(r.map((x) => [x.sub_akt_id == null ? null : Number(x.sub_akt_id), son(x.zachet_qqs_bilan), son(x.qoldiq_qqs_bilan), x.sabab]), kut);
@@ -454,10 +457,45 @@ assert.ok((await zach(26)).every((x) => x.zachet_qqs_bilan === null && x.sabab =
 await db.exec(`update t2_shartnoma set retention_foiz = 10 where id = 302`);
 const yo = (await hk('C', bc.id)).aktlar[0], AJ2 = Number(await V(`select summa_qqs_bilan from t2_sub_akt where id = $1`, [Number(yc.sub_akt_id)]));
 assert.equal(yo.avans_zachet.sabab, 'AVANS_YOQ'); assert.equal(son(yo.tolanadi_qqs_bilan), tiyin(AJ2) - tiyin(Math.round(Number(yc.summa_qqs_siz) * 10) / 100));
-await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302`);
+await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302; update t2_sub_akt set muhr_ushlanma_foiz = null`);
 nk = (await hk('C', bc.id)).aktlar[0]; assert.equal(nk.tolanadi_qqs_bilan, null); assert.equal(nk.tolanadi_sabab, 'USHLANMA_NOMALUM');
 await db.exec('rollback');
 ok('avans har aktdan shartnoma foizi bo\'yicha ayiriladi, qoldiqdan oshmaydi, ikki tomon va buxgalteriya bir xil raqam ko\'radi; noma\'lum shart 0 emas');
+
+// ───── Foiz muhri: shartnoma foizi almashsa qabul qilingan akt o'zgarmaydi, keyingi akt yangi foizda; foiz mavjud t2_shartnoma_tolov_param_v1 bilan yoziladi ─────
+await db.exec('begin');
+await db.exec(`update t2_tolov set holat = 'bekor' where tur = 'qaytarim' and sub_akt_id is null; update t2_shartnoma set avans_zachet_foiz = null where id = 202`);
+const mt = await call('t2_sub_topshir_v1', 11, 1, 2, 102, J([{ qator_id: 11, hajm: 10, narx: 500 }]), null, 202, 12, null); assert.equal(mt.ok, true, J(mt));
+const mTop = Number(await V(`select id from t2_sub_topshiriq where obyekt_id = 102 and holat = 'faol'`));
+const mAkt = async (oy, hajm, qabul = true) => {
+  const y = await call('t2_sub_akt_yoz_v1', 31, 3, 2, 102, oy, J([{ topshiriq_id: mTop, hajm }]), null, null, null, randomUUID()); assert.equal(y.ok, true, J(y));
+  assert.equal((await call('t2_sub_akt_yubor_v1', 31, 3, Number(y.id), null, randomUUID())).ok, true);
+  if (qabul) assert.equal((await qaror('A', await V('select taqdim_id from t2_sub_akt where id = $1', [Number(y.id)]))).ok, true); return Number(y.id);
+};
+const ver = () => V('select versiya from t2_shartnoma where id = 202');
+const foizYoz = async (param, kim = 11) => call('t2_shartnoma_tolov_param_v1', kim, 1, 202, Number(await ver()), J(param), 'qolda', false, randomUUID());
+const holatM = async () => (await call('_t2_akt_hisob_v1', 1, J([{ shartnoma_id: 202, yonalish: 'kreditor' }]), '[]', J((await q(`select a.id, a.oy, a.obyekt_id, 202 as shartnoma_id, a.holat, coalesce(a.summa_qqs_siz, (select sum(l.hajm * l.narx) from t2_sub_akt_qator l where l.sub_akt_id = a.id)) as jami_qqs_siz
+  from t2_sub_akt a where a.holat = 'qabul' and a.kompaniya_id = 1 and exists (select 1 from t2_sub_akt_qator l join t2_sub_topshiriq t on t.id = l.topshiriq_id where l.sub_akt_id = a.id and t.shartnoma_id = 202)`)))))[0]
+  .aktlar.map((x) => [Number(x.sub_akt_id), Number(x.retention.foiz), son(x.retention.summa), x.avans_zachet.foiz == null ? null : Number(x.avans_zachet.foiz), son(x.avans_zachet.summa_qqs_bilan)]);
+assert.equal((await foizYoz({ avans_zachet_foiz: 10 })).ok, true, 'foiz birinchi marta kiritildi: eski akt ham shu foizda');
+const m1 = await holatM(); assert.deepEqual(m1.map((x) => x.slice(1, 2).concat(x[3])), [[5, 10]]);
+const ochiqAkt = await mAkt('2027-01-01', 2, false); // yuborilgan, hali qabul qilinmagan
+const mp2 = await foizYoz({ avans_zachet_foiz: 20, retention_foiz: 8 }); assert.equal(mp2.ok, true, J(mp2));
+assert.deepEqual(await holatM(), m1, 'qabul qilingan aktning foizi ham, summasi ham o\'zgarmadi');
+assert.equal((await qaror('A', await V('select taqdim_id from t2_sub_akt where id = $1', [ochiqAkt]))).ok, true);
+const m2 = await holatM(); assert.deepEqual(m2[0], m1[0]); assert.deepEqual(m2[1], [ochiqAkt, 8, 8000, 20, 22400], 'yangi akt yangi foizda: 2 x 500 = 1000, QQS bilan 1120');
+assert.equal((await foizYoz({ avans_zachet_foiz: null, retention_foiz: null })).ok, true); assert.deepEqual(await holatM(), m2, 'foiz o\'chirilsa ham muhr qoladi');
+assert.equal((await foizYoz({ avans_zachet_foiz: 33 })).ok, true); assert.deepEqual(await holatM(), m2, 'ikkinchi almashish birinchi muhrni ustidan yozmaydi');
+const kM = [await hk('A', ab.id), await hk('B', ab.id)];
+assert.equal(Number(kM[0].shartnoma.id), 202); assert.equal(Number(kM[0].shartnoma.versiya), Number(await ver())); assert.equal(kM[1].shartnoma, null, 'subpudratchiga shartnoma versiyasi berilmaydi');
+assert.deepEqual(kM[0].aktlar, kM[1].aktlar); assert.equal(Number(kM[0].aktlar[0].ushlanma.foiz), 5); assert.equal(Number(kM[0].aktlar[0].avans_zachet.foiz), 10);
+await db.exec(`insert into t2_foydalanuvchi(id, login, ism) values (45,'pr2','Prorab'),(46,'bux','Bux'); insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol) values (45,1,'prorab'),(46,1,'bugalter')`);
+assert.equal((await foizYoz({ retention_foiz: 3 }, 45)).code, 'WRITE_ROLE_REQUIRED'); await db.exec('savepoint k');
+await assert.rejects(foizYoz({ retention_foiz: 3 }, 31), /a'zo|42501/i, 'subpudratchi bosh pudratchi shartnomasini o\'zgartira olmaydi'); await db.exec('rollback to savepoint k');
+assert.equal((await foizYoz({ retention_foiz: 3 }, 46)).ok, true, 'buxgalter yozadi'); assert.deepEqual(await holatM(), m2);
+assert.equal((await call('t2_shartnoma_tolov_param_v1', 46, 1, 202, 1, J({ retention_foiz: 4 }), 'qolda', false, randomUUID())).code, 'STALE_VERSION');
+await db.exec('rollback');
+ok('foiz almashsa qabul qilingan akt eski foizda qoladi, yangisi yangi foizda; foizni faqat shartnomani o\'zgartira oladigan yozadi');
 
 // ───── Subpudratchi prorabi: hajm bor, narx yo'q; bosh pudratchi prorabi avvalgidek ─────
 await db.exec('begin');
