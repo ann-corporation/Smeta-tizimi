@@ -23,6 +23,7 @@ import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
 } from '../../api/t2-xarid';
+import { SOROV_HOLATI } from '../../lib/sorov-holati';
 import { sbZayavkaHolatYoz, sbZayavkalarOl } from '../../api/t2-zayavka';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
@@ -39,12 +40,6 @@ const fmt = (x: number | null | undefined) => (x == null || !Number.isFinite(x) 
 const pul = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? '—' : Math.round(x).toLocaleString('ru-RU'));
 const sanaKor = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '');
 const sonOl = (s: string): number | null => { const v = Number(String(s).replace(/\s/g, '').replace(',', '.')); return s.trim() !== '' && Number.isFinite(v) ? v : null; };
-
-/** So'rov holati — oddiy so'z bilan (mening so'rovlarim uchun). */
-const HOLAT_MATN: Readonly<Record<string, string>> = {
-  draft: 'Qoralama', submitted: 'Tasdiq kutilmoqda', approved: 'Tasdiqlandi, sotib olinadi', procurement: 'Sotib olinmoqda',
-  ordered: 'Sotib olindi, kelishi kutilmoqda', partially_delivered: 'Qisman keldi', delivered: 'Keldi', closed: 'Yopildi', cancelled: 'Rad etildi',
-};
 
 type YozFn = { (): Promise<YozNatija> };
 type Bajar = { (fn: YozFn, ok: string): Promise<boolean> };
@@ -461,7 +456,7 @@ function MenikiKarta({ z, kompaniyaId, xaridBor, band, bajar }: { z: MenikiQator
   const bekor = async () => {
     if (await tasdiqSora({ matn: t('«{nom}» so‘rovi bekor qilinsinmi?', { nom: z.nomi }) })) await bajar(() => zayavkaBekor(kompaniyaId, z), 'So‘rov bekor qilindi.');
   };
-  const holat = HOLAT_MATN[z.holat] ?? z.holat;
+  const holat = SOROV_HOLATI[z.holat] ?? z.holat;
   const yetdi = z.yetkazildi != null && z.yetkazildi > 0 && z.holat !== 'delivered' ? ' · ' + t('keldi: {n}', { n: fmt(z.yetkazildi) }) : '';
   const { bog, menyu } = useKontekstMenyu();
   return (<>

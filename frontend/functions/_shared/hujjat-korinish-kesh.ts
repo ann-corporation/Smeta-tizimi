@@ -11,7 +11,7 @@
 import { sbT2AktReestrOl } from '../../src/api/supabase';
 import { hujjatKorinishi, type KorinishVaraq } from '../../src/lib/hujjat-yozuvchi/korinish';
 import { xlsxYacheykaSoni } from '../../src/lib/xlsx-yacheyka';
-import { Rad, type Tayyor } from './hujjat-f2';
+import { Rad, oqilmadiRad, type Tayyor } from './hujjat-f2';
 import { f2DiskdanTezOl } from './hujjat-tayyor';
 import { ichkiRejimda } from './hujjat-ichki';
 import { hmRpc } from './hujjat-maydoni';
@@ -42,7 +42,7 @@ function model(t: Pick<Tayyor, 'bytes' | 'faylNomi' | 'turi' | 'davr' | 'xesh'>)
 
 export async function f2Korinish(ctx: { request: Request; env: Env; waitUntil?: (p: Promise<unknown>) => void }, p: Parametr, yasa: () => Promise<Tayyor>): Promise<F2Korinish> {
   const reestr = await ichkiRejimda(ctx, () => sbT2AktReestrOl(p.obyektId, 'f2'));
-  if (!reestr.ok || reestr.toliq === false) throw new Rad(502, 'REESTR_OQILMADI', 'F-2 reestri o‘qilmadi');
+  if (!reestr.ok || reestr.toliq === false) throw oqilmadiRad(reestr.ok ? undefined : reestr.code, 'REESTR_OQILMADI', 'F-2 reestri o‘qilmadi');
   const akt = (reestr.qatorlar ?? []).find((a) => a.id === p.aktId) as Akt | undefined;
   if (!akt || akt.kompaniya_id !== p.kompaniyaId) throw new Rad(404, 'AKT_TOPILMADI', 'F-2 topilmadi');
   if (!aktQulflangan(akt)) return model(await ichkiRejimda(ctx, yasa));

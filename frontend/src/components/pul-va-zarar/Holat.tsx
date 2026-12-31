@@ -5,7 +5,7 @@ import { OgirXato } from '../../lib/og-ir-rpc-navbat';
 /** Doimiy sababli xato matni (qayta urinish foyda bermaydi); boshqa xatoda null. */
 export function holatMatni(xato: unknown): string | null {
   const kod = xato instanceof OgirXato ? xato.code : undefined;
-  return kod === 'FUNKSIYA_YOQ' ? t('Bu hisob serverda hali yoqilmagan. Yoqilgach shu yerda o‘zi ko‘rinadi.') : kod === 'HTTP_403' ? t('Bu ma’lumot faqat rahbar, buxgalter va PTO uchun ochiq.') : null;
+  return kod === 'FUNKSIYA_YOQ' ? t('Bu hisob serverda hali yoqilmagan. Yoqilgach shu yerda o‘zi ko‘rinadi.') : kod === 'HTTP_403' ? t('Bu ma’lumot faqat rahbar, buxgalter va moliya xodimlari uchun ochiq.') : null;
 }
 
 /** Yuklanish / xato / serverda yo'q holatlari — ikkala ko'rinish uchun bitta. Xatoda bo'sh raqam ko'rsatilmaydi. */

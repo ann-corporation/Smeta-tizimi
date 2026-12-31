@@ -21,10 +21,14 @@ const REMARK = { sahifa: 'murojaatlar', nom: 'Remark va murojaatlar' };
 const CHIZMA = { sahifa: 'chizmalar', nom: 'Chizmalar' };
 
 export const TOMON_PROFILLARI_KORINISH: readonly TomonProfili[] = [
-  { kod: 'buyurtmachi', nom: 'Buyurtmachi', yonalish: 'buyurtmachi', yonalishlar: ['buyurtmachi', 'investor'],
+  { kod: 'buyurtmachi', nom: 'Buyurtmachi', yonalish: 'buyurtmachi', yonalishlar: ['buyurtmachi'],
     asboblar: ['zakazchik', 'qabul', 'chizma', 'murojaat', 'disk', 'aylanish', 'foto', 'kontragent', 'svod', 'pul'],
     havolalar: [{ sahifa: 'zakazchik', nom: 'Buyurtmachi kabineti' }, HUJJAT, CHIZMA, REMARK],
     tez: [{ sahifa: 'taqdimlar', nom: 'Aktlar' }, { sahifa: 'zakazchik', nom: 'To‘lovlar' }, CHIZMA] },
+  /* Bank, investor, sug'urta faqat ko'radi: birinchi ishi - ochilgan obyektlar. Kabinet kartasi ham shu sahifaga o'tkazadi (ZakazchikKabinet). */
+  { kod: 'moliyachi', nom: 'Bank va investor', yonalish: 'bank', yonalishlar: ['bank', 'investor', 'sugurta'],
+    asboblar: ['zakazchik', 'kontragent', 'murojaat', 'disk', 'aylanish', 'bitimlar'],
+    havolalar: [{ sahifa: 'zakazchik', nom: 'Sizga ochilgan obyektlar' }, { sahifa: 'murojaatlar', nom: 'Savol va murojaatlar' }] },
   { kod: 'texnadzor', nom: 'Texnik nazorat', yonalish: 'texnadzor', yonalishlar: ['texnadzor', 'mualliflik_nazorati', 'inspeksiya'],
     asboblar: ['aosr', 'maydon', 'nazorat', 'qabul', 'murojaat', 'foto', 'disk', 'aylanish', 'chizma', 'smeta-fakt'],
     havolalar: [{ sahifa: 'taqdimlar', nom: 'Imzo va qabul navbati' }, { sahifa: 'murojaatlar', nom: 'Predpisaniyalar' }, { sahifa: 'nazorat', nom: 'Tekshiruvlar' }, CHIZMA],
@@ -51,7 +55,7 @@ export const mavqeYonalishi = (mavqe: string | null | undefined): string | null 
   const m = mavqe?.trim().toLowerCase();
   if (!m) return null;
   if (m === 'zakazchik' || m === 'buyurtmachi') return 'buyurtmachi';
-  return ['loyihachi', 'laboratoriya', 'texnadzor', 'yetkazuvchi', 'subpudratchi'].includes(m) ? m : null;
+  return ['loyihachi', 'laboratoriya', 'texnadzor', 'yetkazuvchi', 'subpudratchi', 'bank', 'investor', 'sugurta'].includes(m) ? m : null;
 };
 
 /** Kompaniya yo'nalishlariga mos profillar (bir nechta bo'lsa — birlashma, birinchi tur ustun). */
@@ -72,9 +76,9 @@ export function tezAmallar(ps: readonly TomonProfili[]): readonly { sahifa: stri
 export const OZ_OBYEKT_ASBOBLARI: ReadonlySet<string> = new Set([
   'sub-ajratish', 'smeta-fakt', 'zamena', 'versiya', 'fakt', 'maydon', 'darvoza', 'foto', 'f2', 'aosr', 'nakop', 'paket', 'naryad', 'rahbar', 'pul', 'svod', 'sverka', 'qarzdor', 'f3', 'm29', 'ai-f2', 'ai-aosr', 'ai-kunlik',
 ]);
-const NAZORAT_TOMON: ReadonlySet<string> = new Set(['buyurtmachi', 'texnadzor']);
+const NAZORAT_TOMON: ReadonlySet<string> = new Set(['buyurtmachi', 'texnadzor', 'moliyachi']);
 
-/** Ish joyi FAQAT buyurtmachi / texnik nazorat tomoni (pudratchi va boshqa turi yo'q). */
+/** Ish joyi FAQAT buyurtmachi / texnik nazorat / bank-investor tomoni (pudratchi va boshqa turi yo'q). */
 export const faqatBuyurtmachiYokiNazorat = (ps: readonly TomonProfili[]): boolean => ps.length > 0 && ps.every((p) => NAZORAT_TOMON.has(p.kod));
 
 /** Texnik nazorat ulashilgan obyektda ishlaydi: AOSR, Qurilish maydoni va Foto-dalil o'z obyekti bo'lmasa ham qoladi. */

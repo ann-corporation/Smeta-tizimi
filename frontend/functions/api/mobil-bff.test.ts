@@ -259,11 +259,11 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
     for (const bolim of ['grant_saqla', 'qidir', 'tolovlar', 'sub_akt', '']) expect((await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`)).status).toBe(400);
     expect((await bff('/api/tomon?kompaniya_id=8')).status).toBe(400);
   });
-  it('subpudrat kabinetlari: faqat sub_* o\'qish bo\'limlari va yozish amallari; sub_topshir yopiq', async () => {
+  it('subpudrat kabinetlari: faqat sub_* o\'qish bo\'limlari va yozish amallari; sub_topshir egasi ruxsati bilan ochiq (2026-12-28)', async () => {
     for (const bolim of ['sub_ishlarim', 'sub_boshqaruv', 'sub_aktlar', 'sub_tolov', 'sub_kun_navbat', 'sub_oy_xulosa']) await notTarget(await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`));
-    for (const amal of ['sub_akt_yoz', 'sub_akt_yubor', 'sub_akt_qaytar', 'sub_qaror', 'sub_topshiriq_bekor', 'sub_kun_hisobot', 'sub_kun_qaror', 'sub_akt_qabulli']) await notTarget(await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 }));
+    for (const amal of ['sub_topshir', 'sub_akt_yoz', 'sub_akt_yubor', 'sub_akt_qaytar', 'sub_qaror', 'sub_topshiriq_bekor', 'sub_kun_hisobot', 'sub_kun_qaror', 'sub_akt_qabulli']) await notTarget(await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 }));
     expect((await bff('/api/tomon?bolim=sub_akt&kompaniya_id=8')).status).toBe(400); // bitta akt tafsiloti qurilmaga ochilmaydi
-    for (const amal of ['sub_topshir', 'sub_grant', 'sub_']) expect((await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 })).status).toBe(400);
+    for (const amal of ['sub_grant', 'sub_']) expect((await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 })).status).toBe(400);
     expect((await bff('/api/tomon?bolim=sub_topshir&kompaniya_id=8')).status).toBe(400);
   });
   it('tender-p1: faqat native Ochiq tender amallari (POST) + o\'qish `bayonnoma`; ogohlantirish va GET yopiq', async () => {
@@ -278,7 +278,7 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
   });
   it('texnadzor decisions: nazorat_qaror (+ remark) allowed; grants, payments, invites refused', async () => {
     await notTarget(await bff('/api/tomon', 'POST', { amal: 'nazorat_qaror', kompaniya_id: 8, taqdim_id: 3, qaror: 'rad', izoh: 'Armatura qadami noto\'g\'ri' }));
-    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'qaror', 'ichki_qaror', 'murojaat_hujjat', 'qator_izoh_hal', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
+    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'qaror', 'ichki_qaror', 'murojaat_hujjat', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
   });
   it('bitim cabinets: taqdimlar / murojaatlar read sections and write actions are reachable, the rest of /api/tomon is not', async () => {
     for (const bolim of ['taqdimlar', 'taqdim', 'aloqalar', 'murojaatlar', 'murojaat', 'murojaat_turlari', 'obyektlar']) await notTarget(await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`));

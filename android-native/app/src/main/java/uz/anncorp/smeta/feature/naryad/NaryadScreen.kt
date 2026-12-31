@@ -56,8 +56,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import uz.anncorp.smeta.R
+import uz.anncorp.smeta.core.data.ApiResult
 import uz.anncorp.smeta.core.data.BffApi
+import uz.anncorp.smeta.core.data.CachingBffApi
 import uz.anncorp.smeta.core.data.ObjectsRepository
 import uz.anncorp.smeta.core.data.OutboxRepository
 import uz.anncorp.smeta.core.data.SyncResult
@@ -121,6 +124,17 @@ data class NaryadUi(
     val canReport: Boolean = false, val syncing: Boolean = true, val result: SyncResult? = null, val noCompany: Boolean = false, val canAccept: Boolean = false,
 )
 
+/**
+ * For the acceptance only: the current fact must be live. When the network drops, [CachingBffApi] answers a read from its stored copy with status 200; an old fact
+ * would make the server compute a wrong difference, so here such an answer counts as «not read» ([NaryadQabul] then sends null and the screen says so).
+ */
+internal class JonliOqish(private val api: BffApi, private val eskiNusxa: () -> Boolean = { (api as? CachingBffApi)?.staleSince?.value != null }) : BffApi by api {
+    override suspend fun bff(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
+        val r = api.bff(path, method, body, etag)
+        return if (r.ok && path == "/api/sb" && eskiNusxa()) ApiResult(0, null) else r
+    }
+}
+
 /** State of the last acceptance attempt for order [naryadId]. */
 data class QabulUi(val naryadId: Long? = null, val busy: Boolean = false, val code: String? = null, val done: Boolean = false, val faktNomalum: Boolean = false)
 
@@ -128,7 +142,7 @@ data class QabulUi(val naryadId: Long? = null, val busy: Boolean = false, val co
 @HiltViewModel
 class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, private val objects: ObjectsRepository, private val ctx: WorkContext, api: BffApi) : ViewModel() {
     private data class Sync(val syncing: Boolean = true, val result: SyncResult? = null)
-    private val qabulApi = NaryadQabul(api)
+    private val qabulApi = NaryadQabul(JonliOqish(api))
     private val qabulOp = QabulOp { UUID.randomUUID().toString() }
     private val _qabul = MutableStateFlow(QabulUi())
     val qabul: StateFlow<QabulUi> = _qabul
@@ -373,6 +387,8 @@ private fun AcceptDialog(d: NaryadDetail, last: QabulUi?, vm: NaryadViewModel, o
 
 @Composable
 private fun acceptError(code: String): String = when (code) {
+    "IMZO_KERAK" -> stringResource(R.string.dl_nar_e_sign)
+    "IMZODAN_FARQLI_HAJM" -> stringResource(R.string.dl_nar_e_sign_volume)
     "NETWORK" -> stringResource(R.string.dl_nar_e_net)
     "STALE_VERSION" -> stringResource(R.string.dl_nar_e_stale)
     "HOLAT_NOTOGRI" -> stringResource(R.string.dl_nar_e_state)

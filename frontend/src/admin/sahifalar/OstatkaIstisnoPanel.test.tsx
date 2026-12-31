@@ -12,6 +12,9 @@ vi.mock('../../api/t2-document-control', () => ({
 }));
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => 'op-1' }));
 
+const kontekst = vi.hoisted(() => ({ superadmin: false, joriy: undefined as { rol: string } | undefined }));
+vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => kontekst }));
+
 import { OstatkaIstisnoPanel } from './OstatkaIstisnoPanel';
 
 const q = (id: number, ota_id: number | null, tur: string, hajm: number, extra: Partial<T2Qator> = {}) => ({
@@ -43,5 +46,21 @@ describe('OstatkaIstisnoPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tasdiqlash' }));
     await waitFor(() => expect(onSmeta).toHaveBeenCalled());
     expect(tasdiq).toHaveBeenCalledWith({ ozgarishId: 5, versiya: 3, operationId: 'op-1' });
+  });
+
+  /* Server: t2_smeta_ozgarish_tasdiqlash_v1 / t2_smeta_ozgarish_qaytar_v1 — rad etiladigan tugma chizilmaydi. */
+  it.each([
+    ['boss', 'olib_tashlash', true, true], ['rahbar', 'olib_tashlash', true, true], ['admin', 'olib_tashlash', true, false],
+    ['pto', 'olib_tashlash', true, false], ['prorab', 'olib_tashlash', true, false], ['pto', 'hajm_ozgarish', false, false],
+    ['boss', 'hajm_ozgarish', true, true], ['smetachi', 'olib_tashlash', false, false], ['geodezist', 'olib_tashlash', false, false],
+    ['bosh_muhandis', 'olib_tashlash', false, false], ['yurist', 'olib_tashlash', false, false],
+  ])('%s / %s: Tasdiqlash %s, Qaytarish %s', (rol, tur, tasdiqlaydi, qaytaradi) => {
+    kontekst.joriy = { rol };
+    render(<OstatkaIstisnoPanel obyektId={7} yangila={async () => []} onSmetaOzgardi={() => undefined} qatorlar={[q(1, null, 'bl', 10)]} holatlar={[]}
+      royxat={[{ id: 5, raqam: 'ИЗМ-1', tur, holat: 'qoralama', sabab: 'x', versiya: 3, qatorlar: [{ qator_id: 1, amal: 'olib_tashlash', eski_hajm: 10 }] }]} />);
+    expect(screen.queryByRole('button', { name: 'Tasdiqlash' }) !== null).toBe(tasdiqlaydi);
+    expect(screen.queryByRole('button', { name: 'Qaytarish' }) !== null).toBe(qaytaradi);
+    expect(screen.getByText(/ИЗМ-1/)).toBeTruthy();
+    kontekst.joriy = undefined;
   });
 });

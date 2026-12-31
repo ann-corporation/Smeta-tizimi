@@ -25,6 +25,7 @@ import uz.anncorp.qurai.ui.components.QNote
 import uz.anncorp.qurai.ui.components.QSectionLabel
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTone
+import uz.anncorp.qurai.ui.menyu.qCtrlS
 import uz.anncorp.qurai.ui.theme.Q
 
 /*
@@ -66,7 +67,13 @@ fun SvodShartnomaForma(initial: SvodForma, ctx: SvodYozCtx, onSaved: () -> Unit,
     var xabar by remember { mutableStateOf<String?>(null) }
     val mavjud = f.id != null
     val xatolar = ctx.xatolar(f)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val mumkin = !busy && xatolar.isEmpty()
+    fun saqla() {
+        if (busy) return
+        busy = true; xabar = null
+        scope.launch { val e = ctx.saqla(f); busy = false; if (e == null) onSaved() else xabar = e }
+    }
+    Column(Modifier.fillMaxWidth().qCtrlS(mumkin) { saqla() }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(t(if (mavjud) "Shartnomani tahrirlash" else "Yangi shartnoma"), style = Q.type.titleMedium, color = Q.colors.text)
         QSelect(ctx.loyihalar.firstOrNull { it.id == f.loyihaId }, ctx.loyihalar, { it.nom }, { f = f.copy(loyihaId = it.id) }, title = t("Loyiha"), enabled = !mavjud, fill = true)
         QInput(f.raqam, { f = f.copy(raqam = it) }, Modifier.fillMaxWidth(), label = t("Raqam"))
@@ -107,10 +114,7 @@ fun SvodShartnomaForma(initial: SvodForma, ctx: SvodYozCtx, onSaved: () -> Unit,
         if (xatolar.isNotEmpty()) QNote(xatolar.joinToString("; ") { t(it.second) }, tone = QTone.Warn)
         xabar?.let { QNote(it, tone = QTone.Danger) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QButton(t("Saqlash"), {
-                busy = true; xabar = null
-                scope.launch { val e = ctx.saqla(f); busy = false; if (e == null) onSaved() else xabar = e }
-            }, kind = QButtonKind.Primary, enabled = !busy && xatolar.isEmpty(), loading = busy)
+            QButton(t("Saqlash"), { saqla() }, kind = QButtonKind.Primary, enabled = mumkin, loading = busy)
             QButton(t("Bekor"), onBekor, kind = QButtonKind.Ghost, enabled = !busy)
         }
     }
@@ -124,7 +128,13 @@ fun SvodDsForma(shartnomaNom: String, ctx: SvodYozCtx, onSaved: () -> Unit, onBe
     var busy by remember { mutableStateOf(false) }
     var xabar by remember { mutableStateOf<String?>(null) }
     val xato = ctx.dsXato(d)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val mumkin = !busy && xato == null
+    fun saqla() {
+        if (busy) return
+        busy = true; xabar = null
+        scope.launch { val e = ctx.dsSaqla(d); busy = false; if (e == null) onSaved() else xabar = e }
+    }
+    Column(Modifier.fillMaxWidth().qCtrlS(mumkin) { saqla() }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(t("Qo‘shimcha kelishuv (DS)") + " · " + shartnomaNom, style = Q.type.titleMedium, color = Q.colors.text)
         QDateField(d.sana.ifBlank { null }, { d = d.copy(sana = it) }, label = t("Sana"))
         QInput(d.raqam, { d = d.copy(raqam = it) }, Modifier.fillMaxWidth(), label = t("Raqam"))
@@ -133,10 +143,7 @@ fun SvodDsForma(shartnomaNom: String, ctx: SvodYozCtx, onSaved: () -> Unit, onBe
         xato?.let { QHint(t(it)) }
         xabar?.let { QNote(it, tone = QTone.Danger) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QButton(t("Saqlash"), {
-                busy = true; xabar = null
-                scope.launch { val e = ctx.dsSaqla(d); busy = false; if (e == null) onSaved() else xabar = e }
-            }, kind = QButtonKind.Primary, enabled = !busy && xato == null, loading = busy)
+            QButton(t("Saqlash"), { saqla() }, kind = QButtonKind.Primary, enabled = mumkin, loading = busy)
             QButton(t("Bekor"), onBekor, kind = QButtonKind.Ghost, enabled = !busy)
         }
     }

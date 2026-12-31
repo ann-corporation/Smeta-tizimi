@@ -1,0 +1,94 @@
+{
+  "Ko‘rikka chaqirish": {
+    "ru": "Вызвать на освидетельствование",
+    "en": "Call for inspection"
+  },
+  "Ko‘rikka chaqiruvlar": {
+    "ru": "Вызовы на освидетельствование",
+    "en": "Inspection calls"
+  },
+  "Ko‘rikka chaqiruv yuborildi: {sana}": {
+    "ru": "Вызов отправлен: {sana}",
+    "en": "Inspection call sent: {sana}"
+  },
+  "Kimni chaqirasiz": {
+    "ru": "Кого вызываете",
+    "en": "Who to call"
+  },
+  "Ko‘rik kuni": {
+    "ru": "Дата освидетельствования",
+    "en": "Inspection date"
+  },
+  "Soat va joy": {
+    "ru": "Время и место",
+    "en": "Time and place"
+  },
+  "masalan: 10:00, 2-qavat, A-B o‘qlari": {
+    "ru": "например: 10:00, 2 этаж, оси А-Б",
+    "en": "e.g. 10:00, 2nd floor, axes A-B"
+  },
+  "Oldingi chaqiruv o‘rniga yangi sana qoladi.": {
+    "ru": "Вместо прежнего вызова останется новая дата.",
+    "en": "The new date replaces the earlier call."
+  },
+  "Chaqiruv aktni yubormaydi: ko‘rikdan keyin aktni alohida yuborasiz.": {
+    "ru": "Вызов не отправляет акт: после осмотра отправьте акт отдельно.",
+    "en": "The call does not send the act: send it separately after the inspection."
+  },
+  "Chaqirib bo‘lmaydi: buyurtmachi yoki nazorat bilan faol aloqa yo‘q.": {
+    "ru": "Вызвать нельзя: нет активной связи с заказчиком или надзором.",
+    "en": "Cannot call: no active link with the customer or supervision."
+  },
+  "Chaqirish": {
+    "ru": "Вызвать",
+    "en": "Call"
+  },
+  "ko‘rik yopildi": {
+    "ru": "освидетельствование закрыто",
+    "en": "inspection closed"
+  },
+  "sana o‘tdi, javob kelmadi": {
+    "ru": "дата прошла, ответа нет",
+    "en": "date passed, no answer"
+  },
+  "javob kutilmoqda": {
+    "ru": "ожидается ответ",
+    "en": "awaiting answer"
+  },
+  "sana o‘tdi": {
+    "ru": "дата прошла",
+    "en": "date passed"
+  },
+  "ertaga": {
+    "ru": "завтра",
+    "en": "tomorrow"
+  },
+  "{n} kundan keyin": {
+    "ru": "через {n} дн.",
+    "en": "in {n} days"
+  },
+  "Boraman": {
+    "ru": "Приду",
+    "en": "I will come"
+  },
+  "Boshqa kun": {
+    "ru": "Другой день",
+    "en": "Another day"
+  },
+  "Taklif qilingan kun": {
+    "ru": "Предлагаемый день",
+    "en": "Proposed day"
+  },
+  "Shu kuni bora olmayman, {sana} kuni boraman": {
+    "ru": "В этот день не смогу, приду {sana}",
+    "en": "I cannot come that day, I will come on {sana}"
+  },
+  "Javobingiz": {
+    "ru": "Ваш ответ",
+    "en": "Your answer"
+  },
+  "Borasizmi? Boshqa kun qulay bo‘lsa, yozing (majburiy)": {
+    "ru": "Придёте? Если удобнее другой день, напишите (обязательно)",
+    "en": "Will you come? If another day suits better, write it (required)"
+  }
+}

@@ -6,6 +6,7 @@ import { yangiOperationId } from '../../api/supabase';
 import {
   hseBekor, hseChoraYoz, hseGuvohnomaYoz, hseHodisaYoz, hseNaryadAmal, hseNaryadYoz, hseOk, hseSizYoz, type HseKengYoz,
 } from '../../api/t2-hse';
+import { hseXabarYoz } from '../../api/t2-hse-xabar';
 
 const kutilmoqda = new Map<string, { op: string; p?: Promise<HseKengYoz> }>();
 const bir = <A extends unknown[]>(nom: string, fn: (kid: number, op: string, ...a: A) => Promise<HseKengYoz>) => async (kid: number, ...a: A): Promise<HseKengYoz> => {
@@ -27,5 +28,7 @@ export const sizYoz = bir('siz', hseSizYoz);
 export const guvohnomaYoz = bir('guvohnoma', hseGuvohnomaYoz);
 export const hodisaYoz = bir('hodisa', hseHodisaYoz);
 export const bekorYoz = bir('bekor', hseBekor);
+/** Xavf xabaridan hodisa: hodisa va bog' bitta operatsiya, takror bosish ikkinchi hodisa ochmaydi. */
+export const xabardanHodisa = bir('xabar-hodisa', (kid, op, yozuvId: number, hodisa: Record<string, unknown>) => hseXabarYoz(kid, op, yozuvId, 'hodisa', { hodisa }));
 /** Naryad amali versiyaga bog'liq: boshqa versiyadagi o'sha amal — yangi yozuv. */
 export const naryadAmal = (versiya: number) => bir(`naryad-amal:${versiya}`, hseNaryadAmal);

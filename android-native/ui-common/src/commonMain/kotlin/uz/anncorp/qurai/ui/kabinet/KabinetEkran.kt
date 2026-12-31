@@ -33,6 +33,7 @@ import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KOut
+import uz.anncorp.qurai.ui.kompaniya.KTransport
 import uz.anncorp.qurai.ui.kompaniya.isoEpochDay
 import uz.anncorp.qurai.ui.kompaniya.matn
 import uz.anncorp.qurai.ui.theme.Q
@@ -80,6 +81,8 @@ class KbContext(
     val hujjat: uz.anncorp.qurai.ui.kadr.KadrHujjat? = null,
     /** Joriy kompaniya nomi (jurnalda «Инспектор:», hisobotda «Заказчик»). */
     val kompaniyaNom: String? = null,
+    /** Transport for sections with their own API class (customer: row volumes, akt-sverka); null = those sections are not shown. */
+    val tr: KTransport? = null,
 )
 
 @Composable
@@ -88,7 +91,7 @@ fun KabinetEkran(kod: String, ctx: KbContext) {
         "nazorat" -> NazoratHost(ctx, "pult")
         "nazorat/tekshiruv" -> NazoratHost(ctx, "tekshiruv")
         "nazorat/jurnal" -> NazoratHost(ctx, "jurnal")
-        "zakazchik" -> ZakazchikEkran(ctx)
+        "zakazchik" -> ZakazchikToliq(ctx)
         "laboratoriya" -> LabEkran(ctx)
         else -> QHint(ctx.t("Bu bo‘lim hozircha ilovada yo‘q."))
     }
@@ -500,7 +503,7 @@ private fun F2Tekshiruv(ctx: KbContext, taqdimId: Long) {
             )
             QHint(t("Qatorlar") + ": ${c.qator} · " + t("Yashirin ish") + ": ${c.yashirin} · " + t("Akt yo‘q") + ": ${c.aktYoq} · " + t("Akt kutmoqda") + ": ${c.aktKutmoqda} · " + t("Hajm oshgan") + ": " + kbSon(c.hajmOshgan))
             c.muammolar.take(8).forEach { m ->
-                QHint("• " + (m.nom ?: m.kod ?: "—") + ": " + m.turi + (if (m.f2Hajm != null || m.faktHajm != null) " (F-2 ${kbPul(m.f2Hajm)} / " + t("fakt") + " ${kbPul(m.faktHajm)}${m.birlik?.let { " $it" } ?: ""})" else ""))
+                QHint("• " + (m.nom ?: m.kod ?: "—") + ": " + m.turi + (if (m.f2Hajm != null || m.faktHajm != null) " (F-2 ${kbHajm(m.f2Hajm)} / " + t("fakt") + " ${kbHajm(m.faktHajm)}${m.birlik?.let { " $it" } ?: ""})" else ""))
             }
         }
     }

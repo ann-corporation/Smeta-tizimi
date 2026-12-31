@@ -503,7 +503,7 @@ const H: Record<NiyatTur, Hisoblagich> = {
   namuna: async ({ k, oqi, t }) => {
     const n = await och(oqi, t, { api: 'laboratoriya', query: { bolim: 'ish', kompaniya_id: String(k.kompaniyaId) } });
     const q = massiv(n, 'namunalar', t).map((x) => ({
-      quyish_sana: String(x.quyish_sana ?? ''), sinov7_id: son(x.sinov7_id), sinov28_id: son(x.sinov28_id), oraliq: obyektmi(x.oraliq) ? x.oraliq : null,
+      quyish_sana: String(x.quyish_sana ?? ''), sinov7_id: son(x.sinov7_id), sinov28_id: son(x.sinov28_id), protokol7_id: son(x.protokol7_id), protokol28_id: son(x.protokol28_id), sinov28_natija: typeof x.sinov28_natija === 'string' ? x.sinov28_natija : null, oraliq: obyektmi(x.oraliq) ? x.oraliq : null,
     }));
     const navbat = sinovNavbati(q, k.bugun);
     const soni = (h: string) => navbat.filter((x) => x.holat === h).length;

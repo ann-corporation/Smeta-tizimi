@@ -20,7 +20,7 @@ import { ichidaOchiladimi, type KoruvFayl } from '../umumiy/koruvchi/turlar';
 import { downloadBlob } from '../lib/construction-document-control/export/download-helper';
 import { t, tilLocale } from '../i18n/til';
 import {
-  hmAbadiy, hmBosh, hmFaoliyat, hmFaylAmal, hmHajm, hmKvotaHolat, hmOlUrl, hmPapka, hmQidir, hmRegistryJoy, hmRoyxat, hmUlashilgan, hmYukla,
+  hmAbadiy, hmBosh, hmFaoliyat, hmFaylAmal, hmHajm, hmKvotaHolat, hmOlUrl, hmPapka, hmQidir, hmRegistryJoy, hmRoyxat, hmUlashilgan, hmYukla, HM_KOMPANIYA_YOPIQ,
   type HmFayl, type HmRoyxat, type HmUlashilgan, type HmFaoliyat, type Kvota,
 } from '../api/t2-hujjat-maydoni';
 import { FaylYon } from './FaylYon';
@@ -92,8 +92,8 @@ function SavatJadval({ r, kompaniyaId, sarlavha, yangila }: { r: HmRoyxat; kompa
         {r.fayllar.map((f) => (
           <tr key={f.id}><td>{f.nom}</td><td className="fz-c-num">{hmHajm(f.bayt)}</td>
             <td className="text-right whitespace-nowrap">
-              <button type="button" className="fz-btn" onClick={async () => { const x = await hmFaylAmal(f.id, 'tikla'); if (!x.ok) toast(xatoMatni(x), 'danger'); else await yangila(); }}>{t('Tiklash')}</button>{' '}
-              <button type="button" className="fz-btn" onClick={async () => { if (!(await tasdiqSora({ matn: t('Fayl butunlay o‘chirilsinmi?'), xavfli: true }))) return; const x = await hmAbadiy(f.id); if (!x.ok) toast(xatoMatni(x), 'danger'); else await yangila(); }}>{t('Butunlay o‘chirish')}</button></td></tr>
+              {(f.daraja ?? r.daraja) >= 3 && <><button type="button" className="fz-btn" onClick={async () => { const x = await hmFaylAmal(f.id, 'tikla'); if (!x.ok) toast(xatoMatni(x), 'danger'); else await yangila(); }}>{t('Tiklash')}</button>{' '}
+              <button type="button" className="fz-btn" onClick={async () => { if (!(await tasdiqSora({ matn: t('Fayl butunlay o‘chirilsinmi?'), xavfli: true }))) return; const x = await hmAbadiy(f.id); if (!x.ok) toast(xatoMatni(x), 'danger'); else await yangila(); }}>{t('Butunlay o‘chirish')}</button></>}</td></tr>
         ))}
         {!r.fayllar.length && <tr><td className="py-6 text-center text-text-mute">{t('Savat bo‘sh.')}</td></tr>}
       </tbody></table>
@@ -114,6 +114,9 @@ export default function HujjatMaydoni() {
   const [savatKomp, setSavatKomp] = useState<HmRoyxat | null>(null);
   const [yuk, setYuk] = useState(false);
   const [xato, setXato] = useState<string | null>(null);
+  /** Kompaniya diski rolga yopiq: xato emas, qayta urinish yordam bermaydi. */
+  const [yopiq, setYopiq] = useState(false);
+  const [savatYopiq, setSavatYopiq] = useState(false);
   const [tanlangan, setTanlangan] = useState<HmFayl | null>(null);
   const [qidiruv, setQidiruv] = useState('');
   const [natija, setNatija] = useState<Array<{ id: number; nom: string; papka_id: number | null; mos?: 'nom' | 'matn'; parcha?: string | null }> | null>(null);
@@ -133,11 +136,11 @@ export default function HujjatMaydoni() {
   const yangila = useCallback(async () => {
     if (korinishTur === 'faoliyat') {
       setYuk(true); setXato(null);
-      try { const r = await hmFaoliyat({ kompaniyaId: kompId }); if (r.ok) setFaoliyat(r.royxat); else setXato(xatoMatni(r)); } finally { setYuk(false); }
+      try { const r = await hmFaoliyat({ kompaniyaId: kompId }); if (r.ok) setFaoliyat(r.royxat); else { setFaoliyat([]); setXato(r.code === 'RUXSAT_YOQ' ? t(HM_KOMPANIYA_YOPIQ) : xatoMatni(r)); } } finally { setYuk(false); }
       return;
     }
     if (korinishTur !== 'disk') return;
-    setYuk(true); setXato(null);
+    setYuk(true); setXato(null); setYopiq(false);
     try {
       if (joy === 'shaxsiy' || joy === 'kompaniya' || joy === 'savat') {
         if (joy === 'kompaniya' && !kompId) { setData(null); return; }
@@ -145,8 +148,10 @@ export default function HujjatMaydoni() {
           hmRoyxat({ kompaniyaId: joy === 'kompaniya' ? kompId : null, papkaId: joy === 'savat' ? null : papkaId, savat: joy === 'savat' }),
           joy === 'savat' && kompId ? hmRoyxat({ kompaniyaId: kompId, savat: true }) : Promise.resolve(null),
         ]);
-        setSavatKomp(rk && rk.ok ? rk : null);
-        if (r.ok) setData(r); else { setData(null); setXato(xatoMatni(r)); }
+        setSavatKomp(rk && rk.ok ? rk : null); setSavatYopiq(!!rk && !rk.ok && rk.code === 'RUXSAT_YOQ');
+        if (rk && !rk.ok && rk.code !== 'RUXSAT_YOQ') setXato(xatoMatni(rk));
+        if (r.ok) setData(r);
+        else { setData(null); if (joy === 'kompaniya' && r.code === 'RUXSAT_YOQ') setYopiq(true); else setXato(xatoMatni(r)); }
       } else if (joy === 'ulashilgan') {
         const r = await hmUlashilgan(); if (r.ok) setUlashilgan(r.royxat); else setXato(xatoMatni(r));
       }
@@ -210,7 +215,7 @@ export default function HujjatMaydoni() {
     setQidiruv(q);
     if (q.trim().length < 2) { setNatija(null); return; }
     const r = await hmQidir(q.trim(), joy === 'kompaniya' ? kompId : null);
-    if (r.ok) setNatija(r.royxat); else toast(xatoMatni(r), 'danger');
+    if (r.ok) setNatija(r.royxat); else { setNatija(null); setXato(xatoMatni(r)); }
   };
   /** «Ko‘rish»: yagona ko‘ruvchi; oldingi/keyingi — ochilgan ro‘yxatning o‘zi bo‘yicha. */
   const korish = (f: Korinadigan, royxat: Korinadigan[] = [f]) => koruvchi.och(royxat.map(koruvFayl), Math.max(0, royxat.findIndex((x) => x.id === f.id)));
@@ -242,6 +247,7 @@ export default function HujjatMaydoni() {
     await yangila();
   };
   const { bog, menyu: kontekst } = useKontekstMenyu();
+  const faylDaraja = (f: HmFayl) => f.daraja ?? data?.daraja ?? 0;
   /** Qatordagi tugmalar bilan bir xil amal va shartlar. */
   const papkaBandlari = (p: { id: number; nom: string; tizim?: boolean | null }) => [
     { nom: t('Ochish'), belgi: <Folder size={16} />, bos: () => setPapkaId(p.id) },
@@ -253,9 +259,9 @@ export default function HujjatMaydoni() {
     { nom: t('Ko‘rish'), belgi: <Eye size={16} />, bos: () => korish(f, data?.fayllar) },
     { nom: t('Tafsilotlar'), belgi: <FileText size={16} />, bos: () => setTanlangan(f) },
     nusxaBandi(t('Nomni nusxalash'), f.nom),
-    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Nomini o‘zgartirish'), belgi: <Pencil size={16} />, bos: () => void nomla(f.nom, (nom) => hmFaylAmal(f.id, 'nomla', { nom })) }] : []),
+    ...(faylDaraja(f) >= 3 ? [{ nom: t('Nomini o‘zgartirish'), belgi: <Pencil size={16} />, bos: () => void nomla(f.nom, (nom) => hmFaylAmal(f.id, 'nomla', { nom })) }] : []),
     { nom: t('Yuklab olish'), belgi: <Download size={16} />, bos: () => window.location.assign(hmOlUrl(f.id)) },
-    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: savatSavoli(f.nom), bos: () => void savatga(f) }] : []),
+    ...(faylDaraja(f) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: savatSavoli(f.nom), bos: () => void savatga(f) }] : []),
   ];
 
   /** ZIP eksport (ilgari FaylMenejer da): joriy papka ichki papkalari bilan; ildizda va boshqaruvchi uchun - jadvallar bilan ham. */
@@ -273,7 +279,9 @@ export default function HujjatMaydoni() {
   };
 
   const kvota = data?.kvota;
+  /** Papkani tahrirlash (yangi papka, nomlash, o'chirish) va fayl qo'shish - ikki alohida huquq. */
   const yozaOladi = (data?.daraja ?? 0) >= 3;
+  const yuklayOladi = data?.yuklay_oladi ?? yozaOladi;
   const kompaniyaJoyi = joy === 'kompaniya';
   const boshqaruvOchiladi = !!kompId || superadmin;
   const joylar: Array<[Joy, string]> = useMemo(() => [
@@ -285,7 +293,7 @@ export default function HujjatMaydoni() {
   /** Bo'sh papka holati: nima qilish kerakligini aytadi. */
   let boshHolat: ReactNode = t('Bu papka bo‘sh.');
   if (kompaniyaJoyi && papkaId == null) boshHolat = <p>{t('Kompaniya diski hali bo‘sh. F-2, F-3 va boshqa tizim hujjatlari yasalgach shu yerda o‘zi paydo bo‘ladi; o‘z fayllaringizni ham qo‘sha olasiz.')}</p>;
-  else if (yozaOladi) boshHolat = <button type="button" className="fz-btn fz-btn--primary" onClick={() => fayl.current?.click()}><Upload size={14} /> {t('Fayl tanlang yoki shu yerga tashlang')}</button>;
+  else if (yuklayOladi) boshHolat = <button type="button" className="fz-btn fz-btn--primary" onClick={() => fayl.current?.click()}><Upload size={14} /> {t('Fayl tanlang yoki shu yerga tashlang')}</button>;
   const menyuTanla = (k: Korinish) => { setMenyu(false); setKorinishTur(k); setXato(null); };
 
   return (
@@ -320,6 +328,11 @@ export default function HujjatMaydoni() {
           <div className="mb-2 flex flex-wrap items-center gap-2 rounded border border-border p-2 text-[13px] text-text" role="alert">
             <span>{xato}</span><button type="button" className="fz-btn" onClick={() => void yangila()}>{t('Qayta urinish')}</button>
           </div>)}
+        {diskKorinishi && kompaniyaJoyi && yopiq && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-surface p-6 text-center text-[13px] text-text" data-testid="disk-yopiq">
+            <Lock size={20} className="text-text-mute" /><p className="max-w-md">{t(HM_KOMPANIYA_YOPIQ)}</p>
+            <button type="button" className="fz-btn" onClick={() => setJoy('shaxsiy')}>{t('Mening diskim')}</button>
+          </div>)}
         {diskKorinishi && yuk && !data && (joy === 'shaxsiy' || kompaniyaJoyi || joy === 'savat') && !xato && <div className="skel h-40 rounded-lg" role="status" aria-label={t('Yuklanmoqda…')} />}
 
         {diskKorinishi && (joy === 'shaxsiy' || kompaniyaJoyi) && data && (
@@ -332,8 +345,8 @@ export default function HujjatMaydoni() {
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 <label className="relative"><Search size={13} className="absolute left-2 top-2 text-text-mute" />
                   <input value={qidiruv} onChange={(e) => void qidir(e.target.value)} placeholder={t('Nom yoki fayl ichidagi matn bo‘yicha qidirish')} aria-label={t('Qidirish')} className="input h-8 pl-7 text-[12px]" /></label>
-                {yozaOladi && <>
-                  <button type="button" className="fz-btn" onClick={() => void yangiPapka()}><FolderPlus size={14} /> {t('Yangi papka')}</button>
+                {yozaOladi && <button type="button" className="fz-btn" onClick={() => void yangiPapka()}><FolderPlus size={14} /> {t('Yangi papka')}</button>}
+                {yuklayOladi && <>
                   <button type="button" className="fz-btn fz-btn--primary" onClick={() => fayl.current?.click()}><Upload size={14} /> {kompaniyaJoyi ? t('Fayl qo‘shish') : t('Yuklash')}</button>
                   <input ref={fayl} type="file" multiple className="hidden" aria-label={t('Fayl tanlash')} onChange={(e) => void yuklash(e.target.files)} />
                 </>}
@@ -351,7 +364,7 @@ export default function HujjatMaydoni() {
             {jarayon && <p className="mb-2 text-[12px] text-text-mute" role="status">{jarayon}</p>}
             {kompaniyaJoyi && kompId != null && papkaId != null && data.yol.length === 1 && data.yol[0].nom === 'Biriktirilmagan' && <YetimTaklif kompId={kompId} papkaId={papkaId} onOzgardi={yangila} />}
             <div className="flex flex-col gap-3 lg:flex-row">
-              <div className="fz-table-wrap relative min-w-0 flex-1" onDragOver={(e) => { if (yozaOladi && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setTortish(true); } }} onDragLeave={() => setTortish(false)} onDrop={(e) => { if (!yozaOladi) return; e.preventDefault(); setTortish(false); void yuklash(e.dataTransfer.files); }}>
+              <div className="fz-table-wrap relative min-w-0 flex-1" onDragOver={(e) => { if (yuklayOladi && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setTortish(true); } }} onDragLeave={() => setTortish(false)} onDrop={(e) => { if (!yuklayOladi) return; e.preventDefault(); setTortish(false); void yuklash(e.dataTransfer.files); }}>
                 {tortish && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded border-2 border-dashed border-accent bg-accent/10 text-[14px] font-semibold text-text">{t('Yuklash uchun fayllarni shu yerga tashlang')}</div>}
                 <table className="fz-table disk-jadval">
                   <thead><tr><th>{t('Nomi')}</th><th className="fz-c-num">{t('Hajmi')}</th><th>{t('Versiya')}</th><th>{t('O‘zgargan')}</th><th /></tr></thead>
@@ -375,15 +388,16 @@ export default function HujjatMaydoni() {
                           <button type="button" className="fz-btn disk-keng" aria-label={t('Ko‘rish')} onClick={() => korish(f, data.fayllar)}><Eye size={13} /></button>{' '}
                           <button type="button" className="fz-btn disk-tor" aria-label={t('Tafsilotlar')} title={t('Tafsilotlar')} onClick={() => setTanlangan(f)}><Info size={15} /></button>{' '}
                           <a className="fz-btn" aria-label={t('Yuklab olish')} href={hmOlUrl(f.id)}><Download size={13} /></a>{' '}
-                          {yozaOladi && <button type="button" className="fz-btn" aria-label={t('Savatga')} onClick={() => void sorabBajar(t('Savatga'), savatSavoli(f.nom), () => savatga(f))}><Trash2 size={13} /></button>}
+                          {faylDaraja(f) >= 3 && <button type="button" className="fz-btn" aria-label={t('Savatga')} onClick={() => void sorabBajar(t('Savatga'), savatSavoli(f.nom), () => savatga(f))}><Trash2 size={13} /></button>}
                         </td>
                       </tr>
                     ))}
                     {bosh && <tr><td colSpan={5} className="py-8 text-center text-text-mute">{boshHolat}</td></tr>}
                   </tbody>
                 </table>
+                {data.cheklangan && (bosh || papkaId == null) && <p className="px-2 py-1.5 text-[12px] text-text-mute" data-testid="disk-cheklangan">{t('Ish haqi, kadr yoki buxgalteriya hujjatlarining bir qismi bu yerda ko‘rsatilmaydi: ular alohida ruxsat bilan ochiladi.')}</p>}
               </div>
-              {tanlangan && <FaylYon fayl={tanlangan} daraja={data.daraja} kompaniyaId={kompaniyaJoyi ? kompId : null} papkalar={data.papkalar} yol={data.yol} onYop={() => setTanlangan(null)} onOzgardi={() => void yangila()} onYuklash={(f) => hmYukla({ file: f, kompaniyaId: kompaniyaJoyi ? kompId : null, faylId: tanlangan.id })} />}
+              {tanlangan && <FaylYon fayl={tanlangan} daraja={faylDaraja(tanlangan)} papkaDaraja={data.daraja} kompaniyaId={kompaniyaJoyi ? kompId : null} papkalar={data.papkalar} yol={data.yol} onYop={() => setTanlangan(null)} onOzgardi={() => void yangila()} onYuklash={(f) => hmYukla({ file: f, kompaniyaId: kompaniyaJoyi ? kompId : null, faylId: tanlangan.id })} />}
             </div>
           </div>
         )}
@@ -391,7 +405,8 @@ export default function HujjatMaydoni() {
         {diskKorinishi && joy === 'savat' && data && (
           <div>
             <p className="mb-2 text-[12px] text-text-mute">{t('Savatdagi fayllar 30 kundan keyin o‘zi o‘chadi. Ular disk hajmiga kiradi.')}</p>
-            <SavatJadval r={data} kompaniyaId={null} sarlavha={savatKomp ? t('Mening savatim') : null} yangila={yangila} />
+            <SavatJadval r={data} kompaniyaId={null} sarlavha={savatKomp || savatYopiq ? t('Mening savatim') : null} yangila={yangila} />
+            {savatYopiq && <p className="text-[12px] text-text-mute" data-testid="savat-yopiq">{t('Kompaniya savati sizning rolingizga ochilmagan.')}</p>}
             {savatKomp && <SavatJadval r={savatKomp} kompaniyaId={kompId} sarlavha={t('Kompaniya savati')} yangila={yangila} />}
           </div>
         )}
@@ -401,7 +416,7 @@ export default function HujjatMaydoni() {
         {korinishTur === 'faoliyat' && (
           <ul className="space-y-1 text-[13px]">
             {faoliyat.map((a) => <li key={a.id} className="flex gap-2"><span className="w-36 shrink-0 text-text-mute">{new Date(a.vaqt).toLocaleString(tilLocale())}</span><span><b>{a.ism ?? '—'}</b> {t(FAAL_NOMI[a.amal] ?? a.amal)}{a.tafsilot ? `: ${a.tafsilot}` : ''}</span></li>)}
-            {!faoliyat.length && !yuk && <li className="text-text-mute">{t('Faoliyat yo‘q.')}</li>}
+            {!faoliyat.length && !yuk && !xato && <li className="text-text-mute">{t('Faoliyat yo‘q.')}</li>}
           </ul>
         )}
 

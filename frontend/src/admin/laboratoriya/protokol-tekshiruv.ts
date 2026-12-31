@@ -124,6 +124,7 @@ export function serverXatosi(code: string | undefined, error: string, maydonlar:
     case 'LAB_YOSH': return { maydon: 'yosh_kun', matn: t('Yosh quyma va sinov sanalariga zid') };
     case 'NARX_NOTOGRI': return { maydon: 'summa', matn: t('Summa manfiy yoki juda katta bo‘lmasligi kerak') };
     case 'MIQDOR_NOTOGRI': return { maydon: 'hajm', matn: t('Hajm 0 dan katta bo‘lishi kerak') };
+    case 'TALAB_OZGARMAYDI': return { maydon: /klass/i.test(error) ? 'marka_sinf' : 'talab_mpa', matn: t('Talabni (klass, MPa) rahbar yoki PTO o‘zgartiradi: laborant faqat natijani yozadi') };
     case 'FAYL_KERAK': return { maydon: 'fayl', matn: t('Protokol faylini (PDF / skan) biriktiring') };
     case 'RAQAM_KERAK': return { maydon: 'raqam', matn: t('Protokol raqamini kiriting') };
     case 'XULOSA_KERAK': return { maydon: 'xulosa', matn: t('«Mos emas» yoki «noma‘lum» uchun xulosa yozing') };

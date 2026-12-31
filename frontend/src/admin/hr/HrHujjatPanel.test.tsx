@@ -40,6 +40,7 @@ describe('HrHujjatPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Kadr hujjatlari/ }));
     const tugma = await screen.findByRole('button', { name: /Excel hujjatni yuklash/ });
     expect((tugma as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('hr-narx-yoq').textContent).toContain('Bepul ko‘rish');
     expect(screen.getByText(/Maosh bazasi sizga yopiq/)).toBeTruthy();
   });
 

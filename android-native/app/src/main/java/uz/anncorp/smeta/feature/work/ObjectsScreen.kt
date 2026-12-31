@@ -58,12 +58,15 @@ internal fun toQ(res: Resources, rows: List<TreeRow>, selectedId: Long?): List<Q
             r.key, r.depth, r.level, r.title ?: res.getString(if (r.level == 0) R.string.ier_no_loyiha else R.string.ier_no_shartnoma),
             r.holat?.takeIf { it.isNotBlank() }?.let { holatLabel(res, it) }, res.getString(R.string.ier_count, r.objects), r.open,
             r.agg.qqsBilan?.let(::formatMoneyShort), r.agg.ustamali?.let(::formatMoneyShort), r.agg.ustamasiz?.let(::formatMoneyShort),
-            if (r.agg.partial) res.getString(R.string.ier_partial, r.agg.missing) else null,
+            listOfNotNull(
+                if (r.agg.partial) res.getString(R.string.ier_partial, r.agg.missing) else null,
+                if (r.agg.namuna > 0) res.getString(R.string.ier_namuna_izoh) else null,
+            ).joinToString(" · ").ifEmpty { null },
         )
         is LeafRow -> r.leaf.let { l ->
             QTreeLeaf(
                 r.key, r.depth,
-                QObjectRow(l.id, l.name, l.type, l.rows, l.unpriced, l.qqsBilan?.let(::formatMoneyShort), l.ustamali?.let(::formatMoneyShort), l.ustamasiz?.let(::formatMoneyShort), l.factPct?.let { formatPercent(it) }, l.f2Pct?.let { formatPercent(it) }),
+                QObjectRow(l.id, l.name, if (l.namuna) res.getString(R.string.ier_namuna) else l.type, l.rows, l.unpriced, l.qqsBilan?.let(::formatMoneyShort), l.ustamali?.let(::formatMoneyShort), l.ustamasiz?.let(::formatMoneyShort), l.factPct?.let { formatPercent(it) }, l.f2Pct?.let { formatPercent(it) }),
                 l.id == selectedId,
             )
         }

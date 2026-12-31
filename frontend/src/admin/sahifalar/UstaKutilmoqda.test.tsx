@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({ sbUstaQaror: vi.fn(), sbUstaQoralamalarOl: vi.fn
 vi.mock('../../api/t2-usta', () => api);
 const nar = vi.hoisted(() => ({ naryadlarOl: vi.fn() }));
 vi.mock('../../api/t2-naryad', () => nar);
-vi.mock('../../api/supabase', () => ({ yangiOperationId: () => 'op-q' }));
+vi.mock('../../api/supabase', () => ({ sbOqi: async () => ({ ok: true, qatorlar: [] }), yangiOperationId: () => 'op-q' }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
 
 import { MemoryRouter } from 'react-router-dom';

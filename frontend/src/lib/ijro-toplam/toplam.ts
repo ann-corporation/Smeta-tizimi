@@ -9,6 +9,7 @@ import { imzoHolati, qoralamaSababi } from '../aosr-hayot';
 import type { FotoElement } from '../foto-dalil';
 import type { JurnalQisqa } from '../jurnallar/reestr';
 import { amaldami } from '../loyihachi/chizma-ruxsat';
+import { labVaraqlari } from '../laboratoriya/varaqlar';
 import type { Kamchilik } from '../nuqson/royxat';
 import type { GeodezYozuv, NazoratYozuv, SxemaYozuv } from '../quruvchi/sifat';
 import type { RazdelInfo } from '../razdel-xaritasi';
@@ -135,7 +136,8 @@ export function reestrYig(m: Manbalar): Yozuv[] {
   }
   for (const l of olish(m.lab)) {
     if (l.holat === 'bekor') continue;
-    const fayllar = bitta(l.fayl_document_id ? Number(l.fayl_document_id) || null : null, null, `Протокол-${l.raqam}.pdf`);
+    const varaqlar = labVaraqlari(l);
+    const fayllar = varaqlar.map((id, i) => ({ documentId: id, nom: i ? `Протокол-${l.raqam}_лист-${i + 1}.pdf` : `Протокол-${l.raqam}.pdf` }));
     const belgilar: Belgi[] = l.natija === 'mos' ? [] : [l.natija];
     if (!fayllar.length) belgilar.push('fayl_yoq');
     out.push({

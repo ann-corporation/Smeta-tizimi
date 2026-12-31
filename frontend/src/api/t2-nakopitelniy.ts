@@ -234,12 +234,12 @@ async function toliqOqi(obyektId: number, davr: string | null | undefined, faqat
 
 export type ShartnomaSvodJavob = { ok: true; generated_at: string; shartnomalar: SvodShartnoma[] };
 
-export async function shartnomaSvodOl(kompaniyaId: number): Promise<{ ok: true; natija: ShartnomaSvodJavob } | { ok: false; error: string }> {
+export async function shartnomaSvodOl(kompaniyaId: number): Promise<{ ok: true; natija: ShartnomaSvodJavob } | { ok: false; error: string; code?: string }> {
   try {
     await ogirYuklashKut(); // Nakopitelniy sahifalari bilan bir vaqtda DB ni to'yintirmasin (prod 2026-10-27).
     const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'shartnoma_svod_v1', kompaniya_id: kompaniyaId }) });
-    const j = await r.json() as { ok: boolean; natija?: ShartnomaSvodJavob; error?: string };
-    if (!j.ok || !j.natija || !Array.isArray(j.natija.shartnomalar)) return { ok: false, error: j.error || 'Svodni o‘qib bo‘lmadi.' };
+    const j = await r.json() as { ok: boolean; natija?: ShartnomaSvodJavob; error?: string; code?: string };
+    if (!j.ok || !j.natija || !Array.isArray(j.natija.shartnomalar)) return { ok: false, error: j.error || 'Svodni o‘qib bo‘lmadi.', code: j.code };
     return { ok: true, natija: j.natija };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }

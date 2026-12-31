@@ -279,8 +279,9 @@ fun AosrScreen(c: Ctx) {
     val lang = I18n.lang
     val webScope = rememberCoroutineScope()
     if (c.sv.demo) { QHint(T("Demo rejimida AOSR yozuvlari yo'q")); return }
+    var eski by remember(c.place.companyId) { mutableStateOf<Long?>(null) }
     val ctx = remember(c.sv, c.place.companyId, c.objects, c.obj, c.me.role, lang) {
-        val tr = uz.anncorp.qurai.ui.kompaniya.KTransport { path, method, body -> c.sv.api.bff(path, method, body).let { uz.anncorp.qurai.ui.kompaniya.KRes(it.status, it.body, it.code) } }
+        val tr = keshliTransport(c.sv, c.place.companyId) { eski = it }
         val up = uz.anncorp.smeta.core.data.EvidenceUploader(c.sv.api)
         uz.anncorp.qurai.ui.aosr.AosrContext(
             api = uz.anncorp.qurai.ui.aosr.AosrApi(tr, c.place.companyId) { UUID.randomUUID().toString() },
@@ -303,6 +304,7 @@ fun AosrScreen(c: Ctx) {
         )
     }
     Page(T("AOSR"), T("Yashirin ishlar dalolatnomalari: yaratish, komissiya, imzo holati, fayl biriktirish")) {
+        uz.anncorp.qurai.ui.kompaniya.KEskiQator(eski, { st(it) })
         androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState())) { uz.anncorp.qurai.ui.aosr.AosrBolimi(ctx) }
     }
 }

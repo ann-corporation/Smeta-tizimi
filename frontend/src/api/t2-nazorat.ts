@@ -14,6 +14,8 @@ export type NazoratObyektSon = {
 };
 export type NazoratUy = {
   obyektlar: NazoratObyektSon[];
+  /** Menga kelgan ko'rik chaqiruvlari (20270303183000); eski serverda kalit yo'q. */
+  chaqiruvlar?: import('./t2-korik-chaqiruv').MengaChaqiruv[];
   jami: { aosr_kutayotgan: number; f2_kutayotgan: number; pred_ochiq: number; pred_qayta_tekshiruv: number; pred_kechikkan: number; bugungi_tekshiruv: number; qoralama_tekshiruv: number };
 };
 export type TekshiruvQisqa = {
@@ -27,7 +29,7 @@ export type TekshiruvTafsilot = {
 };
 export type AosrKorik = {
   taqdim_id: number; aosr_id: number;
-  protokollar: Array<{ id: number; raqam: string | null; sana: string | null; sinov_turi: string | null; konstruksiya: string | null; marka: string | null; natija: string | null; laboratoriya: string | null; document_id: number | null; fayl: string | null }>;
+  protokollar: Array<{ id: number; raqam: string | null; sana: string | null; sinov_turi: string | null; konstruksiya: string | null; marka: string | null; natija: string | null; laboratoriya: string | null; document_id: number | null; fayl: string | null; varaqlar?: Array<{ document_id: number; fayl: string | null }> }>;
   fotolar: Array<{ document_id: number; fayl: string | null; mime: string | null }>;
   ishlar: Array<{ qator_id: number; kod: string | null; nom: string | null; birlik: string | null }>;
 };
@@ -113,7 +115,7 @@ export const eslatmaYoz = (k: number, p: { aloqaId: number; turi: 'remark' | 'pr
 export type QabulQator = import('./t2-tomon').HajmQator & {
   qoldiq_hajm: number | null;
   aosr_hujjat: Array<{ taqdim_id: number; nom: string; holat: string }>;
-  lab: Array<{ protokol_id: number; raqam: string; sana: string | null; natija: string; document_id: number | null }>;
+  lab: Array<{ protokol_id: number; raqam: string; sana: string | null; natija: string; document_id: number | null; varaqlar?: number[] | null }>;
   foto: number[];
   chizma: Array<{ taqdim_id: number; marka: string; varaq: string; revizya: number }>;
 };

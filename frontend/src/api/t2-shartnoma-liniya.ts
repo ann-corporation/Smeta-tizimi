@@ -12,6 +12,8 @@ export type LiniyaShartnoma = {
   id: number; loyiha_id: number | null; raqam: string; nom: string | null; turi: string | null; asosiy: boolean; holat: string;
   summa_bez_nds: number | null; nds: number | null; jami_nds_bilan: number | null; izoh: string | null; versiya: number;
   tomonlar: LiniyaTomon[]; obyektlar: number[];
+  /** Summalar shu xodimning huquqida emas (20270303210700): null, lekin «kiritilmagan» emas - saqlash ham bloklanadi (summa o'chib ketmasin). */
+  summa_yashirin?: boolean;
 };
 export type LiniyaObyekt = { id: number; nom: string; loyiha_id: number | null; asosiy_shartnoma_id: number | null };
 export type LiniyaLoyiha = { id: number; nom: string; holat: string | null };
@@ -26,9 +28,9 @@ async function shartnomaLiniyaOlYakka(kompaniyaId: number): Promise<{ ok: true; 
     const j = await r.json() as { ok: boolean; natija?: Liniya; error?: string };
     if (!j.ok || !j.natija) return { ok: false, error: j.error || 'Liniyani o‘qib bo‘lmadi.' };
     // Chegara (qoida 16): kutilgan ro'yxatlar massiv bo'lmasa — oddiy xato (sahifa `.find` da yiqilmasin).
-    const n = j.natija as Partial<Liniya>;
+    const n = j.natija as Partial<Liniya> & { summa_yashirin?: boolean };
     if (!Array.isArray(n.obyektlar) || !Array.isArray(n.shartnomalar)) return { ok: false, error: 'Liniya javobi kutilgan shaklda emas.' };
-    return { ok: true, natija: { ...j.natija, loyihalar: Array.isArray(n.loyihalar) ? n.loyihalar : [], rollar: Array.isArray(n.rollar) ? n.rollar : [], turlar: Array.isArray(n.turlar) ? n.turlar : [] } };
+    return { ok: true, natija: { ...j.natija, ...(n.summa_yashirin ? { shartnomalar: n.shartnomalar.map((s) => ({ ...s, summa_yashirin: true })) } : {}), loyihalar: Array.isArray(n.loyihalar) ? n.loyihalar : [], rollar: Array.isArray(n.rollar) ? n.rollar : [], turlar: Array.isArray(n.turlar) ? n.turlar : [] } };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 
@@ -47,6 +49,7 @@ export function shartnomaSaqlaV2(p: {
   });
 }
 
+export const SUMMA_YOPIQ_XATO = 'Shartnoma summasi sizga yopiq, shuning uchun shartnoma yozuvini bu yerdan o‘zgartirib bo‘lmaydi.';
 export function liniyaXato(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''} ${r?.xabar ?? ''}`;
   const band = /OBYEKT_BOSHQA_ASOSIY:\s*([^\n]+)/.exec(m);

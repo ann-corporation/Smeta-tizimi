@@ -103,6 +103,13 @@ fun UstamaMalumot?.uchlik(kesim: Kesim, ustamasiz: Double?): QiymatUchlik {
     return qiymatUchligi(hisob(kesim, podval, koef), ustamasiz)
 }
 
+/** A cut given as category code -> direct cost (null code = unknown category): the same triple as [uchlik]. */
+fun UstamaMalumot?.kesimUchligi(summalar: Map<String?, Double>): QiymatUchlik {
+    val k = bosKesim()
+    summalar.forEach { (kat, s) -> kesimgaQosh(k, kat, s) }
+    return uchlik(k, summalar.values.sum())
+}
+
 /** A journal row's fakt cut + total (site `taxminKesim`): a work has no price of its own - its resources' sum; a resource without a smeta price falls to the F2 unit price. */
 class QatorFaktKesimi(val fakt: Kesim, val faktSumma: Double)
 

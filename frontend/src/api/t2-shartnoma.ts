@@ -11,7 +11,7 @@
  *
  * ⚠️ Alohida faylda — `supabase.ts` umumiy fayl.
  */
-import { sbOqi } from './supabase';
+import { sbOqi, yangiOperationId } from './supabase';
 import { trackEntityCommand } from './entity-consistency';
 
 /* ── Shartnoma ────────────────────────────────────────────────────── */
@@ -199,7 +199,7 @@ export function sbT2ShartnomaSaqla(p: {
   zakazchik?: ZakazchikRekvizit;
 }): Promise<ShartnomaNatija> {
   return trackEntityCommand('shartnoma', p.kompaniyaId, yoz({
-    amal: 'shartnoma_saqla', kompaniya_id: p.kompaniyaId,
+    amal: 'shartnoma_saqla', kompaniya_id: p.kompaniyaId, operation_id: yangiOperationId(),
     raqam: p.raqam, nom: p.nom, taraf: p.taraf, sana: p.sana,
     summa_bez_nds: p.summaBezNds, nds: p.nds, jami_nds_bilan: p.jamiNdsBilan,
     chel_stavka: p.chelStavka, izoh: p.izoh, kutilgan_versiya: p.kutilganVersiya,

@@ -28,6 +28,7 @@ describe('grafik shlyuzi', () => {
   });
   it('xato javoblari ichki matnni sizdirmaydi', () => {
     expect(xatoJavobi(JSON.stringify({ code: '42501', message: 'TOMON_RUXSAT_YOQ' })).status).toBe(403);
+    expect(xatoJavobi(JSON.stringify({ code: '42501', message: 'OBYEKT_YOPIQ' }))).toMatchObject({ status: 403, body: { code: 'OBYEKT_YOPIQ' } });
     expect(xatoJavobi(JSON.stringify({ code: '42501', message: 'GRAFIK_RUXSAT_YOQ' })).body.code).toBe('RUXSAT_YOQ');
     const e = xatoJavobi(JSON.stringify({ code: 'XX000', message: 'select * from secret' }));
     expect(e.status).toBe(502);

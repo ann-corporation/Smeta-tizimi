@@ -13,7 +13,7 @@ import { hujjatKodi, hujjatShartnomaTuri } from '../lib/hujjat-katalog/turlar';
 
 export type ShartnomaHujjatTur = 'asosiy' | 'ds' | 'ilova' | 'boshqa';
 
-export type ShartnomaDs = { id: number; raqam: string; sana: string; jami_nds_bilan: number; izoh: string | null; versiya: number };
+export type ShartnomaDs = { id: number; raqam: string; sana: string; jami_nds_bilan: number | null; izoh: string | null; versiya: number };
 export type ShartnomaFayl = {
   id: number; ds_id: number | null; tur: ShartnomaHujjatTur; izoh: string | null; yaratildi: string;
   document_id: number; original_filename: string | null; mime_type: string | null; size_bytes: number | null; sha256: string | null;
@@ -21,7 +21,7 @@ export type ShartnomaFayl = {
 };
 export type BoglanmaganFayl = { document_id: number; original_filename: string | null; size_bytes: number | null; yuklangan: string };
 export type ShartnomaHujjatlar = {
-  shartnoma: { id: number; raqam: string; sana: string | null; nom: string | null; predmet: string | null; jami_nds_bilan: number | null; holat: string; versiya: number };
+  shartnoma: { id: number; raqam: string; sana: string | null; nom: string | null; predmet: string | null; jami_nds_bilan: number | null; summa_yashirin?: boolean; holat: string; versiya: number };
   ds: ShartnomaDs[]; hujjatlar: ShartnomaFayl[]; boglanmagan: BoglanmaganFayl[];
 };
 

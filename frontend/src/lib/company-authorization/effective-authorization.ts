@@ -29,6 +29,10 @@ export const PERMISSIONS = [
   'sales.read','sales.write','sales.price','sales.payment',
   // Darvoza jurnali (20270220100000)
   'gate.write',
+  // Kassa daftari va orderi (20270303210000): qolgan moliya emas
+  'cash.read','cash.write',
+  // Geodezist: ijro sxemasi va geodezik akt (20270303210000)
+  'survey.write',
 ] as const;
 export type PermissionCode = typeof PERMISSIONS[number];
 
@@ -43,6 +47,8 @@ export const MEMBERSHIP_ROLES = [
   'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert',
   // Darvoza va oddiy ishchi (20270220100000)
   'qorovul', 'ishchi',
+  // Idora rollari (20270303210000_t2_idora_rollar_v1)
+  'bosh_muhandis', 'smetachi', 'kassir', 'geodezist',
 ] as const;
 export type CompanyMembershipRole = typeof MEMBERSHIP_ROLES[number];
 /**
@@ -141,10 +147,16 @@ export const ROLE_PERMISSIONS: Record<CompanyMembershipRole, PermissionCode[]> =
   ekspert: ['company.read','project.read','object.read','document.read','document.write','smeta.read','narx.read'],
   qorovul: ['company.read','self.work.read','gate.write'],
   ishchi: ['company.read','self.work.read'],
+  // Idora rollari (20270303210000) — ANIQ ro'yxat: bosh muhandis pul hisoboti va kadrni, smetachi fakt/F-2 yozishni, kassir kassadan boshqa hech narsani, geodezist faqat ijro sxemasi va geodezik aktni ko'radi.
+  bosh_muhandis: ['company.read','project.read','object.read','document.read','document.write','smeta.read','narx.read','fakt.read','f2.read','f2.approve',
+    'quality.read','quality.inspect','quality.decide','design.read','warehouse.read','machinery.read'],
+  smetachi: ['company.read','project.read','object.read','document.read','document.write','smeta.read','smeta.write','narx.read','narx.write','fakt.read','f2.read','design.read'],
+  kassir: ['company.read','cash.read','cash.write'],
+  geodezist: ['company.read','self.work.read','survey.write'],
 };
 
 const EKOTIZIM_ROLLARI = new Set<string>(['omborchi','mexanik','kadr','taminotchi','usta','brigadir','haydovchi','inspektor','loyihachi','sotuvchi',
-  'yurist','laborant','dispetcher','sifat','mehnat_muhofaza','tender','ekspert','qorovul','ishchi']);
+  'yurist','laborant','dispetcher','sifat','mehnat_muhofaza','tender','ekspert','qorovul','ishchi','bosh_muhandis','smetachi','kassir','geodezist']);
 /** Mavjud rollarga faqat yangi domen capability lari (SQL bilan bir xil). */
 const ESKI_ROLGA_QOSHIMCHA: Partial<Record<CompanyMembershipRole, PermissionCode[]>> = {
   rahbar: ['procurement.read','logistics.read','warehouse.read','quality.read','design.read','hr.read','payroll.read','machinery.read','sales.read'],

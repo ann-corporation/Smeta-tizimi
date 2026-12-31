@@ -14,6 +14,8 @@ on:
       - 'supabase/tests/lab-oraliq-pglite.mjs'
       - 'supabase/migrations/*t2_lab_beton_fakt*'
       - 'supabase/tests/lab-beton-fakt-pglite.mjs'
+      - 'supabase/migrations/*t2_lab_laborant*'
+      - 'supabase/tests/lab-laborant-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -39,3 +41,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-namuna-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-oraliq-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-beton-fakt-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-laborant-pglite.mjs

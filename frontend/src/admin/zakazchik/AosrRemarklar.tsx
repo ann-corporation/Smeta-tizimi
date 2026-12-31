@@ -26,7 +26,7 @@ export function AosrRemarklar({ kompaniyaId, aosrId, taqdimId, taqdimHolat, kelg
   const yoz = async () => {
     setBand(true); const r = await aosrRemarkYoz(kompaniyaId, { taqdimId, sarlavha, matn }); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Remark yozildi, akt tuzatishga qaytarildi'), 'ok'); setSarlavha(''); setMatn(''); void ol(); yangila?.();
+    toast(r.natija?.taqdim_holat === 'tuzatish' ? t('Remark yozildi, akt tuzatishga qaytarildi') : t('Remark yozildi, pudratchiga xabar ketdi'), 'ok'); setSarlavha(''); setMatn(''); void ol(); yangila?.();
   };
   const qaytaYubor = async () => {
     setBand(true); const r = await aosrQaytaYubor(kompaniyaId, aosrId); setBand(false);

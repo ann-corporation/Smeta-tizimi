@@ -1,0 +1,134 @@
+{
+  "Aylanib chiqish": {
+    "ru": "Обход территории",
+    "en": "Patrol rounds"
+  },
+  "belgilagan: {kim}": {
+    "ru": "установил: {kim}",
+    "en": "set by: {kim}"
+  },
+  "Saqlandi: qorovul ekranida o‘zgaradi": {
+    "ru": "Сохранено: изменится на экране охранника",
+    "en": "Saved: it will change on the guard’s screen"
+  },
+  "Qorovul hududni aylanib chiqadi": {
+    "ru": "Охранник обходит территорию",
+    "en": "The guard walks the site"
+  },
+  "Qancha vaqtda bir marta": {
+    "ru": "Как часто",
+    "en": "How often"
+  },
+  "Jami {n} marta": {
+    "ru": "Всего обходов: {n}",
+    "en": "{n} rounds in total"
+  },
+  "Internet sekin. Yozavering: hammasi telefonda saqlanadi va o‘zi ketadi.": {
+    "ru": "Интернет медленный. Продолжайте записывать: всё сохраняется в телефоне и отправится само.",
+    "en": "The connection is slow. Keep recording: everything is saved on the phone and will be sent automatically."
+  },
+  "Telefoningiz soati {n} daqiqaga adashgan. Yozuvlar to‘g‘ri vaqt bilan saqlanadi.": {
+    "ru": "Часы телефона сбиты на {n} мин. Записи сохраняются с правильным временем.",
+    "en": "Your phone clock is off by {n} min. Entries are saved with the correct time."
+  },
+  "Kechagi yozuvlar": {
+    "ru": "Вчерашние записи",
+    "en": "Yesterday’s entries"
+  },
+  "Bu mashina {s} dan beri ichkarida: chiqqani yozilmagan.": {
+    "ru": "Эта машина на территории с {s}: выезд не записан.",
+    "en": "This vehicle has been inside since {s}: its exit was not recorded."
+  },
+  "Avval chiqqanini yozish": {
+    "ru": "Сначала записать выезд",
+    "en": "Record its exit first"
+  },
+  "Baribir kirdi": {
+    "ru": "Всё равно въехала",
+    "en": "It did enter"
+  },
+  "Bu kutilgan yuk: {nom}": {
+    "ru": "Это ожидаемый груз: {nom}",
+    "en": "This is an expected delivery: {nom}"
+  },
+  "Darvozadan kirdi, hali qabul qilinmagan: {n} ta": {
+    "ru": "Въехали через проходную, ещё не приняты: {n}",
+    "en": "Came through the gate, not yet received: {n}"
+  },
+  "Yuki noma‘lum": {
+    "ru": "Груз неизвестен",
+    "en": "Load unknown"
+  },
+  "{s} da chiqib ketgan, qabul yozilmagan": {
+    "ru": "Выехала в {s}, приёмка не записана",
+    "en": "Left at {s}, no receipt recorded"
+  },
+  "Yetkazuvchi hali «Topshirdim» demagan: qabul shundan keyin ochiladi.": {
+    "ru": "Поставщик ещё не нажал «Сдал»: приёмка откроется после этого.",
+    "en": "The supplier has not pressed “Handed over” yet: receiving opens after that."
+  },
+  "Darvozadagi rasm": {
+    "ru": "Фото с проходной",
+    "en": "Photo from the gate"
+  },
+  "Ko‘chirish hujjati bilan keldi: zaxiraga allaqachon yozilgan, qayta kirim qilmang.": {
+    "ru": "Прибыло по документу перемещения: уже учтено в остатке, повторно не приходуйте.",
+    "en": "Arrived on a transfer document: already in stock, do not receive it again."
+  },
+  "Bu mashina yuki allaqachon qabul qilingan. Yana material bo‘lsa — mashinani ro‘yxatdan qaytadan tanlang.": {
+    "ru": "Груз этой машины уже принят. Если есть ещё материал — выберите машину в списке заново.",
+    "en": "This vehicle’s load has already been received. If there is more material, select the vehicle in the list again."
+  },
+  "Qorovul bu yozuvni tuzatgan. Mashinani ro‘yxatdan qaytadan tanlang yoki mashinasiz qabul qiling.": {
+    "ru": "Охранник исправил эту запись. Выберите машину в списке заново или примите без машины.",
+    "en": "The guard corrected this entry. Select the vehicle in the list again or receive without a vehicle."
+  },
+  "Shu mashinadan yana material": {
+    "ru": "Ещё материал с этой машины",
+    "en": "More material from this vehicle"
+  },
+  "har {n} soatda": {
+    "ru": "каждые {n} ч",
+    "en": "every {n} h"
+  },
+  "har {n} daqiqada": {
+    "ru": "каждые {n} мин",
+    "en": "every {n} min"
+  },
+  "Aylanib chiqish so‘ralmaydi": {
+    "ru": "Обход не требуется",
+    "en": "Rounds are not required"
+  },
+  "Sutka bo‘yi, {oraliq}": {
+    "ru": "Круглосуточно, {oraliq}",
+    "en": "Around the clock, {oraliq}"
+  },
+  "{a} dan {b} gacha, {oraliq}": {
+    "ru": "с {a} до {b}, {oraliq}",
+    "en": "from {a} to {b}, {oraliq}"
+  },
+  "Hali aylanilmagan": {
+    "ru": "Обхода ещё не было",
+    "en": "No round yet"
+  },
+  "Oxirgi aylanish {n} daqiqa oldin": {
+    "ru": "Последний обход {n} мин назад",
+    "en": "Last round {n} min ago"
+  },
+  "Aylanish vaqtini tekshiring.": {
+    "ru": "Проверьте время обхода.",
+    "en": "Check the round times."
+  },
+  "Oraliq 15 daqiqadan kam va aylanish vaqtidan uzun bo‘lmasin.": {
+    "ru": "Интервал не должен быть меньше 15 минут и длиннее времени обхода.",
+    "en": "The interval must be at least 15 minutes and no longer than the round window."
+  },
+  "Aylanish sozlamasini tekshiring.": {
+    "ru": "Проверьте настройку обхода.",
+    "en": "Check the round settings."
+  },
+  "Buyurtma bo‘yicha keldi: qabulini prorab, PTO yoki ta’minotchi yozadi.": {
+    "ru": "Прибыло по заказу: приёмку оформляет прораб, ПТО или снабженец.",
+    "en": "Arrived on an order: the foreman, PTO or procurement records the receipt."
+  }
+}

@@ -2,14 +2,14 @@
  * QOROVULNING ISH JOYI (telefon, /admin/bugun): avval «Sizdan kutilmoqda», keyin olti katta tugma, hozir ichkaridagilar rasmi va bugungi lenta.
  * Kutilgan yuk ro'yxatdan bosib qabul qilinadi (raqam yoki hujjat nomeri so'ralmaydi). Har yozuv avval telefonga saqlanadi; o'zgartirib bo'lmaydi — xatosi yangi yozuv bilan tuzatiladi.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AlertTriangle, Ban, CheckCircle2, CloudOff, Footprints, Minus, PackageCheck, Plus, Truck, User, Users, WifiOff } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
-import { darvozaXato } from '../../api/t2-darvoza';
+import { darvozaOl, darvozaXato, serverSoatFarqi } from '../../api/t2-darvoza';
 import { ModalOyna } from '../../components/pto-workspace/ModalOyna';
 import { IyerarxiyaTanlagich } from '../../umumiy/ui/IyerarxiyaTanlagich';
 import { toast } from '../../umumiy/ui/Toast';
-import { soat, vazifalar, YOZUV_NOMI, type Vazifa } from '../../lib/darvoza/mantiq';
+import { kunSiljit, raqamNotogri, raqamTozala, soat, vazifalar, YOZUV_NOMI, type Vazifa } from '../../lib/darvoza/mantiq';
 import type { DvYozuv, Ichkarida, Kutilgan, YangiYozuv } from '../../lib/darvoza/tur';
 import { t } from '../../i18n/til';
 import { Blok, FotoTugma, IchkaridaRasmi, Katta, Lenta } from './qismlar';
@@ -30,8 +30,6 @@ export default function DarvozaUyi() {
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const d = useDarvoza(kid, uid, tanlangan);
   const [oyna, setOyna] = useState<Oyna | null>(null);
-  const [hozir, setHozir] = useState(() => Date.now());
-  useEffect(() => { const id = setInterval(() => setHozir(Date.now()), 60_000); return () => clearInterval(id); }, []);
   const h = d.holat;
 
   const yoz: Yozish = async (y, foto) => {
@@ -55,7 +53,7 @@ export default function DarvozaUyi() {
   else if (!h && d.xato) mazmun = <Xabar matn={t(darvozaXato(d.xato))} amal={<Katta onClick={() => void d.yangila()}>{t('Qayta urinish')}</Katta>} />;
   else if (!h) mazmun = <div role="status" aria-busy="true" aria-label={t('Yuklanmoqda…')} className="flex flex-col gap-3"><div className="skel h-16 rounded-[var(--radius-md)]" /><div className="skel h-40 rounded-[var(--radius-md)]" /></div>;
   else {
-    const v = vazifalar(h, hozir, t);
+    const v = vazifalar(h, d.hozir, t);
     mazmun = <>
       <Blok nom={t('Sizdan kutilmoqda')}>
         {v.length === 0 && <div className="flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--ok-soft)] p-4 text-[16px] font-semibold text-text"><CheckCircle2 size={24} className="shrink-0 text-ok" aria-hidden="true" />{t('Hammasi joyida. Kirgan-chiqqanni belgilab turing.')}</div>}
@@ -79,6 +77,7 @@ export default function DarvozaUyi() {
         <IchkaridaRasmi royxat={h.ichkarida} onTanla={(i) => setOyna({ t: 'chiqdi', i })} />
       </Blok>
       <Blok nom={t('Bugun')}><Lenta yozuvlar={h.yozuvlar} kompaniyaId={kid} onTuzat={(y) => setOyna({ t: 'tuzat', y })} /></Blok>
+      <Kecha key={`${h.obyekt.id}:${h.bugun}`} kid={kid} obyektId={h.obyekt.id} kun={kunSiljit(h.bugun, -1)} onTuzat={(y) => setOyna({ t: 'tuzat', y })} />
     </>;
   }
 
@@ -90,7 +89,8 @@ export default function DarvozaUyi() {
         {tanlangan != null && <button type="button" onClick={() => setTanlangan(null)} className="min-h-11 text-[14px] font-semibold text-[var(--accent-text)]">{t('Boshqa darvoza')}</button>}
       </header>
       {(!d.onlayn || d.eski != null) && <div role="status" className="flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--warn-soft)] p-3 text-[14px] text-text"><WifiOff size={18} className="shrink-0" aria-hidden="true" />
-        <span>{d.xato && d.xato !== 'NETWORK' ? t(darvozaXato(d.xato)) : t('Internet yo‘q. Yozavering: hammasi telefonda saqlanadi va o‘zi ketadi.')}{d.eski != null && ` ${t('Ro‘yxat {s} dagi holat.', { s: soat(new Date(d.eski).toISOString()) })}`}</span></div>}
+        <span>{d.xato && d.xato !== 'NETWORK' ? t(darvozaXato(d.xato)) : !d.onlayn || d.xato ? t('Internet yo‘q. Yozavering: hammasi telefonda saqlanadi va o‘zi ketadi.') : t('Internet sekin. Yozavering: hammasi telefonda saqlanadi va o‘zi ketadi.')}{d.eski != null && ` ${t('Ro‘yxat {s} dagi holat.', { s: soat(new Date(d.eski).toISOString()) })}`}</span></div>}
+      {serverSoatFarqi() !== 0 && <p role="status" className="m-0 rounded-[var(--radius-md)] bg-[var(--warn-soft)] p-3 text-[14px] text-text">{t('Telefoningiz soati {n} daqiqaga adashgan. Yozuvlar to‘g‘ri vaqt bilan saqlanadi.', { n: Math.round(Math.abs(serverSoatFarqi()) / 60_000) })}</p>}
       {d.kutmoqda > 0 && <div role="status" data-testid="darvoza-navbat" className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface-2 p-3 text-[14px] text-text"><span className="flex items-center gap-2"><CloudOff size={18} aria-hidden="true" />{t('Hali ketmagan yozuv: {n} ta', { n: d.kutmoqda })}</span>
         <button type="button" className="fz-btn" onClick={() => void d.yubor()}>{t('Hozir yuborish')}</button></div>}
       {d.rad.map((y) => { const p = y.payload as YangiYozuv; return (
@@ -107,17 +107,39 @@ export default function DarvozaUyi() {
   );
 }
 
+/** Kechagi yozuvlar: tungi navbat yarim tundan o'tadi — 23:50 dagi xatoni ertalab ham tuzatish mumkin. Bosilganda o'qiladi (internet kerak). */
+function Kecha({ kid, obyektId, kun, onTuzat }: { kid: number; obyektId: number; kun: string; onTuzat: (y: DvYozuv) => void }) {
+  const [y, setY] = useState<DvYozuv[] | null>(null); const [xato, setXato] = useState(''); const [band, setBand] = useState(false);
+  const ol = async () => {
+    setBand(true); setXato('');
+    const r = await darvozaOl(kid, obyektId, kun);
+    setBand(false);
+    if (r.ok && r.natija.t === 'obyekt') setY(r.natija.holat.yozuvlar); else setXato(t(darvozaXato(r.ok ? '' : r.code)));
+  };
+  if (y) return <Blok nom={t('Kecha')}><Lenta yozuvlar={y} kompaniyaId={kid} onTuzat={(q) => { setY(null); onTuzat(q); }} /></Blok>;
+  return <div className="flex flex-col gap-2"><Katta disabled={band} onClick={() => void ol()}>{t('Kechagi yozuvlar')}</Katta>{xato && <p role="alert" className="m-0 text-[14px] text-danger">{xato}</p>}</div>;
+}
+
 const Xabar = ({ matn, amal }: { matn: string; amal?: ReactNode }) => <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-4 text-[16px] text-text" role="status">{matn}{amal}</div>;
 
 function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h: NonNullable<ReturnType<typeof useDarvoza>['holat']>; yop: () => void; boshqa: (o: Oyna) => void; yoz: Yozish }) {
   const [raqam, setRaqam] = useState(oyna.t === 'kutilgan' ? oyna.k.raqam ?? '' : '');
   const [ism, setIsm] = useState(oyna.t === 'kutilgan' && oyna.k.tur === 'mehmon' ? oyna.k.qayerdan ?? '' : '');
   const [matn, setMatn] = useState('');
-  const [soni, setSoni] = useState(h.sanoq.soni ?? h.sanoq.tabel ?? 0);
+  /* Noma'lum son bo'sh turadi: 0 oldindan yozilsa, bir bosishda «hech kim yo'q» bo'lib ketardi. */
+  const [soni, setSoni] = useState<number | null>(h.sanoq.soni ?? h.sanoq.tabel);
   const [foto, setFoto] = useState<Foto | null>(null);
   const [band, setBand] = useState(false);
   const saqla = async (y: YangiYozuv) => { if (band) return; setBand(true); if (y.tur === 'mashina_kirdi' && y.raqam) raqamEslabQol(kid, y.raqam); await yoz(y, foto); };
-  const kutilgan = (tur: 'mashina' | 'mehmon') => h.kutilayotgan.filter((x) => x.tur === tur);
+  const kutilgan = (tur: 'mashina' | 'mehmon') => h.kutilayotgan.filter((x) => x.tur === tur && (x.manbaTur === 'buyurtma' || x.keldiSoni === 0));
+  /* Bitta mashina — bitta raqam: bo'sh joy, chiziqcha, kirill yoki lotin harfi farq qilmaydi. */
+  const toza = raqamTozala(raqam); const raqamYomon = raqamNotogri(toza);
+  const ichkaridagi = toza ? h.ichkarida.find((i) => i.tur === 'mashina_kirdi' && raqamTozala(i.raqam) === toza) : undefined;
+  const ikkiMarta = ichkaridagi && <div role="alert" className="flex flex-col gap-2 rounded-[var(--radius-md)] bg-[var(--warn-soft)] p-3 text-[15px] text-text">
+    <span>{t('Bu mashina {s} dan beri ichkarida: chiqqani yozilmagan.', { s: soat(ichkaridagi.vaqt) })}</span>
+    <button type="button" className="fz-btn min-h-[48px] justify-center" onClick={() => boshqa({ t: 'chiqdi', i: ichkaridagi })}>{t('Avval chiqqanini yozish')}</button></div>;
+  const kirgiz = ikkiMarta ? t('Baribir kirdi') : t('Kirdi');
+  const raqamXato = raqamYomon && <p role="alert" className="m-0 text-[14px] text-danger">{t('Mashina raqamini tekshiring.')}</p>;
   const kutilganlar = (tur: 'mashina' | 'mehmon') => (kutilgan(tur).length === 0 ? null : <div className="flex flex-col gap-2">
     <p className="m-0 text-[14px] text-text-dim">{t('Kutilganlardan bo‘lsa — bosing:')}</p>
     {kutilgan(tur).map((x) => <Katta key={kalit(x)} className="justify-start text-left" onClick={() => boshqa({ t: 'kutilgan', k: x })}>{tur === 'mashina' ? <Truck size={20} aria-hidden="true" /> : <User size={20} aria-hidden="true" />}{(tur === 'mehmon' ? x.qayerdan : null) ?? x.nom ?? t('Yuk')}</Katta>)}
@@ -128,12 +150,15 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
     case 'mashina': {
       sarlavha = 'Mashina keldi';
       const tez = tezRaqamlar(kid, h.yozuvlar);
+      const mos = toza ? kutilgan('mashina').find((x) => x.raqam && raqamTozala(x.raqam) === toza) : undefined;
       ich = <>{kutilganlar('mashina')}{tez.length > 0 && <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Tez-tez kiradigan mashinalar')}>
-        {tez.map((r) => <button key={r} type="button" aria-pressed={raqam === r} className={`min-h-[48px] rounded-[var(--radius-md)] border px-2 text-[16px] font-semibold text-text ${raqam === r ? 'border-accent bg-accent/15' : 'border-border'}`} onClick={() => setRaqam(r)}>{r}</button>)}
+        {tez.map((r) => <button key={r} type="button" aria-pressed={toza === raqamTozala(r)} className={`min-h-[48px] rounded-[var(--radius-md)] border px-2 text-[16px] font-semibold text-text ${toza === raqamTozala(r) ? 'border-accent bg-accent/15' : 'border-border'}`} onClick={() => setRaqam(r)}>{r}</button>)}
       </div>}<Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={t('masalan: 85 A 000 AA')} />
         <FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
         {!raqam.trim() && !foto && <p className="m-0 text-[13px] text-text-dim">{t('Raqamni yozing yoki rasmga oling: bittasi yetadi.')}</p>}
-        <Katta asosiy disabled={band || (!raqam.trim() && !foto)} onClick={() => void saqla({ tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}) })}>{t('Kirdi')}</Katta></>;
+        {raqamXato}{ikkiMarta}{mos && <p role="status" className="m-0 rounded-[var(--radius-md)] bg-[var(--ok-soft)] p-3 text-[15px] text-text">{t('Bu kutilgan yuk: {nom}', { nom: mos.nom ?? t('Yuk') })}</p>}
+        <Katta asosiy={!ikkiMarta} disabled={band || raqamYomon || (!raqam.trim() && !foto)} onClick={() => void saqla({ tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}),
+          ...(mos ? { matn: mos.nom ?? undefined, manba_tur: mos.manbaTur, manba_id: mos.manbaId } : {}) })}>{kirgiz}</Katta></>;
       break;
     }
     case 'kutilgan': {
@@ -143,9 +168,10 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
         {mash && <Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} autoCapitalize="characters" autoComplete="off" />}
         <FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
         {mash && !raqam.trim() && !foto && <p className="m-0 text-[13px] text-text-dim">{t('Raqamni yozing yoki rasmga oling: bittasi yetadi.')}</p>}
-        <Katta asosiy disabled={band || (mash && !raqam.trim() && !foto)} onClick={() => void saqla(mash
+        {mash && raqamXato}{mash && ikkiMarta}
+        <Katta asosiy={!mash || !ikkiMarta} disabled={band || (mash && (raqamYomon || (!raqam.trim() && !foto)))} onClick={() => void saqla(mash
           ? { tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId }
-          : { tur: 'mehmon_kirdi', ism: ism.trim() || t('Mehmon'), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId })}>{t('Kirdi')}</Katta></>;
+          : { tur: 'mehmon_kirdi', ism: ism.trim() || t('Mehmon'), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId })}>{mash ? kirgiz : t('Kirdi')}</Katta></>;
       break;
     }
     case 'mehmon': {
@@ -184,10 +210,10 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
     case 'sanoq': {
       sarlavha = 'Bugun nechta odam ishda?';
       ich = <>{h.sanoq.tabel != null && <p className="m-0 text-center text-[15px] text-text-dim">{t('Tabelda {n} kishi', { n: h.sanoq.tabel })}</p>}
-        <div className="flex items-center gap-3"><button type="button" aria-label={t('Kamaytirish')} onClick={() => setSoni((n) => Math.max(0, n - 1))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface"><Minus size={34} /></button>
-          <input type="number" inputMode="numeric" min={0} max={9999} aria-label={t('Odam soni')} value={soni} onChange={(e) => setSoni(Math.min(9999, Math.max(0, Math.trunc(Number(e.target.value) || 0))))} className="input num h-20 w-full text-center text-[34px] font-bold" />
-          <button type="button" aria-label={t('Ko‘paytirish')} onClick={() => setSoni((n) => Math.min(9999, n + 1))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface"><Plus size={34} /></button></div>
-        <Katta asosiy disabled={band} onClick={() => void saqla({ tur: 'ishchi_sanoq', soni })}>{t('Saqlash')}</Katta></>;
+        <div className="flex items-center gap-3"><button type="button" aria-label={t('Kamaytirish')} onClick={() => setSoni((n) => Math.max(0, (n ?? 0) - 1))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface"><Minus size={34} /></button>
+          <input type="number" inputMode="numeric" min={0} max={5000} aria-label={t('Odam soni')} value={soni ?? ''} onChange={(e) => setSoni(e.target.value.trim() === '' ? null : Math.min(5000, Math.max(0, Math.trunc(Number(e.target.value) || 0))))} className="input num h-20 w-full text-center text-[34px] font-bold" />
+          <button type="button" aria-label={t('Ko‘paytirish')} onClick={() => setSoni((n) => Math.min(5000, (n ?? 0) + 1))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface"><Plus size={34} /></button></div>
+        <Katta asosiy disabled={band || soni == null} onClick={() => { if (soni != null) void saqla({ tur: 'ishchi_sanoq', soni }); }}>{t('Saqlash')}</Katta></>;
       break;
     }
     case 'aylanma': {
@@ -200,6 +226,7 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
       sarlavha = 'Xavf bor';
       ich = <><div className="flex flex-wrap gap-2">{XAVFLAR.map((x) => <button key={x} type="button" aria-pressed={matn === t(x)} onClick={() => setMatn(t(x))} className={`min-h-11 rounded-full border px-4 text-[15px] ${matn === t(x) ? 'border-accent bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]' : 'border-border bg-surface text-text'}`}>{t(x)}</button>)}</div>
         <textarea rows={2} value={matn} onChange={(e) => setMatn(e.target.value)} aria-label={t('Nima bo‘ldi?')} placeholder={t('Nima bo‘ldi?')} className="input w-full p-3 text-[16px]" /><FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
+        <p className="m-0 text-[13px] text-text-dim">{t('Ismingizni faqat mehnat muhofazasi muhandisi va rahbariyat ko‘radi.')}</p>
         <Katta asosiy disabled={band || matn.trim().length < 2} onClick={() => void saqla({ tur: 'hodisa', matn: matn.trim() })}>{t('Rahbarga xabar berish')}</Katta></>;
       break;
     }
