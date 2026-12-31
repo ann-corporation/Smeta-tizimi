@@ -91,6 +91,6 @@ export async function pulsiz(page: Page) { const t = await butun(page); for (con
 /** Dala odami faqat biriktirilgan obyektni ko'radi (20270303200000): rahbar uni sahna obyektiga biriktiradi (haqiqiy amal bilan). Takror chaqirilsa ham zarari yo'q. */
 export async function biriktir(k: Kuzatuv, S: Sahna, rol: string) {
   await kir(k, 'K', 'boss', '/admin'); const id = (S.K as { id: number; u?: Record<string, number> }).u?.[rol];
-  const r = await k.page.request.post('/api/sb-yoz', { data: { amal: 'mindmap_masul', kompaniya_id: S.K.id, obyekt_id: S.o, foydalanuvchi_id: id, ruxsat: 'write' } });
+  const r = await k.page.request.post('/api/sb-yoz', { data: { amal: 'mindmap_masul', kompaniya_id: S.K.id, operation_id: crypto.randomUUID(), obyekt_id: S.o, foydalanuvchi_id: id, ruxsat: 'write' } });
   expect((await r.json() as { ok?: boolean }).ok, `${rol} obyektga biriktirildi`).toBe(true);
 }

@@ -30,9 +30,12 @@ export default function LabKabinet() {
   return joriy?.id ? <Ichi key={joriy.id} joriy={joriy} uid={foydalanuvchi?.id ?? null} /> : <KompaniyaKerak nima="Laboratoriya" />;
 }
 
+/** Laborantning kuni «Bugun»dan boshlanadi; boshqalar (nazorat, sifat, pudratchi) uchun bu sahifa so'rovlar ro'yxati. */
+const boshRejim = (rol?: string): Rejim => (rol === 'laborant' ? 'bugun' : 'kelgan');
+
 function Ichi({ joriy, uid }: { joriy: { id: number; nom: string; rol?: string }; uid: number | null }) {
   const kompaniyaId = joriy.id;
-  const [rejim, setRejim] = useState<Rejim>(() => eslanganRejim() ?? 'bugun');
+  const [rejim, setRejim] = useState<Rejim>(() => eslanganRejim() ?? boshRejim(joriy.rol));
   useEffect(() => { try { sessionStorage.setItem(REJIM_KALIT, rejim); } catch { /* ixtiyoriy */ } }, [rejim]);
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const [yangilash, setYangilash] = useState(0);
@@ -61,7 +64,7 @@ function Ichi({ joriy, uid }: { joriy: { id: number; nom: string; rol?: string }
       const kl = k.natija;
       setSoni({ kelgan: kl.length, kechikkan: kl.filter((x) => x.kechikkan).length, yuborilgan: y.natija.length });
       // Faqat bitta yo'nalishda so'rov bo'lsa — shuni ko'rsatamiz (laboratoriya kompaniyasi kelganlarni, pudratchi yuborganlarini).
-      if (!kl.length && y.natija.length && joriy.rol !== 'laborant' && (eslanganRejim() ?? 'bugun') === 'bugun') setRejim('yuborilgan');
+      if (!kl.length && y.natija.length && joriy.rol !== 'laborant' && (eslanganRejim() ?? 'kelgan') === 'kelgan') setRejim('yuborilgan');
     });
     return () => { tirik = false; };
   }, [kompaniyaId, yangilash, joriy.rol]);
