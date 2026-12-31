@@ -30,6 +30,10 @@ async function soro(k: Kuzatuv, S: Sahna, nom: string, b: Record<string, unknown
   const j = await (await k.page.request.post('/api/sb', { data: { soro: nom, kompaniya_id: S.K.id, ...b } })).json() as { natija?: Record<string, unknown> }; return (j.natija ?? j) as Record<string, unknown>;
 }
 
+async function soroJadval(k: Kuzatuv, S: Sahna, jadval: string, filtr: string, ustunlar: string) {
+  return (await (await k.page.request.post('/api/sb', { data: { jadval, filtr, ustunlar, kompaniya_id: S.K.id } })).json() as { qatorlar: Record<string, unknown>[] }).qatorlar;
+}
+
 test.describe('maydon yo‘li telefonda', () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
   test.use({ viewport: TEL, hasTouch: true, isMobile: true });
@@ -39,6 +43,13 @@ test.describe('maydon yo‘li telefonda', () => {
     await kir(k, 'K', 'kadr', '/admin');
     for (const [ism, rol] of [['Brigadir Ali', 'brigadir'], ['Usta Vali', 'usta'], ['Ishchi Gani', 'ishchi']])
       await yoz(k, S, 'hr_xodim_saqla_v1', { profil: { ism, lavozim: rol, foydalanuvchi_id: odamlar(S)[rol], rol, grafik: 6, baza_turi: 'donabay', baza_summa: 0, qabul_sana: '2026-01-01' }, obyektlar: [{ obyekt_id: S.o, ulush_foiz: 100 }] });
+  });
+
+  test('tayyorlov: PTO mehnati bor ish qo‘shadi', async ({ k, S }) => {
+    // Sahnadagi mehnatli yagona ish (Beton quyish) oldingi sinovlarda tugatiladi; brigadaga taklif qilinadigan ish kerak.
+    await kir(k, 'K', 'pto', '/admin'); const b = (S as unknown as { bolim: number }).bolim;
+    const v = await soroJadval(k, S, 't2_qator', `id=eq.${b}`, 'id,versiya');
+    await yoz(k, S, 'ish_abc_saqla_v1', { obyekt_id: S.o, command: 'additional', ota_qator_id: b, kutilgan_versiya: v[0]?.versiya, sabab: 'sinov', ish: { nom: 'Suvoq', birlik: 'm2', hajm: 10, kod: 'S-SUVOQ' }, resurslar: [{ nom: 'Ishchi', birlik: 'soat', norma: 2, kat: 'ЧЕЛ', narx: 10000 }] });
   });
 
   test('1. prorab o‘z obyektiga odam biriktiradi', async ({ page, k, S }) => {

@@ -164,5 +164,7 @@
   "Siz imzolagandan keyin hajm yoki narx o‘zgargan: qayta imzolang.": { "ru": "После вашей подписи изменился объём или цена: подпишите заново.", "en": "The quantity or price changed after you signed: sign again." },
   "Brigadadagi ulushingiz; tabel bilan takror to‘lanmaydi.": { "ru": "Ваша доля в бригаде; по табелю повторно не оплачивается.", "en": "Your crew share; it is not paid again through the timesheet." },
   "Donabay (naryad): brigadadagi ulush": { "ru": "Сдельно (наряд): доля в бригаде", "en": "Piecework (work order): crew share" },
-  "Tabel bo‘yicha qism: brigada ulushi alohida ko‘rsatilgan.": { "ru": "Часть по табелю: доля в бригаде показана отдельно.", "en": "The timesheet part: the crew share is shown separately." }
+  "Tabel bo‘yicha qism: brigada ulushi alohida ko‘rsatilgan.": { "ru": "Часть по табелю: доля в бригаде показана отдельно.", "en": "The timesheet part: the crew share is shown separately." },
+  "Smetada mehnati yo‘q ishlar: {n} ta. Ularga naryadni o‘zingiz tuzasiz:": { "ru": "Работ без трудозатрат в смете: {n}. Наряд на них составьте сами:", "en": "Works with no labour in the estimate: {n}. Make the work order for them yourself:" },
+  "Naryadlar sahifasi": { "ru": "Страница нарядов", "en": "Work orders page" }
 }

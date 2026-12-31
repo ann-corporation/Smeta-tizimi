@@ -191,6 +191,8 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
   const [gacha, setGacha] = useState(() => { const [y, m] = oy.split('-').map(Number); return `${oy}-${new Date(y, m, 0).getDate()}`; });
   const [qidiruv, setQidiruv] = useState('');
   const [takliflar, setTakliflar] = useState<NaryadTaklif[] | null>(null);
+  /** Hajmi qolgan, lekin smetada mehnat (ЧЕЛ) resursi yo'q ishlar: taklif qilinmaydi, soni aytiladi. */
+  const [mehnatsiz, setMehnatsiz] = useState(0);
   const [kartalar, setKartalar] = useState<IshKarta[]>([]);
   const [tanlov, setTanlov] = useState<Record<number, boolean>>({});
   const [kesildi, setKesildi] = useState(false);
@@ -223,7 +225,8 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
       const toliq = nomzod.length ? await qatorlarOl(kid, nomzod.slice(0, 200).map((q) => q.id)) : { qatorlar: [] };
       if (!toliq) { setXato(t('Smeta resurslari o‘qilmadi.')); return; }
       setKartalar(k?.kartalar ?? []);
-      setTakliflar(naryadTakliflari(toliq.qatorlar, fakt, naryadda, rejim).slice(0, 40));
+      const topildi = naryadTakliflari(toliq.qatorlar, fakt, naryadda, rejim);
+      setMehnatsiz(Math.max(0, toliq.qatorlar.length - topildi.length)); setTakliflar(topildi.slice(0, 40));
     } finally { setBand(false); }
   };
 
@@ -269,6 +272,7 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
           {naryadXato && <p className="m-0 text-[12px] text-warn">{t('Ba’zi naryadlar o‘qilmadi: hajm takrorlanishi mumkin, tekshiring.')}</p>}
           {kesildi && <p className="m-0 text-[12px] text-text-mute">{t('Ishlar ko‘p: birinchi 200 tasi ko‘rildi. Nom bilan qidiring.')}</p>}
           {takliflar.length === 0 && <p className="m-0 text-[13px] text-text-dim">{t('Mehnat resursli mos ish topilmadi.')}</p>}
+          {mehnatsiz > 0 && <p className="m-0 text-[13px] text-text-dim" data-testid="taklif-mehnatsiz">{t('Smetada mehnati yo‘q ishlar: {n} ta. Ularga naryadni o‘zingiz tuzasiz:', { n: mehnatsiz })} <Link className="inline-flex min-h-11 items-center underline" to="/admin/naryad">{t('Naryadlar sahifasi')}</Link></p>}
           <div className="max-h-[46vh] overflow-auto">
             {takliflar.map((asl) => {
               const x = hajmli(asl);

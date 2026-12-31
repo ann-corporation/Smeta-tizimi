@@ -140,7 +140,7 @@ await rolSinovi('omborchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, 
   taqiq('F-2 qator summalari', await men.jadval('t2_akt_qator', `akt_id=eq.${S.f2}`));
   taqiq('smeta narxlari', await men.jadval('t2_qator', f));
   taqiq('rahbar paneli', await men.ol('/api/boss-dashboard'));
-  const oy = await men.soro('hr_oy_v1', { oy: '2026-12' }); rost('oylik (RPC 403 beradi)', oy.j.ok === false && /403/.test(oy.j.error ?? '') && !oy.j.natija, oy.j);
+  const oy = await men.soro('hr_oy_v1', { oy: '2026-12' }); taqiq('oylik', oy); rost('oylik radida natija yo\'q', !oy.j.natija, oy.j);
   const sh = await men.jadval('t2_shartnoma', kf); const li = await men.soro('shartnoma_liniya_v1');
   rost('shartnoma summasi ko\'rinmaydi (jadval)', !JSON.stringify(sh.j).includes('1000000000'), sh.j, SHARTNOMA);
   rost("shartnoma summasi ko'rinmaydi (liniya)", !JSON.stringify(li.j).includes('1000000000'), li.j, SHARTNOMA);
