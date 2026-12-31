@@ -29,7 +29,7 @@ const YAMOQ = ['t2_hr_hse_royxat_v1(bigint,bigint,bigint)', 't2_hr_hse_instrukta
   't2_hse_guvohnoma_yoz_v1(bigint,bigint,uuid,bigint,text,text,date,date,integer,text)', 't2_hse_hodisa_yoz_v1(bigint,bigint,uuid,bigint,integer,jsonb)',
   't2_hse_chora_yoz_v1(bigint,bigint,uuid,bigint,jsonb)', 't2_hse_bekor_v1(bigint,bigint,uuid,text,bigint,text)',
   't2_dv_holat_v1(bigint,bigint,jsonb)', 't2_document_canonical_get_v1(bigint,bigint)', 't2_document_registry_v1(bigint,bigint,bigint,bigint,integer)',
-  't2_fayl_explorer_v1(bigint,bigint)', 't2_hm_tizim_hujjat_v1(bigint,bigint,integer)', 't2_boss_documents_v1(bigint,bigint,bigint,bigint,boolean,bigint,integer)'];
+  '_t2_disk_tizim_yoz_ich_v1(bigint,bigint,bigint,text,bigint,text,bigint,text)', 't2_disk_yetim_ishla_v1(integer,integer)', 't2_fayl_explorer_v1(bigint,bigint)', 't2_hm_tizim_hujjat_v1(bigint,bigint,integer)', 't2_boss_documents_v1(bigint,bigint,bigint,bigint,boolean,bigint,integer)'];
 const ESKI = Object.fromEntries(await Promise.all(YAMOQ.map(async (f) => [f, await def(f)])));
 
 // ── Sintetik kompaniyalar, odamlar, obyektlar ──
@@ -222,6 +222,6 @@ await db.exec(mig(M3, '.rollback')); await db.exec(mig(M2, '.rollback')); for (c
 await db.exec('delete from t2_hse_hodisa_foto; delete from t2_hse_xabar; delete from t2_hr_kun_xabar'); await db.exec(mig(M1, '.rollback'));
 assert.equal((await one(`select to_regclass('public.t2_hse_xabar') t`)).t, null);
 for (const m of [M1, M2, M3]) await db.exec(mig(m)); for (const m of [M1, M2, M3]) await db.exec(mig(m, '.acceptance'));
-ok('rollback: yozuv bor - to\'xtaydi; 17 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
+ok('rollback: yozuv bor - to\'xtaydi; 19 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
 await db.close();
 console.log(`hse-xabar: ${soni} guruh OK`);
