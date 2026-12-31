@@ -201,6 +201,7 @@ assert.deepEqual(await tarif(), birinchi);
 await db.exec(ISHORA); assert.deepEqual(await tarif(), birinchi, 'teskari tartibda qo\'llansa ham o\'zgarmaydi');
 await db.exec(yon('rollback')); await ishoraTogri('rollbackdan keyin');
 assert.deepEqual(await tarif(), oldin);
+await db.exec(yon('rollback')); assert.deepEqual(await tarif(), oldin, 'rollback takror yurgizilsa ham xatosiz');
 await db.exec(oqi(MIG + '.sql'));
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 const ozg = oldin.fn.filter((x) => birinchi.fn.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '')).sort();
@@ -573,7 +574,7 @@ const gp = vaqtsiz(J([await call('t2_sub_boshqaruv_v1', 12, 1, 101), await call(
 await db.exec('rollback');
 ok('subpudratchi prorabi hajmni ko\'radi, yuqori va past shartnoma narxini ko\'rmaydi; rahbar alohida ruxsat bilan ochadi; bosh pudratchi prorabi o\'zgarmagan');
 
-// ───── Bir odam ikkala kompaniyada: o'z subpudrat aktini o'zi qabul qilmaydi (#1360 dagi F-2 qoidasi bilan bir xil; egasidan so'raladi) ─────
+// ───── Bir odam ikkala kompaniyada: o'z subpudrat aktini o'zi qabul qilmaydi (#1360 dagi F-2 qoidasi bilan bir xil; egasi 2026-12-31 da tasdiqlagan) ─────
 await db.exec('begin');
 await db.exec(`insert into t2_foydalanuvchi(id, login, ism) values (41,'ikki','Ikki tomonli'),(42,'boshqa','Boshqa rahbar'),(43,'usta','Usta odam');
   insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol) values (41,1,'rahbar'),(41,3,'rahbar'),(42,1,'pto'),(43,1,'usta')`);

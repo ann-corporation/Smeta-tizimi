@@ -329,7 +329,7 @@ begin
 end $$;
 
 -- 5a. Avans zachoti (egasi qarori 2026-12-31): har qabul qilingan aktdan shartnomadagi foiz bo'yicha, avans qoldig'idan oshmasdan ayiriladi (tiyingacha).
---     QORALAMADAGI TANLOV (egasidan so'raladi): ayirma akt qabul qilingan paytda muhrlanadi va faqat shu kungacha berilgan avans olinadi. Keyin berilgan avans, almashgan foiz,
+--     Ayirma muhri (egasi qarori 2026-12-31): ayirma akt qabul qilingan paytda muhrlanadi va faqat shu kungacha berilgan avans olinadi. Keyin berilgan avans, almashgan foiz,
 --     keyin qabul qilingan oldingi oyning akti yoki topshiriqning boshqa shartnomaga o'tishi qabul qilingan aktni o'zgartirmaydi.
 -- 5b. Foiz muhri: foiz almashganda eski (ma'lum) qiymat shu shartnomaning qabul qilingan aktlariga yoziladi. Foiz ilgari yozilmagan bo'lsa (NULL) muhr yo'q:
 --     birinchi kiritilgan foiz eski aktlarga ham kuchga kiradi (noma'lum -> ma'lum), keyingi almashishda muhrlanadi.
@@ -584,7 +584,7 @@ end $$;
 
 -- 7. Bir odam ikkala kompaniyada a'zo bo'lsa yoki aktni o'zi yozgan yoki yuborgan bo'lsa (keyin u kompaniyadan chiqib ketgan bo'lsa ham) o'z subpudrat aktini qabul qilmaydi.
 --    Usul 20270303180000 dagi F-2 qoidasi (_t2_tomon_oz_f2_rad_v1) bilan bir xil: javob kim qabul qila olishini aytadi, hech kim bo'lmasa a'zo qo'shishni.
---    EGASIDAN SO'RALADI: F-2 uchun hal qilingan, subpudrat akti uchun hali yo'q.
+--    Egasi 2026-12-31 da subpudrat akti uchun ham tasdiqladi.
 create or replace function public._t2_sub_oz_akt_rad_v1(p_kompaniya_id bigint, p_yuboruvchi bigint, p_mualliflar bigint[])
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $fn$
   select jsonb_build_object('ok', false, 'code', 'OZ_AKT_QABUL', 'kim_qabul_qiladi', to_jsonb(x.kim), 'error',

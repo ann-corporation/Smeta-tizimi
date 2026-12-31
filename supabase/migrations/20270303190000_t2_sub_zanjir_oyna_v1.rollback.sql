@@ -303,8 +303,11 @@ drop function if exists public._t2_sub_foiz_muhr();
 drop function if exists public._t2_sub_akt_qabul_muhr();
 drop function if exists public._t2_sub_avans_muhrla_v1(bigint, bigint);
 -- Muhrlangan foiz yoki ayirma bo'lsa ustunlar qoladi (ma'lumot yo'qolmaydi), qayta qo'llanganda yana ishlaydi. Qabul vaqti va shartnoma boshqa jadvallardan tiklanadi.
-do $$ begin
-  if not exists (select 1 from public.t2_sub_akt where muhr_ushlanma_foiz is not null or muhr_avans_foiz is not null or muhr_zachet is not null) then
+-- Ustunlar yo'q bo'lsa (rollback takror yurgizilgan) hech narsa qilinmaydi.
+do $$ declare v_bor boolean; begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 't2_sub_akt' and column_name = 'muhr_zachet') then return; end if;
+  execute 'select exists (select 1 from public.t2_sub_akt where muhr_ushlanma_foiz is not null or muhr_avans_foiz is not null or muhr_zachet is not null)' into v_bor;
+  if not v_bor then
     alter table public.t2_sub_akt drop column if exists muhr_ushlanma_foiz, drop column if exists muhr_avans_foiz, drop column if exists muhr_vaqt,
       drop column if exists muhr_shartnoma_id, drop column if exists muhr_zachet;
   end if;

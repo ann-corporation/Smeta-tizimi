@@ -91,7 +91,7 @@ Qaytarilgan pul to'langandan bir marta ayiriladi (`-abs(summa)`): forma uni manf
 
 To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi F-2 dan; material avtomatik ushlanmaydi; genpodryad ushlanmasi yo'q; imzodan keyin faqat qo'shimcha kelishuv; ortiq hajm to'xtatiladi; subpudratchi koeffitsientni va smeta narxini ko'rmaydi.
 
-## 8. Egasi hal qilgan: beshta pul qoidasi (31.12.2026)
+## 8. Egasi hal qilgan qoidalar (31.12.2026)
 
 1. Ushlanma akt summasining **QQS siz** qismidan.
 2. Avans **har aktdan** shartnomadagi foiz bo'yicha ayiriladi, avans qoldig'idan oshmaydi (§6).
@@ -99,12 +99,10 @@ To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi 
 4. Bosh pudratchi pastdagi kompaniyalar **nomini ko'rmaydi**.
 5. Subpudratchi **prorabi hajmni ko'radi, narxni ko'rmaydi** (§4).
 
-### Egasidan so'raladi
+6. Ayirilgan avans **akt qabul qilingan kuni qotadi**, faqat shu kungacha berilgan avansdan (§6). Aktdan keyin kiritilgan avans, orqa sana bilan bo'lsa ham, keyingi aktdan ayiriladi.
+7. Ikkala kompaniyada ham a'zo odam **o'z subpudrat aktini o'zi qabul qilmaydi**: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Aktni yozgan yoki yuborgan odam keyin subpudratchidan chiqib ketgan bo'lsa ham qabul qila olmaydi. Usul F-2 dagi bilan bir xil (20270303180000).
 
-**Ayirilgan avans qachon qotadi?** Qoralamada: akt qabul qilingan kuni, faqat shu kungacha berilgan avansdan (§6). Boshqa yo'li: har ochilganda hamma aktga qayta taqsimlash, unda to'lab bo'lingan akt ham keyin o'zgarib ketadi. Ta'siri: avans to'lovi aktdan keyin kiritilsa, orqa sana bilan bo'lsa ham, u keyingi aktdan ayiriladi.
-
-**O'z aktini qabul qilish.** Subpudratchida ham, bosh pudratchida ham a'zo odam subpudrat aktini o'zi qabul qila olsinmi? Bugun prodda qila oladi (sinovda takrorlandi). Bu tarmoqda yopilgan: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; boshqa hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Aktni yozgan yoki yuborgan odam keyin subpudratchidan chiqib ketgan bo'lsa ham qabul qila olmaydi. Egasi shu qoidani F-2 uchun hal qilgan (20270303180000), usul o'sha.
-
+Ma'lum cheklov: foiz xato yozilib, shu foiz bilan akt qabul qilinsa, foizni keyin tuzatish o'sha aktni o'zgartirmaydi. Qabul qilingan subpudrat aktini qaytaradigan yo'l tizimda hali yo'q. Ekran saqlashdan oldin foizni shartnoma bilan solishtirishni so'raydi.
 Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov
