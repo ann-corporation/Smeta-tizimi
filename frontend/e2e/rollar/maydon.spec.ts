@@ -92,7 +92,7 @@ test.describe('maydon yo‘li telefonda', () => {
     await page.getByRole('button', { name: /Qolgan 3 kishi keldi/ }).click();
     await expect(page.getByTestId('tabel-sanoq')).toContainText('Keldi: 3'); await expect(page.getByTestId('usta-navbat')).toHaveCount(0);
     await surat(page, 'brigadir-davomat-yozildi'); await sigadi(page); await sog(k, 'hr_tabel_saqla_v1');
-    await page.getByRole('button', { name: 'Orqaga' }).click();
+    await page.getByTestId('usta-bugun').getByRole('button', { name: 'Orqaga' }).click();
     const nar = page.getByTestId('usta-naryadlar'); await expect(nar).toBeVisible(); await surat(page, 'brigadir-naryad');
     await nar.getByRole('button', { name: /Bajardim/ }).first().click(); await surat(page, 'brigadir-bajardim-oyna'); await sigadi(page);
     await page.getByRole('button', { name: /Prorabga yuborish|Hammasi tugadi|Yuborish/ }).last().click();
@@ -108,7 +108,10 @@ test.describe('maydon yo‘li telefonda', () => {
     await expect(matn(page, /Bo‘lingan/)).toBeVisible(); await sog(k, 'maydon_naryad_taqsim_v1');
   });
 
-  test('5. usta va brigadir imzolaydi', async ({ page, k, S }) => {
+  test('5. imzosiz qabul yopiq; usta va brigadir imzolaydi', async ({ page, k, S }) => {
+    await kir(k, 'K', 'prorab', '/admin/hr?tab=brigada'); await page.getByRole('link', { name: 'Qabul va hisoblash' }).first().click();
+    const h = page.getByTestId('naryad-imzo-holati'); await expect(h).toContainText('Usta: imzo kutilmoqda'); await expect(h).toContainText('Brigadir: imzo kutilmoqda');
+    await expect(page.getByRole('button', { name: 'Qabul qilish (prorab)' })).toBeDisabled(); await h.scrollIntoViewIfNeeded(); await surat(page, 'prorab-imzo-kutadi'); await sigadi(page);
     for (const rol of ['usta', 'brigadir']) {
       await kir(k, 'K', rol, '/admin/bugun'); await page.getByRole('button', { name: 'Sinov obyekt' }).click();
       const im = page.getByTestId('usta-imzo'); await expect(im).toBeVisible(); await surat(page, `${rol}-imzo`); await sigadi(page);

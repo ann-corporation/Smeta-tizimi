@@ -14,6 +14,8 @@ on:
       - 'supabase/tests/naryad-taqsim-pglite.mjs'
       - 'supabase/tests/hisobot-yubor-pglite.mjs'
       - 'supabase/tests/prorab-odam-pglite.mjs'
+      - 'supabase/migrations/*t2_naryad_qabul_imzo*'
+      - 'supabase/tests/naryad-qabul-imzo-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -41,3 +43,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/naryad-taqsim-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/hisobot-yubor-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/prorab-odam-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/naryad-qabul-imzo-pglite.mjs
