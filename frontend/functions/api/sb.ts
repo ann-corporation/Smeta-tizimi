@@ -303,6 +303,10 @@ export const onRequestPost: PagesFunction<{
         hr_oylik_buxgalteriya_v1: 'kompaniya_actor',
         /* 2026-11-12: «Mening oyligim» (faqat o'z qatori; a'zolik yetarli) va KPI qoidalari/sozlama. */
         hr_men_v1: 'kompaniya_actor',
+        /* Brigada ulushi (20270303205100): pul ko'radigan - hammasi, boshqa a'zo - faqat o'z ulushi (RPC ichida). */
+        hr_taqsim_ol_v1: 'kompaniya_actor',
+        /* Pudratchi YUBORGAN kunlik hisobotlar (20270303205200): faqat o'z kompaniyasi va oy beriladi, begona obyekt raqami so'ralmaydi. */
+        tomon_kunlik_hisobot_v1: 'kompaniya_actor',
         hr_qoida_v1: 'kompaniya_actor',
         /* Mehnat muhofazasi (20270212011100): obyektlar + obyektdagi odamlar + instruktaj yozuvlari. `stable`; a'zolik + document.read RPC ichida. */
         hr_hse_royxat_v1: 'kompaniya_actor',
@@ -643,7 +647,7 @@ export const onRequestPost: PagesFunction<{
         if (typeof oy !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(oy)) return Response.json({ ok: false, error: "oy majburiy (YYYY-MM)" });
         q.set('p_oy', oy);
       }
-      if (so.soro === 'hr_men_v1') {
+      if (so.soro === 'hr_men_v1' || so.soro === 'hr_taqsim_ol_v1' || so.soro === 'tomon_kunlik_hisobot_v1') {
         /* oy ixtiyoriy (sukut: joriy oy, serverda); berilsa YYYY-MM. */
         const oy = (so as { oy?: unknown }).oy;
         if (oy != null && oy !== '') {
@@ -1117,7 +1121,7 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
-        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1', 'smeta_navbat_v1'].includes(String(so.soro))) {
+        if (rr.status === 404 && ['prorab_bugun_v1', 'hr_taqsim_ol_v1', 'tomon_kunlik_hisobot_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1', 'smeta_navbat_v1'].includes(String(so.soro))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu hisob bazada hali yoqilmagan (server yangilanmagan).' });
         }
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */

@@ -469,7 +469,9 @@ const AMALLAR = {
   maydon_prostoy_bekor_v1: { rpc: 't2_maydon_prostoy_bekor_v1' },
   maydon_material_sorov_v1: { rpc: 't2_maydon_material_sorov_v1' },
   maydon_naryad_imzo_v1: { rpc: 't2_maydon_naryad_imzo_v1' },
+  maydon_naryad_taqsim_v1: { rpc: 't2_maydon_naryad_taqsim_v1' },
   maydon_kunlik_hisobot_v1: { rpc: 't2_maydon_kunlik_hisobot_v1' },
+  maydon_hisobot_yubor_v1: { rpc: 't2_maydon_hisobot_yubor_v1' },
   /* Xarid oddiy yo'li (egasi 2026-12-14, 20270212009300): prorab so'rovi -> tasdiq -> sotib oldim (yetkazuvchi tizimda bo'lmasa ham)
      -> keldi (obyekt kirimi) -> to'landi belgisi. Har biri operation_id bilan idempotent; ruxsat va holat qoidalari RPC ichida. */
   zayavka_sorov_v1: { rpc: 't2_zayavka_sorov_v1' },
@@ -4013,6 +4015,14 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'maydon_naryad_imzo_v1') {
         if (!id(so.naryad_id) || !['master', 'brigadir'].includes(String(so.rol))) return yomon('naryad_id va rol (master | brigadir) kerak');
         yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_rol: String(so.rol), p_izoh: matn(so.izoh, 500) };
+      } else if (amal === 'maydon_naryad_taqsim_v1') {
+        /* Son va yig'indi qoidalari bazada; bu yerda faqat shakl va hajm. */
+        const v = so.kutilgan_versiya == null ? 0 : Number(so.kutilgan_versiya);
+        if (!id(so.naryad_id) || !Number.isSafeInteger(v) || v < 0 || typeof so.jami !== 'number' || !Array.isArray(so.qatorlar) || !so.qatorlar.length || so.qatorlar.length > 100) return yomon('naryad_id, jami va qatorlar (1-100) kerak');
+        yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_kutilgan_versiya: v, p_usul: String(so.usul), p_asos: String(so.asos), p_jami: so.jami, p_qatorlar: so.qatorlar };
+      } else if (amal === 'maydon_hisobot_yubor_v1') {
+        if (!id(so.hisobot_id)) return yomon('hisobot_id kerak');
+        yuk = { ...asos, p_hisobot_id: id(so.hisobot_id) };
       } else if (amal === 'maydon_kunlik_hisobot_v1') {
         if (!id(so.obyekt_id) || !SANA_RE.test(String(so.sana || ''))) return yomon('obyekt_id va sana kerak');
         const b = so.bolimlar && typeof so.bolimlar === 'object' && !Array.isArray(so.bolimlar) ? so.bolimlar as Record<string, unknown> : {};

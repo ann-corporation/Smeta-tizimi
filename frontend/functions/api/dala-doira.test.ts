@@ -33,6 +33,7 @@ beforeEach(() => {
       context_kompaniyalar: Object.entries(azolik).map(([k, r]) => ({ kompaniya_id: Number(k), effective_role: r, permissions: ROLE_PERMISSIONS[r as keyof typeof ROLE_PERMISSIONS] })) });
     if (nom === 't2_document_canonical_get_v1') return Response.json({ ok: true, kompaniya_id: 8, r2_key: 'k', mime_type: 'image/jpeg', original_filename: 'a.jpg' });
     if (nom === 't2_document_registry_v1') return Response.json({ ok: true, documents: HUJJAT.map((h) => ({ id: String(h.id), filename: `h${h.id}` })), health: [{ x: 1 }], jami: HUJJAT.length });
+    if (nom === 't2_hr_taqsim_ol_v1') return Response.json({ ok: true, hammasi: false, taqsimlar: [{ naryad_id: 9, raqam: 'N-1', oy: '2026-12', qatorlar: [{ kadr_id: 3, summa: 500 }] }] });
     if (nom && /hujjat_ol_v1|fayl_ol_v1/.test(nom)) return Response.json({ ok: false, code: 'DOCUMENT_FORBIDDEN' });
     if (nom) return Response.json({ ok: true, id: 1 });
     if (Number(u.searchParams.get('offset') ?? 0) > 0) return Response.json([]);
@@ -192,5 +193,36 @@ describe('ombor yozuvi (aktorni bilmaydigan eski RPC): obyekt doirasi shlyuzda',
     azolik = { 8: 'omborchi' }; biriktirilgan = [];
     expect((await yoz(KIRIM(22))).status).toBe(200);
     biriktirilgan = null; expect((await yoz(KIRIM(22))).status).toBe(503);
+  });
+});
+
+describe('brigada ulushi (KTU)', () => {
+  const TAQSIM = (x: Record<string, unknown> = {}) => ({ amal: 'maydon_naryad_taqsim_v1', kompaniya_id: 8, naryad_id: 1, kutilgan_versiya: 0, usul: 'ktu', asos: 'narx', jami: 500, qatorlar: [{ kadr_id: 3, ktu: 1, soat: null, summa: 500 }], operation_id: OP, p_actor_id: 99, ...x });
+  it.each(['usta', 'brigadir', 'ishchi'])('%s o\'z ulushini ko\'radi (summa yashirilmaydi), actor sessiyadan', async (rol) => {
+    azolik = { 8: rol }; const r = await oqi({ soro: 'hr_taqsim_ol_v1', kompaniya_id: 8, oy: '2026-12', p_actor_id: 99 });
+    expect([r.status, r.json.natija?.taqsimlar?.[0]?.qatorlar]).toEqual([200, [{ kadr_id: 3, summa: 500 }]]);
+    const u = sorovlar.find((x) => x.pathname.endsWith('/t2_hr_taqsim_ol_v1'))!; const a = rpclar.find((x) => x.nom === 't2_hr_taqsim_ol_v1')!.args;
+    expect(String(u.searchParams.get('p_actor_id') ?? a.p_actor_id)).toBe(String(MEN));
+  });
+  it('yozuv: prorab o\'tadi (actor sessiyadan); usta, ishchi, kuzatuvchi rad; shakli buzuq - 400', async () => {
+    azolik = { 8: 'prorab' }; expect((await yoz(TAQSIM())).status).toBe(200);
+    expect(rpclar.find((r) => r.nom === 't2_maydon_naryad_taqsim_v1')!.args).toMatchObject({ p_actor_id: MEN, p_naryad_id: 1, p_jami: 500, p_kutilgan_versiya: 0 });
+    for (const x of [{ jami: '500' }, { qatorlar: [] }, { kutilgan_versiya: -1 }, { operation_id: 'x' }]) expect([x, (await yoz(TAQSIM(x))).status]).toEqual([x, 400]);
+    for (const rol of ['usta', 'ishchi', 'kuzatuvchi']) { azolik = { 8: rol }; vakolatKeshTozala(); expect([rol, (await yoz(TAQSIM())).status]).toEqual([rol, 403]); }
+  });
+});
+
+describe('kunlik hisobot buyurtmachiga', () => {
+  it('buyurtmachi o\'z kompaniyasi bilan o\'qiydi, begona obyekt raqami so\'ralmaydi; ishchiga yopiq', async () => {
+    azolik = { 8: 'buyurtmachi' }; biriktirilgan = [];
+    expect((await oqi({ soro: 'tomon_kunlik_hisobot_v1', kompaniya_id: 8, oy: '2026-12' })).status).toBe(200);
+    expect(rpclar.some((r) => r.nom === 't2_tomon_kunlik_hisobot_v1')).toBe(true);
+    for (const rol of ['ishchi', 'qorovul']) { azolik = { 8: rol }; vakolatKeshTozala(); expect([rol, (await oqi({ soro: 'tomon_kunlik_hisobot_v1', kompaniya_id: 8 })).status]).toEqual([rol, 403]); }
+  });
+  it('yuborish: prorab (actor sessiyadan); usta, buyurtmachi - rad', async () => {
+    const Y = { amal: 'maydon_hisobot_yubor_v1', kompaniya_id: 8, hisobot_id: 1, operation_id: OP, p_actor_id: 99 };
+    azolik = { 8: 'prorab' }; biriktirilgan = []; expect((await yoz(Y)).status).toBe(200); expect(rpclar.find((r) => r.nom === 't2_maydon_hisobot_yubor_v1')!.args).toEqual({ p_actor_id: MEN, p_kompaniya_id: 8, p_operation_id: OP, p_hisobot_id: 1 });
+    expect((await yoz({ ...Y, hisobot_id: 'x' })).status).toBe(400);
+    for (const rol of ['usta', 'buyurtmachi']) { azolik = { 8: rol }; vakolatKeshTozala(); expect([rol, (await yoz(Y)).status]).toEqual([rol, 403]); }
   });
 });

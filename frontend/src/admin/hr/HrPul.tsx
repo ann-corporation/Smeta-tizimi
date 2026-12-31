@@ -18,7 +18,7 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { Eye } from 'lucide-react';
 import { HrVaraqa } from './HrVaraqa';
 import { HrKorish } from './HrKorish';
-import { oyUlushlari } from '../../lib/hr/zanjir';
+import { useNaryadUlush } from './useNaryadUlush';
 
 const SABAB_NOMI: Record<string, string> = { nuqson: 'Nuqsonli ish', kechikish: 'Kechikish', xavfsizlik: 'Xavfsizlik buzilishi', ragbat: 'Rag‘batlantirish', boshqa: 'Boshqa' };
 const HOLAT_NOMI: Record<string, string> = { qoralama: 'Tasdiq kutmoqda', tasdiqlangan: 'Tasdiqlangan', rad: 'Rad etilgan', bekor: 'Bekor' };
@@ -120,7 +120,7 @@ function Ogoh({ q }: { q: HrKpiQator }) {
 }
 
 export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: { kid: number; oy: string; kompaniyaNom: string; kpi: HrKpi; qayta: Qayta; xodimlar?: ReadonlyArray<{ kadr_id: number; foydalanuvchi_id: number | null }> }) {
-  const ulushlar = useMemo(() => oyUlushlari(kid, oy), [kid, oy]);
+  const { ulushlar, xato: ulushXato } = useNaryadUlush(kid, oy);
   const [vedomost, setVedomost] = useState<Uint8Array | null>(null);
   const vedomostKorish = async () => {
     const { hisoblashVedomosti } = await import('../../lib/hr/zanjir-hujjat');
@@ -167,6 +167,7 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: 
 
   return (
     <div className="flex flex-col gap-3">
+      {ulushXato && <p role="status" className="m-0 text-[12px] text-warn">{t('Brigada ulushi o‘qilmadi: varaqada naryad puli taqsimotsiz ko‘rinadi.')}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void amal('hisobla')}><RefreshCw size={14} /> {t('Hisoblash (qoralama)')}</button></Yozadi>
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band} onClick={() => void amal('tasdiqla')}><Check size={14} /> {t('Tasdiqlash')}</button></Yozadi>

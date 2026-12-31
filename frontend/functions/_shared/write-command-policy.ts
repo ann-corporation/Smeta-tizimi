@@ -333,7 +333,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   maydon_prostoy_bekor_v1: 'self.work.write|fakt.write',
   maydon_material_sorov_v1: 'self.work.write|procurement.write',
   maydon_naryad_imzo_v1: 'self.work.write|smeta.write',
+  maydon_naryad_taqsim_v1: 'hr.tabel.write',
   maydon_kunlik_hisobot_v1: 'fakt.write',
+  maydon_hisobot_yubor_v1: 'fakt.write',
   /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
   zayavka_sorov_v1: 'procurement.write',
   zayavka_tasdiq_v1: 'procurement.approve',

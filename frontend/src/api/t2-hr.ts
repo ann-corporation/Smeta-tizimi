@@ -68,8 +68,8 @@ async function oqi<T>(soro: string, kompaniyaId: number, oy?: string): Promise<T
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(oy ? { oy } : {}) }),
     });
-    const j = await r.json() as { ok: boolean; natija?: T; error?: string };
-    if (!j.ok || !j.natija) return { ok: false, error: j.error || 'HR ma‘lumotini o‘qib bo‘lmadi.' };
+    const j = await r.json() as { ok: boolean; natija?: T; error?: string; code?: string };
+    if (!j.ok || !j.natija) return { ok: false, ...(j.code ? { code: j.code } : {}), error: j.error || 'HR ma‘lumotini o‘qib bo‘lmadi.' };
     return j.natija;
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
@@ -95,6 +95,12 @@ export type HrQoidaQator = { rol: HrRol; korsatkich: HrKpiKod; ogirlik: number; 
 export type HrAzo = { foydalanuvchi_id: number; ism: string; rol: string; kadr_id: number | null };
 export type HrQoida = { ok: true; kpi_pulga_tasir: boolean; qoidalar: HrQoidaQator[]; azolar: HrAzo[] | null };
 export const hrMenOl = (kid: number, oy?: string) => oqi<HrMen>('hr_men_v1', kid, oy);
+/** Naryad pulining brigada a'zolariga taqsimoti (20270303205100). `hammasi: false` - faqat o'z ulushi keladi (usul, jami, versiya yo'q). */
+export type HrTaqsim = {
+  naryad_id: number; raqam: string; oy: string; usul?: 'teng' | 'soat' | 'ktu'; asos?: 'narx' | 'smeta'; jami?: number; versiya?: number;
+  qatorlar: Array<{ kadr_id: number; summa: number; ktu?: number; soat?: number | null }>;
+};
+export const hrTaqsimOl = async (kid: number, oy?: string) => royxatTekshir(await oqi<{ ok: true; hammasi: boolean; taqsimlar: HrTaqsim[] }>('hr_taqsim_ol_v1', kid, oy), ['taqsimlar']);
 export const hrQoidaOl = (kid: number) => oqi<HrQoida>('hr_qoida_v1', kid);
 
 /** Tabelda `kun_asos` bilan yuborilgan, lekin yozilmagan odam (qolganlari saqlangan). `hozir` - o'zgargan kunlardagi bugungi qiymat ('' - belgisiz). */

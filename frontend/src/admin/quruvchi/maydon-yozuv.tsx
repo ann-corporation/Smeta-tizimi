@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import {
   brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, funksiyaYoqmi, hisobotOl, hisobotlarOl, ishResurslariOl, ishlarOl, kodMatni,
-  kunlikHisobotYoz, naryadImzola, naryadImzolariOl, prostoyBekor, prostoyOl, talabnomalarOl,
+  hisobotYubor, kunlikHisobotYoz, naryadImzola, naryadImzolariOl, prostoyBekor, prostoyOl, talabnomalarOl,
   type HisobotQisqa, type MaydonNatija,
 } from '../../api/t2-maydon';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -309,6 +309,18 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
   const [x, setX] = useState<XabarT>(null);
   const [h, setH] = useState<KunlikHisobot | null>(null);
   const tokenYoq = HUJJAT_TURLARI.kunlik_hisobot.tokenYoq;
+  const [yub, setYub] = useState(false);
+  const op = useAmalId();
+  const yubor = async () => {
+    if (!h || yub) return;
+    setYub(true); setX(null);
+    try {
+      const r = await hisobotYubor({ kompaniyaId, hisobotId: h.id, operationId: op.ol(`hisobot-yubor:${h.id}`) });
+      if (!r.ok) { setX(xatoXabar(r)); return; }
+      setX({ tur: 'ok', matn: t('Yuborildi: {kim}', { kim: Array.isArray(r.oluvchilar) ? r.oluvchilar.join(', ') : '' }) });
+      await och(h.id); yangila();
+    } finally { setYub(false); }
+  };
   const och = async (id: number) => { const r = await hisobotOl(kompaniyaId, id); if (r.ok) setH(r.hisobot); else setX(xatoXabar(r)); };
   const yig = async () => {
     setYuk(true); setX(null);
@@ -339,6 +351,11 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
           <div className="font-semibold">№ {h.raqam}{h.versiya > 1 ? ` (${t('tahrir')} ${h.versiya})` : ''} · {h.sana.split('-').reverse().join('.')}</div>
           <div>{t('Odamlar')}: <b>{xul.keldi}</b> ({son(xul.odamSoat)} {t('odam-soat')}){xul.kelmadi ? ` · ${t('kelmadi')} ${xul.kelmadi}` : ''}</div>
           <div>{t('Ishlar')}: <b>{xul.ishSoni}</b> · {t('Texnika')}: <b>{xul.texnikaSoni}</b> · {t('To‘xtalish')}: <b>{son(xul.prostoySoat)}</b> {t('soat')} · {t('Talabnoma')}: <b>{xul.talabSoni}</b>{h.tarkib.foto_soni != null && <> · {t('Foto')}: <b>{h.tarkib.foto_soni}</b></>}</div>
+          {h.yuborildi != null && <div className="text-ok" data-testid="hisobot-yuborilgan">{t('Buyurtmachiga yuborilgan: {v}', { v: xabarVaqti(h.yuborildi) })}</div>}
+          {h.yuborildi === null && <>
+            <button type="button" className={`${tugma} fz-btn--primary mt-2 w-full`} disabled={yub} onClick={() => void yubor()}>{yub ? t('Yuborilmoqda…') : t('Buyurtmachiga yuborish')}</button>
+            <div className="mt-1 text-[11px] text-text-mute">{t('Buyurtmachi ishlar, hajm, odam soni, texnika va to‘xtalish soatini ko‘radi. Ismlar, sabablar va ichki izoh ketmaydi.')}</div>
+          </>}
           {h.tarkib.odamlar.length === 0 && <div className="text-[12px] text-warn">{t('Obyekt tabeli bugun to‘ldirilmagan — «Brigada» bo‘limida kiriting')}</div>}
         </div>
       )}
@@ -346,7 +363,7 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
       <div id="hisobot-yuklab-sabab" className="mt-1 text-[11px] text-text-mute">{t('Yuklab olish o‘chiq: kunlik hisobot uchun token narxi kaliti hali belgilanmagan (egasi qarori kerak). Hujjat raqami va mazmuni saqlangan, shu yerda ko‘rinadi.')}</div>
       {m.hisobotlar.ok && m.hisobotlar.qatorlar.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 text-[13px]" aria-label={t('So‘nggi hisobotlar')}>{m.hisobotlar.qatorlar.slice(0, 7).map((q) => (
-          <li key={q.id}><button type="button" className="min-h-[40px] w-full rounded border border-border px-2 py-1 text-left" onClick={() => och(q.id)}>№ {q.raqam} · {q.sana.split('-').reverse().join('.')}{q.versiya > 1 ? ` · ${t('tahrir')} ${q.versiya}` : ''}</button></li>
+          <li key={q.id}><button type="button" className="min-h-[40px] w-full rounded border border-border px-2 py-1 text-left" onClick={() => och(q.id)}>№ {q.raqam} · {q.sana.split('-').reverse().join('.')}{q.versiya > 1 ? ` · ${t('tahrir')} ${q.versiya}` : ''}{q.yuborildi ? ` · ${t('yuborilgan')}` : ''}</button></li>
         ))}</ul>
       )}
     </Qism>

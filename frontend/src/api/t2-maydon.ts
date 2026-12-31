@@ -75,7 +75,8 @@ export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: strin
 export const naryadImzolariOl = (kompaniyaId: number, obyektId: number) =>
   royxat<MImzo>(kompaniyaId, 'naryad_imzo', { obyekt_id: obyektId }, (q) => (typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir') ? q as unknown as MImzo : null));
 
-export type HisobotQisqa = { id: number; sana: string; raqam: string; versiya: number; yaratildi: string };
+/** `yuborildi`: buyurtmachiga yuborilgan vaqt; kalit umuman yo'q - server hali yangilanmagan. */
+export type HisobotQisqa = { id: number; sana: string; raqam: string; versiya: number; yaratildi: string; yuborildi?: string | null };
 export const hisobotlarOl = (kompaniyaId: number, obyektId: number, dan: string, gacha: string) =>
   royxat<HisobotQisqa>(kompaniyaId, 'hisobotlar', { obyekt_id: obyektId, dan, gacha }, (q) => (typeof q.id === 'number' && typeof q.raqam === 'string' ? q as unknown as HisobotQisqa : null));
 
@@ -121,8 +122,34 @@ export const talabnomaYoz = (p: { kompaniyaId: number; obyektId: number; ishQato
 export const naryadImzola = (p: { kompaniyaId: number; naryadId: number; rol: 'master' | 'brigadir'; izoh?: string | null; operationId?: string }) =>
   yoz('maydon_naryad_imzo_v1', { kompaniya_id: p.kompaniyaId, naryad_id: p.naryadId, rol: p.rol, izoh: p.izoh ?? null, operation_id: p.operationId });
 
+/** Naryad pulining a'zolarga taqsimoti: ulushlar `lib/hr/zanjir.ts` formulasi bilan; server yig'indi va odamlarni tekshiradi. */
+export const naryadTaqsimYoz = (p: { kompaniyaId: number; naryadId: number; kutilganVersiya: number; usul: 'teng' | 'soat' | 'ktu'; asos: 'narx' | 'smeta'; jami: number;
+  qatorlar: Array<{ kadr_id: number; ktu: number; soat: number | null; summa: number }>; operationId: string }) =>
+  yoz('maydon_naryad_taqsim_v1', { kompaniya_id: p.kompaniyaId, naryad_id: p.naryadId, kutilgan_versiya: p.kutilganVersiya, usul: p.usul, asos: p.asos, jami: p.jami, qatorlar: p.qatorlar, operation_id: p.operationId });
+
 export const kunlikHisobotYoz = (p: { kompaniyaId: number; obyektId: number; sana: string; bolimlar: HisobotBolimlar; operationId?: string }) =>
   yoz('maydon_kunlik_hisobot_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, sana: p.sana, bolimlar: p.bolimlar, operation_id: p.operationId });
+
+/** Saqlangan hisobotni buyurtmachiga yuborish. Kimga ochilganini rahbar «Tomonlar bilan aloqa»da belgilaydi. */
+export const hisobotYubor = (p: { kompaniyaId: number; hisobotId: number; operationId?: string }) =>
+  yoz('maydon_hisobot_yubor_v1', { kompaniya_id: p.kompaniyaId, hisobot_id: p.hisobotId, operation_id: p.operationId });
+
+/** Buyurtmachi tomoni: unga yuborilgan kunlik hisobotlar (ism, sabab, narx va ichki izohsiz). */
+export type KelganHisobot = {
+  id: number; obyekt_id: number; obyekt: string; beruvchi: string; sana: string; raqam: string; versiya: number; yuborildi: string; odam_soni: number | null; odam_soat: number | null;
+  brigadalar: Array<{ nom: string | null; soni: number }>; ishlar: Array<{ kod: string | null; nom: string; birlik: string | null; hajm: number }>;
+  texnika: Array<{ nom: string; reys: number | null; soat: number | null }>; prostoy_soat: number | null; foto_soni: number | null;
+};
+export async function kelganHisobotlarOl(kompaniyaId: number, oy: string): Promise<MaydonNatija<{ hisobotlar: KelganHisobot[] }>> {
+  try {
+    const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'tomon_kunlik_hisobot_v1', kompaniya_id: kompaniyaId, oy }) });
+    const j = await r.json().catch(() => null) as { ok?: boolean; code?: string; error?: string; natija?: { ok?: boolean; code?: string; hisobotlar?: unknown } } | null;
+    if (!j || j.ok !== true) return { ok: false, code: j?.code ?? 'XATO', xato: j?.error };
+    const h = j.natija?.hisobotlar;
+    if (j.natija?.ok !== true || !massiv(h)) return j.natija?.ok === false ? { ok: false, code: j.natija.code ?? 'XATO' } : shakl;
+    return { ok: true, hisobotlar: h.filter(obj).filter((x) => typeof x.raqam === 'string' && massiv(x.ishlar) && massiv(x.texnika) && massiv(x.brigadalar)) as unknown as KelganHisobot[] };
+  } catch { return { ok: false, code: 'TARMOQ' }; }
+}
 
 /** Server rad kodlari — odam tilida (UI t() orqali). */
 export const KOD_MATNI: Record<string, string> = {
@@ -135,6 +162,12 @@ export const KOD_MATNI: Record<string, string> = {
   IKKI_IMZO_BIR_ODAM: 'Siz bu naryadga imzo qo‘ygansiz. Ikkinchi imzoni boshqa odam qo‘yadi.',
   IMZO_ORNI_BOSHQA: 'Bu o‘rin sizniki emas: usta usta o‘rnida, brigadir brigadir o‘rnida imzolaydi.',
   OBYEKT_BEGONA: 'Obyekt bu kompaniyaga tegishli emas.',
+  OLUVCHI_YOQ: 'Bu obyekt hisoboti hali hech kimga ochilmagan. Rahbar «Tomonlar bilan aloqa»da buyurtmachiga «Kunlik hisobot»ni ochsin.',
+  HISOBOT_ESKI: 'Bu kunning yangiroq hisoboti bor: o‘shani yuboring.',
+  VERSION_CONFLICT: 'Boshqa odam o‘zgartirgan — sahifani yangilang.',
+  OY_TASDIQLANGAN: 'Bu oyning oyligi tasdiqlangan: ulush endi o‘zgarmaydi.',
+  TAQSIM_YIGINDI: 'Ulushlar yig‘indisi naryad summasiga teng emas. Variantni qayta tanlang.',
+  TAQSIM_NOTOGRI: 'KTU 0 dan 10 gacha bo‘ladi. Sonlarni tekshiring.',
   SANA_NOTOGRI: 'Sana ruxsat etilgan oraliqda emas (kelajak yoki 62 kundan eski).',
   SABAB_KERAK: 'Sabab yozilishi kerak.',
   IZOH_KERAK: '«Boshqa» sabab uchun izoh yozing.',

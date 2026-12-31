@@ -178,7 +178,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
    * (superadmin YOKI t2_tizim_xaritasi_ruxsat qatori), actor sessiyadan (sb.ts `tizim_actor`). */
   if (api === 'sb' && (b.soro === 'tizim_xaritasi_v1' || b.soro === 'tizim_xaritasi_ruxsat_tekshir_v1')) return null;
   /* «Mening oyligim»: RPC faqat o'z qatorini beradi (foydalanuvchi_id = sessiya); ishchi va haydovchida document.read yo'q. */
-  if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
+  if (api === 'sb' && b.soro === 'tomon_kunlik_hisobot_v1') return 'object.read';
+  if (api === 'sb' && (b.soro === 'hr_men_v1' || b.soro === 'hr_taqsim_ol_v1')) return 'company.read';
   if (api === 'sb' && !b.soro) { const h = hajmOqishi(b); if (h) return h; }
   if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : muqobilBilan(dataPermission(String(b.jadval || b.soro || ''),false,b));
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.

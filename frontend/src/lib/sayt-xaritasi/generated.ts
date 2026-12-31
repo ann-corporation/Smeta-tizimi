@@ -1605,8 +1605,16 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_maydon_naryad_imzo_v1"
     },
     {
+      "amal": "maydon_naryad_taqsim_v1",
+      "rpc": "t2_maydon_naryad_taqsim_v1"
+    },
+    {
       "amal": "maydon_kunlik_hisobot_v1",
       "rpc": "t2_maydon_kunlik_hisobot_v1"
+    },
+    {
+      "amal": "maydon_hisobot_yubor_v1",
+      "rpc": "t2_maydon_hisobot_yubor_v1"
     },
     {
       "amal": "zayavka_sorov_v1",

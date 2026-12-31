@@ -24,7 +24,7 @@ export const OQISH_ANIQ: Readonly<Record<string, string>> = {
   qarz_svod_v1: 'financial.read|accounting.read',
   /* Kadrlar: ro'yxat hr.read; maosh ustuni alohida (PUL_USTUNLARI). «Mening oyligim» - har a'zo faqat o'z qatorini oladi. */
   kadr_royxat: 'hr.read', hr_xodimlar_v1: 'hr.read|payroll.read|hr.tabel.write', hr_oy_v1: 'hr.read|hr.tabel.write', hr_kpi_v1: 'payroll.read', hr_qoida_v1: 'hr.read|payroll.read|hr.write',
-  hr_men_v1: 'company.read', modul_holat_v1: 'company.read',
+  hr_men_v1: 'company.read', hr_taqsim_ol_v1: 'company.read', tomon_kunlik_hisobot_v1: 'object.read', modul_holat_v1: 'company.read',
 };
 
 /** /api/hujjat-nazorat GET amallari: bazadagi funksiyalarning bir qismi faqat a'zolikni tekshiradi, shuning uchun summa beradiganlari shu yerda yopiladi. */

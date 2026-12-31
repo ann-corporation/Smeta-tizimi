@@ -78,7 +78,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_kompaniya_eksport_log: actor_id; t2_kompaniya_royxat: actor_id, decided_by; t2_kompaniya_sozlama: yangilagan_id; t2_kompaniya_taklif: taklif_qiluvchi_id; t2_lg_bekat: belgilagan_id',
     't2_lg_joy: yangilagan_id, yaratuvchi_id; t2_lg_qadam_joy: actor_id; t2_loyiha_foydalanuvchi_ruxsat: berilgan_by; t2_loyiha_miqdor: yaratdi_actor_id; t2_loyiha_moslik: actor_id; t2_loyiha_qaror: actor_id',
     't2_loyiha_tahrir: actor_id; t2_loyiha_tahrir_qaror: actor_id; t2_loyiha_varaq_xarita: actor_id; t2_lugat_kompaniya: yangilagan_id; t2_m29_chiqim_qator: kim; t2_m29_hujjat: bajardi, bekor_qildi',
-    't2_m29_tasdiq: bugalter_kim, mjsh_kim, pto_kim, rad_kim, tuzdi; t2_maydon_brigada: yaratdi_actor_id; t2_maydon_brigada_azo: kim; t2_maydon_davomat: kim; t2_maydon_kunlik_hisobot: kim',
+    't2_m29_tasdiq: bugalter_kim, mjsh_kim, pto_kim, rad_kim, tuzdi; t2_maydon_brigada: yaratdi_actor_id; t2_maydon_brigada_azo: kim; t2_maydon_davomat: kim; t2_maydon_kunlik_hisobot: kim, yubordi_actor_id; t2_maydon_naryad_taqsim: kim',
     't2_maydon_material_sorov: kim; t2_maydon_naryad_imzo: imzoladi_actor_id; t2_maydon_operation: actor_id; t2_maydon_prostoy: bekor_kim, kim; t2_mindmap_command_reestr: actor_id; t2_moliya_qolda: actor_id',
     't2_nakrutka_koef: actor_id; t2_narx_indeks: actor_id; t2_narx_kuzatuv: actor_id; t2_narx_nom_juft: actor_id; t2_narx_signal_sozlama: yangilagan_actor_id; t2_naryad: qabul_kim, yaratuvchi_id',
     't2_nashr: chiqargan_id; t2_nashr_manba: actor_id; t2_nazorat_ichki_sorov: actor_id; t2_nazorat_qaror: actor_id; t2_nazorat_sozlama: actor_id; t2_nazorat_tayinlash: berdi_actor_id',

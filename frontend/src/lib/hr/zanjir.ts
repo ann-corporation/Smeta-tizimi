@@ -158,7 +158,13 @@ export function taqsimVariantlari(jami: number | null, azolar: readonly TaqsimAz
   };
 }
 
-/* ───────── Tanlangan taqsimot (shu qurilmada, ko'rinish) ───────── */
+/* ───────── Tanlangan taqsimot: serverda (t2_maydon_naryad_taqsim); quyidagi qurilma xotirasi - faqat server hali yangilanmagan bo'lsa ───────── */
+/** Server yozuvlaridan oy bo'yicha kadr -> naryad ulushi yig'indisi. */
+export function serverUlushlari(taqsimlar: ReadonlyArray<{ oy: string; qatorlar: ReadonlyArray<{ kadr_id: number; summa: number }> }>, oy: string): Map<number, number> {
+  const m = new Map<number, number[]>();
+  for (const x of taqsimlar) if (x.oy === oy) for (const q of x.qatorlar) m.set(q.kadr_id, [...(m.get(q.kadr_id) ?? []), q.summa]);
+  return new Map([...m].map(([k, v]) => [k, yigindi2(v)]));
+}
 export type TaqsimYozuv = { oy: string; usul: TaqsimUsul; raqam: string; ulush: Record<string, number> };
 type Ombor = Pick<Storage, 'getItem' | 'setItem'> | null;
 const kalit = (kid: number) => `qurai.hr.taqsimot.${kid}`;
