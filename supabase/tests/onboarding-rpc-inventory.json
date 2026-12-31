@@ -558,6 +558,28 @@
   "pglite": "SINALDI_OK"
  },
  {
+  "rpc": "t2_shartnoma_saqla_v3",
+  "imzo": "t2_shartnoma_saqla_v3(bigint,text,text,text,numeric,numeric,numeric,numeric,text,integer,bigint,text,text,text,text,text,text,text,text,text,text,bigint,uuid)",
+  "command": null,
+  "natija_kalitlari": [
+   "code",
+   "ok",
+   "operation_id",
+   "sabab",
+   "shartnoma",
+   "shartnoma_id",
+   "takror",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "takror so'rov yozish-darvoza-pglite.mjs da haqiqiy bazada sinalgan"
+ },
+ {
   "rpc": "t2_resurs_ish_zamena_v1",
   "imzo": "t2_resurs_ish_zamena_v1(bigint,bigint,bigint,bigint,jsonb,text,uuid,bigint,integer)",
   "command": "resurs_ish_zamena",

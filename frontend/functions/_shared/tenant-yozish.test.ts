@@ -69,4 +69,8 @@ describe('Yozish izolyatsiyasi (NTB ↔ Discover Invest)', () => {
     expect(yozishTalablari('resurs_bog_saqla', { p_tur: 'kadr', p_resurs_id: 3, p_obyekt_id: 80 })).toMatchObject({ ok: true });
     expect(yozishTalablari('resurs_bog_saqla', { p_tur: 'x', p_resurs_id: 3 })).toMatchObject({ ok: false });
   });
+  it('MJSh qabul akti ombor akti jadvalida tekshiriladi, F-2 akti jadvalida emas', () => {
+    expect(yozishTalablari('sklad_mjsh_qabul_v1', { p_kompaniya_id: 17, p_akt_id: 5 })).toEqual({ ok: true, kompaniyalar: [17], sorovlar: [{ jadval: 't2_sklad_mjsh_akt', idlar: [5] }] });
+    expect(yozishTalablari('f2_tasdiqla', { p_kompaniya_id: 17, p_akt_id: 5 })).toMatchObject({ sorovlar: [{ jadval: 't2_akt', idlar: [5] }] });
+  });
 });

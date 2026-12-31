@@ -179,7 +179,7 @@ export function ShartnomaKarta({ kompaniyaId, shartnoma: s, obyektNomlari, svod,
               ))}
               {qator(tr('Bajarilgan (F2 aktlar)'), <><FmtN val={somga(svod.f2)} /><span className="fz-chip ml-1">{tr('ustamasiz')}</span></>, tr('{n} ta tasdiqlangan akt', { n: svod.f2Soni }))}
               {qator(tr('Akt (F3, sotuv)'), <><FmtN val={somga(svod.f3)} /><span className="fz-chip ml-1">{tr('QQS bilan')}</span></>, tr('{n} ta F3', { n: svod.f3Soni }))}
-              {qator(tr('To‘langan'), <><FmtN val={somga(svod.tolov)} /><span className="fz-chip ml-1">{tr('QQS bilan')}</span></>)}
+              {svod.tolov == null ? qator(tr('To‘langan'), bosh, tr('sizga yopiq')) : qator(tr('To‘langan'), <><FmtN val={somga(svod.tolov)} /><span className="fz-chip ml-1">{tr('QQS bilan')}</span></>)}
             </dl>
           ) : <p className="text-[12px] text-text-mute">{tr('Summalar o‘qilmadi.')}</p>}
           <dl>

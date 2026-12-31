@@ -29,7 +29,7 @@ import {
   RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sumFormula, ustunHarfi, yaxlit2,
   type ImzoNomlar, type Qiymat, type RasmiyUstun,
 } from './hujjat-yozuvchi';
-import { shartnomaSvodi, somga, svodJami, sverkaHisobla, tiyin, type SvodShartnoma } from './nakopitelniy-svod';
+import { shartnomaSvodi, somga, somgaYoki, svodJami, sverkaHisobla, tiyin, type SvodShartnoma } from './nakopitelniy-svod';
 import type { NakrutkaKoeffitsientlar } from '../api/t2-nakrutka';
 import type { F3DavrAkt } from './forma3-export';
 import { diqqatGuruh, zamechaniyaVaraq } from './hujjat-yozuvchi/zamechaniya';
@@ -854,17 +854,18 @@ export function shartnomaSvodXlsx(shartnomalar: readonly SvodShartnoma[], o: Sha
       i + 1, shNomi(s.shartnoma), s.shartnoma.obyektlar.map((x) => x.nom).join(', ') || null,
       pulT(shT), s.f2Soni, somga(s.f2), somga(s.f3),
       shT ? { f: `IF(${h(3)}${r}=0,"",${h(6)}${r}/${h(3)}${r})`, v: s.f3 / shT, uslub: 'foiz' } : null,
-      somga(s.tolov),
-      { f: `${h(6)}${r}-${h(8)}${r}`, v: somga(s.qoldiq) },
+      somgaYoki(s.tolov),
+      s.qoldiq == null ? null : { f: `${h(6)}${r}-${h(8)}${r}`, v: somga(s.qoldiq) },
       s.f3Oshish != null && s.f3Oshish > 0 ? somga(s.f3Oshish) : null,
       s.f3Imzolangan,
     ]));
   });
   const j = svodJami(svodlar);
-  const jf = (c: number, val: number) => { const f = sumFormula(h(c), qatorlar); return f ? { f, v: yaxlit2(somga(val)) } : null; };
+  const jf = (c: number, val: number | null) => { if (val == null) return null; const f = sumFormula(h(c), qatorlar); return f ? { f, v: yaxlit2(somga(val)) } : null; };
   v.qator('jami', ['', 'ИТОГО', '', jf(3, j.shartnomaSumma), null, jf(5, j.f2), jf(6, j.f3), null, jf(8, j.tolov), jf(9, j.qoldiq), null, null]);
   v.bosh();
-  v.izoh('Сальдо = реализация (Ф-3) − оплата; «+» — задолженность заказчика, «−» — неотработанный аванс. Ф-2 — прямые затраты по утверждённым актам системы (без накруток и НДС), с реализацией не сравниваются.');
+  if (svodlar.some((s) => s.tolov == null)) v.izoh('Оплата и сальдо не показаны: у составителя нет доступа к финансам.');
+  else v.izoh('Сальдо = реализация (Ф-3) − оплата; «+» — задолженность заказчика, «−» — неотработанный аванс. Ф-2 — прямые затраты по утверждённым актам системы (без накруток и НДС), с реализацией не сравниваются.');
   const diqqat = svodlar.flatMap((s) => s.ogohlantirishlar.map((g) => ({ nom: `№ ${s.shartnoma.raqam}`, sabab: g.matn })));
   if (diqqat.length) v.diqqat(diqqat);
   v.imzo(imzoTomonlari(['ПОДРЯДЧИК', 'СОСТАВИЛ'], o.imzo));

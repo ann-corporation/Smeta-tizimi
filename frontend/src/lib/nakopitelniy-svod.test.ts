@@ -89,7 +89,7 @@ describe('nakopitelniy — shartnoma svodi', () => {
     const a = shartnomaSvodi(misol());
     const j = svodJami([a, a]);
     expect(j.f3).toBe(2 * a.f3);
-    expect(j.qoldiq).toBe(2 * a.qoldiq);
+    expect(j.qoldiq).toBe(2 * a.qoldiq!);
   });
 });
 

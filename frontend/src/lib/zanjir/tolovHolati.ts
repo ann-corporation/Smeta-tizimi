@@ -15,6 +15,7 @@ export function tolovHolatiSvoddan(shartnomalar: readonly SvodShartnoma[] | null
   let f3 = 0; let tolov = 0; let qoldiq = 0;
   for (const s of mos) {
     const v = shartnomaSvodi(s);
+    if (v.tolov == null || v.qoldiq == null) return null; // to'lovlar shu odamga yopiq: «to'lanmagan» deb ko'rsatilmaydi
     f3 += v.f3; tolov += v.tolov; qoldiq += v.qoldiq;
   }
   return { f3Jami: somga(f3), tolangan: somga(tolov), qarz: somga(qoldiq) };

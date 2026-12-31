@@ -250,7 +250,7 @@ export type BugunKutayotgan = {
 /** pul_korinadi: false — a'zoning O'ZIDA pul ko'rish huquqi yo'q, hamma summa null (soni va sanalar qoladi). Kalit yo'q — eski server. */
 export type Bugun = { obyektlar: BugunObyekt[]; kutayotgan: BugunKutayotgan; sana: string; pul_korinadi?: boolean };
 export type TolovXabari = {
-  id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number; sana: string;
+  id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number | null; summa_yashirin?: boolean; sana: string;
   hujjat_raqam: string | null; izoh: string | null; holat: 'xabar' | 'tasdiqlangan' | 'rad' | 'bekor'; forma3_id: number | null; forma3_raqam: string | null;
   kelgan: boolean; qaror_izoh: string | null; qaror_vaqti: string | null; yaratildi: string;
 };
