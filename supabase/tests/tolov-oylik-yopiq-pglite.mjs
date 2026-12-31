@@ -63,7 +63,8 @@ const jadval = async () => { const j = {}; for (const [k, odam, yollar] of [[K, 
 await fayl('.rollback'); const ESKI = await jadval();
 for (const r of ['pto', 'prorab']) {
   for (const f of ['svod', 'moslash']) eq(ESKI[`${f}|${r}`].tolov, TOLOV[f], `topilma: ${r} ${f} da to'lovni ko'rardi`);
-  eq([ESKI[`subBosh|${r}`].tolov, ESKI[`bugun|${r}`].tolov, ESKI[`sverka|${r}`].tolov, ESKI[`subTolov|${r}`].tolov], [1500917, 7003331, 7003331, 1500917], `topilma: ${r} hamkor ekranlarida ham`);
+  // #1351 bilan birga subpudratchi prorabida kelishuv puli bu migratsiyasiz ham yopiq: prorabda ko'rinmagani ham to'g'ri holat.
+  ['subBosh', 'bugun', 'sverka', 'subTolov'].forEach((f, i) => { const v = ESKI[`${f}|${r}`]; if (r === 'prorab' && (v === 'rad' || v.tolov == null)) return; eq(v.tolov, [1500917, 7003331, 7003331, 1500917][i], `topilma: ${r} ${f} hamkor ekranida ham`); });
   const t = (await chaqir('t2_hr_oy_v1', K, A[r], OY)).tuzatmalar; eq(t.map((x) => [N(x.summa), N(x.foiz)]), [[5100669, null], [null, 7]], `topilma: ${r} hamma bonus summasini ko'rardi`);
 }
 await fayl(); await fayl(); await fayl('.acceptance'); const YANGI = await jadval();
@@ -77,7 +78,7 @@ for (const [k, odam, yollar] of [[K, A, YOL], [MIJOZ, C, MIJOZDA], [SUB, D, SUBD
   if (pul) { eq(y.tolov, f === 'xabar' ? TOLOV.xabar : e.tolov, `${f} ${r}: moliya huquqi bor`); assert.ok(y.tolov > 0, `${f} ${r}`); assert.ok(!y.yopiq, `${f} ${r}`); }
   else eq([y.tolov, y.yopiq], [null, true], `${f} ${r}: to'lov yopiq va belgisi bor`);
 }
-for (const r of ['pto', 'prorab']) for (const f of [...Object.keys(YOL), ...Object.keys(MIJOZDA), ...Object.keys(SUBDA)]) eq([YANGI[`${f}|${r}`].tolov, YANGI[`${f}|${r}`].yopiq], [null, true], `${r} ${f}`);
+for (const r of ['pto', 'prorab']) for (const f of [...Object.keys(YOL), ...Object.keys(MIJOZDA), ...Object.keys(SUBDA)]) { const y = YANGI[`${f}|${r}`]; if (r === 'prorab' && f in SUBDA && y === 'rad') continue; /* #1351 */ eq([y.tolov, y.yopiq], [null, true], `${r} ${f}`); }
 for (const r of ['boss', 'admin', 'rahbar', 'bugalter', 'buyurtmachi']) for (const f of ['svod', 'moslash', 'bugun', 'sverka']) eq(YANGI[`${f}|${r}`].tolov, ESKI[`${f}|${r}`].tolov, `${r} hech narsa yo'qotmadi: ${f}`);
 ok(`to'lov va qarz: ${Object.keys(YANGI).length} ta rol va yo'l juftligi; prorab va PTO ga hammasi yopiq, shartnoma, F-2, F-3 ochiq`);
 

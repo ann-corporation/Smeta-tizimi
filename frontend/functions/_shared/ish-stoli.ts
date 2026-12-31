@@ -71,6 +71,8 @@ const KATALOG: readonly AmalTarif[] = [
   { id: 'nazorat', nom: 'Texnik nazorat', ikonka: 'nazorat', ruxsat: 'quality.inspect|quality.read', maqsad: W('nazorat', '/admin/nazorat') },
   { id: 'buyurtmachi_kabinet', nom: 'Buyurtmachi kabineti', ikonka: 'obyektlar', ruxsat: 'company.read', maqsad: W('zakazchik', '/admin/zakazchik') },
   { id: 'subpudrat_ishlari', nom: 'Subpudrat ishlarim', ikonka: 'obyektlar', ruxsat: 'company.read', maqsad: W('subpudrat', '/admin/subpudrat') },
+  { id: 'xodimlar', nom: 'Xodimlar', ikonka: 'kompaniya', ruxsat: 'hr.read', maqsad: W('hr', '/admin/hr') },
+  { id: 'tabel', nom: 'Tabel', ikonka: 'tasdiq', ruxsat: 'hr.tabel.write', maqsad: W('tabel', '/admin/hr?tab=tabel') },
   { id: 'taklif_qoshil', nom: 'Taklif kodi bilan qo‘shilish', ikonka: 'kompaniya', ruxsat: '', maqsad: N('onboarding') },
 ];
 const KAT = new Map(KATALOG.map((a) => [a.id, a]));
@@ -176,6 +178,12 @@ export type IshStoliKirish = {
   kompaniyaId?: number | null;
 };
 
+/** Kompaniya a'zosi, lekin lavozimiga alohida stol yo'q (kadrlar xodimi, qorovul): u allaqachon ish joyida, «taklif kodi bilan qo'shiling» ko'rsatilmaydi. */
+const AZO_TARIF: TomonTarif = { rejim: 'standart', birlamchi: 'xodimlar', bolimlar: [
+  { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['xodimlar', 'tabel', 'hujjat_yarat', 'xarid_navbat', 'bugun', 'jarvis'] },
+] };
+const AZO_NOM = 'Kompaniya xodimi';
+
 export function kabinetlarQur(k: IshStoliKirish): Omit<Kabinet, 'joriy'>[] {
   const out: Omit<Kabinet, 'joriy'>[] = [];
   const bor = new Set<string>();
@@ -185,7 +193,7 @@ export function kabinetlarQur(k: IshStoliKirish): Omit<Kabinet, 'joriy'>[] {
     const t = shaxsiy ? 'ishchi' : tomonAniqla(j.rol, k.ruxsatlar?.[j.kompaniya_id]);
     // Shaxsiy ish joyida ham a'zolik roli (egasi) ishlaydi: to'liq funksiya (kompaniyasiz ishchi ham to'liq ishlaydi).
     const tomon: Tomon = shaxsiy && j.rol ? tomonAniqla(j.rol, k.ruxsatlar?.[j.kompaniya_id]) : t;
-    qosh({ id: `${j.kompaniya_id}:${tomon}`, kompaniya_id: j.kompaniya_id, nom: j.nom, tomon, tomon_nom: TOMON_NOM[tomon], manba: shaxsiy ? 'shaxsiy' : 'azolik' });
+    qosh({ id: `${j.kompaniya_id}:${tomon}`, kompaniya_id: j.kompaniya_id, nom: j.nom, tomon, tomon_nom: !shaxsiy && tomon === 'ishchi' ? AZO_NOM : TOMON_NOM[tomon], manba: shaxsiy ? 'shaxsiy' : 'azolik' });
     for (const a of k.aloqalar?.[j.kompaniya_id] ?? []) {
       if (a.holat !== 'faol') continue;
       const at = aloqaTomoni(a.men_rol);
@@ -210,7 +218,7 @@ export function ishStoliQur(k: IshStoliKirish): IshStoli {
   const off = new Set(kid == null ? [] : (k.modullarOff?.[kid] ?? []));
   const super_ = !!k.superadmin;
   const mumkin = (a: AmalTarif) => (super_ || bittasi(ruxsat, a.ruxsat)) && !(a.modul && off.has(a.modul));
-  const m = MATRITSA[tanlangan.tomon];
+  const m = tanlangan.manba === 'azolik' && tanlangan.tomon === 'ishchi' ? AZO_TARIF : MATRITSA[tanlangan.tomon];
   const ochiq = new Map<string, Amal>();
   const ber = (id: string): Amal | null => {
     const t = KAT.get(id);

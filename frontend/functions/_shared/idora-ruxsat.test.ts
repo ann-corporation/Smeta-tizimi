@@ -64,3 +64,21 @@ describe('doira kengaymaydi', () => {
     expect(muqobilRadmi('self.work.write|smeta.write', ['self.work.write'])).toBe(false);
   });
 });
+
+describe('brauzer yurishida topilgan ikki o‘qish (20270303210990)', () => {
+  const rollar = Object.keys(ROLE_PERMISSIONS) as Rol[], ega = (rol: Rol, p: string) => (ROLE_PERMISSIONS[rol] as readonly string[]).includes(p);
+  it('obyekt daraxti: object.read yoki financial.read; boshqa kesh o‘qishlari o‘zgarmagan', () => {
+    const daraxt = { rpc: 't2_kesh_iyerarxiya_v1' };
+    expect(otadi('bugalter' as Rol, 'kesh', 'POST', daraxt)).toBe(true);
+    for (const r of rollar) expect(otadi(r, 'kesh', 'POST', daraxt), r).toBe(ega(r, 'object.read') || ega(r, 'financial.read'));
+    for (const rpc of ['t2_kesh_rahbar_panel_v1', 't2_kesh_pul_zarar_v1', 't2_kesh_akt_reestr_v1']) expect(String(requestPermission('kesh', 'POST', { rpc }, q)), rpc).not.toContain('|');
+  });
+  it('brigada tarkibi: fakt.read yoki hr.tabel.write; davomat va boshqa bo‘limlar faqat fakt.read', () => {
+    expect(otadi('kadr' as Rol, 'sb', 'POST', { soro: 'maydon_ol_v1', bolim: 'brigadalar' })).toBe(true);
+    for (const r of rollar) {
+      expect(otadi(r, 'sb', 'POST', { soro: 'maydon_ol_v1', bolim: 'brigadalar' }), r).toBe(ega(r, 'fakt.read') || ega(r, 'hr.tabel.write'));
+      for (const bolim of ['davomat', 'material', 'ishlar', 'naryad_imzo', 'hisobotlar', undefined]) expect(otadi(r, 'sb', 'POST', { soro: 'maydon_ol_v1', bolim }), `${r} ${bolim}`).toBe(ega(r, 'fakt.read'));
+    }
+    expect(oqishRuxsati({ soro: 'maydon_ol_v1', bolim: 'brigadalar' })).toBe('fakt.read|hr.tabel.write'); expect(oqishRuxsati({ soro: 'maydon_ol_v1' })).toBe('fakt.read');
+  });
+});

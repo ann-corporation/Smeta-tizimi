@@ -27,6 +27,7 @@ import type { TaminotXulosasi } from '../../lib/taminot-nazorat/shakl';
 import type { Davr } from '../../lib/taminot-nazorat/statistika';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
@@ -43,11 +44,14 @@ export default function TaminotNazorat() {
 function Ichki({ kid }: { kid: number }) {
   const qc = useQueryClient();
   const { obyektlar } = useT2ObyektlarRoyxati(kid);
-  const [bolim, setBolim] = useState<Bolim>(() => { const x = new URLSearchParams(window.location.search).get('bolim'); return BOLIM.find(([k]) => k === x)?.[0] ?? 'material'; }); const [davr, setDavr] = useState<Davr>('12'); const [obyekt, setObyekt] = useState<number | null>(null);
+  const [bolimTanlov, setBolim] = useState<Bolim>(() => { const x = new URLSearchParams(window.location.search).get('bolim'); return BOLIM.find(([k]) => k === x)?.[0] ?? 'material'; }); const [davr, setDavr] = useState<Davr>('12'); const [obyekt, setObyekt] = useState<number | null>(null);
   const [tanlangan, setTanlangan] = useState<string | null>(null);
 
   // Xulosa serverda hisoblanadi va keshlanadi; xom kirimlar faqat narx kiritish va «Narx harakati» bo'limlarida o'qiladi.
   const xulosa = useTaminotXulosasi(kid, davr, obyekt), n = xulosa.data;
+  /* Narx ko'rmaydigan odamda (narx.read yo'q) narx kiritish va narx bo'limlari serverda yopiq: tugmasi ham chizilmaydi. */
+  const narxOladi = useRuxsat('narx.read') && n?.narxRuxsat !== false;
+  const bolim: Bolim = narxOladi || bolimTanlov === 'taminotchi' ? bolimTanlov : 'material';
   const xomKerak = bolim === 'narxsiz' || (bolim === 'harakat' && !!obyekt);
   const iz = useQuery({ queryKey: ['taminot-nazorat', 'iz', kid], enabled: xomKerak, queryFn: () => ol(nazoratIzi(kid)), staleTime: YANGI_MS });
   const kirim = useQuery({ queryKey: ['taminot-nazorat', 'kirim', kid, iz.data], enabled: xomKerak && !!iz.data, staleTime: Infinity, queryFn: () => ol(nazoratKirimlari(kid)), placeholderData: (x) => x });
@@ -78,13 +82,13 @@ function Ichki({ kid }: { kid: number }) {
       <ChegaraSozlama kompaniyaId={kid} />
       {!n && !xulosa.error && <Skelet qatorlar={5} />}
       {(!!n || !!xulosa.error) && <>
-        {n && <Qamrov n={n} onNarx={bolim === 'narxsiz' ? undefined : () => tanla('narxsiz')} />}
+        {n && <Qamrov n={n} onNarx={!narxOladi || bolim === 'narxsiz' ? undefined : () => tanla('narxsiz')} />}
         <div className="flex flex-wrap items-center gap-2">
           <select className="h-[44px] min-w-0 max-w-full rounded-md border border-[var(--border-strong)] px-3 text-[14px]" aria-label={t('Obyekt')} value={obyekt ?? ''} onChange={(e) => { setObyekt(Number(e.target.value) || null); setTanlangan(null); }}>
             <option value="">{t('Hamma obyektlar')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select>
           {(bolim === 'material' || bolim === 'taminotchi') && <div className="flex flex-wrap gap-1" role="group" aria-label={t('Davr')}>{DAVR.map(([k, nom]) => <button key={k} type="button" aria-pressed={davr === k} className={`fz-btn min-h-[44px] ${davr === k ? 'fz-btn--primary' : ''}`} onClick={() => setDavr(k)}>{t(nom)}</button>)}</div>}
         </div>
-        <div className="flex flex-wrap gap-1 border-b border-border" role="group" aria-label={t('Bo‘lim')}>{BOLIM.map(([k, nom]) => <button key={k} type="button" aria-pressed={bolim === k}
+        <div className="flex flex-wrap gap-1 border-b border-border" role="group" aria-label={t('Bo‘lim')}>{BOLIM.filter(([k]) => narxOladi || k === 'material' || k === 'taminotchi').map(([k, nom]) => <button key={k} type="button" aria-pressed={bolim === k}
           className={`min-h-[44px] border-b-2 px-3 text-[14px] ${bolim === k ? 'border-accent font-semibold text-text' : 'border-transparent text-text-dim'}`} onClick={() => tanla(k)}>{t(nom)}</button>)}</div>
         {bolim === 'material' && n && (m ? <MaterialKarta m={m} kid={kid} davr={davr} obyekt={obyekt} obyektNomi={obyektNomi} onOrqaga={() => setTanlangan(null)} /> : <Materiallar n={n} onTanla={setTanlangan} />)}
         {bolim === 'taminotchi' && n && <Taminotchilar n={n} />}

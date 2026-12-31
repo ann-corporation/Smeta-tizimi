@@ -199,7 +199,7 @@ export function ShartnomaLiniya() {
             svod={moliyaOqish ? svod?.get(s.id) ?? null : null} moliya={moliyaOqish} onOzgartir={kartaOzgartir} />}
           {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
           {s.id != null && <ShartnomaHujjatlar key={`huj-${s.id}-${hujjatKalit}`} kompaniyaId={kid} shartnomaId={s.id} />}
-          {s.id != null && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
+          {s.id != null && moliyaOqish && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label><span className={yorliq}>{tr('Loyiha')} *</span>
               <select aria-label="Loyiha" className={kirit} value={s.loyiha_id ?? ''} onChange={(e) => ozgar({ loyiha_id: e.target.value ? Number(e.target.value) : null })}>

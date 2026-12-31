@@ -65,13 +65,15 @@ export default function Hr() {
   const xato = faqatMen || tab === 'men' || tab === 'mehnat' ? null : tab === 'xodimlar' || tab === 'brigada' || tab === 'sozlama' ? xod.xato : (KPI_KERAK.has(tab) ? kpi.xato : oyD.xato) ?? xod.xato;
   const kompaniyaNom = useMemo(() => joriy?.nom ?? '', [joriy]);
   const kadrYozadi = !!superadmin || !joriy?.permissions || joriy.permissions.includes('hr.write');
+  /* Brigada tarkibini o'qish: dala faktini o'qiydigan yoki tabel yozadigan odam (server bilan bir xil). */
+  const brigadaKorinadi = !!superadmin || !joriy?.permissions || joriy.permissions.some((p) => p === 'fakt.read' || p === 'hr.tabel.write');
   const boshlash = (q: BoshlashQadam) => {
     if (q === 'xodim') { setOchilgan(null); setYangiXodim((n) => n + 1); setTab('xodimlar'); } else setTab(q === 'sozlama' ? 'sozlama' : 'tabel');
   };
   /* AI sahifa konteksti: bo'lim (tab), oy; «ish haqi qoralamada» belgisi — faqat yuklangan KPI javobidan (maosh summasi yuborilmaydi). */
   useSahifaKontekst(sahifaHolati({ kalit: 'hr', kompaniyaId: kid, davr: OY_KERAK.has(tab) ? oy : null, filtr: { tab },
     belgilar: { oylik_ochiq: !!kpi.data?.saqlangan?.some((s) => s.holat === 'qoralama') } }));
-  const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ['mehnat', 'Mehnat muhofazasi']] : [['men', 'Mening oyligim va KPI'], ...TABLAR.filter(([k]) => maoshKorinadi || !KPI_KERAK.has(k))];
+  const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ['mehnat', 'Mehnat muhofazasi']] : [['men', 'Mening oyligim va KPI'], ...TABLAR.filter(([k]) => (maoshKorinadi || !KPI_KERAK.has(k)) && (brigadaKorinadi || k !== 'brigada'))];
 
   return (
     <Sahifa sarlavha={t('Kadrlar, KPI va ish haqi')} tavsif={t('Xodim kartasi, F2 bo‘yicha KPI, jarima/bonus, ish kalendari, tabel va oylik ish haqi qoralamasi.')}>
@@ -94,7 +96,7 @@ export default function Hr() {
         {kid != null && xod.data && tab === 'xodimlar' && kadrYozadi && xod.data.xodimlar.some((x) => x.hr_bor) && <KadrBugun kid={kid} xodimlar={xod.data.xodimlar} onKarta={(kadrId) => och({ kadrId })} onHujjat={(x) => och({ kadrId: x.kadrId, tur: x.tur })} onTabel={(o) => { setOy(o); setTab('tabel'); }} />}
         {kid != null && xod.data && tab === 'xodimlar' && <HrXodimlar key={`x${yangiXodim}:${ochilgan?.n ?? 0}`} ochish={ochilgan} kid={kid} d={xod.data} qayta={async () => { await Promise.all([xod.qayta(), qoida.qayta()]); }} azolar={qoida.data?.azolar ?? null} boshidaYangi={yangiXodim > 0} />}
         {kid != null && xod.data && tab === 'sozlama' && <HrSozlamaTab key={`${xod.data.sozlama?.versiya ?? 0}-${qoida.data?.kpi_pulga_tasir ? 1 : 0}`} kid={kid} d={xod.data} qayta={xod.qayta} qoida={qoida.data} qoidaQayta={qoida.qayta} />}
-        {kid != null && xod.data && tab === 'brigada' && <HrBrigada key={oy} kid={kid} oy={oy} d={xod.data} />}
+        {kid != null && xod.data && tab === 'brigada' && brigadaKorinadi && <HrBrigada key={oy} kid={kid} oy={oy} d={xod.data} />}
         {kid != null && xod.data && tab === 'tabel' && <HrTekshirBlok key={`t${oy}`} kid={kid} oy={oy} xodimlar={xod.data.xodimlar} />}
         {kid != null && xod.data && oyD.data && tab === 'tabel' && <HrTabel key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
         {kid != null && xod.data && oyD.data && tab === 'kalendar' && <HrKalendar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
