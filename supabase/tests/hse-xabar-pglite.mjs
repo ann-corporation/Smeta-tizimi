@@ -10,7 +10,7 @@ import { BOSHLANG_SQL, asosJadvallar, migratsiyalarniYurgiz } from './lib/quruvc
 
 const runtime = process.env.PGLITE_DIR || 'C:/Temp/hr-pglite/node_modules/@electric-sql/pglite';
 const { PGlite } = await import(pathToFileURL(resolve(runtime, 'dist/index.js')).href);
-const M1 = '20270303204000_t2_hse_xabar_v1', M2 = '20270303204100_t2_hse_doira_v1';
+const M1 = '20270303204000_t2_hse_xabar_v1', M2 = '20270303204100_t2_hse_doira_v1', M3 = '20270303204200_t2_hse_shaxsiy_v1';
 const mig = (n, x = '') => readFileSync(new URL(`../migrations/${n}${x}.sql`, import.meta.url), 'utf8');
 let db;
 if (process.env.HSX_SNAP) db = new PGlite({ loadDataDir: new Blob([readFileSync(process.env.HSX_SNAP)]) });
@@ -27,7 +27,8 @@ const YAMOQ = ['t2_hr_hse_royxat_v1(bigint,bigint,bigint)', 't2_hr_hse_instrukta
   't2_hse_kengaytma_v1(bigint,bigint,bigint,text)', 't2_hse_naryad_yoz_v1(bigint,bigint,uuid,bigint,text,text,text,text,date,date,text,text,text,jsonb,bigint[],text)',
   't2_hse_naryad_amal_v1(bigint,bigint,uuid,bigint,text,date,text,bigint[],boolean[])', 't2_hse_siz_yoz_v1(bigint,bigint,uuid,bigint,date,jsonb,boolean)',
   't2_hse_guvohnoma_yoz_v1(bigint,bigint,uuid,bigint,text,text,date,date,integer,text)', 't2_hse_hodisa_yoz_v1(bigint,bigint,uuid,bigint,integer,jsonb)',
-  't2_hse_chora_yoz_v1(bigint,bigint,uuid,bigint,jsonb)', 't2_hse_bekor_v1(bigint,bigint,uuid,text,bigint,text)'];
+  't2_hse_chora_yoz_v1(bigint,bigint,uuid,bigint,jsonb)', 't2_hse_bekor_v1(bigint,bigint,uuid,text,bigint,text)',
+  't2_dv_holat_v1(bigint,bigint,jsonb)', 't2_document_canonical_get_v1(bigint,bigint)', 't2_document_registry_v1(bigint,bigint,bigint,bigint,integer)'];
 const ESKI = Object.fromEntries(await Promise.all(YAMOQ.map(async (f) => [f, await def(f)])));
 
 // ── Sintetik kompaniyalar, odamlar, obyektlar ──
@@ -54,8 +55,8 @@ assert.deepEqual((await royxat(HSEO)).odamlar.map((x) => x.ism), ['Aliyev A.', '
 ok('oldin: doirasi tor muhandisga begona obyekt odami ochiq edi');
 
 const audit = () => q('select nom from public.t2_versiya_xabardorlik_audit_v1() order by nom'); const AUDIT = await audit();
-for (let i = 0; i < 2; i++) { await db.exec(mig(M1)); await db.exec(mig(M2)); }
-await db.exec(mig(M1, '.acceptance')); await db.exec(mig(M2, '.acceptance'));
+for (let i = 0; i < 2; i++) { await db.exec(mig(M1)); await db.exec(mig(M2)); await db.exec(mig(M3)); }
+await db.exec(mig(M1, '.acceptance')); await db.exec(mig(M2, '.acceptance')); await db.exec(mig(M3, '.acceptance'));
 assert.deepEqual(await audit(), AUDIT);
 ok('ikki migratsiya ikki marta + acceptance; versiya auditida yangi yozuv yo\'q');
 
@@ -102,13 +103,49 @@ await rad(q('update t2_dv_yozuv set matn = $1 where id = $2', ['x', X1]), /DARVO
 await db.exec('set role service_role'); await rad(q(`update t2_hse_xabar set holat = 'korildi'`), /permission denied/); await rad(q(`insert into t2_hr_kun_xabar(kompaniya_id) values (1)`), /permission denied/); await db.exec('reset role');
 
 // ── Hodisa surati ──
-const hujjat = async (k) => (await one(`insert into t2_document_registry(kompaniya_id, document_type, status) values ($1, 'hujjat', 'active') returning id`, [k])).id;
-const D1 = await hujjat(K), D2 = await hujjat(K2);
+const hujjat = async (k, u, o, tur = 'hse_hodisa_surat', mime = 'image/jpeg') => (await one(`insert into t2_document_registry(kompaniya_id, actor_id, obyekt_id, document_type, mime_type, status, canonical_storage_status, r2_key, original_filename)
+  values ($1, $2, $3, $4, $5, 'active', 'stored', 'sinov/' || gen_random_uuid(), 'sinov') returning id::int id`, [k, u, o, tur, mime])).id;
+const D1 = await hujjat(K, HSE, A), D2 = await hujjat(K2, BEGONA, null);
+const SHARTNOMA = await hujjat(K, HSE, A, 'shartnoma', 'application/pdf'), ODDIY = await hujjat(K, HSE, A, 'hujjat'), DB = await hujjat(K, HSE, B), DBOSHQA = await hujjat(K, PRORAB, A);
 const foto = (u, h, d, op = uid()) => rpc('t2_hse_hodisa_foto_v1', { p_actor_id: u, p_kompaniya_id: K, p_operation_id: op, p_hodisa_id: h, p_hujjat_id: d });
-assert.equal((await foto(HSE, H1, D2)).code, 'HUJJAT_YOQ'); assert.equal((await foto(PRORAB2, H1, D1)).code, 'HODISA_YOQ'); await rad(foto(ISHCHI, H1, D1));
+for (const d of [D2, SHARTNOMA, ODDIY, DB, DBOSHQA]) assert.equal((await foto(HSE, H1, d)).code, 'HUJJAT_YOQ'); assert.equal((await foto(PRORAB2, H1, D1)).code, 'HODISA_YOQ'); await rad(foto(ISHCHI, H1, D1));
 assert.equal((await foto(HSE, H1, D1)).ok, true); assert.equal((await foto(HSE, H1, D1)).takror, true);
 assert.deepEqual((await xabarlar(HSE)).fotolar, [{ hodisa_id: H1, hujjat_id: Number(D1) }]);
-ok('hodisaga surat: faqat o\'z kompaniyasining hujjati, o\'z obyekti; takror ikki marta yozilmaydi');
+ok('hodisaga surat: faqat shu obyektga o\'zi yuklagan «hodisa surati» rasmi (shartnoma, oddiy hujjat, boshqa obyekt, birovniki - rad); takror ikki marta yozilmaydi');
+
+// ── Shaxsiy ma'lumot: hodisaning o'zi hammaga, odamning ismi, tashxisi, mastligi va surati faqat kerakli odamga ──
+const BEGONALAR = {}; for (const rl of ['usta', 'omborchi', 'laborant', 'kuzatuvchi', 'pto', 'bugalter', 'sifat']) { BEGONALAR[rl] = await odam('sh_' + rl, rl); }
+await q(`insert into t2_obyekt_foydalanuvchi_ruxsat(obyekt_id, foydalanuvchi_id, ruxsat, holat) values ($1, $2, 'write', 'faol')`, [A, BEGONALAR.usta]);
+const KADR = await odam('sh_kadr', 'kadr'), RAHBAR = await odam('sh_rahbar', 'rahbar');
+const SHAX = { ...HOD, turi: 'baxtsiz', obyekt_id: A, holat: 'tergov', tavsif: 'SIR-TAVSIF', jabrlanuvchilar: [{ ism: 'SIR-ISM', tashxis: 'SIR-TASHXIS' }], guvohlar: [{ ism: 'SIR-GUVOH' }], javobgarlar: [{ ism: 'SIR-JAVOB' }],
+  komissiya: [{ ism: 'SIR-KOM' }], sababIzoh: null, sabab_izoh: 'SIR-IZOH', buzilgan_talab: 'SIR-TALAB', mast: true, sabablar: ['mast'] };
+const hyoz = (u, h, id = null, v = null) => rpc('t2_hse_hodisa_yoz_v1', { p_actor_id: u, p_kompaniya_id: K, p_operation_id: uid(), p_id: id, p_kutilgan_versiya: v, p_hodisa: h });
+const HS = await hyoz(HSE, SHAX); assert.equal(HS.ok, true, JSON.stringify(HS)); const DS = await hujjat(K, HSE, A); assert.equal((await foto(HSE, HS.id, DS)).ok, true);
+const shuHodisa = async (u) => (await royxat(u)).hodisalar.find((x) => x.id === HS.id);
+const ochish = (u, d) => rpc('t2_document_canonical_get_v1', { p_actor_id: u, p_document_id: d });
+const royxatda = async (u, d) => (await rpc('t2_document_registry_v1', { p_actor_id: u, p_kompaniya_id: K })).documents.some((x) => Number(x.id) === d);
+for (const [rl, u] of Object.entries(BEGONALAR)) {
+  const h = await shuHodisa(u); assert.ok(h, rl); assert.equal(h.yopiq, true, rl); assert.equal(h.mast, null, rl); assert.ok(!/SIR-|"mast"\]/.test(JSON.stringify(h)), rl); assert.deepEqual([h.raqam, h.holat, h.joy], [HS.raqam, 'tergov', '3-qavat'], rl);
+  assert.equal((await ochish(u, DS)).code, 'DOCUMENT_FORBIDDEN', rl); assert.equal(await royxatda(u, DS), false, rl); assert.equal((await ochish(u, ODDIY)).ok, true, rl); assert.equal(await royxatda(u, ODDIY), true, rl);
+}
+for (const [rl, u] of Object.entries({ HSE, HSEO, PRORAB, BOSS, KADR, RAHBAR })) {
+  const h = await shuHodisa(u); assert.equal(h.yopiq, undefined, rl); assert.deepEqual([h.jabrlanuvchilar[0].ism, h.jabrlanuvchilar[0].tashxis, h.mast, h.tavsif], ['SIR-ISM', 'SIR-TASHXIS', true, 'SIR-TAVSIF'], rl);
+  assert.equal((await ochish(u, DS)).ok, true, rl); assert.equal(await royxatda(u, DS), true, rl);
+}
+assert.equal((await royxat(PRORAB2)).hodisalar.length, 0); assert.equal((await ochish(PRORAB2, DS)).code, 'DOCUMENT_FORBIDDEN'); // boshqa obyekt prorabi
+// Ko'ra olmagan odam bo'sh shaklni saqlab yozuvni o'chira olmaydi, bekor ham qila olmaydi, surat ham ilolmaydi
+assert.equal((await hyoz(BEGONALAR.laborant, { ...SHAX, tavsif: null, jabrlanuvchilar: [{ ism: 'Boshqa' }] }, HS.id, 1)).code, 'HODISA_YOPIQ'); assert.equal((await foto(BEGONALAR.laborant, HS.id, await hujjat(K, BEGONALAR.laborant, A))).code, 'HODISA_YOQ');
+assert.equal((await rpc('t2_hse_bekor_v1', { p_actor_id: BEGONALAR.laborant, p_kompaniya_id: K, p_operation_id: uid(), p_jadval: 'hodisa', p_id: HS.id, p_sabab: 'xato' })).code, 'HODISA_YOPIQ');
+// PTO o'zi yozgan hodisasini to'liq ko'radi va tuzatadi
+const HP = await hyoz(BEGONALAR.pto, SHAX); let hp = (await royxat(BEGONALAR.pto)).hodisalar.find((x) => x.id === HP.id); assert.equal(hp.jabrlanuvchilar[0].ism, 'SIR-ISM'); assert.equal((await hyoz(BEGONALAR.pto, SHAX, HP.id, 1)).ok, true);
+await q('delete from t2_hse_hodisa where id = any($1)', [[HP.id]]); await q('delete from t2_hse_hodisa_foto where hodisa_id = $1', [HS.id]); await q('delete from t2_hse_hodisa where id = $1', [HS.id]);
+// Xavf xabarini kim bergani: muhandis, rahbariyat va o'zi biladi; prorab, omborchi va qorovul xabarning o'zini ko'radi
+const kimligi = async (u) => (await xabarlar(u)).xabarlar.find((x) => x.yozuv_id === X1)?.kim;
+for (const u of [HSE, HSEO, BOSS, RAHBAR]) assert.equal(await kimligi(u), 'hsx_ishchi'); for (const u of [PRORAB, BEGONALAR.omborchi, BEGONALAR.laborant, QOROVUL]) assert.equal(await kimligi(u), null);
+const lenta = async (u) => (await rpc('t2_dv_holat_v1', { p_kompaniya_id: K, p_actor_id: u, p_data: { obyekt_id: A } })).yozuvlar.filter((x) => x.tur === 'hodisa');
+let l = await lenta(PRORAB); assert.equal(l.length, 2); assert.ok(l.every((x) => x.kim === null && x.matn)); l = await lenta(QOROVUL); assert.deepEqual(l.map((x) => [x.meniki, x.kim]).sort(), [[false, null], [true, 'hsx_qorovul']]);
+assert.ok((await lenta(BOSS)).every((x) => x.kim));
+ok('shaxsiy ma\'lumot: 7 begona rol hodisani ko\'radi, lekin ism, tashxis, mastlik, tavsif va suratni emas; muhandis, rahbariyat, kadr, shu obyekt prorabi va yozgan odam to\'liq; xabar bergan odam faqat muhandis va rahbarga');
 
 // ── Ishchi «bu kun noto'g'ri» -> tabel yurituvchi ──
 const kunXato = (u, d, op = uid()) => rpc('t2_ishchi_kun_xato_v1', { p_kompaniya_id: K, p_actor_id: u, p_operation_id: op, p_data: d });
@@ -171,10 +208,11 @@ ok('muhandis va ishchida F-2, smeta, narx, maosh va tabel huquqi yo\'q; prorabda
 
 // ── Rollback ──
 await rad(db.exec(mig(M1, '.rollback')), /HSE_XABAR_ROLLBACK_NONEMPTY/); await db.exec('rollback');
-await db.exec(mig(M2, '.rollback')); for (const f of YAMOQ) assert.equal(await def(f), ESKI[f], f);
+await rad(db.exec(mig(M3, '.rollback')), /HSE_SHAXSIY_ROLLBACK_NONEMPTY/); await db.exec('rollback'); await db.exec('delete from t2_hse_hodisa_foto; delete from t2_document_registry');
+await db.exec(mig(M3, '.rollback')); await db.exec(mig(M2, '.rollback')); for (const f of YAMOQ) assert.equal(await def(f), ESKI[f], f);
 await db.exec('delete from t2_hse_hodisa_foto; delete from t2_hse_xabar; delete from t2_hr_kun_xabar'); await db.exec(mig(M1, '.rollback'));
 assert.equal((await one(`select to_regclass('public.t2_hse_xabar') t`)).t, null);
-await db.exec(mig(M1)); await db.exec(mig(M2)); await db.exec(mig(M1, '.acceptance')); await db.exec(mig(M2, '.acceptance'));
+for (const m of [M1, M2, M3]) await db.exec(mig(m)); for (const m of [M1, M2, M3]) await db.exec(mig(m, '.acceptance'));
 ok('rollback: yozuv bor - to\'xtaydi; 11 funksiya harfma-harf avvalgi holiga qaytadi; qayta qo\'llanadi');
 await db.close();
 console.log(`hse-xabar: ${soni} guruh OK`);

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * GEODEZIST (20270303202000) - haqiqiy darvoza (middleware) + handlerlar: o'z sxema va aktini yozadi, faylini yuklaydi; boshqa hech narsa ochilmaydi.
- * Rol ofis oqimidan keladi: uning ruxsatlari SQL patchdan (supabase/tests/fixtures/geodezist-rol.sql) o'qiladi, qo'lda ko'chirilmaydi.
+ * Rol ruxsatlari HAQIQIY migratsiyadan (20270303210000, idora rollari) o'qiladi, qo'lda ko'chirilmaydi.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,7 +17,7 @@ import { otaKeshTozala } from '../_shared/ota-kesh';
 import { vebKeshTozala } from '../_shared/veb-seans';
 import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-authorization';
 
-const patch = readFileSync(resolve(__dirname, '../../../supabase/tests/fixtures/geodezist-rol.sql'), 'utf8');
+const patch = readFileSync(resolve(__dirname, '../../../supabase/migrations/20270303210000_t2_idora_rollar_v1.sql'), 'utf8');
 const GEODEZIST = [...(/when 'geodezist'\s+then array\[([^\]]+)\]/.exec(patch)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((x) => x[1]);
 const KEY = 'k'.repeat(32), OP = '11111111-2222-4333-8444-555555555555';
 let rol = 'geodezist', biriktirilgan = [21], funksiyaYoq = false;

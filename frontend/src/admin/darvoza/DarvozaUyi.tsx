@@ -226,6 +226,7 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
       sarlavha = 'Xavf bor';
       ich = <><div className="flex flex-wrap gap-2">{XAVFLAR.map((x) => <button key={x} type="button" aria-pressed={matn === t(x)} onClick={() => setMatn(t(x))} className={`min-h-11 rounded-full border px-4 text-[15px] ${matn === t(x) ? 'border-accent bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]' : 'border-border bg-surface text-text'}`}>{t(x)}</button>)}</div>
         <textarea rows={2} value={matn} onChange={(e) => setMatn(e.target.value)} aria-label={t('Nima bo‘ldi?')} placeholder={t('Nima bo‘ldi?')} className="input w-full p-3 text-[16px]" /><FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
+        <p className="m-0 text-[13px] text-text-dim">{t('Ismingizni faqat mehnat muhofazasi muhandisi va rahbariyat ko‘radi.')}</p>
         <Katta asosiy disabled={band || matn.trim().length < 2} onClick={() => void saqla({ tur: 'hodisa', matn: matn.trim() })}>{t('Rahbarga xabar berish')}</Katta></>;
       break;
     }

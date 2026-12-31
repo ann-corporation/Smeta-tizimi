@@ -31,6 +31,8 @@ export type HseHodisa = {
   hodisaTuri: string; ogirlik: string | null; tavsif: string | null; jabrlanuvchilar: HseShaxs[]; guvohlar: HseShaxs[]; sabablar: string[];
   sababIzoh: string | null; buzilganTalab: string | null; javobgarlar: HseShaxs[]; komissiya: HseShaxs[]; mast: boolean | null; uskuna: string | null;
   holat: 'tergov' | 'yopildi' | 'bekor'; versiya: number;
+  /** Ism, tashxis, tavsif va mastlik bu odamga berilmagan (server yashirgan): shakl ochilmaydi, bo'sh maydonlar «kiritilmagan» deb ko'rsatilmaydi. */
+  yopiq?: boolean;
 };
 export type HseChora = {
   id: number; obyektId: number | null; manba: 'hodisa' | 'naryad' | 'tekshiruv'; hodisaId: number | null; naryadId: number | null;

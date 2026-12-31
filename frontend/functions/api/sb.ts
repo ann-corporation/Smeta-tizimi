@@ -31,7 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
-import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz, smetaJamiYopiq } from '../_shared/dala-doira';
+import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz } from '../_shared/dala-doira';
 import { pulYashirish, soroPulTozala } from '../_shared/pul-yashirish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
@@ -1159,7 +1159,7 @@ export const onRequestPost: PagesFunction<{
     if (!qaror.ok) {
       return Response.json({ ok: false, code: qaror.code, error: qaror.error }, { status: qaror.status });
     }
-    let dalaKompaniyalar: number[] = [], pulYopiq: number[] = [];
+    let dalaKompaniyalar: number[] = [];
     if (qaror.ota) {
       let okid: number | null;
       try { okid = await otaKompaniyasi(ctx.env, qaror.ota.jadval, qaror.ota.id); }
@@ -1170,7 +1170,7 @@ export const onRequestPost: PagesFunction<{
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
       if (dalachimi(sess, okid)) {
-        dalaKompaniyalar = pulYopiq = [okid];
+        dalaKompaniyalar = [okid];
         /* Dala odami: obyekt unga biriktirilgan bo'lishi shart (bazadagi _t2_obyekt_doira_ok bilan bir xil). */
         if (qaror.ota.jadval === 't2_obyekt') {
           const ob = await biriktirilganObyektlar(ctx.env, Number(sess.foydalanuvchi_id));
@@ -1182,7 +1182,6 @@ export const onRequestPost: PagesFunction<{
       const soralgan = Number((so.filtr || '').match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/)?.[1] ?? 0);
       const nishon = soralgan ? [soralgan] : azoKompaniyalar(sess);
       dalaKompaniyalar = nishon.filter((k) => dalachimi(sess, k));
-      pulYopiq = jadval === 't2_obyekt_jami' ? nishon.filter((k) => dalachimi(sess, k) || smetaJamiYopiq(sess, k)) : dalaKompaniyalar;
       const ustun = DALA_DOIRA_USTUNI[jadval];
       if (dalaKompaniyalar.length && ustun) {
         const ob = await biriktirilganObyektlar(ctx.env, Number(sess.foydalanuvchi_id));
@@ -1190,12 +1189,13 @@ export const onRequestPost: PagesFunction<{
         qaror.qoshimchaFiltr.push(doiraFiltri(ustun, ob, nishon.filter((k) => !dalachimi(sess, k))));
       }
     }
-    if ((dalaKompaniyalar.length && dalaYopiqJadval(jadval)) || (pulYopiq.length && pulBoyichaSoro(so))) {
-      return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
-    }
     /* Qator ochiq, summa yopiq bo'lgan jadvallar (obyekt jami, shartnoma, kirim narxi, maosh): _shared/oqish-darajasi.ts PUL_USTUNLARI. */
     const pul = pulYashirish(jadval, so, sess);
     if (!pul.ok) return Response.json({ ok: false, code: pul.code, error: pul.error }, { status: pul.status });
+    /* Dala odamida ustiga: pul mazmunli jadvallar va umumiy ro'yxatda yo'q pul ustunlari ham yopiq. */
+    if (dalaKompaniyalar.length && (dalaYopiqJadval(jadval) || pulBoyichaSoro(so))) {
+      return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
+    }
     if (pul.ustunlar) so.ustunlar = pul.ustunlar;
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
@@ -1433,7 +1433,7 @@ export const onRequestPost: PagesFunction<{
     const korinish = pul.qolla(qatorlar);
     return Response.json({
       ok: true,
-      qatorlar: pulYopiq.length ? pulsiz(korinish.qatorlar, pulYopiq) : korinish.qatorlar,
+      qatorlar: dalaKompaniyalar.length ? pulsiz(korinish.qatorlar, dalaKompaniyalar) : korinish.qatorlar,
       ...(korinish.yashirin.length ? { yashirin: korinish.yashirin } : {}),
       soni: qatorlar.length,
       jamiServerda,

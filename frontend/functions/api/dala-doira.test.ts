@@ -68,6 +68,7 @@ const oqi = (b: Record<string, unknown>) => chaqir('sb', sb as never, post(b));
 const yoz = (b: Record<string, unknown>) => chaqir('sb-yoz', sbYoz as never, post(b));
 const jadvalSorovi = (j: string) => sorovlar.find((u) => u.pathname.endsWith('/rest/v1/' + j) && u.searchParams.get('select') !== 'kompaniya_id');
 const ishRpc = () => rpclar.filter((r) => !['t2_men_v1', 't2_veb_seans_holat_v1', 't2_modul_holat_v1'].includes(r.nom));
+const YOPIQ_JAMI = { jami: null, chel: null, mash: null, mat: null, ob: null, narxsiz: 2, pul_yashirin: true };
 const RO = { jadval: 't2_obyekt_jami', filtr: 'kompaniya_id=eq.8', tartib: 'nom.asc' };
 const ISH = (o: number) => ({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${o}&tur=eq.bl`, tartib: 'qator_id.asc' });
 const OP = '11111111-2222-4333-8444-555555555555';
@@ -79,7 +80,7 @@ describe.each(['usta', 'brigadir'])('%s', (rol) => {
     const { status, json } = await oqi(RO);
     expect(status).toBe(200);
     expect(jadvalSorovi('t2_obyekt_jami')!.searchParams.get('id')).toBe('in.(21)');
-    expect(json.qatorlar).toEqual([{ id: 21, nom: 'A blok', kompaniya_id: 8, ish: 4 }]);
+    expect(json.qatorlar).toEqual([{ id: 21, nom: 'A blok', kompaniya_id: 8, ish: 4, ...YOPIQ_JAMI }]); // null + belgi: ekran «yopiq» deydi
   });
   it('biriktirilmagan: obyekt ro\'yxati bo\'sh so\'raladi (hammasi emas)', async () => {
     biriktirilgan = [];
@@ -103,7 +104,7 @@ describe.each(['usta', 'brigadir'])('%s', (rol) => {
     expect(jadvalSorovi('t2_usta_fakt_qoralama')!.searchParams.get('obyekt_id')).toBe('in.(21)');
   });
   it('shartnoma nomi qoladi, summasi yo\'q; pul bo\'yicha filtr va tartib - rad', async () => {
-    expect((await oqi({ jadval: 't2_shartnoma', filtr: 'kompaniya_id=eq.8' })).json.qatorlar).toEqual([{ id: 5, kompaniya_id: 8, raqam: '01', nom: 'Shartnoma' }]);
+    expect((await oqi({ jadval: 't2_shartnoma', filtr: 'kompaniya_id=eq.8' })).json.qatorlar).toEqual([{ id: 5, kompaniya_id: 8, raqam: '01', nom: 'Shartnoma', summa_bez_nds: null, pul_yashirin: true }]);
     for (const b of [{ jadval: 't2_shartnoma', filtr: 'kompaniya_id=eq.8&summa=gt.100' }, { ...RO, tartib: 'jami.desc' }, { ...RO, filtr: 'kompaniya_id=eq.8&mat=gt.1' }]) expect((await oqi(b)).status).toBe(403);
   });
   it.each(['t2_audit_reestr', 't2_korzinka', 't2_ozgarish'])('%s - rad', async (jadval) => { expect((await oqi({ jadval, filtr: 'kompaniya_id=eq.8' })).status).toBe(403); expect(jadvalSorovi(jadval)).toBeUndefined(); });
@@ -168,13 +169,13 @@ describe('boshqalarga ta\'sir qilmaydi', () => {
   it('omborchi: obyektlar hammasi, lekin smeta jami yo\'q', async () => {
     azolik = { 8: 'omborchi' };
     const { json } = await oqi(RO);
-    expect(json.qatorlar).toEqual([{ id: 21, nom: 'A blok', kompaniya_id: 8, ish: 4 }]);
+    expect(json.qatorlar).toEqual([{ id: 21, nom: 'A blok', kompaniya_id: 8, ish: 4, ...YOPIQ_JAMI }]);
     expect(jadvalSorovi('t2_obyekt_jami')!.searchParams.get('id')).toBeNull();
   });
   it('buxgalter: jami avvalgidek', async () => { azolik = { 8: 'bugalter' }; expect((await oqi(RO)).json.qatorlar[0].jami).toBe(999); });
 });
 
 it('pulUstuni: pul nomlari yopiq, hajm va ID nomlari ochiq', () => {
-  for (const n of ['jami', 'summa', 'smeta_summa', 'summa_bez_nds', 'narx', 'narx_birlik', 'narxsiz', 'smeta_jami', 'byudjet', 'mat', 'chel']) expect([n, pulUstuni(n)]).toEqual([n, true]);
-  for (const n of ['id', 'obyekt_id', 'mat_id', 'hajm', 'jami_natural', 'qator_soni', 'nom', 'sana', 'kompaniya_id', 'holat', 'material']) expect([n, pulUstuni(n)]).toEqual([n, false]);
+  for (const n of ['jami', 'summa', 'smeta_summa', 'summa_bez_nds', 'narx', 'narx_birlik', 'smeta_jami', 'byudjet', 'mat', 'chel']) expect([n, pulUstuni(n)]).toEqual([n, true]);
+  for (const n of ['id', 'obyekt_id', 'mat_id', 'hajm', 'narxsiz', 'jami_natural', 'qator_soni', 'nom', 'sana', 'kompaniya_id', 'holat', 'material']) expect([n, pulUstuni(n)]).toEqual([n, false]);
 });

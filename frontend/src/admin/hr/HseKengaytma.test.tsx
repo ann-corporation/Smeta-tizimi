@@ -86,6 +86,14 @@ describe('HseKengaytma', () => {
     expect(h.jabrlanuvchilar).toEqual([{ ism: 'Aliyev A.', kadr_id: 10, lavozim: 'Montajchi', tashxis: 'Lat' }, { ism: 'Noma’lum N.' }]);
     expect(h.mast).toBeNull();
   });
+  it('shaxsiy qismi yopiq hodisa: raqami ko‘rinadi, sababi yozilgan, shakl ochilmaydi (bo‘sh maydon saqlanib yozuvni o‘chirmasin)', () => {
+    const d = data();
+    d.hodisalar = [{ id: 9, obyektId: 1, raqam: 'Н1-2026-001', turi: 'baxtsiz', sana: '2026-12-20', soat: null, joy: 'Xandaq', hodisaTuri: 'tuproq_qulashi', ogirlik: null, tavsif: null, jabrlanuvchilar: [], guvohlar: [],
+      sabablar: [], sababIzoh: null, buzilganTalab: null, javobgarlar: [], komissiya: [], mast: null, uskuna: null, holat: 'tergov', versiya: 2, yopiq: true }];
+    chiz('hodisa', { data: d });
+    const q = screen.getByTestId('hodisa-qator'); expect(q.textContent).toContain('Н1-2026-001'); expect(within(q).getByTestId('hodisa-yopiq')).toBeTruthy();
+    fireEvent.click(within(q).getByRole('button')); expect(screen.queryByTestId('hodisa-forma')).toBeNull();
+  });
 });
 
 describe('HSE choralari umumiy kamchilik ro‘yxatida', () => {

@@ -165,7 +165,7 @@ export function hseKengaytmaTekshir(natija: unknown, qism: 'hammasi' | 'choralar
       id, obyektId, raqam, turi, sana, soat: matn(h.soat), joy: matn(h.joy) ?? '', hodisaTuri: matn(h.hodisa_turi) ?? 'boshqa', ogirlik: matn(h.ogirlik), tavsif: matn(h.tavsif),
       jabrlanuvchilar: shaxslar(h.jabrlanuvchilar), guvohlar: shaxslar(h.guvohlar), sabablar: (massiv(h.sabablar) ?? []).map(matn).filter((x): x is string => !!x),
       sababIzoh: matn(h.sabab_izoh), buzilganTalab: matn(h.buzilgan_talab), javobgarlar: shaxslar(h.javobgarlar), komissiya: shaxslar(h.komissiya),
-      mast: typeof h.mast === 'boolean' ? h.mast : null, uskuna: matn(h.uskuna), holat, versiya: son(h.versiya) ?? 1,
+      mast: typeof h.mast === 'boolean' ? h.mast : null, uskuna: matn(h.uskuna), holat, versiya: son(h.versiya) ?? 1, ...(h.yopiq === true ? { yopiq: true } : {}),
     });
   }
   return { ok: true, ...r };
@@ -219,6 +219,7 @@ const XATO: Array<[RegExp, string]> = [
   [/FUNKSIYA_YOQ/, 'Mehnat muhofazasi kengaytmasi bazada hali yoqilmagan (migratsiya qo‘llanmagan) — hozircha saqlab bo‘lmaydi.'],
   [/PERMISSION_DENIED|42501/, 'Bu amal uchun ruxsatingiz yo‘q.'],
   [/OBYEKT_DOIRA/, 'Bu obyekt sizga biriktirilmagan.'],
+  [/HODISA_YOPIQ/, 'Bu hodisaning shaxsiy ma’lumoti sizga yopiq. Mehnat muhofazasi muhandisiga ayting.'],
   [/XABAR_YOPILGAN/, 'Bu xabar allaqachon yopilgan yoki hodisa ochilgan — ro‘yxatni yangilang.'],
   [/XABAR_YOQ|XABAR_TUZATILGAN/, 'Xabar topilmadi yoki yuborgan odam uni qaytarib olgan.'],
   [/BRIGADA_TEKSHIRUV/, 'Brigadadagi ayrim xodimlarni naryadga qo‘shib bo‘lmaydi — sabablari ro‘yxatda.'],

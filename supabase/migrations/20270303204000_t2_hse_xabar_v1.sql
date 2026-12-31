@@ -81,10 +81,34 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
+-- ───────────── 0. Kim SHAXSIY ma'lumotni ko'radi (jabrlanuvchi ismi, tashxis, mastlik, tavsif, hodisa surati, xabar bergan odam) ─────────────
+-- document.read yetmaydi: u usta, omborchi, laborant va kuzatuvchida ham bor. mehnat_muhofaza rolining capability lari laborantniki bilan AYNAN bir xil,
+-- shuning uchun shu yagona rol a'zolikdan tanib olinadi (yangi capability - rollar yadrosi ishi, bu yerda qo'shilmaydi).
+-- Boshqaruv: mehnat muhofazasi muhandisi va korxona rahbariyati (control.company.read). Xavf xabarini KIM bergani faqat shularga ko'rinadi.
+create or replace function public._t2_hse_boshqaruv_v1(p_kompaniya_id bigint, p_actor_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'control.company.read'), false)
+      or exists (select 1 from public.t2_azolik a where a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = p_actor_id and a.holat = 'faol' and a.rol = 'mehnat_muhofaza') $$;
+
+-- Shaxsiy qism: boshqaruv, kadrlar (hr.pii.read) va obyekt prorabi (object.write + hr.tabel.write). Obyekt doirasi alohida tekshiriladi.
+create or replace function public._t2_hse_shaxsiy_v1(p_kompaniya_id bigint, p_actor_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select public._t2_hse_boshqaruv_v1(p_kompaniya_id, p_actor_id)
+      or coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'hr.pii.read'), false)
+      or (coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'object.write'), false)
+          and coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'hr.tabel.write'), false)) $$;
+
+-- Bitta hodisa: shaxsiy qismni ko'ra oladigan yoki hodisani O'ZI yozgan odam, obyekti doirasida.
+create or replace function public._t2_hse_hodisa_ochiq_v1(p_kompaniya_id bigint, p_actor_id bigint, p_hodisa_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.t2_hse_hodisa h where h.id = p_hodisa_id and h.kompaniya_id = p_kompaniya_id
+    and coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, h.obyekt_id), false)
+    and (h.yaratgan = p_actor_id or public._t2_hse_shaxsiy_v1(p_kompaniya_id, p_actor_id))) $$;
+
 -- ───────────── 1. Xavf xabarlari: muhandis ro'yxati (avval javobsizlari) va hodisa suratlari ─────────────
 create or replace function public.t2_hse_xabarlar_v1(p_kompaniya_id bigint, p_actor_id bigint, p_obyekt_id bigint default null) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v_ob bigint[]; v_yop boolean; v_x jsonb; v_jami integer; v_f jsonb;
+declare v_ob bigint[]; v_yop boolean; v_kim boolean := public._t2_hse_boshqaruv_v1(p_kompaniya_id, p_actor_id); v_x jsonb; v_jami integer; v_f jsonb;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not (public._t2_dv_huquq_v1(p_kompaniya_id, p_actor_id)->>'kor')::boolean then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
@@ -104,7 +128,7 @@ begin
   select (select count(*) from s where yakunlandi is null),
          coalesce((select jsonb_agg(z.o order by z.tartib, z.vaqt desc, z.id desc) from (
            select s.id, s.vaqt, case when s.holat is null then 0 when s.yakunlandi is null then 1 else 2 end tartib,
-                  jsonb_build_object('yozuv_id', s.id, 'obyekt_id', s.obyekt_id, 'obyekt', o.nom, 'vaqt', s.vaqt, 'matn', s.matn, 'foto', s.foto, 'kim', f.ism,
+                  jsonb_build_object('yozuv_id', s.id, 'obyekt_id', s.obyekt_id, 'obyekt', o.nom, 'vaqt', s.vaqt, 'matn', s.matn, 'foto', s.foto, 'kim', case when v_kim or s.yaratgan = p_actor_id then f.ism end,
                     'kim_rol', (select a.rol from public.t2_azolik a where a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = s.yaratgan and a.holat = 'faol' limit 1),
                     'holat', coalesce(s.holat, 'yangi'), 'hodisa_id', s.hodisa_id, 'hodisa_raqam', (select h.raqam from public.t2_hse_hodisa h where h.id = s.hodisa_id),
                     'izoh', s.izoh, 'korildi', s.korildi) o
@@ -113,7 +137,7 @@ begin
     into v_jami, v_x;
   select coalesce(jsonb_agg(jsonb_build_object('hodisa_id', t.hodisa_id, 'hujjat_id', t.hujjat_id) order by t.id), '[]'::jsonb) into v_f
     from public.t2_hse_hodisa_foto t join public.t2_hse_hodisa h on h.id = t.hodisa_id
-   where t.kompaniya_id = p_kompaniya_id and h.obyekt_id = any (v_ob);
+   where t.kompaniya_id = p_kompaniya_id and h.obyekt_id = any (v_ob) and public._t2_hse_hodisa_ochiq_v1(p_kompaniya_id, p_actor_id, h.id);
   return jsonb_build_object('ok', true, 'yopa_oladi', v_yop, 'ochiq_soni', v_jami, 'xabarlar', v_x, 'fotolar', v_f);
 end $$;
 
@@ -170,8 +194,10 @@ begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   perform public._t2_hr_hse_ruxsat_v1(p_kompaniya_id, p_actor_id, array['document.write']);
   select h.obyekt_id into v_ob from public.t2_hse_hodisa h where h.id = p_hodisa_id and h.kompaniya_id = p_kompaniya_id and h.holat = 'tergov';
-  if not found or not coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, v_ob), false) then return jsonb_build_object('ok', false, 'code', 'HODISA_YOQ'); end if;
-  if not exists (select 1 from public.t2_document_registry d where d.id = p_hujjat_id and d.kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'HUJJAT_YOQ'); end if;
+  if not found or not public._t2_hse_hodisa_ochiq_v1(p_kompaniya_id, p_actor_id, p_hodisa_id) then return jsonb_build_object('ok', false, 'code', 'HODISA_YOQ'); end if;
+  -- Faqat shu odam shu obyektga «hodisa surati» turida yuklagan rasm: shartnoma yoki boshqa hujjat hodisaga «surat» bo'lib ilinmaydi, surat turi esa yuklab olishni yopadi (20270303204200).
+  if not exists (select 1 from public.t2_document_registry d where d.id = p_hujjat_id and d.kompaniya_id = p_kompaniya_id and d.obyekt_id = v_ob
+                   and d.document_type = 'hse_hodisa_surat' and d.actor_id = p_actor_id and d.mime_type like 'image/%') then return jsonb_build_object('ok', false, 'code', 'HUJJAT_YOQ'); end if;
   insert into public.t2_hse_hodisa_foto (kompaniya_id, hodisa_id, hujjat_id, operation_id, yaratgan) values (p_kompaniya_id, p_hodisa_id, p_hujjat_id, p_operation_id, p_actor_id)
   on conflict do nothing returning id into v_id;
   if v_id is null then return jsonb_build_object('ok', true, 'takror', true); end if;
@@ -267,6 +293,7 @@ end $$;
 do $$ declare f text; begin
   foreach f in array array['t2_hse_xabarlar_v1(bigint,bigint,bigint)', 't2_hse_xabar_yoz_v1(bigint,bigint,uuid,bigint,text,text,jsonb)', 't2_hse_hodisa_foto_v1(bigint,bigint,uuid,bigint,bigint)',
     't2_ishchi_xabarlarim_v1(bigint,bigint,jsonb)', 't2_ishchi_kun_xato_v1(bigint,bigint,uuid,jsonb)', '_t2_hr_kun_xabar_ok_v1(bigint,bigint,bigint)',
+    '_t2_hse_boshqaruv_v1(bigint,bigint)', '_t2_hse_shaxsiy_v1(bigint,bigint)', '_t2_hse_hodisa_ochiq_v1(bigint,bigint,bigint)',
     't2_hr_kun_xabarlar_v1(bigint,bigint,jsonb)', 't2_hr_kun_xabar_yop_v1(bigint,bigint,uuid,jsonb)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
     execute 'grant execute on function public.' || f || ' to service_role';

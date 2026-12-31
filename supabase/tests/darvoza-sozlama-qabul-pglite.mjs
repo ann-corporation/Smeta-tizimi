@@ -188,6 +188,16 @@ const bv = (await one('select versiya from t2_buyurtma where id = $1', [B1])).ve
 const br = (await one('select public.t2_buyurtma_qabul_v1($1, $2, $3, $4, $5, $6::jsonb, null, null) r', [A.omborchi, K, U(), B1, bv, JSON.stringify(bq)])).r; assert.equal(br.ok, true, JSON.stringify(br));
 assert.deepEqual([(await top(G.gisht)).holat, (await top(G.beton)).holat], ['qabul_qilindi', 'qabul_qilindi']);
 ok('buyurtma qabul qilingach unga tegishli hamma mashina ro\'yxatdan ketadi');
+// Qisman kelgan buyurtma: qabuldan OLDIN kirgani yopiladi, keyingi mashina oddiy kirim bo'lib, faqat kelmagan miqdor bilan ko'rinadi
+await db.exec('set session_replication_role = replica'); const B2 = await buyurtma('topshirildi', [['Shifer', 'dona', 100], ['Mix', 'kg', 5]]); await db.exec('set session_replication_role = origin');
+const gq1 = U(), gq2 = U(); assert.equal((await yoz(A.qorovul, { tur: 'mashina_kirdi', manba_tur: 'buyurtma', manba_id: B2, raqam: '85 A 445 AA' }, gq1)).ok, true);
+const b2q = (await q('select id::int id, nom from t2_buyurtma_qator where buyurtma_id = $1 order by qator_no', [B2])).map((x) => ({ buyurtma_qator_id: x.id, qabul_miqdor: x.nom === 'Mix' ? 5 : 60 }));
+assert.equal((await one('select public.t2_buyurtma_qabul_v1($1, $2, $3, $4, 1, $5::jsonb, null, null) r', [A.omborchi, K, U(), B2, JSON.stringify(b2q)])).r.holat, 'qisman');
+assert.equal((await top(gq1)).holat, 'qabul_qilindi');
+assert.equal((await yoz(A.qorovul, { tur: 'mashina_kirdi', manba_tur: 'buyurtma', manba_id: B2, raqam: '85 A 446 AA' }, gq2)).ok, true);
+e = await top(gq2); assert.deepEqual([e.holat, e.buyurtma, e.yetkazuvchi, e.qatorlar], ['kutmoqda', null, 'Sinov zavodi', [{ nom: 'Shifer', birlik: 'dona', miqdor: 40 }]]);
+assert.equal((await prixod(A.omborchi, e.keyingi_op, 'Shifer', 40)).ok, true); assert.equal((await top(gq2)).holat, 'qabul_qilindi'); assert.equal((await top(gq1)).holat, 'qabul_qilindi');
+ok('qisman kelgan buyurtmaning keyingi mashinasi yo\'qolmaydi: qolgan miqdor bilan oddiy kirim qilinadi');
 
 // Tuzatish (qorovul adashgan), qabul qilinmasdan chiqib ketish, ko'chirish, boshqa obyekt
 const xop = U(); await yoz(A.qorovul, { tur: 'mashina_kirdi', raqam: '85 A 777 AA' }, xop); assert.ok(await top(xop)); await yoz(A.qorovul, { tur: 'tuzatish', bog_operation_id: xop, matn: 'raqam xato' }); assert.equal(await top(xop), undefined);

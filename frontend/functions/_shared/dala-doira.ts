@@ -15,12 +15,6 @@ export const dalachimi = (sess: SessShakli, kompaniyaId: number): boolean => {
   const p = sess.permissionsByCompany?.[kompaniyaId];
   return !!p && p.includes('self.work.read') && !p.includes('smeta.read');
 };
-/** Obyekt ro'yxatidagi smeta jamlari (jami, ЧЕЛ/МАШ/МАТ/ОБ): smeta yoki moliyani o'qiy oladigan odamga. */
-export const smetaJamiYopiq = (sess: SessShakli, kompaniyaId: number): boolean => {
-  if (!sess || sess.rol === 'superadmin') return false;
-  const p = sess.permissionsByCompany?.[kompaniyaId];
-  return !!p && !p.includes('smeta.read') && !p.includes('financial.read');
-};
 
 async function rest<T>(env: Env, yol: string): Promise<T[] | null> {
   const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/' + yol, { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } }).catch(() => null);
@@ -36,18 +30,24 @@ export async function biriktirilganObyektlar(env: Env, foydalanuvchiId: number):
 }
 
 const PUL = /^(chel|mash|mat|ob|jami)$|(^|_)(summa|narx|narxsiz|byudjet|avans|tannarx|baho|stavka|maosh|qarz|nds|qqs|pul)(_|$)|_jami$/;
+/** Pul bo'lmagan nomlar: `narxsiz` - narxi yo'q qatorlar SONI, `pul_yashirin` - «summa yopiq» belgisi (_shared/pul-yashirish.ts). */
+const PUL_EMAS = new Set(['narxsiz', 'pul_yashirin']);
 /** Pul (yoki pulni topib bo'ladigan) ustun nomi. Hajm, sana, nom va ID lar tegilmaydi. */
-export const pulUstuni = (nom: string): boolean => PUL.test(nom.toLowerCase());
+export const pulUstuni = (nom: string): boolean => !PUL_EMAS.has(nom.toLowerCase()) && PUL.test(nom.toLowerCase());
 const ustunNomlari = (filtr?: string, tartib?: string): string[] => [
   ...String(filtr ?? '').split('&').filter(Boolean).map((q) => q.split('=')[0].split('->>')[0]),
   ...String(tartib ?? '').split(',').filter(Boolean).map((q) => q.split('.')[0]),
 ];
 /** Filtr yoki tartib pul ustuni bo'yicha: qiymat qaytmasa ham summani «gt.» bilan topib bo'lardi. */
 export const pulBoyichaSoro = (so: { filtr?: string; tartib?: string }): boolean => ustunNomlari(so.filtr, so.tartib).some(pulUstuni);
-/** `yopiq` kompaniyalar qatoridan pul olib tashlanadi; qatorda kompaniya_id bo'lmasa - olib tashlanadi (noma'lum = yopiq). */
+/**
+ * `yopiq` kompaniyalar qatoridan pul olib tashlanadi; qatorda kompaniya_id bo'lmasa - olib tashlanadi (noma'lum = yopiq).
+ * Umumiy yashirish (pul-yashirish.ts) summani null qilib `pul_yashirin` belgisini qo'ygan - o'sha null qoladi (ekran «yopiq» deydi, «smeta yo'q» emas);
+ * bu yerda faqat u bilmaydigan pul ustunlari (yangi jadval yoki ustun) kesiladi.
+ */
 export const pulsiz = <T,>(qatorlar: T[], yopiq: readonly number[]): T[] => qatorlar.map((q) => (q && typeof q === 'object' && !Array.isArray(q)
   && ((q as Record<string, unknown>).kompaniya_id == null || yopiq.includes(Number((q as Record<string, unknown>).kompaniya_id)))
-  ? Object.fromEntries(Object.entries(q as Record<string, unknown>).filter(([k]) => !pulUstuni(k))) as T : q));
+  ? Object.fromEntries(Object.entries(q as Record<string, unknown>).filter(([k, v]) => !pulUstuni(k) || (v === null && (q as Record<string, unknown>).pul_yashirin === true))) as T : q));
 
 /** Mazmunida pul bo'lgan matn/snapshot jadvallari - ustunni olib tashlash yetmaydi. */
 const YOPIQ_JADVAL = new Set(['t2_audit_reestr', 't2_hodisa_lenta', 't2_korzinka', 't2_ozgarish', 't2_manba', 't2_sozlama', 't2_overbilling_radar', 't2_birja_rfq', 't2_birja_taklif']);

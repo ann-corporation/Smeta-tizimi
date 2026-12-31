@@ -68,5 +68,8 @@
   "Obyekt tabeli": {"ru": "Табель объекта", "en": "Site timesheet"},
   "Yozuv": {"ru": "Запись", "en": "Entry"},
   "uzrli": {"ru": "уважительная причина", "en": "excused"},
-  "Bu kun noto‘g‘ri yozilganmi?": {"ru": "Этот день записан неверно?", "en": "Is this day recorded wrong?"}
+  "Bu kun noto‘g‘ri yozilganmi?": {"ru": "Этот день записан неверно?", "en": "Is this day recorded wrong?"},
+  "Ismingizni faqat mehnat muhofazasi muhandisi va rahbariyat ko‘radi.": {"ru": "Ваше имя увидят только инженер по охране труда и руководство.", "en": "Only the safety engineer and management will see your name."},
+  "Jabrlanuvchi va tafsilotlarni faqat mehnat muhofazasi muhandisi, rahbariyat, kadrlar va obyekt prorabi ko‘radi.": {"ru": "Пострадавшего и подробности видят только инженер по охране труда, руководство, кадры и прораб объекта.", "en": "Only the safety engineer, management, HR and the site foreman can see the injured person and the details."},
+  "Bu hodisaning shaxsiy ma’lumoti sizga yopiq. Mehnat muhofazasi muhandisiga ayting.": {"ru": "Личные данные этого случая вам закрыты. Обратитесь к инженеру по охране труда.", "en": "You don't have access to the personal details of this incident. Ask the safety engineer."}
 }

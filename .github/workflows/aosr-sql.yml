@@ -20,7 +20,7 @@ on:
       - 'supabase/migrations/*t2_lab_predpisaniya_qoralama*'
       - 'supabase/tests/lab-predpisaniya-qoralama-pglite.mjs'
       - 'supabase/migrations/*t2_geodezist*'
-      - 'supabase/tests/fixtures/geodezist-rol.sql'
+      - 'supabase/migrations/20270303210000_t2_idora_rollar_v1.sql'
       - 'supabase/tests/geodezist-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

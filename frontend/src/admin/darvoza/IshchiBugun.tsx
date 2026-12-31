@@ -114,6 +114,7 @@ function XavfOynasi({ kid, m, yop, yoz }: { kid: number; m: IshchiMen; yop: () =
     {m.obyektlar.length > 1 && <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Qayerda')}>{m.obyektlar.map((o) => <button key={o.id} type="button" role="radio" aria-checked={oid === o.id} onClick={() => setOid(o.id)} className={`min-h-11 rounded-full border px-4 text-[15px] ${oid === o.id ? 'border-accent bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]' : 'border-border bg-surface text-text'}`}>{o.nom}</button>)}</div>}
     <FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
     <textarea rows={3} value={matn} onChange={(e) => setMatn(e.target.value)} aria-label={t('Qayerda, nima xavfli?')} placeholder={t('Qayerda, nima xavfli?')} className="input w-full p-3 text-[16px]" />
+    <p className="m-0 text-[13px] text-text-dim">{t('Ismingizni faqat mehnat muhofazasi muhandisi va rahbariyat ko‘radi.')}</p>
     <Katta asosiy disabled={band || !oid || matn.trim().length < 2} onClick={() => { setBand(true); void yoz(oid, matn.trim(), foto); }}>{t('Xabar berish')}</Katta>
   </div></ModalOyna>;
 }

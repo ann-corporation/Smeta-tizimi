@@ -484,7 +484,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash, havola }:
       const x = r?.xabarlar.find((y) => y.yozuvId === havola.xabar);
       if (!x) { setXabarXato('Xavf xabari topilmadi. Ro‘yxatni «Bugungi xavfsizlik» ekranidan qayta oching.'); return; }
       const bor = x.hodisaId != null ? data.hodisalar.find((h) => h.id === x.hodisaId) : null;
-      if (bor) setF(formadan(bor)); else if (x.hodisaId == null) { setF(xabardanForma(x, data.bugun)); setXabarId(x.yozuvId); }
+      if (bor) { if (!bor.yopiq) setF(formadan(bor)); } else if (x.hodisaId == null) { setF(xabardanForma(x, data.bugun)); setXabarId(x.yozuvId); }
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [ch, setCh] = useState({ matn: '', masul: '', muddat: '' });
@@ -533,7 +533,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash, havola }:
     setFotoBand(true);
     try {
       const b = await fotoSiq(fayl);
-      const u = await hujjatYukla({ file: new File([b], `hodisa-${tanlangan.id}-${Date.now()}.jpg`, { type: b.type || 'image/jpeg' }), kompaniyaId: kid, obyektId: tanlangan.obyektId, documentType: 'hujjat' });
+      const u = await hujjatYukla({ file: new File([b], `hodisa-${tanlangan.id}-${Date.now()}.jpg`, { type: b.type || 'image/jpeg' }), kompaniyaId: kid, obyektId: tanlangan.obyektId, documentType: 'hse_hodisa_surat' });
       if (!u.ok) { toast(`${t('Rasm saqlanmadi')}: ${u.xato || u.code}`, 'danger', undefined, 8000); return; }
       const r = await hseHodisaFoto(kid, tanlangan.id, u.data.document_id);
       if (hseOk(r)) { toast(t('Rasm hodisaga qo‘shildi'), 'ok'); await xabarOl(); } else toast(t(hseXato(r)), 'danger', undefined, 8000);
@@ -610,9 +610,11 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash, havola }:
       </Karta>}
       {hodisalar.length ? <ul className="flex flex-col gap-2">{hodisalar.map((h) => (
         <li key={h.id} className="rounded-md border border-line p-2 text-[13px]" data-testid="hodisa-qator">
-          <button type="button" className="w-full text-left" onClick={() => { setF(formadan(h)); setXabarId(null); }}>
+          {/* Shaxsiy qismi yopiq hodisa: shakl ochilsa bo'sh maydonlar «kiritilmagan»ga o'xshardi. */}
+          <button type="button" className="w-full text-left" disabled={h.yopiq} onClick={() => { setF(formadan(h)); setXabarId(null); }}>
             <span className="font-medium">{h.raqam}</span> · {t(HODISA_TURI_NOMI[h.turi].uz)} · {sanaK(h.sana)} · {h.joy} · <span className={h.holat === 'tergov' ? 'text-warn' : 'text-text-mute'}>{t(h.holat === 'tergov' ? 'tergovda' : h.holat === 'yopildi' ? 'yopilgan' : 'bekor')}</span>
-          </button></li>))}</ul> : <p className="text-[13px] text-text-mute">{t('Hodisa qayd etilmagan.')}</p>}
+          </button>
+          {h.yopiq && <p className="m-0 text-[12px] text-text-mute" data-testid="hodisa-yopiq">{t('Jabrlanuvchi va tafsilotlarni faqat mehnat muhofazasi muhandisi, rahbariyat, kadrlar va obyekt prorabi ko‘radi.')}</p>}</li>))}</ul> : <p className="text-[13px] text-text-mute">{t('Hodisa qayd etilmagan.')}</p>}
     </div>
   );
 }

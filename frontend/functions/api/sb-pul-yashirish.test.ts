@@ -18,6 +18,8 @@ const SHARTNOMA = [{ id: 5, kompaniya_id: 17, raqam: 'S-1', nom: 'Bosh', summa_b
 const XARITA = { tugunlar: [{ id: 'obyekt:1', tur: 'obyekt', nom: 'A', meta: { smeta: 100, fakt: 5, f2: 4, narxsiz: 2 } }, { id: 'shartnoma:5', tur: 'shartnoma', nom: 'S-1', meta: { summa: 1120, taraf: 'T' } }], bogichlar: [], jamlanma: { smeta_jami: 100, obyekt_soni: 1 } };
 const HODISA = [{ id: 1, modul: 'tolov', amal_turi: 'yaratildi', tafsilot: '700,000 so\'m · tolov', satr: 'To\'lov: 700,000 so\'m · tolov' }, { id: 2, modul: 'zayavka', amal_turi: 'yaratildi', tafsilot: 'Z-1 · Taxta - 5 m3', satr: 'Z-1' }];
 
+/** Dala odamida (usta) avval biriktirilgan obyektlar so'raladi (_shared/dala-doira.ts). */
+const jamiUrl = (url: URL[]) => url.find((u) => u.pathname.endsWith('/t2_obyekt_jami'))!;
 async function yubor(azolar: Azo[], body: Record<string, unknown>, platforma = 'none') {
   tozala(); const url: URL[] = [];
   const huquq = (a: Azo) => a.permissions ?? ROLE_PERMISSIONS[a.rol as keyof typeof ROLE_PERMISSIONS];
@@ -54,8 +56,8 @@ describe('obyektlar ro‘yxati', () => {
     const r = await yubor(bitta(rol), { jadval: 't2_obyekt_jami', ...K }); expect(r.json.qatorlar).toEqual([OBYEKTLAR[0]]); expect('yashirin' in r.json).toBe(false);
   });
   it('faqat nom so‘ralsa hech narsa o‘zgarmaydi; summa so‘ralsa kompaniya_id serverda qo‘shiladi va javobdan olinadi', async () => {
-    const a = await yubor(bitta('usta'), { jadval: 't2_obyekt_jami', ...K, ustunlar: 'id,nom,narxsiz' }); expect(a.json.qatorlar).toEqual([{ id: 1, nom: 'A', narxsiz: 2 }]); expect(a.url[0].searchParams.get('select')).toBe('id,nom,narxsiz');
-    const b = await yubor(bitta('usta'), { jadval: 't2_obyekt_jami', ...K, ustunlar: 'id,jami' }); expect(b.json.qatorlar).toEqual([{ id: 1, jami: null, pul_yashirin: true }]); expect(b.url[0].searchParams.get('select')).toBe('id,jami,kompaniya_id');
+    const a = await yubor(bitta('usta'), { jadval: 't2_obyekt_jami', ...K, ustunlar: 'id,nom,narxsiz' }); expect(a.json.qatorlar).toEqual([{ id: 1, nom: 'A', narxsiz: 2 }]); expect(jamiUrl(a.url).searchParams.get('select')).toBe('id,nom,narxsiz');
+    const b = await yubor(bitta('usta'), { jadval: 't2_obyekt_jami', ...K, ustunlar: 'id,jami' }); expect(b.json.qatorlar).toEqual([{ id: 1, jami: null, pul_yashirin: true }]); expect(jamiUrl(b.url).searchParams.get('select')).toBe('id,jami,kompaniya_id');
   });
   it('ikki kompaniya: har qator o‘z kompaniyasidagi huquq bilan', async () => {
     const r = await yubor([{ kompaniya_id: 17, rol: 'usta' }, { kompaniya_id: 18, rol: 'boss' }], { jadval: 't2_obyekt_jami' });
@@ -99,9 +101,10 @@ describe('RPC javobi', () => {
     expect((await yubor(bitta('rahbar'), { soro: 'mindmap_grafi', kompaniya_id: 17 })).json.natija).toEqual(XARITA);
   });
   it('hodisa lentasi: to‘lov summasi matndan olinadi, boshqa hodisa o‘zgarmaydi', async () => {
-    const r = (await yubor(bitta('usta'), { soro: 'hodisa_obyekt_lenta', kompaniya_id: 17, obyekt_id: 1 })).json.natija as Record<string, unknown>[];
+    const r = (await yubor(bitta('laborant'), { soro: 'hodisa_obyekt_lenta', kompaniya_id: 17, obyekt_id: 1 })).json.natija as Record<string, unknown>[];
     expect(JSON.stringify(r)).not.toContain('700'); expect(r[0]).toMatchObject({ modul: 'tolov', tafsilot: 'tolov', pul_yashirin: true }); expect(r[1]).toEqual(HODISA[1]);
     expect((await yubor(bitta('pto'), { soro: 'hodisa_obyekt_lenta', kompaniya_id: 17, obyekt_id: 1 })).json.natija).toEqual(HODISA);
+    const u = await yubor(bitta('usta'), { soro: 'hodisa_obyekt_lenta', kompaniya_id: 17, obyekt_id: 1 }); expect([u.status, u.url]).toEqual([403, []]); // dala odamida lenta butunlay yopiq (_shared/dala-doira.ts)
   });
   it('hodisa matni', () => {
     expect([hodisaMatniTozala('F2 12 · 1,234,567 so\'m'), hodisaMatniTozala('sorov=1 summa=5000 usul=naqd'), hodisaMatniTozala('S-1 · Hokimlik'), hodisaMatniTozala('F2 7 · -5,000 so\'m · o\'zgargan: summa, sana')]).toEqual(['F2 12', 'sorov=1 summa=— usul=naqd', 'S-1 · Hokimlik', 'F2 7 · o\'zgargan: summa, sana']);

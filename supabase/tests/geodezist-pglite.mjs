@@ -1,6 +1,6 @@
 // GEODEZIST (20270303202000): tor rol ijro sxemasi va geodezik aktni O'Z obyektida o'zi yozadi. Hamma migratsiya yuklangan toza bazada,
-// HAQIQIY rollar va HAQIQIY yozuv funksiyalari bilan. Rolning o'zi ofis oqimining migratsiyasidan keladi: bu yerda so'ralgan SQL ning aynan o'zi
-// (fixtures/geodezist-rol.sql) qo'llanadi - migratsiyadan KEYIN (rol hali yo'q holat ham tekshiriladi) va alohida bazada undan OLDIN.
+// HAQIQIY rollar va HAQIQIY yozuv funksiyalari bilan. Rol HAQIQIY migratsiyadan (20270303210000, idora rollari) olinadi:
+// 202000 dan KEYIN (rol hali yo'q holat ham tekshiriladi) va alohida bazada undan OLDIN - ikkala tartibda ham bir xil natija.
 // PGLITE_DIR - paket papkasi; GEO_SNAP - (ixtiyoriy) tayyor baza nusxasi. Sintetik qatorlar, hech qaysi bazaga ulanmaydi.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const runtime = process.env.PGLITE_DIR || 'C:/Temp/hr-pglite/node_modules/@elect
 const { PGlite } = await import(pathToFileURL(resolve(runtime, 'dist/index.js')).href);
 const NOM = '20270303202000_t2_geodezist_v1';
 const mig = (t = '') => readFileSync(new URL(`../migrations/${NOM}${t}.sql`, import.meta.url), 'utf8');
-const ROL_SQL = readFileSync(new URL('./fixtures/geodezist-rol.sql', import.meta.url), 'utf8');
+const ROL_SQL = readFileSync(new URL('../migrations/20270303210000_t2_idora_rollar_v1.sql', import.meta.url), 'utf8');
 let n = 0; const ok = (m) => { n++; console.log('  ok ' + m); };
 
 let nusxa;
@@ -85,13 +85,13 @@ await assert.rejects(sxema(U.usta), RAD); await assert.rejects(ekran(U.usta), RA
 const p1 = await sxema(U.pto, { q: Q2, o: O2, d: null }); assert.equal(p1.ok, true); assert.equal((await royxat(U.usta, O2)).ok, true);
 ok('rol hali yo\'q: migratsiya ishlaydi, geodezist rad, PTO va o\'quvchilar avvalgidek');
 
-// ── ROL (ofis oqimiga berilgan SQL ning o'zi) ──
+// ── ROL (haqiqiy 20270303210000) ──
 const ROLLAR = ['boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'kuzatuvchi', 'omborchi', 'usta', 'brigadir', 'inspektor', 'laborant', 'qorovul', 'ishchi'];
 const huquq = async (r) => [...(await one('select public.t2_role_permissions_v2($1) p', [r])).p].sort();
 const oldin = Object.fromEntries(await Promise.all(ROLLAR.map(async (r) => [r, await huquq(r)])));
 await db.exec(ROL_SQL); await db.exec(ROL_SQL); await qabul();
 assert.deepEqual(await huquq('geodezist'), ['company.read', 'self.work.read', 'survey.write']);
-for (const r of ROLLAR) assert.deepEqual((await huquq(r)).filter((x) => x !== 'survey.write'), oldin[r], r);
+for (const r of ROLLAR) assert.deepEqual((await huquq(r)).filter((x) => x !== 'survey.write' && !x.startsWith('cash.')), oldin[r], r); // kassa huquqi - o'sha migratsiyaning boshqa qismi
 assert.equal((await one(`select public._t2_kirish_taklif_rol_yaroqli_v1('geodezist', 'boshqaruv') a, public._t2_kirish_taklif_rol_yaroqli_v1('geodezist', 'dala') b, public._t2_rol_daraja_v1('geodezist') c`)).c, 30);
 ok('rol SQL ikki marta: geodezistda faqat 3 huquq, boshqa rollar o\'zgarmadi');
 

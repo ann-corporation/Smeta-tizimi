@@ -134,7 +134,7 @@ end $$;
 create or replace function public.t2_dv_qabul_v1(p_kompaniya_id bigint, p_actor_id bigint, p_data jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_ob bigint; v_oblar bigint[]; v_kecha timestamptz; y record; v_out jsonb := '[]'::jsonb; v_soni integer; v_keyingi uuid; v_h bigint; v_holat text; v_n integer := 0; i integer;
-        v_yuk jsonb; v_bid bigint; v_zid bigint; v_b record; v_buyurtma jsonb; v_xarid jsonb; v_qator jsonb; v_kimdan text; v_yopildi boolean;
+        v_yuk jsonb; v_bid bigint; v_zid bigint; v_b record; v_buyurtma jsonb; v_xarid jsonb; v_qator jsonb; v_kimdan text; v_yopildi boolean; v_kech boolean;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not (coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.receive'), false)
@@ -176,14 +176,17 @@ begin
     elsif y.manba_tur = 'buyurtma' then v_bid := y.manba_id;
     end if;
     if v_bid is not null and to_regclass('public.t2_buyurtma') is not null then
-      select b.id, b.holat, k.nom ijrochi into v_b from public.t2_buyurtma b left join public.t2_kompaniya k on k.id = b.ijrochi_kompaniya_id where b.id = v_bid and b.kompaniya_id = p_kompaniya_id;
+      select b.id, b.holat, b.yangilandi, k.nom ijrochi into v_b from public.t2_buyurtma b left join public.t2_kompaniya k on k.id = b.ijrochi_kompaniya_id where b.id = v_bid and b.kompaniya_id = p_kompaniya_id;
       if found then
         v_kimdan := coalesce(v_b.ijrochi, v_kimdan);
-        v_yopildi := v_b.holat in ('qabul_qilindi_yakuniy', 'qisman', 'nizo');
-        -- Bekor qilingan buyurtma orqali qabul yurmaydi: oddiy kirim qilinadi.
-        if v_b.holat not in ('bekor', 'rad') then v_buyurtma := jsonb_build_object('id', v_b.id, 'holat', v_b.holat); end if;
-        select coalesce(jsonb_agg(jsonb_build_object('nom', q.nom, 'birlik', q.birlik, 'miqdor', trim_scale(q.miqdor)) order by q.qator_no), v_qator) into v_qator
-          from (select * from public.t2_buyurtma_qator where buyurtma_id = v_b.id order by qator_no limit 30) q;
+        -- Buyurtma bir marta qabul qilinadi: qabul shu paytgacha kirgan mashinalarni yopadi. Undan KEYIN kelgan mashina (qisman kelgan buyurtmaning qolgani) yo'qolmaydi -
+        -- buyurtma orqali ikkinchi qabul yo'q, shuning uchun oddiy kirim qilinadi va faqat hali kelmagan miqdor taklif etiladi.
+        v_yopildi := v_b.holat in ('qabul_qilindi_yakuniy', 'qisman', 'nizo') and y.vaqt <= v_b.yangilandi;
+        v_kech := v_b.holat in ('qabul_qilindi_yakuniy', 'qisman', 'nizo') and not v_yopildi;
+        -- Bekor qilingan buyurtma orqali ham qabul yurmaydi: oddiy kirim qilinadi.
+        if v_b.holat not in ('bekor', 'rad') and not v_kech then v_buyurtma := jsonb_build_object('id', v_b.id, 'holat', v_b.holat); end if;
+        select coalesce(jsonb_agg(jsonb_build_object('nom', q.nom, 'birlik', q.birlik, 'miqdor', trim_scale(q.miqdor - case when v_kech then coalesce(q.qabul_miqdor, 0) else 0 end)) order by q.qator_no), case when v_kech then '[]'::jsonb else v_qator end) into v_qator
+          from (select * from public.t2_buyurtma_qator where buyurtma_id = v_b.id and (not v_kech or miqdor > coalesce(qabul_miqdor, 0)) order by qator_no limit 30) q;
       end if;
     elsif v_zid is not null and to_regclass('public.t2_zayavka_xarid') is not null then
       select jsonb_build_object('id', x.id, 'zayavka_id', x.zayavka_id, 'nomi', x.nomi, 'birligi', x.birligi, 'miqdor', trim_scale(x.miqdor), 'yetkazuvchi', x.yetkazuvchi) into v_xarid
