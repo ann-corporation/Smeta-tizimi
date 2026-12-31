@@ -11,7 +11,8 @@ export type ToMuddat = { holat: ToHolat; mezonlar: ToMezon[] };
 export type ToInterval = { interval_km: number | null; interval_soat: number | null; interval_kun: number | null; yaqin_km: number | null; yaqin_soat: number | null; yaqin_kun: number | null };
 export type ToOxirgi = { sana: string; km: number | null; motosoat: number | null };
 export type ToQoida = ToInterval & { id: number; mashina_id: number; nom: string; izoh: string | null; versiya: number; oxirgi: (ToOxirgi & { id: number; boshlangich: boolean }) | null; muddat: ToMuddat };
-export type OchiqTamir = { id: number; buzilgan_sana: string; tavsif: string; holat: TamirHolat; toxtagan_dan: string | null; obyekt: string | null };
+/** yopiq — ta'mir odamga biriktirilmagan obyektda: server faqat kunlarni beradi, tavsif/ism/obyekt null. */
+export type OchiqTamir = { id: number; buzilgan_sana: string; tavsif: string | null; holat: TamirHolat; toxtagan_dan: string | null; obyekt: string | null; yopiq: boolean };
 export type TamirHolat = 'xabar' | 'tamirda' | 'tugadi' | 'bekor';
 export type ParkMashina = {
   id: number; nomi: string; davlat_raqami: string | null; turi: string | null; tur_kod: string | null; egalik: string | null; holat: 'faol' | 'remontda' | 'nofaol'; texnika_id: number | null; versiya: number;
@@ -19,7 +20,7 @@ export type ParkMashina = {
 };
 export type TamirQism = { id: number; harakat_id: number | null; sana: string | null; nomi: string | null; birligi: string | null; miqdor: number | null; qaytgan: number | null; ombor: string | null; /** Ombor yozuvi o'chirilgan. */ yoq: boolean; /** Ombor uni teskari qilgan yoki to'liq qaytarib olgan. */ bekor: boolean };
 export type Tamir = {
-  id: number; mashina_id: number; obyekt_id: number | null; obyekt: string | null; prostoy_id: number | null; prostoy: { id: number; sana: string; soat: number; holat: string } | null; buzilgan_sana: string; xabar_bergan: string | null; tavsif: string;
+  id: number; mashina_id: number; obyekt_id: number | null; obyekt: string | null; prostoy_id: number | null; prostoy: { id: number; sana: string; soat: number; holat: string } | null; buzilgan_sana: string; xabar_bergan: string | null; tavsif: string | null; yopiq: boolean;
   km: number | null; motosoat: number | null; toxtagan_dan: string | null; toxtagan_gacha: string | null; toxtagan_kun: number | null; nima_qilindi: string | null; bajaruvchi_turi: 'oz' | 'tashqi' | null; bajaruvchi: string | null;
   tugagan_sana: string | null; holat: TamirHolat; bekor_sabab: string | null; versiya: number; qismlar: TamirQism[];
 };

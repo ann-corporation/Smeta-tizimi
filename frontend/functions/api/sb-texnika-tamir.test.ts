@@ -16,6 +16,7 @@ const IZIN: Record<string, string[]> = {
 afterEach(() => { vi.unstubAllGlobals(); otaKeshTozala(); vakolatKeshTozala(); ilovaKeshTozala(); });
 
 async function chaqir(yol: 'sb' | 'sb-yoz', body: unknown, { rol = 'mexanik', yoq = false } = {}) {
+  otaKeshTozala(); vakolatKeshTozala(); ilovaKeshTozala(); // bitta sinovda ikki rol: vakolat keshi 1-roldan qolmasin
   const rpc: { yol: string; q: URLSearchParams; body: Record<string, unknown> }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
     const url = new URL(String(raw));

@@ -41,6 +41,7 @@ export function tamirXatoMatni(x: TamirXato): string {
     case 'CHIQIM_BAND': return t('Bu ombor chiqimi boshqa ta’mirga bog‘langan.');
     case 'CHIQIM_TOPILMADI': return t('Ombor chiqimi topilmadi yoki ombor uni bekor qilgan. Ro‘yxatni yangilang.');
     case 'OMBOR_RUXSAT_YOQ': return t('Ombor yozuvlarini ko‘rishga ruxsatingiz yo‘q.');
+    case 'DOIRA_YOQ': return t('Bu obyekt sizga biriktirilmagan.');
     case 'OBYEKT_BEGONA': return t('Obyekt shu kompaniyaga tegishli emas.');
     case 'PROSTOY_TOPILMADI': return t('To‘xtalish yozuvi topilmadi yoki bekor qilingan.');
     case 'MASHINA_TOPILMADI': case 'QOIDA_TOPILMADI': case 'TAMIR_TOPILMADI': case 'YOZUV_TOPILMADI': return t('Yozuv topilmadi. Ro‘yxatni yangilang.');
@@ -48,6 +49,9 @@ export function tamirXatoMatni(x: TamirXato): string {
     default: return omborXatoMatni(x.code);
   }
 }
+
+/** Biriktirilmagan obyektdagi ta'mir: tafsilot berilmaydi, lekin mashina ta'mirda ekani yashirilmaydi. */
+export const tavsifMatni = (x: { tavsif: string | null; yopiq: boolean }): string => (x.yopiq ? t('Boshqa obyektdagi ta’mir, tafsiloti sizga ochiq emas') : x.tavsif ?? '—');
 
 export const TO_HOLAT: Record<ToHolat, { nom: () => string; rang: string }> = {
   otgan: { nom: () => t('muddati o‘tgan'), rang: 'fz-stamp--danger' }, yaqin: { nom: () => t('yaqin'), rang: 'fz-stamp--warn' },

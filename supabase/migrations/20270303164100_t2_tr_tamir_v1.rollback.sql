@@ -5,7 +5,7 @@ set local lock_timeout = '3s';
 drop function if exists public.t2_tr_tamir_yoz_v1(bigint, bigint, uuid, jsonb);
 drop function if exists public.t2_tr_tamir_ol_v1(bigint, bigint, text, jsonb);
 do $$ begin
-  if to_regclass('public.t2_tr_tamir') is not null then execute 'drop function if exists public._t2_tr_tamir_json_v1(public.t2_tr_tamir, date)'; end if;
+  if to_regclass('public.t2_tr_tamir') is not null then execute 'drop function if exists public._t2_tr_tamir_json_v1(public.t2_tr_tamir, date, bigint[])'; end if;
 end $$;
 drop function if exists public._t2_tr_to_qoidalar_v1(bigint, bigint, numeric, numeric, date);
 drop function if exists public._t2_tr_tamir_chiqim_v1(bigint, bigint[]);
@@ -15,6 +15,7 @@ drop function if exists public._t2_tr_hisoblagich_kotar_v1(bigint, bigint, bigin
 drop function if exists public._t2_tr_korsatkich_v1(bigint);
 drop function if exists public._t2_tr_to_muddat_v1(numeric, numeric, numeric, numeric, numeric, numeric, date, numeric, numeric, numeric, numeric, date);
 drop function if exists public._t2_tr_to_mezon_v1(text, numeric, numeric, numeric, numeric);
+drop function if exists public._t2_tr_tamir_doira_v1(bigint, bigint);
 drop function if exists public._t2_tr_tamir_id_v1(jsonb, text);
 do $$
 declare v_bor boolean := false;

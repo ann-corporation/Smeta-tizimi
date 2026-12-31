@@ -662,5 +662,53 @@
   "ko‘rsatkich noma’lum": {
     "ru": "показания неизвестны",
     "en": "reading unknown"
+  },
+  "Boshqa obyektdagi ta’mir, tafsiloti sizga ochiq emas": {
+    "ru": "Ремонт на другом объекте, подробности вам недоступны",
+    "en": "Repair at another site; you do not have access to the details"
+  },
+  "Texnika: TO qoidasi saqlandi": {
+    "ru": "Техника: правило ТО сохранено",
+    "en": "Machinery: maintenance rule saved"
+  },
+  "Texnika: TO qoidasi olib tashlandi": {
+    "ru": "Техника: правило ТО удалено",
+    "en": "Machinery: maintenance rule removed"
+  },
+  "Texnika: TO bajarildi": {
+    "ru": "Техника: ТО выполнено",
+    "en": "Machinery: maintenance done"
+  },
+  "Texnika: TO yozuvi bekor qilindi": {
+    "ru": "Техника: запись о ТО отменена",
+    "en": "Machinery: maintenance entry cancelled"
+  },
+  "Texnika: ko‘rsatkich yangilandi": {
+    "ru": "Техника: показания обновлены",
+    "en": "Machinery: meter reading updated"
+  },
+  "Texnika: nosozlik yozildi": {
+    "ru": "Техника: неисправность записана",
+    "en": "Machinery: breakdown reported"
+  },
+  "Texnika: ta’mir yozuvi o‘zgartirildi": {
+    "ru": "Техника: запись о ремонте изменена",
+    "en": "Machinery: repair entry changed"
+  },
+  "Texnika: ta’mir tugadi": {
+    "ru": "Техника: ремонт завершён",
+    "en": "Machinery: repair finished"
+  },
+  "Texnika: ta’mir yozuvi bekor qilindi": {
+    "ru": "Техника: запись о ремонте отменена",
+    "en": "Machinery: repair entry cancelled"
+  },
+  "Texnika: ta’mirga ombor chiqimi bog‘landi": {
+    "ru": "Техника: расход со склада привязан к ремонту",
+    "en": "Machinery: warehouse issue linked to the repair"
+  },
+  "Texnika: ombor chiqimi ta’mirdan ajratildi": {
+    "ru": "Техника: расход со склада отвязан от ремонта",
+    "en": "Machinery: warehouse issue unlinked from the repair"
   }
 }

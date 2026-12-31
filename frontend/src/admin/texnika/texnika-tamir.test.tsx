@@ -15,8 +15,8 @@ import { TexnikaTamirBelgisi } from './TexnikaTamirBelgisi';
 const Q = (p: Partial<ToQoida>): ToQoida => ({ id: 1, mashina_id: 1, nom: 'TO-1', izoh: null, versiya: 2, interval_km: null, interval_soat: 250, interval_kun: null, yaqin_km: null, yaqin_soat: 20, yaqin_kun: null, oxirgi: { id: 1, sana: '2027-01-10', km: null, motosoat: 1000, boshlangich: false },
   muddat: { holat: 'otgan', mezonlar: [{ tur: 'soat', keyingi: 1250, qoldi: -1, holat: 'otgan', sabab: null, chegara_yoq: false }] }, ...p });
 const M = (p: Partial<ParkMashina>): ParkMashina => ({ id: 1, nomi: 'Ekskavator S', davlat_raqami: '01S001', turi: 'ekskavator', tur_kod: null, egalik: 'oz', holat: 'faol', texnika_id: 500, versiya: 4, km: null, km_sana: null, km_manba: null, motosoat: 1251, soat_sana: '2027-02-28', soat_manba: 'karta', qoidalar: [Q({})], ochiq: [], ...p });
-const OCHIQ: Tamir = { id: 7, mashina_id: 2, obyekt_id: 8, obyekt: 'Obyekt A', prostoy_id: null, prostoy: null, buzilgan_sana: '2027-02-26', xabar_bergan: 'Mashinist', tavsif: 'Gidravlika oqdi', km: null, motosoat: null, toxtagan_dan: '2027-02-27', toxtagan_gacha: null, toxtagan_kun: 3, nima_qilindi: null, bajaruvchi_turi: null, bajaruvchi: null, tugagan_sana: null, holat: 'xabar', bekor_sabab: null, versiya: 1, qismlar: [] };
-const SAM = M({ id: 2, nomi: 'Samosval S', davlat_raqami: null, holat: 'remontda', texnika_id: null, motosoat: null, soat_sana: null, soat_manba: null, ochiq: [{ id: 7, buzilgan_sana: '2027-02-26', tavsif: 'Gidravlika oqdi', holat: 'xabar', toxtagan_dan: '2027-02-27', obyekt: 'Obyekt A' }],
+const OCHIQ: Tamir = { id: 7, mashina_id: 2, obyekt_id: 8, obyekt: 'Obyekt A', prostoy_id: null, prostoy: null, buzilgan_sana: '2027-02-26', xabar_bergan: 'Mashinist', tavsif: 'Gidravlika oqdi', yopiq: false, km: null, motosoat: null, toxtagan_dan: '2027-02-27', toxtagan_gacha: null, toxtagan_kun: 3, nima_qilindi: null, bajaruvchi_turi: null, bajaruvchi: null, tugagan_sana: null, holat: 'xabar', bekor_sabab: null, versiya: 1, qismlar: [] };
+const SAM = M({ id: 2, nomi: 'Samosval S', davlat_raqami: null, holat: 'remontda', texnika_id: null, motosoat: null, soat_sana: null, soat_manba: null, ochiq: [{ id: 7, buzilgan_sana: '2027-02-26', tavsif: 'Gidravlika oqdi', holat: 'xabar', toxtagan_dan: '2027-02-27', obyekt: 'Obyekt A', yopiq: false }],
   qoidalar: [Q({ id: 2, nom: 'Moy', oxirgi: null, muddat: { holat: 'nomalum', mezonlar: [{ tur: 'soat', keyingi: null, qoldi: null, holat: 'nomalum', sabab: 'oxirgi_yoq', chegara_yoq: true }] } })] });
 const BUGUN = '2027-03-01';
 const karta = (m: ParkMashina, p: Partial<MashinaKartasi> = {}) => ({ ok: true, bugun: BUGUN, mashina: m, tamirlar: [], tamirlar_jami: 0, yozuvlar: [], yozuvlar_jami: 0, hisoblagich: [], ...p });
@@ -80,7 +80,7 @@ describe('TexnikaTamir', () => {
     const s = och(); fireEvent.click(await screen.findByRole('button', { name: 'Nosozlik yozish' })); const o = screen.getByRole('dialog');
     yoz(o, 'Mashina', '1'); yoz(o, 'Nima buzildi', 'Chiroq yonmaydi'); fireEvent.click(tugma(o, 'Yozish'));
     await waitFor(() => expect(s.yoz).toHaveBeenCalled());
-    expect((s.yoz.mock.calls[0] as unknown[])[2]).toMatchObject({ mashina_id: 1, buzilgan_sana: BUGUN, toxtagan_dan: null, km: null, motosoat: null, holat: 'xabar', tavsif: 'Chiroq yonmaydi' });
+    expect(vi.mocked(s.yoz as TamirServis['yoz']).mock.calls[0][2]).toMatchObject({ mashina_id: 1, buzilgan_sana: BUGUN, toxtagan_dan: null, km: null, motosoat: null, holat: 'xabar', tavsif: 'Chiroq yonmaydi' });
   });
   it('TO yozuvini bekor qilish sabab bilan', async () => {
     sinovUlagichOrnat({ matn: () => 'xato raqam' }); const s = och(); fireEvent.click(await screen.findByTestId('mashina-1'));
@@ -92,6 +92,12 @@ describe('TexnikaTamir', () => {
   it('faqat ko‘rish: yozish tugmalari yo‘q', async () => {
     ruxsat.yozadi = false; och(); fireEvent.click(await screen.findByTestId('ochiq-7')); const k = await screen.findByTestId('tamir-7');
     expect(within(k).getAllByRole('button').map((b) => b.textContent)).toEqual(['Nuqsonlar vedomosti']); for (const n of ['Qoida qo‘shish', 'Nosozlik yozish', 'TO bajarildi']) expect(screen.queryByRole('button', { name: n })).toBeNull();
+  });
+  it('biriktirilmagan obyektdagi ta’mir: mashina band ekani va kunlari ko‘rinadi, tafsilot va tugmalar yo‘q', async () => {
+    const yopiq = { ...OCHIQ, yopiq: true, tavsif: null, obyekt: null, obyekt_id: null, xabar_bergan: null }; const sam = { ...SAM, ochiq: [{ ...SAM.ochiq[0], yopiq: true, tavsif: null, obyekt: null }] };
+    och(servis({ park: vi.fn(async () => ({ ok: true, bugun: BUGUN, mashinalar: [sam] })), mashina: vi.fn(async () => karta(sam, { tamirlar: [yopiq], tamirlar_jami: 1 })) }));
+    const q = await screen.findByTestId('ochiq-7'); expect(q.textContent).toContain('ishlamayapti: 3 kun'); expect(q.textContent).toContain('tafsiloti sizga ochiq emas'); fireEvent.click(q);
+    const k = await screen.findByTestId('tamir-7'); expect(k.textContent).toContain('ishlamagan: 3 kun'); expect(within(k).queryAllByRole('button')).toEqual([]);
   });
   it('server yangilanmagan va buzuq javob — sahifa yiqilmaydi, sababi aytiladi', async () => {
     och(servis({ park: vi.fn(async () => ({ ok: false, code: 'FUNKSIYA_YOQ' })) })); expect((await screen.findByRole('status')).textContent).toContain('serverda hali yoqilmagan'); cleanup();

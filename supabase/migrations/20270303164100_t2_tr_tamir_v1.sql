@@ -10,6 +10,8 @@
 -- PUL YO'Q: narx, summa, xarajat bu yerda yo'q (egasi qarori kerak).
 -- TA'MIRDAGI MASHINA: to'xtagan ta'mir ochilsa mavjud t2_tr_mashina.holat 'remontda' bo'ladi, tugasa 'faol' ga qaytadi - logistika doskasi buni allaqachon ko'rsatadi.
 -- Ruxsat: yozish machinery.write; o'qish machinery.read yoki logistics.read; ombor chiqimlari ro'yxati qo'shimcha warehouse.read yoki document.read. Faqat service_role.
+-- OBYEKT DOIRASI: ruxsati ayrim obyektlar bilan cheklangan odam (_t2_topshiriq_doira) boshqa obyektdagi ta'mirni yozolmaydi va tafsilotini ko'rmaydi: faqat kunlari
+--   va "yopiq" belgisi keladi (mashina ta'mirda ekani yashirilmaydi). Obyektsiz ta'mir, TO va ko'rsatkich - butun park (kompaniya) darajasida.
 -- Rollback: .rollback.sql (yozuv bo'lsa jadvallar qoladi). Og'irlik: kichik jadvallar, o'qish bitta kompaniya bo'yicha.
 begin;
 set local lock_timeout = '3s';
@@ -19,8 +21,8 @@ begin
   if to_regclass('public.t2_tr_mashina') is null or to_regclass('public.t2_tr_reys') is null or to_regclass('public.t2_tr_operation') is null
      or to_regclass('public.t2_sklad_harakat') is null or to_regclass('public.t2_maydon_prostoy') is null
      or to_regprocedure('public._t2_tr_son(jsonb,text)') is null or to_regprocedure('public._t2_tr_sana(jsonb,text)') is null
-     or to_regprocedure('public.t2_ombor_kalit_v1(text)') is null then
-    raise exception '20270303164100: oldingi migratsiyalar yetishmaydi (20261123000000, 20270101000000, 20270212014100)';
+     or to_regprocedure('public.t2_ombor_kalit_v1(text)') is null or to_regprocedure('public._t2_topshiriq_doira(bigint,bigint,bigint)') is null then
+    raise exception '20270303164100: oldingi migratsiyalar yetishmaydi (20261108600000, 20261123000000, 20270101000000, 20270212014100)';
   end if;
 end $pre$;
 
@@ -161,6 +163,12 @@ begin
   if v !~ '^[1-9][0-9]{0,15}$' then raise exception 'TR_RAQAM_NOTOGRI:%', p_kalit using errcode = '22023'; end if;
   return v::bigint;
 end $$;
+
+-- Odamga ochiq obyektlar (mavjud doira qoidasi): bir marta hisoblanadi, keyin ro'yxat qatorlari shu massiv bilan solishtiriladi.
+create or replace function public._t2_tr_tamir_doira_v1(p_kompaniya_id bigint, p_actor_id bigint)
+returns bigint[] language sql stable set search_path = public, pg_temp as $$
+  select coalesce(array_agg(o.id), '{}') from public.t2_obyekt o where o.kompaniya_id = p_kompaniya_id and public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, o.id)
+$$;
 
 -- Bitta mezon (km / soat / kun): qoldi < 0 - otgan; 0 - bugun yetdi (chegarasiz ham "yaqin"); chegara ichida - yaqin; aks holda vaqtida. Yetishmasa - nomalum + sabab.
 create or replace function public._t2_tr_to_mezon_v1(p_tur text, p_interval numeric, p_yaqin numeric, p_oxirgi numeric, p_hozir numeric)
@@ -346,6 +354,7 @@ begin
     if t.id is not null then select * into t from public.t2_tr_tamir x where x.id = t.id; end if;
     if (q.id is not null and q.versiya is distinct from v_ver) or (v_amal in ('tamir_tahrir', 'tamir_tugat', 'tamir_bekor') and t.versiya is distinct from v_ver)
        or (v_amal = 'hisoblagich' and m.versiya is distinct from v_ver) then raise exception 'KOD:VERSIYA_ESKI'; end if;
+    if t.obyekt_id is not null and not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, t.obyekt_id) then raise exception 'KOD:DOIRA_YOQ'; end if;
     if v_amal in ('qoida_bekor', 'to_bekor', 'tamir_bekor') and (v_sabab is null or length(v_sabab) < 3) then raise exception 'KOD:SABAB_KERAK'; end if;
 
     if v_amal = 'qoida_saqla' then
@@ -411,8 +420,9 @@ begin
       if v_sana is null then raise exception 'KOD:SANA_KERAK'; end if;
       v_obyekt := case when v_amal = 'tamir_och' or p_data ? 'obyekt_id' then public._t2_tr_tamir_id_v1(p_data, 'obyekt_id') else t.obyekt_id end;
       if v_obyekt is not null and not exists (select 1 from public.t2_obyekt o where o.id = v_obyekt and o.kompaniya_id = p_kompaniya_id) then raise exception 'KOD:OBYEKT_BEGONA'; end if;
+      if v_obyekt is not null and not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_obyekt) then raise exception 'KOD:DOIRA_YOQ'; end if;
       v_prostoy := case when v_amal = 'tamir_och' or p_data ? 'prostoy_id' then public._t2_tr_tamir_id_v1(p_data, 'prostoy_id') else t.prostoy_id end;
-      if v_prostoy is not null and not exists (select 1 from public.t2_maydon_prostoy p where p.id = v_prostoy and p.kompaniya_id = p_kompaniya_id and p.sabab = 'texnika' and (p.holat = 'faol' or p.id = t.prostoy_id)) then
+      if v_prostoy is not null and not exists (select 1 from public.t2_maydon_prostoy p where p.id = v_prostoy and p.kompaniya_id = p_kompaniya_id and p.sabab = 'texnika' and (p.id = t.prostoy_id or (p.holat = 'faol' and public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, p.obyekt_id)))) then
         raise exception 'KOD:PROSTOY_TOPILMADI'; end if;
       v_dan := case when v_amal = 'tamir_och' or p_data ? 'toxtagan_dan' then public._t2_tr_sana(p_data, 'toxtagan_dan') else t.toxtagan_dan end;
       v_gacha := case when v_amal = 'tamir_tugat' then public._t2_tr_sana(p_data, 'toxtagan_gacha') end;
@@ -459,7 +469,7 @@ begin
       if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.read')) then raise exception 'KOD:OMBOR_RUXSAT_YOQ'; end if;
       if jsonb_typeof(p_data->'harakat_idlar') is distinct from 'array' or jsonb_array_length(p_data->'harakat_idlar') not between 1 and 100 then raise exception 'KOD:INVALID_INPUT'; end if;
       select array_agg(distinct public._t2_tr_tamir_id_v1(jsonb_build_object('i', e), 'i')) into v_ids from jsonb_array_elements_text(p_data->'harakat_idlar') e;
-      select count(*) into v_n from public._t2_tr_tamir_chiqim_v1(p_kompaniya_id, v_ids) c where not c.bekor;
+      select count(*) into v_n from public._t2_tr_tamir_chiqim_v1(p_kompaniya_id, v_ids) c where not c.bekor and public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, c.obyekt_id);
       if v_n <> cardinality(v_ids) then raise exception 'KOD:CHIQIM_TOPILMADI'; end if;
       if exists (select 1 from public.t2_tr_tamir_qism p where p.harakat_id = any(v_ids) and p.holat = 'faol') then raise exception 'KOD:CHIQIM_BAND'; end if;
       insert into public.t2_tr_tamir_qism (kompaniya_id, tamir_id, harakat_id, actor_id) select p_kompaniya_id, t.id, i, p_actor_id from unnest(v_ids) i order by i;
@@ -497,16 +507,21 @@ begin
 end $$;
 
 -- 4. O'qish ---------------------------------------------------------------------------------------------------------------------------------
-create or replace function public._t2_tr_tamir_json_v1(t public.t2_tr_tamir, p_bugun date)
+-- Doiradan tashqari obyektdagi ta'mir: faqat kunlar va holat (yopiq = true); tavsif, odam ismi, obyekt, qismlar berilmaydi.
+create or replace function public._t2_tr_tamir_json_v1(t public.t2_tr_tamir, p_bugun date, p_doira bigint[])
 returns jsonb language sql stable set search_path = public, pg_temp as $$
-  select (to_jsonb(t) - 'kompaniya_id' - 'karta_ozgardi' - 'actor_id') || jsonb_build_object(
+  with j as (select to_jsonb(t) - 'kompaniya_id' - 'karta_ozgardi' - 'actor_id' as asl, t.obyekt_id is not null and not (t.obyekt_id = any(p_doira)) as yopiq,
+    case when t.toxtagan_dan is null or t.holat = 'bekor' then null when t.toxtagan_gacha is not null then t.toxtagan_gacha - t.toxtagan_dan + 1 else greatest(p_bugun - t.toxtagan_dan + 1, 1) end as kunlar)
+  select case when j.yopiq then (select jsonb_object_agg(e.key, case when e.key in ('id', 'mashina_id', 'buzilgan_sana', 'toxtagan_dan', 'toxtagan_gacha', 'tugagan_sana', 'holat', 'versiya') then e.value end) from jsonb_each(j.asl) e)
+      || jsonb_build_object('yopiq', true, 'obyekt', null, 'prostoy', null, 'toxtagan_kun', j.kunlar, 'qismlar', '[]'::jsonb)
+    else j.asl || jsonb_build_object('yopiq', false,
     'obyekt', (select o.nom from public.t2_obyekt o where o.id = t.obyekt_id),
     'prostoy', (select jsonb_build_object('id', p.id, 'sana', p.sana, 'soat', p.soat, 'holat', p.holat) from public.t2_maydon_prostoy p where p.id = t.prostoy_id),
-    'toxtagan_kun', case when t.toxtagan_dan is null or t.holat = 'bekor' then null when t.toxtagan_gacha is not null then t.toxtagan_gacha - t.toxtagan_dan + 1 else greatest(p_bugun - t.toxtagan_dan + 1, 1) end,
+    'toxtagan_kun', j.kunlar,
     'qismlar', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'harakat_id', q.harakat_id, 'sana', c.sana, 'nomi', c.nomi, 'birligi', c.birligi, 'miqdor', c.miqdor, 'qaytgan', c.qaytgan,
         'ombor', (select s.nomi from public.t2_sklad_mustaqil s where s.id = c.sklad_id), 'yoq', c.id is null, 'bekor', coalesce(c.bekor, false)) order by q.id)
       from public.t2_tr_tamir_qism q left join public._t2_tr_tamir_chiqim_v1(t.kompaniya_id, (select array_agg(z.harakat_id) from public.t2_tr_tamir_qism z where z.tamir_id = t.id and z.holat = 'faol' and z.harakat_id is not null)) c on c.id = q.harakat_id
-     where q.tamir_id = t.id and q.holat = 'faol'), '[]'::jsonb))
+     where q.tamir_id = t.id and q.holat = 'faol'), '[]'::jsonb)) end from j
 $$;
 
 create or replace function public._t2_tr_to_qoidalar_v1(p_kompaniya_id bigint, p_mashina_id bigint, p_km numeric, p_soat numeric, p_bugun date)
@@ -522,26 +537,28 @@ $$;
 -- p_bolim: royxat (park: qoidalar + ochiq ta'mirlar) | mashina {id} (to'liq karta) | bandlik {dan,gacha} (to'xtagan kunlar) | chiqimlar {qidir} | prostoylar {id}
 create or replace function public.t2_tr_tamir_ol_v1(p_kompaniya_id bigint, p_actor_id bigint, p_bolim text, p_filtr jsonb default '{}'::jsonb)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare f jsonb := coalesce(p_filtr, '{}'::jsonb); v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_id bigint; v_dan date; v_gacha date; v_q text; v_natija jsonb;
+declare f jsonb := coalesce(p_filtr, '{}'::jsonb); v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_id bigint; v_dan date; v_gacha date; v_q text; v_natija jsonb; v_doira bigint[];
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'machinery.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'logistics.read')) then
     raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
   v_id := public._t2_tr_tamir_id_v1(f, 'id');
+  v_doira := public._t2_tr_tamir_doira_v1(p_kompaniya_id, p_actor_id);
 
   if p_bolim in ('royxat', 'mashina') then
     if p_bolim = 'mashina' and v_id is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'maydon', 'id'); end if;
     select jsonb_agg(jsonb_build_object('id', m.id, 'nomi', m.nomi, 'davlat_raqami', m.davlat_raqami, 'turi', m.turi, 'tur_kod', m.tur_kod, 'egalik', m.egalik, 'holat', m.holat, 'texnika_id', m.texnika_id, 'versiya', m.versiya,
         'km', k.km, 'km_sana', k.km_sana, 'km_manba', k.km_manba, 'motosoat', k.soat, 'soat_sana', k.soat_sana, 'soat_manba', k.soat_manba,
         'qoidalar', public._t2_tr_to_qoidalar_v1(p_kompaniya_id, m.id, k.km, k.soat, v_bugun),
-        'ochiq', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'buzilgan_sana', t.buzilgan_sana, 'tavsif', t.tavsif, 'holat', t.holat, 'toxtagan_dan', t.toxtagan_dan, 'obyekt', (select o.nom from public.t2_obyekt o where o.id = t.obyekt_id)) order by t.buzilgan_sana, t.id)
-            from public.t2_tr_tamir t where t.mashina_id = m.id and t.holat in ('xabar', 'tamirda')), '[]'::jsonb)) order by m.nomi, m.id)
+        'ochiq', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'buzilgan_sana', t.buzilgan_sana, 'tavsif', case when y.ochiq then t.tavsif end, 'holat', t.holat, 'toxtagan_dan', t.toxtagan_dan, 'yopiq', not y.ochiq,
+              'obyekt', case when y.ochiq then (select o.nom from public.t2_obyekt o where o.id = t.obyekt_id) end) order by t.buzilgan_sana, t.id)
+            from public.t2_tr_tamir t cross join lateral (select t.obyekt_id is null or t.obyekt_id = any(v_doira) as ochiq) y where t.mashina_id = m.id and t.holat in ('xabar', 'tamirda')), '[]'::jsonb)) order by m.nomi, m.id)
       into v_natija from public.t2_tr_mashina m join public._t2_tr_korsatkich_v1(p_kompaniya_id) k on k.mashina_id = m.id
      where m.kompaniya_id = p_kompaniya_id and (p_bolim = 'royxat' or m.id = v_id);
     if p_bolim = 'royxat' then return jsonb_build_object('ok', true, 'bugun', v_bugun, 'mashinalar', coalesce(v_natija, '[]'::jsonb)); end if;
     if v_natija is null then return jsonb_build_object('ok', false, 'code', 'MASHINA_TOPILMADI'); end if;
     return jsonb_build_object('ok', true, 'bugun', v_bugun, 'mashina', v_natija->0,
-      'tamirlar', coalesce((select jsonb_agg(public._t2_tr_tamir_json_v1(t, v_bugun) order by t.buzilgan_sana desc, t.id desc) from (select * from public.t2_tr_tamir x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id order by x.buzilgan_sana desc, x.id desc limit 100) t), '[]'::jsonb),
+      'tamirlar', coalesce((select jsonb_agg(public._t2_tr_tamir_json_v1(t, v_bugun, v_doira) order by t.buzilgan_sana desc, t.id desc) from (select * from public.t2_tr_tamir x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id order by x.buzilgan_sana desc, x.id desc limit 100) t), '[]'::jsonb),
       'tamirlar_jami', (select count(*) from public.t2_tr_tamir x where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id),
       'yozuvlar', coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'qoida_id', y.qoida_id, 'nom', y.nom, 'sana', y.sana, 'km', y.km, 'motosoat', y.motosoat, 'boshlangich', y.boshlangich, 'bajaruvchi', y.bajaruvchi, 'izoh', y.izoh, 'holat', y.holat, 'bekor_sabab', y.bekor_sabab) order by y.sana desc, y.id desc)
           from (select x.*, q.nom from public.t2_tr_to_yozuv x join public.t2_tr_to_qoida q on q.id = x.qoida_id where x.mashina_id = v_id and x.kompaniya_id = p_kompaniya_id order by x.sana desc, x.id desc limit 100) y), '[]'::jsonb),
@@ -552,7 +569,7 @@ begin
   elsif p_bolim = 'bandlik' then
     v_dan := public._t2_tr_sana(f, 'dan'); v_gacha := public._t2_tr_sana(f, 'gacha');
     if v_dan is null or v_gacha is null or v_gacha < v_dan then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'maydon', 'dan'); end if;
-    return jsonb_build_object('ok', true, 'bugun', v_bugun, 'qatorlar', coalesce((select jsonb_agg(jsonb_build_object('tamir_id', t.id, 'mashina_id', m.id, 'nomi', m.nomi, 'davlat_raqami', m.davlat_raqami, 'obyekt_id', t.obyekt_id,
+    return jsonb_build_object('ok', true, 'bugun', v_bugun, 'qatorlar', coalesce((select jsonb_agg(jsonb_build_object('tamir_id', t.id, 'mashina_id', m.id, 'nomi', m.nomi, 'davlat_raqami', m.davlat_raqami, 'obyekt_id', case when t.obyekt_id = any(v_doira) then t.obyekt_id end,
         'dan', t.toxtagan_dan, 'gacha', t.toxtagan_gacha, 'ochiq', t.holat <> 'tugadi') order by t.toxtagan_dan, t.id)
       from public.t2_tr_tamir t join public.t2_tr_mashina m on m.id = t.mashina_id
      where t.kompaniya_id = p_kompaniya_id and t.holat <> 'bekor' and t.toxtagan_dan <= v_gacha and (t.toxtagan_gacha is null or t.toxtagan_gacha >= v_dan)), '[]'::jsonb));
@@ -562,7 +579,7 @@ begin
       return jsonb_build_object('ok', false, 'code', 'OMBOR_RUXSAT_YOQ'); end if;
     v_q := public.t2_ombor_kalit_v1(public._t2_tr_matn(f, 'qidir', 100));
     with c as materialized (select x.* from public._t2_tr_tamir_chiqim_v1(p_kompaniya_id, null) x
-        where not x.bekor and (coalesce(v_q, '') = '' or position(v_q in public.t2_ombor_kalit_v1(x.nomi)) > 0)
+        where not x.bekor and (x.obyekt_id is null or x.obyekt_id = any(v_doira)) and (coalesce(v_q, '') = '' or position(v_q in public.t2_ombor_kalit_v1(x.nomi)) > 0)
           and not exists (select 1 from public.t2_tr_tamir_qism p where p.harakat_id = x.id and p.holat = 'faol'))
     select jsonb_build_object('ok', true, 'jami', (select count(*) from c), 'qatorlar', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'sana', s.sana, 'nomi', s.nomi, 'birligi', s.birligi, 'miqdor', s.miqdor, 'qaytgan', s.qaytgan,
         'kimga', s.kimga, 'izoh', s.izoh, 'ombor', (select w.nomi from public.t2_sklad_mustaqil w where w.id = s.sklad_id), 'obyekt', (select o.nom from public.t2_obyekt o where o.id = s.obyekt_id)) order by s.sana desc, s.id desc)
@@ -575,7 +592,7 @@ begin
     return jsonb_build_object('ok', true, 'qatorlar', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'sana', p.sana, 'soat', p.soat, 'obyekt_id', p.obyekt_id, 'obyekt', p.obyekt, 'izoh', p.izoh) order by p.sana desc, p.id desc)
       from (select x.id, x.sana, x.soat, x.obyekt_id, o.nom as obyekt, case when public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.read') then x.izoh end as izoh
         from public.t2_maydon_prostoy x join public.t2_obyekt o on o.id = x.obyekt_id
-       where x.kompaniya_id = p_kompaniya_id and x.holat = 'faol' and x.sabab = 'texnika' order by x.sana desc, x.id desc limit 50) p), '[]'::jsonb));
+       where x.kompaniya_id = p_kompaniya_id and x.holat = 'faol' and x.sabab = 'texnika' and x.obyekt_id = any(v_doira) order by x.sana desc, x.id desc limit 50) p), '[]'::jsonb));
   end if;
   return jsonb_build_object('ok', false, 'code', 'BOLIM_INVALID');
 end $$;
@@ -587,7 +604,7 @@ begin
   foreach f in array array['public._t2_tr_tamir_id_v1(jsonb,text)', 'public._t2_tr_to_mezon_v1(text,numeric,numeric,numeric,numeric)',
     'public._t2_tr_to_muddat_v1(numeric,numeric,numeric,numeric,numeric,numeric,date,numeric,numeric,numeric,numeric,date)', 'public._t2_tr_korsatkich_v1(bigint)',
     'public._t2_tr_hisoblagich_kotar_v1(bigint,bigint,bigint,date,numeric,numeric,text,bigint)', 'public._t2_tr_hisoblagich_qaytar_v1(bigint,text,bigint)', 'public._t2_tr_tamir_karta_v1(bigint,bigint,boolean)',
-    'public._t2_tr_tamir_chiqim_v1(bigint,bigint[])', 'public._t2_tr_tamir_json_v1(public.t2_tr_tamir,date)', 'public._t2_tr_to_qoidalar_v1(bigint,bigint,numeric,numeric,date)',
+    'public._t2_tr_tamir_chiqim_v1(bigint,bigint[])', 'public._t2_tr_tamir_json_v1(public.t2_tr_tamir,date,bigint[])', 'public._t2_tr_tamir_doira_v1(bigint,bigint)', 'public._t2_tr_to_qoidalar_v1(bigint,bigint,numeric,numeric,date)',
     'public.t2_tr_tamir_yoz_v1(bigint,bigint,uuid,jsonb)', 'public.t2_tr_tamir_ol_v1(bigint,bigint,text,jsonb)'] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
     if f not like 'public.\_%' then execute format('grant execute on function %s to service_role', f); end if;

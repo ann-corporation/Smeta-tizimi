@@ -2,12 +2,12 @@
 with f as (
   select p.oid, p.proname, p.prosecdef, p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in ('t2_tr_tamir_yoz_v1', 't2_tr_tamir_ol_v1', '_t2_tr_tamir_id_v1', '_t2_tr_to_mezon_v1', '_t2_tr_to_muddat_v1', '_t2_tr_korsatkich_v1',
-     '_t2_tr_hisoblagich_kotar_v1', '_t2_tr_hisoblagich_qaytar_v1', '_t2_tr_tamir_karta_v1', '_t2_tr_tamir_chiqim_v1', '_t2_tr_tamir_json_v1', '_t2_tr_to_qoidalar_v1')
+     '_t2_tr_hisoblagich_kotar_v1', '_t2_tr_hisoblagich_qaytar_v1', '_t2_tr_tamir_karta_v1', '_t2_tr_tamir_chiqim_v1', '_t2_tr_tamir_json_v1', '_t2_tr_tamir_doira_v1', '_t2_tr_to_qoidalar_v1')
 ), t as (
   select c.oid, c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relname in ('t2_tr_to_qoida', 't2_tr_to_yozuv', 't2_tr_tamir', 't2_tr_tamir_qism', 't2_tr_hisoblagich')
 )
-select 'ikki ochiq va o''n ichki funksiya bor' as tekshiruv, count(*) filter (where proname like 't2%') = 2 and count(*) filter (where proname like '\_%') = 10 as ok from f
+select 'ikki ochiq va o''n bir ichki funksiya bor' as tekshiruv, count(*) filter (where proname like 't2%') = 2 and count(*) filter (where proname like '\_%') = 11 as ok from f
 union all
 select 'ochiq funksiyalar security definer, search_path qotirilgan, faqat service_role',
   coalesce(bool_and(prosecdef and proconfig::text like '%search_path%' and has_function_privilege('service_role', oid, 'execute') and not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute')), false)

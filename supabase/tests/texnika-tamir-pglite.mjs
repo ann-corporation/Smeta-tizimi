@@ -14,31 +14,40 @@ const q = async (s, p) => (await db.query(s, p)).rows;
 const tayyor = await sql('../migrations/20270101000000_t2_ombor_tayyor_v1.sql');
 const kalitFn = /CREATE OR REPLACE FUNCTION public\.t2_ombor_kalit_v1\([\s\S]*?\$function\$;/.exec(tayyor); assert.ok(kalitFn);
 
+const olFn = async (fayl, nom) => { const m = new RegExp(`create or replace function public\\.${nom}\\([\\s\\S]*?end \\$\\$;`).exec(await sql(`../migrations/${fayl}.sql`)); assert.ok(m, nom); return m[0]; };
+const doiraFn = [await olFn('20270220100000_t2_darvoza_v1', '_t2_obyekt_doira_ok'), await olFn('20261108600000_t2_topshiriq_v1', '_t2_topshiriq_doira')]; // obyekt doirasi - HAQIQIY funksiyalar
+
+// 15 - mexanik, faqat 8-obyekt biriktirilgan (18-obyekt unga yopiq);
 // 10 - mexanik, 11 - rahbar (faqat ko'radi), 12 - ruxsatsiz a'zo, 13 - mexanik, lekin ombor/hujjat ruxsati yo'q, 14 - dispetcher, 20 - 2-kompaniya mexanigi
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create table public.t2_kompaniya(id bigint primary key); insert into public.t2_kompaniya values (1), (2);
-  create table public.t2_foydalanuvchi(id bigint primary key); insert into public.t2_foydalanuvchi values (10), (11), (12), (13), (14), (20);
+  create table public.t2_foydalanuvchi(id bigint primary key); insert into public.t2_foydalanuvchi values (10), (11), (12), (13), (14), (15), (20);
   create table public.t2_kontragent(id bigint primary key, kompaniya_id bigint);
   create table public.t2_azolik(kompaniya_id bigint, foydalanuvchi_id bigint, holat text);
+  insert into public.t2_azolik select case when id = 20 then 2 else 1 end, id, 'faol' from public.t2_foydalanuvchi;
+  alter table public.t2_azolik add column rol text not null default 'mexanik';
+  create table public.t2_obyekt_foydalanuvchi_ruxsat(obyekt_id bigint, foydalanuvchi_id bigint, holat text); insert into public.t2_obyekt_foydalanuvchi_ruxsat values (8, 15, 'faol'), (18, 15, 'bekor');
+  create function public.t2_platforma_superadmin(bigint) returns boolean language sql as $$ select false $$;
   create table public.t2_kadr_mustaqil(id bigint primary key, kompaniya_id bigint);
   create table public.t2_texnika_mustaqil(id bigint primary key, kompaniya_id bigint, nomi text); insert into public.t2_texnika_mustaqil values (500, 1, 'Eski yozuv');
   create table public.t2_sklad_mustaqil(id bigint primary key, kompaniya_id bigint, nomi text); insert into public.t2_sklad_mustaqil values (9, 1, 'Markaziy'), (99, 2, 'Begona');
   create function public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id bigint, p_actor_id bigint) returns text language plpgsql as $$
-    begin if (p_kompaniya_id = 1 and p_actor_id between 10 and 14) or (p_kompaniya_id = 2 and p_actor_id = 20) then return 'azo'; end if; raise exception 'NOT_MEMBER' using errcode = '42501'; end $$;
+    begin if (p_kompaniya_id = 1 and p_actor_id between 10 and 15) or (p_kompaniya_id = 2 and p_actor_id = 20) then return 'azo'; end if; raise exception 'NOT_MEMBER' using errcode = '42501'; end $$;
   create function public.t2_permission_allowed_v2(k bigint, a bigint, p text) returns boolean language sql as $$ select
-    (a in (10, 20) and p in ('machinery.read', 'machinery.write', 'warehouse.read')) or (a = 13 and p in ('machinery.read', 'machinery.write')) or (a = 11 and p in ('machinery.read', 'warehouse.read', 'fakt.read')) or (a = 14 and p in ('logistics.read', 'logistics.dispatch', 'logistics.trip')) $$;
+    (a in (10, 15, 20) and p in ('machinery.read', 'machinery.write', 'warehouse.read')) or (a = 13 and p in ('machinery.read', 'machinery.write')) or (a = 11 and p in ('machinery.read', 'warehouse.read', 'fakt.read')) or (a = 14 and p in ('logistics.read', 'logistics.dispatch', 'logistics.trip')) $$;
   create function public.t2_require_permission_v2(k bigint, a bigint, p text) returns void language plpgsql as $$
     begin if not public.t2_permission_allowed_v2(k, a, p) then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if; end $$;
   create function public.t2_xarajat_kirit_v1() returns jsonb language sql as $$ select '{}'::jsonb $$;
 `);
 await db.exec(auditFkSql());
 await db.exec('alter table public.t2_obyekt add column if not exists nom text; alter table public.t2_obyekt add column if not exists lat numeric; alter table public.t2_obyekt add column if not exists lng numeric');
-await db.exec("insert into public.t2_obyekt(id, kompaniya_id, nom) values (8, 1, 'Obyekt A'), (80, 2, 'Begona')");
+await db.exec("insert into public.t2_obyekt(id, kompaniya_id, nom) values (8, 1, 'Obyekt A'), (18, 1, 'Obyekt B'), (80, 2, 'Begona')");
 await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
 await db.exec(await sql('../migrations/20261123000000_t2_transport_v1.sql'));
 await db.exec("alter table public.t2_tr_mashina add column tur_kod text");
 await db.exec(kalitFn[0]);
+for (const f of doiraFn) await db.exec(f);
 await db.exec(`
   create table public.t2_maydon_prostoy(id bigint primary key, kompaniya_id bigint, obyekt_id bigint, sana date, soat numeric, sabab text, izoh text, holat text default 'faol');
   create table public.t2_sklad_harakat(id bigint primary key, kompaniya_id bigint, obyekt_id bigint, operatsiya text, sana date, nomi text, birligi text, obyomi numeric, qabul_qiluvchi text, izoh text, holat text default 'faol', manba text,
@@ -299,7 +308,33 @@ await rad('ALREADY_REVERSED', 'tamir_bekor', { id: T2.id, versiya: 2, sabab: 'ya
   await ok('tamir_bekor', { id: b.id, versiya: 1, sabab: 'adashib yozilgan' });
   assert.deepEqual([(await karta(sam)).holat, (await karta(sam)).km], ['remontda', 70350]);
 }
-assert.equal((await q("select count(*)::int as n from public.t2_audit_log where modul = 'texnika' and amal_turi = 'texnika_tamir_bekor'"))[0].n, 2);
+
+// --- Obyekt doirasi: faqat 8-obyekt biriktirilgan mexanik (15) 18-obyektdagi ta'mirni yozolmaydi, tafsilotini ko'rmaydi; mashina band ekani ko'rinadi
+{
+  const d15 = { actor: 15 };
+  await db.exec(`insert into public.t2_maydon_prostoy values (70, 1, 18, '${kun(-2)}', 3, 'texnika', null, 'faol')`);
+  await db.exec(`insert into public.t2_sklad_harakat(id, kompaniya_id, obyekt_id, operatsiya, sana, nomi, birligi, obyomi, manba, c11_sklad_id) values (20, 1, 18, 'rasxod', '${kun(-1)}', 'Ремень', 'шт', 1, 'ombor_chiqim_v1', 9), (21, 1, 8, 'rasxod', '${kun(-1)}', 'Свеча', 'шт', 4, 'ombor_chiqim_v1', 9)`);
+  await rad('DOIRA_YOQ', 'tamir_och', { mashina_id: eks, buzilgan_sana: kun(-2), obyekt_id: 18, tavsif: 'Tormoz' }, d15);
+  await rad('PROSTOY_TOPILMADI', 'tamir_och', { mashina_id: eks, buzilgan_sana: kun(-2), prostoy_id: 70, tavsif: 'Tormoz' }, d15);
+  const y = await ok('tamir_och', { mashina_id: eks, buzilgan_sana: kun(-2), toxtagan_dan: kun(-2), obyekt_id: 18, prostoy_id: 70, xabar_bergan: 'Maxfiy ism', tavsif: 'Tormoz ishlamaydi' });
+  await ok('qism_bogla', { id: y.id, harakat_idlar: [20] });
+  for (const [amal, x] of [['tamir_tahrir', { holat: 'tamirda' }], ['tamir_tugat', { tugagan_sana: kun(0), toxtagan_gacha: kun(0), nima_qilindi: 'Kolodka' }], ['tamir_bekor', { sabab: 'kerak emas' }], ['qism_bogla', { harakat_idlar: [21] }]]) await rad('DOIRA_YOQ', amal, { id: y.id, versiya: 1, ...x }, d15);
+  const r = await ol('mashina', { id: eks }, d15), t = r.tamirlar.find((x) => x.id === y.id);
+  await rad('DOIRA_YOQ', 'qism_ajrat', { id: (await mashina(eks)).tamirlar.find((x) => x.id === y.id).qismlar[0].id }, d15);
+  assert.deepEqual([t.yopiq, t.tavsif, t.xabar_bergan, t.obyekt, t.obyekt_id, t.prostoy, t.prostoy_id, t.toxtagan_kun, t.holat, t.qismlar], [true, null, null, null, null, null, null, 3, 'xabar', []]);
+  assert.ok(!/Maxfiy|Tormoz|Obyekt B|Ремень/.test(JSON.stringify(r)), 'yopiq obyekt tafsiloti chiqmaydi');
+  assert.deepEqual(r.mashina.ochiq.map((x) => [x.id, x.yopiq, x.tavsif, x.toxtagan_dan]), [[y.id, true, null, kun(-2)]]);
+  assert.deepEqual((await ol('bandlik', { dan: kun(0), gacha: kun(0) }, d15)).qatorlar.map((x) => [x.tamir_id, x.obyekt_id]), [[y.id, null]]);
+  assert.deepEqual((await ol('bandlik', { dan: kun(0), gacha: kun(0) })).qatorlar.map((x) => [x.tamir_id, x.obyekt_id]), [[y.id, 18]]);
+  assert.deepEqual((await ol('prostoylar', {}, d15)).qatorlar.map((x) => x.id), [60]);
+  assert.deepEqual((await ol('chiqimlar', {}, d15)).qatorlar.map((x) => x.id), [21, 2]);
+  const z = await ok('tamir_och', { mashina_id: sam, buzilgan_sana: kun(0), obyekt_id: 8, tavsif: 'Kamar' }, d15); // o'z obyekti - yozadi
+  await rad('CHIQIM_TOPILMADI', 'qism_bogla', { id: z.id, harakat_idlar: [20] }, d15);
+  await rad('DOIRA_YOQ', 'tamir_tahrir', { id: z.id, versiya: 1, obyekt_id: 18 }, d15);
+  assert.equal((await mashina(sam)).tamirlar.find((x) => x.id === z.id).yopiq, false);
+  await ok('tamir_bekor', { id: y.id, versiya: 1, sabab: 'sinov tugadi' });
+}
+assert.equal((await q("select count(*)::int as n from public.t2_audit_log where modul = 'texnika' and amal_turi = 'texnika_tamir_bekor'"))[0].n, 3);
 
 // --- Rollback: yozuv bor - jadval qoladi; bo'sh bo'lsa o'chadi
 await qabul();

@@ -8,7 +8,7 @@ import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
 import { defektVedomosti } from '../../lib/texnika-tamir/hujjat';
 import { qismMiqdori, type MashinaKartasi, type ParkMashina, type Tamir, type TamirQism, type ToQoida } from '../../lib/texnika-tamir/model';
 import { KorsatkichForm, QismForm, QoidaForm, TamirForm, ToBajarildiForm, TugatishForm, type Nomli } from './TexnikaTamirFormalar';
-import { TO_HOLAT, korsatkichMatni, kun, mashinaNomi, mezonMatni, oraliqMatni, son, tamirXatoMatni, useTamirYuborish, type TamirServis } from './texnika-tamir-umumiy';
+import { TO_HOLAT, korsatkichMatni, kun, mashinaNomi, mezonMatni, oraliqMatni, son, tamirXatoMatni, tavsifMatni, useTamirYuborish, type TamirServis } from './texnika-tamir-umumiy';
 
 type Oyna = { tur: 'qoida'; q: ToQoida | null } | { tur: 'to'; bosh: number | null } | { tur: 'korsatkich' } | { tur: 'tamir'; x: Tamir | null } | { tur: 'tugat' | 'qism'; x: Tamir };
 const T = 'fz-btn min-h-[44px]';
@@ -66,7 +66,7 @@ export function TexnikaTamirKarta({ kompaniyaId, kompaniyaNomi, mashinaId, park,
     {!d.tamirlar.length && <p className="m-0 text-[13px] text-text-dim">{t('Ta’mir yozuvi yo‘q.')}</p>}
     <ul className="m-0 flex list-none flex-col gap-2 p-0">{d.tamirlar.map((x) => { const h = TAMIR_HOLAT(x.holat); const ochiq = x.holat === 'xabar' || x.holat === 'tamirda'; return <li key={x.id} className={`rounded-lg border border-border bg-surface p-3 ${x.holat === 'bekor' ? 'opacity-60' : ''}`} data-testid={`tamir-${x.id}`}>
       <div className="flex flex-wrap items-center gap-2"><span className={`fz-stamp ${h.rang}`}>{h.nom}</span><span className="text-[12px] text-text-mute">{kun(x.buzilgan_sana)}{x.tugagan_sana && ` — ${kun(x.tugagan_sana)}`}</span></div>
-      <p className="m-0 mt-1 whitespace-pre-line break-words text-[14px]">{x.tavsif}</p>
+      <p className="m-0 mt-1 whitespace-pre-line break-words text-[14px]">{tavsifMatni(x)}</p>
       {x.nima_qilindi && <p className="m-0 whitespace-pre-line break-words text-[13px] text-text-dim">{t('Qilindi: {q}', { q: x.nima_qilindi })}</p>}
       <p className="m-0 text-[12px] text-text-mute">{[x.toxtagan_kun != null ? t('ishlamagan: {n} kun', { n: x.toxtagan_kun }) : x.holat !== 'bekor' && t('mashina to‘xtamagan'), x.obyekt, x.xabar_bergan && t('xabar bergan: {k}', { k: x.xabar_bergan }),
         x.bajaruvchi_turi === 'oz' ? t('o‘zimiz') : x.bajaruvchi_turi === 'tashqi' ? t('tashqi usta') : null, x.bajaruvchi, x.prostoy && t('to‘xtalish yozuvi: {s}, {n} soat', { s: kun(x.prostoy.sana), n: son(x.prostoy.soat) }) + (x.prostoy.holat === 'bekor' ? ` (${t('bekor qilingan')})` : ''),
@@ -74,12 +74,12 @@ export function TexnikaTamirKarta({ kompaniyaId, kompaniyaNomi, mashinaId, park,
       {x.qismlar.length > 0 && <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0" aria-label={t('Ehtiyot qismlar')}>{x.qismlar.map((q) => <li key={q.id} className="flex min-h-[44px] items-center justify-between gap-2 border-t border-border/60 text-[13px]">
         <span className="min-w-0 break-words">{q.yoq ? <span className="text-danger">{t('ombor yozuvi o‘chirilgan')}</span> : <>{q.nomi} · {q.bekor ? <span className="text-danger">{t('ombor chiqimni bekor qilgan')}</span> : <b className="font-medium">{son(qismMiqdori(q))} {q.birligi}</b>}<span className="text-[12px] text-text-mute"> · {kun(q.sana)}{q.ombor && ` · ${q.ombor}`}</span></>}</span>
         {yozishMumkin && <button type="button" className={`${T} shrink-0`} disabled={band} onClick={() => void ajrat(q)}>{t('Ajratish')}</button>}</li>)}</ul>}
-      <div className="mt-2 flex flex-wrap gap-2">
+      {!x.yopiq && <div className="mt-2 flex flex-wrap gap-2">
         {yozishMumkin && ochiq && <><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" onClick={() => setOyna({ tur: 'tugat', x })}>{t('Ta’mir tugadi')}</button><button type="button" className={T} aria-label={t('Ta’mirni tahrirlash')} onClick={() => setOyna({ tur: 'tamir', x })}><Pencil size={16} aria-hidden="true" /></button></>}
         {yozishMumkin && x.holat !== 'bekor' && <button type="button" className={T} onClick={() => setOyna({ tur: 'qism', x })}><Package size={16} aria-hidden="true" />{t('Ehtiyot qism')}</button>}
         {x.holat !== 'bekor' && <button type="button" className={T} onClick={() => setHujjat(defektVedomosti({ tashkilot: kompaniyaNomi, bugun: d.bugun, mashina: m, tamir: x }))}><FileText size={16} aria-hidden="true" />{t('Nuqsonlar vedomosti')}</button>}
         {yozishMumkin && x.holat !== 'bekor' && <button type="button" className={T} disabled={band} aria-label={t('Ta’mir yozuvini bekor qilish')} onClick={() => void bekor('tamir_bekor', { id: x.id, versiya: x.versiya }, t('Ta’mir yozuvini bekor qilish'), t('Yozuv tarixda qoladi, lekin hisobga kirmaydi. Bog‘langan ombor chiqimlari bo‘shaydi.'))}><Undo2 size={16} aria-hidden="true" /></button>}
-      </div></li>; })}</ul>
+      </div>}</li>; })}</ul>
     {d.tamirlar_jami > d.tamirlar.length && <p className="m-0 text-[12px] text-text-mute">{t('Oxirgi {s} tasi ko‘rsatildi, jami {j} ta.', { s: d.tamirlar.length, j: d.tamirlar_jami })}</p>}
 
     <h3 className="m-0 text-[15px] font-semibold">{t('Bajarilgan TO')}</h3>

@@ -14,7 +14,7 @@ import { toGrafigi } from '../../lib/texnika-tamir/hujjat';
 import { parkXulosasi, toNavbati, toxtaganKun, type ParkMashina, type ToHolat } from '../../lib/texnika-tamir/model';
 import { MashinaForm, TamirForm } from './TexnikaTamirFormalar';
 import { TexnikaTamirKarta } from './TexnikaTamirKarta';
-import { TAMIR_SERVIS, TO_HOLAT, korsatkichMatni, kun, mashinaNomi, mezonMatni, tamirXatoMatni, type EskiTexnika, type TamirServis } from './texnika-tamir-umumiy';
+import { TAMIR_SERVIS, TO_HOLAT, korsatkichMatni, kun, mashinaNomi, mezonMatni, tamirXatoMatni, tavsifMatni, type EskiTexnika, type TamirServis } from './texnika-tamir-umumiy';
 
 const HOLATLAR: readonly ToHolat[] = ['otgan', 'yaqin', 'nomalum', 'vaqtida'];
 const T = 'fz-btn min-h-[48px] flex-1 justify-center sm:flex-none';
@@ -57,7 +57,7 @@ export function TexnikaTamir({ kompaniyaId, kompaniyaNomi, servis = TAMIR_SERVIS
     {tamirda.length > 0 && <><h2 className="m-0 text-[15px] font-semibold">{t('Hozir ta’mirda: {n}', { n: tamirda.length })}</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">{tamirda.flatMap((m) => m.ochiq.map((o) => <li key={o.id}><button type="button" onClick={() => setTanlangan(m.id)} className="min-h-[44px] w-full rounded-lg border border-border bg-surface p-3 text-left" data-testid={`ochiq-${o.id}`}>
         <span className="flex flex-wrap items-center gap-2"><b className="min-w-0 break-words text-[14px]">{mashinaNomi(m)}</b>{o.toxtagan_dan ? <span className="fz-stamp fz-stamp--danger">{t('ishlamayapti: {n} kun', { n: toxtaganKun({ ...o, toxtagan_gacha: null }, d.bugun) ?? '—' })}</span> : <span className="fz-stamp fz-stamp--warn">{t('nosozlik bor, ishlayapti')}</span>}</span>
-        <span className="block break-words text-[13px]">{o.tavsif}</span><span className="block text-[12px] text-text-mute">{[kun(o.buzilgan_sana), o.obyekt].filter(Boolean).join(' · ')}</span></button></li>))}</ul></>}
+        <span className="block break-words text-[13px]">{tavsifMatni(o)}</span><span className="block text-[12px] text-text-mute">{[kun(o.buzilgan_sana), o.obyekt].filter(Boolean).join(' · ')}</span></button></li>))}</ul></>}
 
     <h2 className="m-0 text-[15px] font-semibold">{t('TO navbati')}</h2>
     <div className="flex flex-wrap gap-2" role="group" aria-label={t('Holat bo‘yicha')}>{HOLATLAR.map((h) => <button key={h} type="button" aria-pressed={filtr === h} disabled={!x[h] && filtr !== h} onClick={() => setFiltr((v) => (v === h ? null : h))} className={`fz-btn min-h-[44px] ${filtr === h ? 'fz-btn--primary' : ''}`}>{TO_HOLAT[h].nom()}: {x[h]}</button>)}</div>

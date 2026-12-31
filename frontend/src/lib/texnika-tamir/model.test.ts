@@ -28,7 +28,7 @@ describe('navbat va xulosa', () => {
     mash(1, { qoidalar: [qoida(1, 'vaqtida', 80), qoida(2, 'otgan', -5)] }),
     mash(2, { qoidalar: [qoida(3, 'otgan', -500, { interval_soat: null, interval_km: 10000, muddat: { holat: 'otgan', mezonlar: [{ tur: 'km', keyingi: 1, qoldi: -500, holat: 'otgan', sabab: null, chegara_yoq: true }] } }), qoida(4, 'nomalum', null), qoida(5, 'yaqin', 3)] }),
     mash(3, { holat: 'nofaol', qoidalar: [qoida(6, 'otgan', -99)] }), mash(4),
-    mash(5, { holat: 'remontda', ochiq: [{ id: 1, buzilgan_sana: '2027-01-01', tavsif: 'x', holat: 'xabar', toxtagan_dan: '2027-01-02', obyekt: null }, { id: 2, buzilgan_sana: '2027-01-01', tavsif: 'y', holat: 'xabar', toxtagan_dan: null, obyekt: null }] }),
+    mash(5, { holat: 'remontda', ochiq: [{ id: 1, buzilgan_sana: '2027-01-01', tavsif: 'x', holat: 'xabar', toxtagan_dan: '2027-01-02', obyekt: null, yopiq: false }, { id: 2, buzilgan_sana: '2027-01-01', tavsif: 'y', holat: 'xabar', toxtagan_dan: null, obyekt: null, yopiq: false }] }),
   ];
   it('o‘tgan (nisbatan ko‘p o‘tgani tepada), yaqin, noma’lum, vaqtida; ishlatilmaydigan mashina yo‘q', () => {
     // -5/100 = -5 %, -500/10000 = -5 %: teng -> nomi bo'yicha M1, M2

@@ -194,6 +194,7 @@ export const MODUL_YORLIQ: Record<string, string> = {
   taminot: 'Ta’minot',
   tasdiq: 'Tasdiqlash',
   tekshiruv: 'Tekshiruv',
+  texnika: 'Texnika',
   texnika_ijara: 'Texnika ijarasi',
   token: 'Tokenlar',
   tolov: 'To‘lovlar',

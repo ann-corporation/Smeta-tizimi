@@ -115,9 +115,9 @@ Belgilar: **T** — to'liq oqim (kiritish → hujjat/natija), **Q** — qisman (
 | Texnika reestri | oy | Q | `/admin/erp` (GAS) | asosiy bazada emas |
 | Putevoy list / raport / GSM | kun | T | Hujjat aylanishi → Texnika hujjati | — |
 | Texnika kunlik jurnali (obyekt kesimida) | kun | Q (yangi) | `/admin/maydon?tab=texnika` | bekatsiz reys obyektga tushmaydi |
-| TO / ta'mir rejasi | oy | Y | — | jadval yo'q |
+| TO / ta'mir rejasi | oy | Q (yangi, 20270303164100 qo'llanmagan) | `/admin/erp?modul=tamir` | ta'mir xarajati (pul) yo'q, eslatma yuborilmaydi |
 | Ijara texnika hisobi | oy | Q | reyslar | ijara shartnomasiga bog'lanmagan |
-| Ehtiyot qism / shina | oy | Y | — | — |
+| Ehtiyot qism / shina | oy | Q (yangi) | ta'mir kartasida ombor chiqimiga havola | shina hisobi (probeg bo'yicha) yo'q |
 
 ### 1.11 HSE (mehnat muhofazasi) muhandisi
 | Ish | Davr | Holat | Sahifa | Yetishmaydi |

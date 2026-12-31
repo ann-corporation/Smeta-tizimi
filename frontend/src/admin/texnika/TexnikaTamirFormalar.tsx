@@ -15,7 +15,10 @@ const K = 'min-h-[48px] w-full';
 const matnQ = (s: string) => s.trim() || null;
 
 const Maydon = ({ nom, izoh, children }: { nom: string; izoh?: string; children: ReactNode }) => <label className="flex min-w-0 flex-col gap-1 text-[12px] text-text-dim">{nom}{children}{izoh && <span className="text-[11px] text-text-mute">{izoh}</span>}</label>;
-const Xato = ({ matn }: { matn: string | null }) => (matn ? <div className="fz-note fz-note--danger" role="alert"><ShieldAlert size={16} aria-hidden="true" />{matn}</div> : null);
+function Xato({ matn }: { matn: string | null }) {
+  if (!matn) return null;
+  return <div className="fz-note fz-note--danger" role="alert"><ShieldAlert size={16} aria-hidden="true" />{matn}</div>;
+}
 function Son({ nom, qiymat, onChange, izoh }: { nom: string; qiymat: string; onChange: (v: string) => void; izoh?: string }) {
   return <Maydon nom={nom} izoh={izoh}><input inputMode="decimal" value={qiymat} onChange={(e) => onChange(e.target.value)} aria-invalid={sonKirit(qiymat) === undefined} className={`${K} ${sonKirit(qiymat) === undefined ? 'border-danger' : ''}`} /></Maydon>;
 }

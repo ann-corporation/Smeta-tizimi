@@ -5,7 +5,7 @@ import type { ParkMashina, Tamir, ToQoida } from './model';
 
 // Faqat sintetik ma'lumot.
 const matn = (b: Uint8Array) => hujjatKorinishi(b).flatMap((v) => v.qatorlar.flatMap((q) => JSON.stringify(q))).join('\n').replace(/\u00a0/g, ' ');
-const T: Tamir = { id: 7, mashina_id: 1, obyekt_id: 8, obyekt: 'Obyekt A', prostoy_id: null, prostoy: null, buzilgan_sana: '2027-02-26', xabar_bergan: 'Mashinist', tavsif: 'Gidravlika oqdi', km: null, motosoat: 1031.5, toxtagan_dan: '2027-02-27', toxtagan_gacha: '2027-03-02', toxtagan_kun: 4,
+const T: Tamir = { id: 7, mashina_id: 1, obyekt_id: 8, obyekt: 'Obyekt A', prostoy_id: null, prostoy: null, buzilgan_sana: '2027-02-26', xabar_bergan: 'Mashinist', tavsif: 'Gidravlika oqdi', yopiq: false, km: null, motosoat: 1031.5, toxtagan_dan: '2027-02-27', toxtagan_gacha: '2027-03-02', toxtagan_kun: 4,
   nima_qilindi: 'Shlang almashdi', bajaruvchi_turi: 'tashqi', bajaruvchi: 'Ustaxona', tugagan_sana: '2027-03-02', holat: 'tugadi', bekor_sabab: null, versiya: 3, qismlar: [
     { id: 1, harakat_id: 41, sana: '2027-03-01', nomi: 'Шланг РВД', birligi: 'шт', miqdor: 2, qaytgan: 0, ombor: 'Markaziy', yoq: false, bekor: false }, { id: 2, harakat_id: 42, sana: '2027-03-01', nomi: 'Масло', birligi: 'л', miqdor: 20, qaytgan: 5, ombor: 'Markaziy', yoq: false, bekor: false },
     { id: 3, harakat_id: 43, sana: '2027-03-01', nomi: 'Фильтр', birligi: 'шт', miqdor: 77, qaytgan: 0, ombor: 'Markaziy', yoq: false, bekor: true }] };

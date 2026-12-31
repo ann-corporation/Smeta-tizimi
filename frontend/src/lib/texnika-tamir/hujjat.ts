@@ -19,7 +19,7 @@ export function defektVedomosti(p: { tashkilot?: string | null; bugun: string; m
     { sarlavha: '№', kenglik: 5, tur: 'tartib' }, { sarlavha: 'Наименование', kenglik: 58, tur: 'matn' }, { sarlavha: 'Ед. изм.', kenglik: 9, tur: 'birlik' }, { sarlavha: 'Кол-во', kenglik: 10, tur: 'hajm' }, { sarlavha: 'Примечание', kenglik: 34, tur: 'matn' },
   ] });
   v.bolim('Выявленные дефекты');
-  v.qator('oddiy', [1, t.tavsif, '', null, '']);
+  v.qator('oddiy', [1, t.tavsif ?? '', '', null, '']);
   v.bolim('Работы');
   v.qator('oddiy', [1, t.nima_qilindi ?? '', '', null, t.nima_qilindi ? '' : 'не указано']);
   v.bolim('Запасные части и материалы (по расходу со склада)');
