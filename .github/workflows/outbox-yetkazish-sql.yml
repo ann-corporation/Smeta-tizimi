@@ -7,6 +7,8 @@ on:
       - 'supabase/migrations/20270203000500_t2_outbox_yetkazish_v1*'
       - 'supabase/migrations/20270212010600_t2_bildirishnoma_sozlama_v1*'
       - 'supabase/migrations/20270302200000_t2_bildirishnoma_akt_mavzu_v1*'
+      - 'supabase/migrations/20261217700000_t2_tomon_uzilish_tuzatish_v1.sql'
+      - 'supabase/manual/NOT_APPLIED_bildirishnoma_fon_ishini_yoqish.sql'
       - 'supabase/tests/outbox-yetkazish-pglite.mjs'
       - 'supabase/tests/bildirishnoma-akt-mavzu-pglite.mjs'
 concurrency:

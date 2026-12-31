@@ -1,6 +1,9 @@
 -- ROLLBACK: 20270203000500 dagi mavzu ro'yxatiga qaytish. Navbatda turgan (hali yuborilmagan) akt xabarlari ham to'xtatiladi.
 -- «ESKI_YUBORILMAYDI» belgilari qoladi: mavzu ro'yxatdan chiqqach ular hech narsaga ta'sir qilmaydi.
+-- Bo'shatilgan navbat (kursor) va ilova ichidagi xabarlar qoladi - ularni qaytarish eski xabarlarni yuborar edi.
 begin;
+
+drop function if exists public.t2_bildirishnoma_eski_yop_v1();
 
 create or replace function public.t2_bildirishnoma_yetkaz_mavzu_v1(p_mavzu text) returns boolean
 language sql immutable parallel safe set search_path = pg_catalog as $$
