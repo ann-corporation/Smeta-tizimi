@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { birlikOl } from './birlik';
 import { royxatMatndan } from './oqish';
+import { royxatQatorlardan } from './oqish-jadval';
 import { kopaytmaOl } from './oqish-ustun';
 
 const oqi = (...satrlar: string[]) => royxatMatndan(satrlar.map(s => s.replaceAll('|', '\t')).join('\n')).ishlar;
@@ -14,6 +15,8 @@ describe('ustun sarlavhasidagi ko‘paytma jim yo‘qolmaydi', () => {
   ])('%s → %s', (s, k) => expect(kopaytmaOl(s)).toBe(k));
   it.each(['Кол-во, 100 м2', 'Объем (тыс. м2)', 'Кол-во (х100)'])('«%s» va birlik ustuni м2: so‘raladi', h =>
     expect(xavf(oqi(`№|Наименование работ|Ед. изм.|${h}`, '1|Устройство стяжки|м2|1,5', '2|Окраска стен|м2|3'))).toEqual(['KOPAYTMA', 'KOPAYTMA']));
+  it.each(['100 м2', 'тыс.м2'])('«Объем» tagidagi alohida «%s» katagi ham ko‘paytma', m =>
+    expect(xavf(royxatQatorlardan([{ nom: 'a', rows: [['№', 'Наименование работ', 'Ед. изм.', 'Объем'], [null, null, null, m], [1, 'Устройство стяжки', 'м2', 1.5]] }], { fayl: 'a', tur: 'excel' }).ishlar)).toEqual(['KOPAYTMA']));
   it('birlik ustunida ham shu masshtab yozilgan bo‘lsa aniq', () =>
     expect(xavf(oqi('№|Наименование работ|Ед. изм.|Кол-во, 100 м2', '1|Устройство стяжки|100 м2|1,5'))).toEqual(['']));
   it('birlik ustuni yo‘q: sarlavhadagi «100 м2» birlikning o‘zi', () => {

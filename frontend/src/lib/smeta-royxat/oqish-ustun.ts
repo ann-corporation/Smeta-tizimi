@@ -123,7 +123,9 @@ export function sarlavhaBloki(rows: readonly (readonly Xom[])[], bosh: number): 
   let oxir = bosh;
   // Birlashtirilgan kataklar sarlavha qavatlari orasida bitta bo'sh qator qoldirishi mumkin.
   const keyingi = (i: number): number => (rows[i + 1] && !toliq(rows[i + 1]).length ? i + 2 : i + 1);
-  while (oxir - bosh < 3 && rows[keyingi(oxir)] && sarlavhaDavomimi(rows[keyingi(oxir)])) oxir = keyingi(oxir);
+  // «Объем» tagida yolg'iz «100 м2» yoki «тыс. м2»: ish emas, miqdor ustunining masshtabi.
+  const masshtabQatori = (r: readonly Xom[]) => { const k = toliq(r); return k.length > 0 && k.every(c => typeof r[c] !== 'number' && birlikKatagimi(r[c]) && ['hajm', 'birlik', 'jami'].includes(ustunTuri(r0[c]) ?? '')); };
+  while (oxir - bosh < 3 && rows[keyingi(oxir)] && (sarlavhaDavomimi(rows[keyingi(oxir)]) || masshtabQatori(rows[keyingi(oxir)]))) oxir = keyingi(oxir);
   // Bo'sh qatorsiz ko'rinish: guruh nomi ostidagi qavat bilan yonma-yon taqqoslanadi.
   const blok = rows.slice(bosh, oxir + 1).filter(r => toliq(r).length);
   const eni = Math.max(...blok.map(r => r.length));
