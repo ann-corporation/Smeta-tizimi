@@ -29,7 +29,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Sinov
         run: |
-          npx playwright test e2e/pto --retries=0 || true
-          find test-results -name error-context.md | while read f; do echo "=== $f"; head -c 14000 "$f"; done
+          npm run e2e -- pto/korrektirovka pto-asosiy --retries=0 || true
+          find test-results -name error-context.md | while read f; do echo "=== $f"; sed '/^# Test source/,$d' "$f" | head -c 14000; done
           sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
           find test-results -name '*.png' | while read f; do convert "$f" -quality 55 /tmp/s.jpg && echo "SURAT $(basename "$f") $(base64 -w0 /tmp/s.jpg)"; done
