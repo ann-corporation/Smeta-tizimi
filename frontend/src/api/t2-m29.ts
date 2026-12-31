@@ -33,7 +33,7 @@ export async function m29HujjatOl(obyektId: number, davr: string): Promise<M29Hu
 
 const XATOLAR: Readonly<Record<string, string>> = {
   DAVR_BAJARILGAN: 'Bu davr uchun M-29 allaqachon bajarilgan.',
-  OBYEKT_BEGONA: 'Obyekt tanlangan kompaniyaga tegishli emas.',
+  OBYEKT_BEGONA: 'Obyekt tanlangan kompaniyaga tegishli emas.', OBYEKT_DOIRA: 'Bu obyekt sizga biriktirilmagan.',
   QATORLAR_NOTOGRI: 'Chiqim qilinadigan material yo‘q (miqdor 0 dan katta bo‘lsin).',
   PERMISSION_DENIED: 'Bajarish (fakt) ruxsatingiz yo‘q.',
   QATOR_BOG_XATO: 'Chiqimni smeta qatoriga bog‘lab bo‘lmadi (qator boshqa obyektniki yoki taqsim yig‘indisi chiqimga teng emas). Ombor o‘zgarmadi.',

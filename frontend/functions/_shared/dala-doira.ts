@@ -29,6 +29,19 @@ export async function biriktirilganObyektlar(env: Env, foydalanuvchiId: number):
   return q ? [...new Set(q.map((x) => Number(x.obyekt_id)).filter((x) => Number.isSafeInteger(x) && x > 0))] : null;
 }
 
+/**
+ * Ofis roli (omborchi, prorab) biror obyektga biriktirilgan bo'lsa - faqat o'shalarga yozadi; biriktirilmagan bo'lsa - hammasiga (bazadagi `_t2_obyekt_doira_ok` qoidasi).
+ * Faqat AKTORNI BILMAYDIGAN eski RPC lar uchun (t2_skladga_yozish); qolganlari bazada o'zi tekshiradi. null - o'qib bo'lmadi.
+ */
+export async function begonaObyekt(env: Env, foydalanuvchiId: number, kompaniyaId: number, obyektId: number): Promise<boolean | null> {
+  const ob = await biriktirilganObyektlar(env, foydalanuvchiId);
+  if (!ob) return null;
+  if (!ob.length || ob.includes(obyektId)) return false;
+  // Biriktirish boshqa kompaniyaniki bo'lsa, bu kompaniyada cheklov yo'q.
+  const shu = await rest<{ id: number }>(env, `t2_obyekt?id=in.(${ob.join(',')})&kompaniya_id=eq.${Number(kompaniyaId)}&select=id&limit=1`);
+  return shu ? shu.length > 0 : null;
+}
+
 const PUL = /^(chel|mash|mat|ob|jami)$|(^|_)(summa|narx|narxsiz|byudjet|avans|tannarx|baho|stavka|maosh|qarz|nds|qqs|pul)(_|$)|_jami$/;
 /** Pul bo'lmagan nomlar: `narxsiz` - narxi yo'q qatorlar SONI, `pul_yashirin` - «summa yopiq» belgisi (_shared/pul-yashirish.ts). */
 const PUL_EMAS = new Set(['narxsiz', 'pul_yashirin']);

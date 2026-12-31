@@ -100,5 +100,13 @@
   "Saqlanmadi. Qayta urinib ko‘ring.": { "ru": "Не сохранено. Попробуйте ещё раз.", "en": "Not saved. Try again." },
   "To‘xtalishlar": { "ru": "Простои", "en": "Downtime" },
   "Server hali yangilanmagan — to‘xtalish yozuvlari yoqilmagan": { "ru": "Сервер ещё не обновлён — записи простоев не включены", "en": "Server not updated yet — downtime records are not enabled" },
-  "xarid qilinmoqda": { "ru": "закупается", "en": "being purchased" }
+  "xarid qilinmoqda": { "ru": "закупается", "en": "being purchased" },
+  "Joyida qilingan, lekin smetada yo‘q ish. Narxsiz yoziladi: narxini PTO yoki smetachi qo‘yadi.": { "ru": "Работа сделана на месте, но её нет в смете. Записывается без цены: цену ставит ПТО или сметчик.", "en": "Work done on site but not in the estimate. It is saved without a price: PTO or the estimator sets it." },
+  "To‘ldiring: {x}": { "ru": "Заполните: {x}", "en": "Fill in: {x}" },
+  "Ish qo‘shildi: {nom}, {h} {b}. Narxini PTO yoki smetachi qo‘yadi.": { "ru": "Работа добавлена: {nom}, {h} {b}. Цену поставит ПТО или сметчик.", "en": "Work added: {nom}, {h} {b}. PTO or the estimator will set the price." },
+  "Aloqa uzildi. Qayta bosing: ish ikki marta qo‘shilmaydi.": { "ru": "Связь прервалась. Нажмите ещё раз: работа не добавится дважды.", "en": "Connection lost. Press again: the work will not be added twice." },
+  "masalan: buyurtmachi vakili joyida aytdi": { "ru": "например: представитель заказчика сказал на месте", "en": "e.g. the customer's representative asked on site" },
+  "Siz bu naryadga imzo qo‘ygansiz. Ikkinchi imzoni boshqa odam qo‘yadi.": { "ru": "Вы уже подписали этот наряд. Вторую подпись ставит другой человек.", "en": "You have already signed this work order. Someone else gives the second signature." },
+  "Bu o‘rin sizniki emas: usta usta o‘rnida, brigadir brigadir o‘rnida imzolaydi.": { "ru": "Это не ваше место подписи: мастер подписывает за мастера, бригадир за бригадира.", "en": "This signature is not yours: the master signs as master, the brigade leader as brigade leader." },
+  "Bu usta kompaniyangizda ishlamaydi. Ro‘yxatdan boshqa odamni tanlang.": { "ru": "Этот мастер не работает в вашей компании. Выберите другого из списка.", "en": "This master does not work in your company. Choose someone else from the list." }
 }

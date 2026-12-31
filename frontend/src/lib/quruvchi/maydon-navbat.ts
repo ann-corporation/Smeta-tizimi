@@ -35,7 +35,7 @@ export const navbatOzgardi = (): void => { if (typeof window !== 'undefined') wi
 export const navbatKuzat = (f: () => void): (() => void) => { window.addEventListener(HODISA, f); return () => window.removeEventListener(HODISA, f); };
 
 /** Kunni o'qib bo'lmasa keyin yana uriniladi; faqat ruxsat va doira xatosi yakuniy. */
-const RAD_KODLARI: ReadonlySet<string> = new Set(['PERMISSION_DENIED', 'DOIRA_YOQ', 'OBYEKT_BEGONA', 'SANA_NOTOGRI']);
+const RAD_KODLARI: ReadonlySet<string> = new Set(['PERMISSION_DENIED', 'DOIRA_YOQ', 'OBYEKT_DOIRA', 'OBYEKT_BEGONA', 'SANA_NOTOGRI']);
 const YOQ = 'yoq';
 const holat = (d: { soat: number; sabab: string | null } | undefined): string => (d ? `${Number(d.soat)}|${d.sabab ?? ''}` : YOQ);
 const istak = (q: Tabel['qatorlar'][number]): string => ('ochir' in q ? YOQ : holat(q));

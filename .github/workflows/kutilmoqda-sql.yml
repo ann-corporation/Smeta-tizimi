@@ -10,6 +10,7 @@ on:
       - 'supabase/tests/bot-pglite.mjs'
       - 'supabase/migrations/*t2_dala_doira*'
       - 'supabase/tests/dala-doira-pglite.mjs'
+      - 'supabase/tests/maydon-yozuv-doira-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -33,3 +34,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/kutilmoqda-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/bot-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/dala-doira-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/maydon-yozuv-doira-pglite.mjs

@@ -125,7 +125,7 @@ export default function Naryad() {
     setBand(true);
     try {
       const r = await f();
-      if (!r.ok) { toast(`${t('Bajarilmadi')}: ${r.error ?? r.code ?? ''}`, 'danger'); return; }
+      if (!r.ok) { toast(`${t('Bajarilmadi')}: ${t(r.error ?? r.code ?? '')}`, 'danger'); return; }
       toast(ok, 'ok');
       await yangilash(id);
     } finally { setBand(false); }
@@ -372,7 +372,7 @@ function YangiNaryad({ kid, obyektId, kartalar, ustama, onYop, onYaratildi }: { 
     for (const x of qatorlar) x.fakt_boshida = fakt?.get(x.qator_id)?.fakt_hajm ?? null;
     const r = await naryadYarat({ kompaniyaId: kid, operationId: yangiOperationId(), obyektId, ustaNom: usta.trim(), ustaFoydalanuvchiId: ustaId ? Number(ustaId) : null, brigada: brigada.trim() || null, davrDan: dan || null, davrGacha: gacha || null, qatorlar });
     setBand(false);
-    if (!r.ok || !r.id) { kuzatuv().xato(String(r.code ?? 'YARATILMADI')); toast(`${t('Yaratilmadi')}: ${r.error ?? r.code ?? ''}`, 'danger'); return; }
+    if (!r.ok || !r.id) { kuzatuv().xato(String(r.code ?? 'YARATILMADI')); toast(`${t('Yaratilmadi')}: ${t(r.error ?? r.code ?? '')}`, 'danger'); return; }
     kuzatuv().tugadi();
     /* O'rganish halqasi: foydalanuvchi tasdiqlagan tanlov (kat|usta birligi|koef) keyingi safar taklif bo'ladi. */
     for (const h of hisob) { const v = `${h.x.kat}|${h.ub ?? ''}|${h.ub && h.koef != null ? String(Number(h.koef.toPrecision(8))) : ''}`; void tajribaYoz({ domen: 'naryad_qator', kalit: qatorKalit(h.x.q), qiymat: v, ...tajribaNatija(h.x.tajribaT, v) }, { kompaniyaId: kid }); }

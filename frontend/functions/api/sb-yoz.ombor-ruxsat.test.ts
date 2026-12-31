@@ -21,6 +21,7 @@ async function chaqir(body: Record<string, unknown>, permissions: string[]) {
     if (url.pathname.endsWith('/rpc/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 17, effective_role: 'omborchi', permissions }] });
     if (url.pathname.endsWith('/rpc/t2_modul_holat_v1')) return Response.json({ ok: true, modullar: [] });
     if (url.pathname === '/rest/v1/t2_obyekt' || url.pathname === '/rest/v1/t2_sklad_mustaqil') return Response.json([{ id: 5, kompaniya_id: 17 }]);
+    if (url.pathname === '/rest/v1/t2_obyekt_foydalanuvchi_ruxsat') return Response.json([]); // biriktirilmagan: obyekt cheklovi yo'q
     if (url.pathname.startsWith('/rest/v1/rpc/')) { rpc.push(url.pathname.replace('/rest/v1/rpc/', '')); return Response.json({ ok: true }); }
     throw new Error('Unexpected upstream ' + url.pathname);
   }));

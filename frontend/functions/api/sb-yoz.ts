@@ -43,6 +43,7 @@ import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
 import { BUYURTMA_AMALLAR, buyurtmaYuk } from '../_shared/buyurtma-yuk';
 import { fonda } from '../_shared/telegram';
 import { type TolovSorovXabarEnv, tolovSorovlarXabar } from '../_shared/tolov-xabar';
+import { begonaObyekt } from '../_shared/dala-doira';
 
 /** HR: jsonb obyektidan oq ro'yxatdagi skalyar maydonlarni oladi (matn ≤500); noto'g'ri tur yoki obyekt emas - null. */
 function hrPick(src: unknown, kalitlar: readonly string[]): Record<string, unknown> | null {
@@ -4430,6 +4431,12 @@ export const onRequestPost: PagesFunction<{
         if (!nishonlar.every((id) => sohaYetadimi(soha, ruxsatlar[id], azo.find((a) => a.kompaniya_id === id)?.rol))) {
           return Response.json({ ok: false, code: 'PERMISSION_DENIED', soha, error: 'Bu yozuv sizning lavozimingizga berilmagan. Kerak bo‘lsa kompaniya rahbaridan so‘rang.' }, { status: 403 });
         }
+      }
+      /* Bu RPC aktorni bilmaydi: biriktirilmagan obyekt omboriga yozish shu yerda to'xtatiladi (boshqa maydon yozuvlari - bazada, 20270303205000). */
+      if (amal === 'skladga_yozish' && sess.foydalanuvchi_id) {
+        const begona = await begonaObyekt(ctx.env, Number(sess.foydalanuvchi_id), Number(so.kompaniya_id), Number(so.obyekt_id));
+        if (begona == null) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', error: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+        if (begona) return Response.json({ ok: false, code: 'OBYEKT_DOIRA', error: 'Bu obyekt sizga biriktirilmagan. Rahbaringizga ayting.' }, { status: 403 });
       }
     }
 

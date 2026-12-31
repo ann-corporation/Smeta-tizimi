@@ -179,3 +179,18 @@ it('pulUstuni: pul nomlari yopiq, hajm va ID nomlari ochiq', () => {
   for (const n of ['jami', 'summa', 'smeta_summa', 'summa_bez_nds', 'narx', 'narx_birlik', 'smeta_jami', 'byudjet', 'mat', 'chel']) expect([n, pulUstuni(n)]).toEqual([n, true]);
   for (const n of ['id', 'obyekt_id', 'mat_id', 'hajm', 'narxsiz', 'jami_natural', 'qator_soni', 'nom', 'sana', 'kompaniya_id', 'holat', 'material']) expect([n, pulUstuni(n)]).toEqual([n, false]);
 });
+
+describe('ombor yozuvi (aktorni bilmaydigan eski RPC): obyekt doirasi shlyuzda', () => {
+  const KIRIM = (o: number) => ({ amal: 'skladga_yozish', kompaniya_id: 8, operatsiya: 'prixod', obyekt_id: o, nomi: 'Qum', birligi: 'm3', obyomi: 1, sana: '2026-12-31', operation_id: OP });
+  const ketdimi = () => sorovlar.some((u) => u.pathname.endsWith('/t2_skladga_yozish'));
+  it('omborchi A ga biriktirilgan: A ga yozadi, B ga rad va bazaga yozuv ketmaydi', async () => {
+    azolik = { 8: 'omborchi' }; biriktirilgan = [21];
+    expect((await yoz(KIRIM(21))).status).toBe(200); expect(ketdimi()).toBe(true);
+    sorovlar.length = 0; const r = await yoz(KIRIM(22)); expect([r.status, r.json.code, ketdimi()]).toEqual([403, 'OBYEKT_DOIRA', false]);
+  });
+  it('biriktirilmagan omborchi avvalgidek hammasiga; biriktirishni o\'qib bo\'lmasa - 503', async () => {
+    azolik = { 8: 'omborchi' }; biriktirilgan = [];
+    expect((await yoz(KIRIM(22))).status).toBe(200);
+    biriktirilgan = null; expect((await yoz(KIRIM(22))).status).toBe(503);
+  });
+});
