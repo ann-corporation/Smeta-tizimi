@@ -7,6 +7,7 @@ on:
       - 'supabase/tests/chizma-tasir-pglite.mjs'
       - 'supabase/tests/zakazchik-hajm-sverka-pglite.mjs'
       - 'supabase/tests/nazorat-qabul-pglite.mjs'
+      - 'supabase/tests/tashqi-tomon-pglite.mjs'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
 concurrency:
@@ -33,3 +34,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/chizma-tasir-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/zakazchik-hajm-sverka-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/tashqi-tomon-pglite.mjs

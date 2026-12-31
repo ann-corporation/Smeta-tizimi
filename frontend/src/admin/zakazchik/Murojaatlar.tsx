@@ -66,6 +66,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
     ...ochilgan.filter((o) => aloqaId === '' || o.aloqa_id === aloqaId).map((o) => ({ id: o.obyekt_id, nom: `${o.obyekt_nom} (${o.qarshi_nom})` })),
   ], [oz, ochilgan, aloqaId]);
   // Davlat inspeksiyasi predpisaniyasi: muddat va kamida bitta foto majburiy (muddatsiz predpisaniya huquqiy kuchga ega emas).
+  const vakilObyekt = turi === 'remark' || turi === 'predpisaniya' ? ochilgan.find((o) => o.vakil && o.aloqa_id === aloqaId && o.obyekt_id === obyektId) : undefined;
   const davlatPred = turi === 'predpisaniya' && davlatAloqami(aloqalar.find((a) => a.id === aloqaId)?.men_rol);
   // Sababsiz murojaat yuborilmaydi (qator izohi bilan bir xil qoida): saqlashdan oldin nima yetmayotgani aytiladi.
   const yetmaydi = [aloqaId === '' ? t('Kimga') : '', sarlavha.trim().length < 3 ? t('Sarlavha') : '', matn.trim().length < 3 ? t('Tavsif (sabab)') : ''].filter(Boolean);
@@ -115,6 +116,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
       <label className="text-xs text-text-dim md:col-span-3">{t('Foto / fayl dalil (ixtiyoriy)')}
         <input type="file" multiple accept="image/*,application/pdf" capture="environment" className="mt-1 block text-xs" onChange={(e) => setFoto(Array.from(e.target.files ?? []))} aria-label={t('Foto dalil')} /></label><DiskdanTanlashTugma kopmi accept="image/*,application/pdf" onFayllar={(f) => setFoto(f)} />
       <div className="flex items-end"><button type="button" className={tugmaAsosiy} disabled={band || yetmaydi.length > 0} onClick={() => void yubor()}>{t('Murojaat yuborish')}</button></div>
+      {vakilObyekt?.nomidan_nom && <p className="text-xs text-text-dim md:col-span-4" data-testid="murojaat-nomidan">{t('{nom} nomidan yozasiz. Uni pudratchi oladi: {pudratchi}.', { nom: vakilObyekt.nomidan_nom, pudratchi: vakilObyekt.qarshi_nom ?? '—' })}</p>}
       {yetmaydi.length > 0 && <p className="text-xs text-text-dim md:col-span-4" data-testid="murojaat-yetmaydi">{t('Yuborish uchun to‘ldiring')}: {yetmaydi.join(', ')}</p>}
     </div>
   );

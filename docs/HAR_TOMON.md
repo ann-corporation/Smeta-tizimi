@@ -50,18 +50,21 @@ Tashqi tomon faqat o'ziga ochilgan narsani ko'radi: server aloqa (`t2_tomon_aloq
 
 | Kim | Kirish yo'li | Birinchi ekran | 3 bosishda qiladi | Ko'radi | Nima yetishmaydi | Holat |
 |---|---|---|---|---|---|---|
-| Buyurtmachi rahbari | `buyurtmachi`, kompaniya taklifi | Kabinet: kutayotgan hujjatlar | F-2, АОСР qabul yoki rad; texnadzor tayinlash | Ochilgan obyektlar, bajarilish, F-3 | Obyekt rasmi va muddat bitta rasmda emas | BOR |
-| Buyurtmachi buxgalteri | `bugalter` (o'z kompaniyasida) | Buxgalteriya | To'lov xabari yoza olmaydi [hujjat: EKOTIZIM] | O'z hisobi | To'lov xabari huquqi | CHALA |
-| Texnadzor | `inspektor` + buyurtmachi vakolati | Nazorat uyi, 5 katta tugma | Tekshiruv, АОСР va F-2 qarori, predpisaniye | O'z obyektlari, muddatlar; summasiz | Kompaniyasiz yakka texnadzor yo'li tekshirilmadi | BOR |
+| Buyurtmachi rahbari | `buyurtmachi`, kompaniya taklifi | Kabinet: kutayotgan hujjatlar | F-2, АОСР qabul yoki rad; texnadzor tayinlash | Ochilgan obyektlar, bajarilish, F-3 | **31.12.2026:** foto, bajarilish foizi va muddat bitta kartada. Tayinlagan nazoratchisining predpisaniyalarini ko'radi va yopa oladi | BOR |
+| Buyurtmachi buxgalteri | `bugalter` (o'z kompaniyasida) | Buxgalteriya | **To'lov xabarini yozadi va bekor qiladi** (`financial.write`) | O'z hisobi, xabarlar tarixi | Buyurtmachi kabineti uning menyusida yo'q (12-ish). Saytda yozish shlyuzi hali yopiq (pastdagi izoh) | CHALA |
+| Texnadzor | `inspektor` + buyurtmachi vakolati | Nazorat uyi, 5 katta tugma | Tekshiruv, АОСР va F-2 qarori, predpisaniye | O'z obyektlari, muddatlar; summasiz | **31.12.2026:** buyurtmachi tayinlagan, kompaniyasiz texnadzor obyektni ko'radi, tekshiradi, predpisaniyasi pudratchiga boradi. Vakolat bekor bo'lsa darrov yopiladi. Saytda tekshiruv va predpisaniya yozish shlyuzi hali yopiq (pastdagi izoh) | CHALA |
+| Davlat nazorati | `inspeksiya` aloqasi, muddatli va fotoli predpisaniya | Nazorat uyi, qaror tugmasiz | Tekshiruv, aktga remark, predpisaniya | Ochilgan obyekt va aktlar; **pul raqamlari kelmaydi**, akt qabul qilmaydi | Alohida roli yo'q (`inspektor`). Yozish shlyuzi: pastdagi izoh | CHALA |
 | Loyihachi, mualliflik nazorati | `loyihachi` | Loyihachi: bugun, 4–6 tugma | Chizma, savolga javob | Chizma, murojaat, АОСР | O'zgarish smetaga o'zi o'tmaydi | CHALA |
 | Subpudratchi rahbari | Aloqa + grant | Subpudratchi: bugun, 5 tugma | Akt yuborish, fakt, to'lov holati | O'z hajmi va kelishilgan narx; bosh pudratchi ustamasi kelmaydi | To'lov tomoni qisman | BOR |
 | Subpudratchi prorabi | O'z kompaniyasida `prorab` | Obyektlar | Kunlik kiritish subpudratchi sahifasida | O'z ishi | Birinchi ekrani «bugun» emas | CHALA |
 | Yetkazib beruvchi | Taklif yoki ochiq tender | Yetkazuvchi: bugun, 4 tugma | Narx berish, tayyor, topshirdim | So'rov, buyurtma. **Yangi:** yuki qorovul ro'yxatida chiqadi | O'z qarzini ko'rmaydi; tender g'olibi shartnoma ochmaydi | CHALA |
 | Tashuvchi | Yuk birjasi | Yuk birjasi, haydovchi rejimi | Yuk olish, qadamlar, imzo | O'z reyslari | To'lov tomoni yo'q | CHALA |
 | Laboratoriya | Kompaniya taklifi | Laboratoriya: kelgan so'rovlar | Protokol | Faqat o'ziga yuborilgan so'rov | Doira shabloni yo'q | CHALA |
-| Bank, investor | Aloqa turi bor (`bank`, `investor`) | O'z ekrani yo'q | Hech narsa | Hech narsa | Rahbar ochgan ko'rsatkichni ko'radigan bitta sahifa | YO'Q: faqat nomi bor |
+| Bank, investor, sug'urta | Rahbar taklifi (`bank`, `investor`, `sugurta`) | `/admin/zakazchik` o'rnida faqat ko'riladigan oyna | Ko'rish (yozish yo'q) | Rahbar ochgan obyekt va ko'rsatkichlar: shartnoma, bajarilish, F-2, F-3, to'lov, muddat, foto. Ustama tarkibi, qarz va ochilmagan raqam kelmaydi | Ma'lumotni faqat obyekt egasi (pudratchi) ochadi, buyurtmachi qayta ulashmaydi | YO'Q → **BOR** |
 
-Davlat nazorati uchun `inspeksiya` aloqasi, muddatli va fotoli predpisaniye hamda quruvchi tomonida «Davlat nazorati» kartasi bor. Inspektorning o'zi texnadzor ekranidan foydalanadi. Shu sabab u texnadzor qatorida sanaldi.
+**Yozish shlyuzi (31.12.2026).** `functions/api/_middleware.ts` so'rovdagi `obyekt_id`/`akt_id` egasi bo'lgan kompaniyada ham ruxsat so'raydi. Buyurtmachi va nazoratchi uchun bu pudratchi, shuning uchun haqiqiy ikki kompaniyada 403 chiqadi. O'qishlar `functions/_shared/tomon-oqish.ts` da ochildi (har birini baza o'zi cheklaydi, sinov: `tashqi-tomon-pglite.mjs`). Yozishlar hali yopiq: `tolov_xabar`, `murojaat_yarat`, `tekshiruv_yoz`, `vakolat_ber`, `tayinlash`, `qator_izoh`. Bu qaror kutilmoqda; `qaror`, `nazorat_qaror` va `aosr_remark` ishlaydi.
+
+Yuqoridagi 1-bo'lim sonlari 23.12.2026 holati; keyin bank va investor «YO'Q» dan «BOR» ga o'tdi, davlat nazorati alohida qator bo'ldi.
 
 ## 4. Nega aynan shu uchtasi qurildi
 
@@ -89,10 +92,10 @@ Reys / buyurtma / propusk  ->  qorovul ekranida tayyor turadi  ->  «Kirdi»
 2. Usta, brigadir, haydovchini obyektga biriktirish oynasi (hozir faqat qorovulniki bor).
 3. Birinchi ekranlar: prorab `maydon` ga, buxgalter `buxgalteriya` ga, HR `hr` ga, mexanik «to'xtab turgan texnika» ga tushsin.
 4. Kassir va geodezist uchun tor rollar.
-5. Bank va investor uchun bitta o'qish sahifasi.
+5. ~~Bank va investor uchun bitta o'qish sahifasi.~~ Qurildi (31.12.2026).
 6. Darvozadan kirgan yukdan ombor kirimi qoralamasi (kiritish bir marta bo'lsin).
 
 ## 7. Tekshirilmagan
 
 - Prod ma'lumoti va haqiqiy foydalanish. Android ilovasida yangi rollar ekrani. Haqiqiy telefon kamerasi va yomon aloqa (brauzerda oflayn rejim bilan sinaldi).
-- «Buyurtmachi buxgalteri» va «tender g'olibi» satrlari `EKOTIZIM.md` dan olindi, qayta tekshirilmadi.
+- «Tender g'olibi» satri `EKOTIZIM.md` dan olindi, qayta tekshirilmadi.

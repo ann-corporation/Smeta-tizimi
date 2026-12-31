@@ -10,6 +10,7 @@ import { t } from '../../i18n/til';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import ObyektPortali from '../../admin/zakazchik/ObyektPortali';
 import { NazoratQabul } from '../../admin/nazorat/NazoratQabul';
+import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 import { pul } from '../../admin/zakazchik/tomon-yordam';
 import { yopilmaganAvans } from '../../admin/zakazchik/bugun-yordam';
 import { PulHolatiKatak, SmetaShartnoma } from '../../admin/zakazchik/PulHolati';
@@ -87,7 +88,7 @@ function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
         )}
         {o.aloqaId != null && buyurtmachiRolimi(o.menRol) && <BuyurtmachiPuli kid={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} />}
       </div>
-      {o.aloqaId != null && nazorat && <NazoratQabul kompaniyaId={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} obyektNom={o.nom} beruvchiNom={beruvchiNom} ijrochiNom={o.egaNom} />}
+      {o.aloqaId != null && nazorat && !davlatAloqami(o.menRol) && <NazoratQabul kompaniyaId={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} obyektNom={o.nom} beruvchiNom={beruvchiNom} ijrochiNom={o.egaNom} />}
       {o.aloqaId != null ? (
         <SanalYonaltirgich manzil={`/admin/zakazchik/obyekt/${o.aloqaId}/${o.obyektId}`}>
           <Routes><Route path="/admin/zakazchik/obyekt/:aloqaId/:obyektId" element={<ObyektPortali qobiq />} /></Routes>

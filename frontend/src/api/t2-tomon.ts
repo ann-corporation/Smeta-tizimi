@@ -49,11 +49,18 @@ export type AktUstama = {
   pryamye?: number; ustamali: number; katsiz: number; narxsiz_qator: number;
   podval: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
 };
+/** Shartnoma muddati (20270303182000): null = shartnoma ochilmagan; tugash null = sana kiritilmagan (noma'lum). Eski serverda kalit yo'q. */
+export type ObyektMuddat = { boshlanish: string | null; tugash: string | null; qolgan_kun: number | null };
+/** Oxirgi obyekt fotolari: null = pudratchi ochmagan; soni 0 = hali foto yo'q. hujjatlar — ko'pi bilan 4 ta hujjat id, yangisi oldin. */
+export type ObyektFotoXulosa = { soni: number; oxirgi_sana: string | null; hujjatlar: number[] };
 export type ZakazchikObyekt = {
   aloqa_id: number; qarshi_kompaniya_id: number; qarshi_nom: string; qarshi_rol: string; obyekt_id: number; obyekt_nom: string;
   shartnoma: { raqam: string; nom: string | null; summa_bez_nds: number | null; jami_nds_bilan: number | null } | null;
   f2: { soni: number; jami: number | null; oxirgi_oy: string | null; royxat: Array<{ akt_id: number; raqam: string | null; oy: string | null; jami: number | null; ustama?: AktUstama }>; ustama_jami?: AktUstama | null } | null;
   kutayotgan_taqdim: number;
+  muddat?: ObyektMuddat | null; foto?: ObyektFotoXulosa | null;
+  /** Buyurtmachi tayinlagan texnadzor (vakolat): aloqa_id — buyurtmachi bilan aloqa, qarshi — pudratchi. */
+  vakil?: boolean; nomidan_kompaniya_id?: number; nomidan_nom?: string;
 };
 
 export type TomonJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
@@ -235,6 +242,7 @@ export type BugunObyekt = {
   /** Qabul qilingan F2 − to'langan (QQS bilan); ruxsat yo'q yoki noma'lum bo'lsa null. Eski serverda: F3 − to'langan. */
   qarz: number | null;
   xabar_kutilmoqda: number; kutayotgan_taqdim: number; ochiq_murojaat: number;
+  muddat?: ObyektMuddat | null; foto?: ObyektFotoXulosa | null;
 };
 export type BugunKutayotgan = {
   taqdim: Record<string, number>; murojaat_menga_ochiq: number; murojaat_tekshiruv: number; murojaat_kechikkan: number; tolov_xabar_kutilmoqda: number;

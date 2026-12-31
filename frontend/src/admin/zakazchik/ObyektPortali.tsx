@@ -18,6 +18,7 @@ import QatorHajmlari from './QatorHajmlari';
 import MijozXulosa from './MijozXulosa';
 import F2Bayroqlar from './F2Bayroqlar';
 import QabulTayyorlik from './QabulTayyorlik';
+import ObyektHolatRasmi from './ObyektHolatRasmi';
 import { aktQabuli, bajarilishFoizi, foizMatni, holatYigindisi } from './obyekt-portali-yordam';
 import { oyMatn, pul, rolMatni, sana } from './tomon-yordam';
 import AktQatorlari from './AktQatorlari';
@@ -101,6 +102,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
             <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? foizSababi : 'F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)'} />
             <Kartochka nom="Qaror kutayotgan hujjat" qiymat={String(kutayotgan)} izoh={qabul ? `${t('Qabul qilingan')}: ${qabul.soni}` : undefined} rang={kutayotgan ? 'var(--warn)' : undefined} />
           </section>
+          <ObyektHolatRasmi obyektId={obyektId} foto={obyekt.foto} muddat={obyekt.muddat} foiz={foiz} foizSababi={foizSababi} qobiq={qobiq} />
           {!qobiq && <MijozXulosa kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />}
           <QatorHajmlari kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
