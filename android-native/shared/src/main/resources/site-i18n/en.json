@@ -3143,7 +3143,7 @@
 "Bu sxema faqat yakka haydovchi uchun":"This scheme is only for an individual driver",
 "Bu taklif avtomatik qo‘llanmaydi. QQS, birlik yoki sahifa dalilini aniqlashtirib, qo‘lda asoslang.":"This offer cannot be applied automatically. Clarify VAT, units or page evidence and justify the price manually.",
 "Bu taklif bekor qilinadi va nusxasi tahrirga ochiladi. Davom etamizmi?":"This offer will be cancelled and a copy opened for editing. Continue?",
-"Bu taklif havolasi topilmadi yoki bekor qilingan.":"This invitation link was not found or has been cancelled.",
+"Bu taklif havolasi ishlamaydi: noto‘g‘ri, bekor qilingan, muddati tugagan yoki ishlatilgan.":"This invitation link does not work: it is wrong, cancelled, expired or already used.",
 "Bu taklif havolasining muddati tugagan.":"This invitation link has expired.",
 "Bu taklif sizga emas.":"This offer is not for you.",
 "Bu tanlov bo‘yicha obyekt topilmadi.":"No objects were found for this selection.",

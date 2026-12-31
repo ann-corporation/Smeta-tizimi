@@ -3143,7 +3143,7 @@
 "Bu sxema faqat yakka haydovchi uchun":"Эта схема — только для частного водителя",
 "Bu taklif avtomatik qo‘llanmaydi. QQS, birlik yoki sahifa dalilini aniqlashtirib, qo‘lda asoslang.":"Предложение автоматически не применяется. Уточните НДС, единицу или подтверждение на странице и обоснуйте цену вручную.",
 "Bu taklif bekor qilinadi va nusxasi tahrirga ochiladi. Davom etamizmi?":"Это предложение будет отменено, а его копия откроется для редактирования. Продолжить?",
-"Bu taklif havolasi topilmadi yoki bekor qilingan.":"Эта ссылка-приглашение не найдена или отменена.",
+"Bu taklif havolasi ishlamaydi: noto‘g‘ri, bekor qilingan, muddati tugagan yoki ishlatilgan.":"Эта ссылка-приглашение не работает: неверная, отменена, просрочена или уже использована.",
 "Bu taklif havolasining muddati tugagan.":"Срок действия этой ссылки-приглашения истёк.",
 "Bu taklif sizga emas.":"Это предложение не для вас.",
 "Bu tanlov bo‘yicha obyekt topilmadi.":"Объекты по этому выбору не найдены.",

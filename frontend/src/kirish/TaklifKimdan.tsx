@@ -9,7 +9,7 @@ import { t } from '../i18n/til';
 export type TaklifKimdanHolat = { holat: 'yuk' } | { holat: 'bor'; kompaniya: string; rol: string } | { holat: 'olik'; code: string } | { holat: 'nomalum' };
 /** Havola endi ishlamaydi (kutib ham, qayta bosib ham bo'lmaydi). Boshqa xatolar (tarmoq, limit, server yangilanmagan) — «nomalum»: sahifa umumiy matn bilan davom etadi. */
 export const OLIK_XATOLAR: Readonly<Record<string, string>> = {
-  TAKLIF_YAROQSIZ: 'Bu taklif havolasi topilmadi yoki bekor qilingan.',
+  TAKLIF_YAROQSIZ: 'Bu taklif havolasi ishlamaydi: noto‘g‘ri, bekor qilingan, muddati tugagan yoki ishlatilgan.',
   TAKLIF_MUDDATI_OTGAN: 'Bu taklif havolasining muddati tugagan.',
   TAKLIF_TOLDI: 'Bu havola bilan qo‘shilish mumkin bo‘lgan joylar tugagan.',
 };

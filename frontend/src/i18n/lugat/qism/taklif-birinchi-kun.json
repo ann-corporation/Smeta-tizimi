@@ -127,9 +127,9 @@
   "ru": "Видите порученные вам работы, записываете выполнение и отправляете акт.",
   "en": "You see the work assigned to you, record what is done and send the act."
  },
- "Bu taklif havolasi topilmadi yoki bekor qilingan.": {
-  "ru": "Эта ссылка-приглашение не найдена или отменена.",
-  "en": "This invitation link was not found or has been cancelled."
+ "Bu taklif havolasi ishlamaydi: noto‘g‘ri, bekor qilingan, muddati tugagan yoki ishlatilgan.": {
+  "ru": "Эта ссылка-приглашение не работает: неверная, отменена, просрочена или уже использована.",
+  "en": "This invitation link does not work: it is wrong, cancelled, expired or already used."
  },
  "Bu taklif havolasining muddati tugagan.": {
   "ru": "Срок действия этой ссылки-приглашения истёк.",
