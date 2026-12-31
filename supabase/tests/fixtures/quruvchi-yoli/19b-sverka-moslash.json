@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-31T08:56:56.682+00:00",
+    "generated_at": "2026-12-31T12:56:12.845+00:00",
     "shartnomalar": [
       {
         "f2": [
@@ -123,7 +123,8 @@
             "holat_matn": "Активно",
             "obyekt_ish": "Sinov obyekt"
           }
-        ]
+        ],
+        "tolov_yopiq": false
       }
     ]
   }

@@ -126,9 +126,9 @@ export const hajmUstunlari = (ustunlar?: string): string => {
 };
 /** Brigada tarkibi (ismlar, pulsiz): dala faktini o'qiydigan yoki tabel yozadigan odam. Kadrlar xodimi brigadani tuzadi, lekin fakt.read yo'q edi (20270303210990). */
 const brigadaOqishi = (b: { soro?: unknown; bolim?: unknown }): string | null => (b.soro === 'maydon_ol_v1' && b.bolim === 'brigadalar' ? 'fakt.read|hr.tabel.write' : null);
+/** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
 /** Har a'zoga ochiq o'qish: javob faqat o'z qatori (hr_men_v1) yoki kompaniya modullari holati. */
 const AZO_OQISHI = new Set(['hr_men_v1', 'modul_holat_v1']);
-/** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
 export const oqishRuxsati = (b: HajmSoro & { soro?: unknown; bolim?: unknown }, nom = String(b.jadval || b.soro || '')): string =>
   !b.jadval && AZO_OQISHI.has(String(b.soro ?? '')) ? 'company.read' : hajmOqishi(b) ?? brigadaOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
 

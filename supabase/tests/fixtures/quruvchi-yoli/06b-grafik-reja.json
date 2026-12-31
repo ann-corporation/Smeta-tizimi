@@ -7,7 +7,7 @@
   },
   "v": {
     "ok": true,
-    "bugun": "2026-12-30",
+    "bugun": "2026-12-31",
     "tomon": false,
     "obyekt": {
       "id": 2,
@@ -138,6 +138,8 @@
       "yaxlit_qqs_bilan": null
     },
     "tolov_oylik": [],
-    "shartnoma_sana": null
+    "pul_yashirin": false,
+    "shartnoma_sana": null,
+    "tolov_yashirin": true
   }
 }

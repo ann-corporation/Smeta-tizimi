@@ -20,6 +20,8 @@ await rolSinovi('taminotchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   const opS = uuid(); const so = { obyekt_id: S.o, nomi: 'Armatura A500', miqdor: 1, birligi: 't', kerak_sana: '2026-12-20', operation_id: opS };
   const z = mumkin("prorab: «Material kerak» armatura 1 t", await prorab.yoz('zayavka_sorov_v1', so)).id;
   teng('takror bosish ikkinchi zayavka ochmaydi', (await prorab.yoz('zayavka_sorov_v1', so)).j.id, z);
+  taqiq("biriktirilmagan usta so'ramaydi", await kim('K', 'usta').yoz('usta_zayavka_v1', { obyekt_id: S.o, nomi: 'Mix', miqdor: 5, birlik: 'kg' }));
+  mumkin('direktor ustani obyektga biriktiradi', await kim('K', 'boss').yoz('mindmap_masul', { obyekt_id: S.o, foydalanuvchi_id: S.K.u.usta, ruxsat: 'write' }));
   mumkin("usta ham so'raydi", await kim('K', 'usta').yoz('usta_zayavka_v1', { obyekt_id: S.o, nomi: 'Mix', miqdor: 5, birlik: 'kg' }));
   const n1 = await navbat(men);
   teng("ta'minotchi navbatida ikkalasi", [n1.imkon.tasdiq, n1.imkon.xarid, n1.tasdiqlash.map((x) => x.nomi)], [true, true, ['Armatura A500', 'Mix']]);
