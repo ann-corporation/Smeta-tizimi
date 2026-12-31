@@ -7,6 +7,9 @@
  *
  * Qo'shish sharti: RPC begona obyektni o'zi rad etadi VA supabase/tests/rollar/begona-tomon.mjs shu amalni ikki xil begona bilan (aloqasiz; o'z faol aloqasi bor, obyekt boshqaniki)
  * haqiqiy yozuv ustida bosadi. O'sha sinov ro'yxatni shu fayldan o'qiydi: sinalmagan amal qo'shilsa yiqiladi.
+ *
+ * HOLAT: o'qishlar ochiq, YOZISHLAR sukut bo'yicha YOPIQ. Yagona kalit: frontend/wrangler.toml [vars] HAMKOR_YOZISH. Faqat "1" ochadi; "0", bo'sh yoki boshqa qiymatda hamma yozuv
+ * umumiy qoidada qoladi (hamkorga 403, avvalgidek). Ochish — egasining qarori. Ikkala holat: supabase/tests/rollar/hamkor-kalit.mjs.
  */
 type Royxat = Readonly<Record<string, readonly string[]>>;
 
@@ -45,11 +48,11 @@ const ol = (r: Readonly<Record<string, Royxat>>, api: string, amal: unknown): Re
   return new Set(r[api][amal]);
 };
 
-/** Shu so'rovda egasi so'ralmaydigan kalitlar; bo'sh to'plam — umumiy qoida. Kompaniyasiz yoki ikki xil kompaniyali so'rov doim umumiy qoidada. */
-export function qarshiTomonKalitlari(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): ReadonlySet<string> {
+/** Shu so'rovda egasi so'ralmaydigan kalitlar; bo'sh to'plam — umumiy qoida. Kompaniyasiz yoki ikki xil kompaniyali so'rov doim umumiy qoidada. `yozish` — env.HAMKOR_YOZISH. */
+export function qarshiTomonKalitlari(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams, yozish?: string): ReadonlySet<string> {
   if (method === 'GET') {
     const k = q.getAll('kompaniya_id'), bolim = q.getAll('bolim');
     return k.length === 1 && sonmi(k[0]) && bolim.length === 1 ? ol(TOMON_OQISH, api, bolim[0]) : YOQ;
   }
-  return method === 'POST' && sonmi(b.kompaniya_id) && !q.has('kompaniya_id') ? ol(TOMON_YOZISH, api, b.amal) : YOQ;
+  return yozish === '1' && method === 'POST' && sonmi(b.kompaniya_id) && !q.has('kompaniya_id') ? ol(TOMON_YOZISH, api, b.amal) : YOQ;
 }

@@ -28,6 +28,7 @@ export async function jonliServer({ port = 0, ...sahna } = {}) {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('frontend/dist yo\'q: avval `cd frontend && npx vite build`');
   const c = await sahnaOch(sahna); const { S, G } = c; const xatolar = [];
   G.env.BOT_HIMOYA_OFF = '1'; // PGlite bitta oqimda ishlaydi: parallel so'rovlar navbatda turadi, yuklama chegarasi bu yerda sinalmaydi
+  G.env.HAMKOR_YOZISH = '1'; // hamkor ekranlari to'liq holatda; yopiq holat: supabase/tests/rollar/hamkor-kalit.mjs
   const kompaniyalar = Object.fromEntries(Object.entries(S).filter(([, v]) => v?.u && v.id));
 
   async function kirish(u, res) {
