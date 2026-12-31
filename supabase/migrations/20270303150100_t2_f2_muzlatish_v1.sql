@@ -72,6 +72,7 @@ begin
   return v_n;
 end $f$;
 revoke all on function public._t2_akt_podval_muzlat_v1(bigint, boolean) from public, anon, authenticated;
+comment on function public._t2_akt_podval_muzlat_v1(bigint, boolean) is 'versiya: tarix (storno rad javobidagi qator nomi; F-2 dagi qator qaysi versiyada bo''lsa ham).';
 
 -- 2) F-2 yig'indisi aktlarning o'z foizidan. p_cats: hamma F-2 ning kategoriya jamisi; foizi joriy (p_nk) dan farq qiladigan aktlar alohida hisoblanadi.
 create or replace function public._t2_f2_foiz_farqli_v1(p_a jsonb, p_b jsonb) returns boolean language sql immutable set search_path = public, pg_temp as $f$

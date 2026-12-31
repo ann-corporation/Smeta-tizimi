@@ -115,6 +115,7 @@ begin
   return null;
 end $f$;
 revoke all on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) from public, anon, authenticated;
+comment on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) is 'versiya: tarix (F-2 dagi qator qaysi versiyada bo''lsa ham himoyalanadi).';
 
 -- 5) Tiklash: egasi «reestrdagi raqam imzolangan» degan F-2 lar. Summa reestrning qo'lda yozilgan qatoridan olinadi, uning to'liq stornolari ham teskari summada muhrlanadi. Smeta va akt qatorlariga tegilmaydi.
 --      ko'rish:  select _t2_f2_imzo_tikla_v1(array[<akt id>, ...]);
