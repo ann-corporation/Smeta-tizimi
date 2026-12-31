@@ -1,4 +1,5 @@
 /** Fayl baytlarini MAVJUD yuklab olish endpointidan olish (sessiya cookie; ruxsat va to'lov tekshiruvi serverda). */
+import { t } from '../../i18n/til';
 import { keshOl, keshQoy, type KeshYozuv } from './kesh';
 import { CHEGARA, ENG_KATTA, formatAniqla, type KoruvFayl } from './turlar';
 
@@ -7,6 +8,16 @@ export class ManbaXato extends Error {
   kod: ManbaXatoKodi; server?: string;
   constructor(kod: ManbaXatoKodi, server?: string) { super(kod); this.kod = kod; this.server = server; }
 }
+
+/** Foydalanuvchiga tushunarli sabab (ko'ruvchi va revizya solishtirish oynasi uchun bitta matn). */
+export const manbaXatoMatni = (x: unknown): string => {
+  if (!(x instanceof ManbaXato)) return t('Faylni ochib bo‘lmadi.');
+  if (x.kod === 'KATTA') return t('Fayl juda katta — ichida ochilmaydi. Yuklab oling.');
+  if (x.kod === 'RUXSAT') return t('Bu faylga ruxsatingiz yo‘q.');
+  if (x.kod === 'TOPILMADI') return t('Fayl topilmadi.');
+  if (x.kod === 'TOLOV') return x.server ?? t('Bu hujjat uchun token to‘lovi kerak.');
+  return t('Aloqa xatosi. Internetni tekshirib, qayta urinib ko‘ring.');
+};
 
 const sarlavhaNomi = (cd: string | null) => {
   const x = /filename\*=UTF-8''([^;]+)/i.exec(cd ?? '')?.[1];

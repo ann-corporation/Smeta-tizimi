@@ -210,7 +210,7 @@ export default function HujjatMaydoni() {
     setQidiruv(q);
     if (q.trim().length < 2) { setNatija(null); return; }
     const r = await hmQidir(q.trim(), joy === 'kompaniya' ? kompId : null);
-    if (r.ok) setNatija(r.royxat);
+    if (r.ok) setNatija(r.royxat); else toast(xatoMatni(r), 'danger');
   };
   /** «Ko‘rish»: yagona ko‘ruvchi; oldingi/keyingi — ochilgan ro‘yxatning o‘zi bo‘yicha. */
   const korish = (f: Korinadigan, royxat: Korinadigan[] = [f]) => koruvchi.och(royxat.map(koruvFayl), Math.max(0, royxat.findIndex((x) => x.id === f.id)));
