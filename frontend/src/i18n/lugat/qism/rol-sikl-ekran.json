@@ -30,5 +30,9 @@
   "Tasdiqlangan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.": {
     "ru": "Сумма утверждённой Ф-2 не меняется. Для исправления составьте сторно или корректировочную Ф-2.",
     "en": "The amount of an approved F-2 does not change. To correct it, issue a reversal or a correction F-2."
+  },
+  "Tasdiqlangan F-2 faqat reestrda qo‘lda yozilgan imzolangan summaga teng chiqsa tiklanadi. Reestrdagi raqamni tekshiring.": {
+    "ru": "Утверждённая Ф-2 восстанавливается, только если итог равен подписанной сумме, внесённой в реестр вручную. Проверьте сумму в реестре.",
+    "en": "An approved F-2 is restored only if the total equals the signed amount entered by hand in the register. Check the amount in the register."
   }
 }

@@ -31,16 +31,10 @@ select pg_temp.imzo_yama('public._t2_f2_ustama_aktlar_v1(bigint,jsonb,jsonb,date
   return public._t2_f2_imzo_farq_v1(p_obyekt_id, (select jsonb_object_agg(e.key, e.value::numeric + coalesce((v_h->>e.key)::numeric, 0)) from jsonb_each_text(v_jam) e), p_dan, p_gacha, p_kk, p_faqat_resurs);$eski$, $yangi$if v_jam is null then return v_h; end if;
   return (select jsonb_object_agg(e.key, e.value::numeric + coalesce((v_h->>e.key)::numeric, 0)) from jsonb_each_text(v_jam) e);$yangi$]]);
 
--- Storno: manba aktda imzolangan jami bo'lsa stornoga uning teskarisi ham ko'chadi (faqat to'liq stornoda ishlaydi, `_t2_f2_imzo_v1` ga qarang).
+-- Storno tasdiqlanganda: manba F-2 da imzolangan jami bo'lsa, to'liq storno uning teskarisini, hammasini tugatadigan oxirgi qisman storno esa aynan qolganini oladi.
 select pg_temp.imzo_yama('public._t2_akt_podval_muzlat_v1(bigint,boolean)', array[
-  array[$eski$    on conflict (akt_id, blok) do nothing;
-    if v_src is not null and not p_toldirish then
-      update public.t2_akt_podval t set hujjat_pryamye = -s.hujjat_pryamye, hujjat_itogo4 = -s.hujjat_itogo4, hujjat_nds = -s.hujjat_nds, hujjat_vsego = -s.hujjat_vsego,
-             tekshiruv = t.tekshiruv || jsonb_build_object('imzo', s.tekshiruv->'imzo')
-        from public.t2_akt_podval s where s.akt_id = v_src and s.blok = '' and s.tekshiruv ? 'imzo' and t.akt_id = p_akt_id and t.blok = r.blok;
-    end if;
-    v_n := v_n + 1;$eski$, $yangi$    on conflict (akt_id, blok) do nothing;
-    v_n := v_n + 1;$yangi$]]);
+  array[$eski$    if r.blok <> '' and not p_toldirish then perform public._t2_f2_storno_muhr_v1(v_src, p_akt_id, r.blok); end if;
+    v_n := v_n + 1;$eski$, $yangi$    v_n := v_n + 1;$yangi$]]);
 
 -- «Raqam qayerdan» izohi: imzolangan jami ishlatilganini aytadi.
 select pg_temp.imzo_yama('public.t2_raqam_hisob_izoh_v1', array[
@@ -49,7 +43,22 @@ select pg_temp.imzo_yama('public.t2_raqam_hisob_izoh_v1', array[
 $eski$, $yangi$      'izoh', case when (v_pk->>'ustamali') is not null and abs(v_kutilgan - (v_pk->>'ustamali')::numeric) > 0.05
 $yangi$]]);
 
-drop function if exists public._t2_f2_imzo_tikla_v1(bigint[],boolean);
+-- Himoyadagi F-2 larda shu qator (yoki uning avlodi) puli bormi: bo'lsa «nom (F-2 № raqam)», yo'q bo'lsa null. p_ochilsin: 20270303150200 da to'liq qaytarilgan F-2 uchun ishlatiladi.
+create or replace function public._t2_f2_himoya_tosiq_v1(p_qator_id bigint, p_ochilsin boolean) returns text language plpgsql security definer set search_path = public, pg_temp as $f$
+begin
+  return (with recursive t as (select p_qator_id as id union select q.id from public.t2_qator q join t on q.ota_id = t.id)
+    select left(coalesce(nullif(btrim(x.nom), ''), '#' || x.id), 120) || ' (F-2 № ' || coalesce(nullif(a.raqam, ''), '#' || a.id) || ')'
+      from t join public.t2_qator x on x.id = t.id join public.t2_akt_qator aq on aq.qator_id = t.id and coalesce(aq.certified_amount, aq.summa, 0) <> 0
+      join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan' where public._t2_f2_himoyada_v1(a.id) limit 1);
+end $f$;
+revoke all on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) from public, anon, authenticated;
+comment on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) is 'versiya: tarix (F-2 dagi qator qaysi versiyada bo''lsa ham himoyalanadi).';
+
+drop function if exists public._t2_f2_imzo_tikla_v1(bigint[],boolean,jsonb);
+drop function if exists public._t2_f2_storno_muhr_v1(bigint,bigint,text);
+drop function if exists public._t2_f2_muhr_yoz_v1(bigint,text,numeric,numeric,numeric,text);
+drop function if exists public._t2_f2_qaytim_toliq_v1(bigint,bigint,text);
+drop function if exists public._t2_f2_blok_paket_v1(bigint,text);
 drop function if exists public._t2_f2_imzo_farq_v1(bigint,jsonb,date,date,text,boolean);
 drop function if exists public._t2_f2_imzo_v1(jsonb,jsonb,smallint,numeric,numeric,numeric);
 

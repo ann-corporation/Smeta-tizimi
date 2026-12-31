@@ -40,7 +40,7 @@ export type F2Blok = {
   imzo?: AktImzoJami | null;
 };
 
-export type F2BlokNatija = { kalit: string; nom?: string; manba: 'hujjat' | 'smeta'; natija: HisobNatija; kalitlar: string[] };
+export type F2BlokNatija = { kalit: string; nom?: string; manba: 'hujjat' | 'smeta'; natija: HisobNatija; kalitlar: string[]; /** Natija imzolangan jamidan olingan (podval hisobi emas). */ imzolangan?: true };
 
 export type F2Baho = {
   /** Kaskad birliklari: har o'z-podvalli blok alohida, podvalsizlar bitta `smeta` birlikda. */
@@ -87,9 +87,10 @@ export function f2Baholash(bloklar: readonly F2Blok[], smeta: HisobKirish): F2Ba
   for (const b of bloklar) {
     if (b.nk) {
       const h = hisob(b.kesim, { podval: aktPodvaliPodval(b.nk) });
-      const natija: HisobNatija = imzoAmaldami(b.imzo, h.ustamasiz)
-        ? { ...h, ustamali: b.imzo.itogo4, itogo4: b.imzo.itogo4, qqs: b.imzo.nds, qqsBilan: b.imzo.vsego, nomalumSoni: 0, nomalumSumma: 0, taxminiy: false, sabab: null } : h;
-      birliklar.push({ kalit: b.kalit, nom: b.nom, manba: 'hujjat', natija, kalitlar: [b.kalit] });
+      const imzo = imzoAmaldami(b.imzo, h.ustamasiz) ? b.imzo : null;
+      const natija: HisobNatija = imzo
+        ? { ...h, ustamali: imzo.itogo4, itogo4: imzo.itogo4, qqs: imzo.nds, qqsBilan: imzo.vsego, nomalumSoni: 0, nomalumSumma: 0, taxminiy: false, sabab: null } : h;
+      birliklar.push({ kalit: b.kalit, nom: b.nom, manba: 'hujjat', natija, kalitlar: [b.kalit], ...(imzo ? { imzolangan: true as const } : {}) });
     } else {
       smetaKesim = smetaKesim ? kesimQosh(smetaKesim, b.kesim) : kesimQosh(bosKesim(), b.kesim);
       smetaKalitlar.push(b.kalit);

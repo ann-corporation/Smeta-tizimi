@@ -32,7 +32,7 @@ import { SPRAVKA_NOMLAR, SPRAVKA_SARLAVHA, TR_BELGI, tashishIshimi, tkmQatorlar,
 /** Vedomost qatori: bitta resurs (kat + nom kaliti + birlik kaliti) va bitta narx; narxi farqli guruhlar alohida qatorlarga ajraladi. */
 type VedQator = { guruh: string; kat: NakrutkaKat | null; kodlar: string[]; nom: string; birlik: string; qatorlar: number[]; summaQatorlar: number[]; hajm: number; summa: number | null; narx: number | null; narxFarqli: boolean; /** Eng yuqori razdel (uchastka/fayl) - vedomost shu bo'yicha bo'limlanadi (iyerarxiya bo'lsa). */ ildiz: number | null; ildizNom: string };
 
-export type EskiBlokQator = { id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null };
+export type EskiBlokQator = { id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null; /** Transport usuli (tkm / narx_ichida / ish): summa transport-% bazasidan chiqariladi. */ trUsul?: string | null };
 
 export type F2HujjatOpsiya = {
   obyektNom: string;
@@ -53,7 +53,7 @@ export type F2HujjatOpsiya = {
    * PERERASCHET (egasi 2026-11-03): hujjat TEPASIDA eski F2 lar minus bloklari — har biri O'Z hujjat podvali (nk) bilan, alohida jami va
    * podval; pastda yangi qatorlar (smeta podvali); oxirida sof jami (yangi − eski). Bloksiz — avvalgidek.
    */
-  eskiBloklar?: ReadonlyArray<{ nom: string; nk: Partial<NakrutkaKoeffitsientlar> | null; imzo?: AktImzoJami | null; qatorlar: ReadonlyArray<EskiBlokQator> }>;
+  eskiBloklar?: ReadonlyArray<{ nom: string; nk: Partial<NakrutkaKoeffitsientlar> | null; imzo?: AktImzoJami | null; /** Shu blokning ustamasiz qatorlari; berilmasa — hujjatniki. */ yaxlitIds?: ReadonlySet<number>; qatorlar: ReadonlyArray<EskiBlokQator> }>;
   /**
    * O'z podvali (nk) YO'Q storno bloki podvali (audit B M4): panel / yadro bahosi bilan bir xil — obyekt SMETA podvali va
    * foizlari. Berilmasa — hujjatning `podval` / `nakrutka` / `ndsFoiz` i (yangi blok bilan bir xil).
@@ -150,7 +150,9 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
   const tkm = tkmQatorlar(o.rows as unknown as readonly TransportMaydon[] | undefined);
   const rowT = new Map(((o.rows ?? []) as unknown as readonly TransportMaydon[]).map((r) => [r.id, r] as const));
   const usulOf = (id: number): string | null => rowT.get(id)?.transport_usul ?? null;
-  const trBor = tkm.size > 0 || [...tanlangan.keys()].some((id) => trChiqaradimi(usulOf(id)));
+  /** Storno qatori usuli: blokning o'zidagi (eski smeta versiyasi qatori ham), bo'lmasa smeta qatoridan; % bazasidan chiqarmaydigani — null. */
+  const eskiUsul = (q: EskiBlokQator): string | null => { const u = q.trUsul ?? usulOf(q.id); return trChiqaradimi(u) ? u : null; };
+  const trBor = tkm.size > 0 || [...tanlangan.keys()].some((id) => trChiqaradimi(usulOf(id))) || (o.eskiBloklar ?? []).some((b) => b.qatorlar.some((q) => eskiUsul(q) != null));
   const ishBor = [...tanlangan.keys()].some((id) => usulOf(id) === 'ish');
   /** Material qatori varaqdagi o'rni (t·km qatori formulasi shunga bog'lanadi) va transport-% bazasidan chiqarilgan summalar. */
   const rowInfo = new Map<number, { r: number; norma: number | null }>();
@@ -341,18 +343,20 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     v.bolim(`Сторно Ф-2 № ${b.nom}`, { daraja: 0 });
     const bBosh = v.r;
     const bks = Object.fromEntries(NAKRUTKA_KATLAR.map((k) => [k, 0])) as KatSummalar;
+    const bTr: Partial<Record<TrKalit, number>> = {};
     let bNom = 0; let bJami = 0; let bYax = 0;
+    const bYaxlit = b.yaxlitIds ?? o.yaxlitIds;
     for (const q of b.qatorlar) {
       if (bargEmasIsh(q)) continue;
       const kat = nakrutkaKat(q.kat);
-      if (q.summa != null) { bJami = qoshA(bJami, q.summa); if (o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, q)) bYax = qoshA(bYax, q.summa); else if (kat) bks[kat] = qoshA(bks[kat], q.summa); else bNom = qoshA(bNom, q.summa); }
+      if (q.summa != null) { bJami = qoshA(bJami, q.summa); if (bYaxlit && f2YaxlitQator(bYaxlit, q)) bYax = qoshA(bYax, q.summa); else if (kat) { bks[kat] = qoshA(bks[kat], q.summa); const tk = eskiUsul(q) ? trKaliti(kat) : null; if (tk) bTr[tk] = qoshA(bTr[tk] ?? 0, q.summa); } else bNom = qoshA(bNom, q.summa); }
     }
     const tarkib = eskiDaraxtYoz(eskiDaraxt(b.qatorlar, rowById), bargEmasIsh, {
       qator: (q, daraja, ishOstida) => {
         const kat = nakrutkaKat(q.kat);
         const belgi = q.summa == null && !mashinistMehnati(q);
         if (belgi) narxsizN++;
-        return v.qator('oddiy', (): Qiymat[] => [ishOstida ? ishOstiRaqam() : ++n, shifrKorinish(q.kod), q.nom, q.birlik ?? '', null, q.hajm, q.narx, q.summa == null ? (belgi ? NARX_ANIQLANMAGAN : '—') : q.summa, q.tur, o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, q) ? YAXLIT_KAT : kat ?? '', null],
+        return v.qator('oddiy', (): Qiymat[] => [ishOstida ? ishOstiRaqam() : ++n, shifrKorinish(q.kod), q.nom, q.birlik ?? '', null, q.hajm, q.narx, q.summa == null ? (belgi ? NARX_ANIQLANMAGAN : '—') : q.summa, q.tur, bYaxlit && f2YaxlitQator(bYaxlit, q) ? YAXLIT_KAT : kat ?? '', null, ...(trBor ? [eskiUsul(q)] : [])],
           { daraja, rang: kat && (RANG_TARTIB as readonly string[]).includes(kat) ? kat as QatorRangi : null });
       },
       ish: (q, resSoni, resJS) => {
@@ -374,6 +378,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     const bPodval = b.nk == null && sp.podval ? serverMerosKoefQoy(sp.podval, bnk, sp.nkManba) : null;
     const pr = nakrutkaPodvaliYoz(v, { podval: bPodval, katUstun: 'J', oraliq: [bBosh, bOxirgi], pulUstunlar: ['H'], foizUstun: 'G', nk: bnk, katSummalar: { H: bks }, kfJadval: false,
       nomalum: Math.abs(bNom) >= 0.005 ? { H: yaxlit2(bNom) } : null, yaxlitOldin: Math.abs(bYax) >= 0.005 ? { H: yaxlit2(bYax) } : null,
+      ...(trBor ? { trUstun: 'L', trChiqar: { H: bTr } } : {}),
       sarlavha: `РАСЧЕТ К ОПЛАТЕ — Сторно Ф-2 № ${b.nom} (${b.nk ? 'подвал исходного документа' : 'подвал сметы'})`, vsegoNom: `ВСЕГО К ОПЛАТЕ — Сторно Ф-2 № ${b.nom}` });
     const eskiImzo = imzoYoz(b.imzo, bJami, pr.vsegoQator, pr.natija.H.vsego ?? null);
     eskiVsegoQatorlar.push(eskiImzo?.qator ?? pr.vsegoQator);

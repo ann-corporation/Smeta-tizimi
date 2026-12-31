@@ -8,7 +8,7 @@ import { fayllar } from './lib/migratsiya-yuklash.mjs';
 const D = process.env.PGLITE_DIR; if (!D) throw new Error('PGLITE_DIR kerak');
 const { PGlite } = await import(pathToFileURL(`${D}/dist/index.js`)); const { pg_trgm } = await import(pathToFileURL(`${D}/dist/contrib/pg_trgm.js`));
 const NOM = '20270303150100_t2_f2_muzlatish_v1', o = (q) => readFileSync(new URL(`../migrations/${NOM}${q}.sql`, import.meta.url), 'utf8');
-const FN = ['_t2_akt_reestr_avto_trg_v1', 't2_akt_podval_yoz_v1', 't2_akt_podval_nomzod_v1', '_t2_moslash_hisob_v1', 't2_akt_podval_hujjat_yangila_trg', '_t2_nashr_manba_holat_v1', '_t2_nashr_manba_holat_v2', 't2_moliya_tahlil_v1', 't2_pul_tahlil_v1'];
+const FN = ['_t2_akt_reestr_avto_trg_v1', 't2_akt_podval_yoz_v1', 't2_akt_podval_nomzod_v1', '_t2_moslash_hisob_v1', 't2_akt_podval_hujjat_yangila_trg', '_t2_nashr_manba_holat_v1', '_t2_nashr_manba_holat_v2', 't2_moliya_tahlil_v1', 't2_pul_tahlil_v1', '_t2_f2_storno_qatormi', '_t2_f2_storno_qator_xato'];
 let xato = 0; const ok = (nom, s, izoh = '') => { if (!s) xato++; console.log(`${s ? 'PASS' : 'FAIL'} ${nom}${s ? '' : ' ' + izoh}`); };
 const { db } = await bazaQur(PGlite, { rejim: 'prod', ext: { pg_trgm } }); const q = async (s, p) => (await db.query(s, p)).rows;
 for (const f of fayllar.filter((x) => kutayotganmi(x) && x < NOM)) { await db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8')); await db.exec('reset role; set search_path = public'); }

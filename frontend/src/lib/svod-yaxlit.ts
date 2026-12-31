@@ -21,6 +21,8 @@ export type SvodYaxlitBolim = {
   barglar: number;
   asos: 'svod' | 'barglar';
   dalil: Record<string, unknown>;
+  /** Bo'lim turi (server `t2_svod_yaxlit.turi`); berilmagan eski javob — 'svod'. */
+  turi?: 'svod' | 'subpudrat' | 'ustamasiz' | null;
 };
 export type SvodYaxlit = { qqssiz: number; barglar: number; summasiz: number; bolimlar: SvodYaxlitBolim[] };
 
@@ -77,6 +79,24 @@ export function yaxlitQatorIdlari(qatorlar: Iterable<{ id: number; ota_id?: numb
     if (out.has(id)) continue;
     out.add(id);
     for (const c of bolalar.get(id) ?? []) navbat.push(c);
+  }
+  return out;
+}
+
+/**
+ * F-2 akti (yoki storno bloki) uchun ustamasiz qatorlar (SQL `_t2_summa_agg_v1`, 20270303150300). `hujjatQoidasi`: foizi imzolangan faylning o'z
+ * podvalidan olingan blokda «svod» bo'limi qatorlari oddiy kategoriya, faqat «ustamasiz» va subpudrat bo'limlari ustamasiz qoladi. Aks holda avvalgi to'plam.
+ * Ichma-ich belgida server kabi eng birinchi (kichik id) belgi hal qiladi.
+ */
+export function yaxlitQatorIdlariAkt(qatorlar: ReadonlyArray<{ id: number; ota_id?: number | null }>, svod: SvodYaxlit | null | undefined, hujjatQoidasi: boolean): Set<number> {
+  if (!hujjatQoidasi || !svod) return yaxlitQatorIdlari(qatorlar, svod);
+  const out = new Set<number>(), olingan = new Set<number>();
+  for (const b of [...svod.bolimlar].sort((x, y) => x.id - y.id)) {
+    for (const id of yaxlitQatorIdlari(qatorlar, { ...svod, bolimlar: [b] })) {
+      if (olingan.has(id)) continue;
+      olingan.add(id);
+      if ((b.turi ?? 'svod') !== 'svod') out.add(id);
+    }
   }
   return out;
 }

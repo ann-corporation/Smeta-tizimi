@@ -18575,6 +18575,7 @@
 "Tasdiqlangan F-2 bor, F-3 chiqarilmagan":"F-2 approved but F-3 not issued",
 "Tasdiqlangan F-2 bo‘yicha bajarilgan ish (QQS siz).":"Work done by approved F-2 (without VAT).",
 "Tasdiqlangan F-2 da: {a}":"In approved F-2: {a}",
+"Tasdiqlangan F-2 faqat reestrda qo‘lda yozilgan imzolangan summaga teng chiqsa tiklanadi. Reestrdagi raqamni tekshiring.":"An approved F-2 is restored only if the total equals the signed amount entered by hand in the register. Check the amount in the register.",
 "Tasdiqlangan F-2 lar asosida tayyor":"Ready from approved F-2",
 "Tasdiqlangan F-2 minus hamma xarajat. Olingan materialning hammasi xarajat, omborda tursa ham.":"Approved F-2 minus all costs. All purchased material counts as cost, even if still in the warehouse.",
 "Tasdiqlangan F-2 minus xarajatlar jadvali. Ombordan ishlatilgan material bu jadvalga o‘zi tushmaydi.":"Approved F-2 minus the cost table. Material used from the warehouse does not get into this table by itself.",

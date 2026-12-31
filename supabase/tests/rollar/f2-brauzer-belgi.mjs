@@ -1,0 +1,96 @@
+// PUL BELGISINI BRAUZER QO'YA OLMAYDI (nazorat ko'rigi 2026-12-31). F-2 jamisini belgilaydigan yoki muzlatadigan har bir maydon haqiqiy shlyuz orqali noto'g'ri yuboriladi:
+// yo rad etiladi, yo server uni e'tiborsiz qoldiradi. Har holatda tasdiqlangan F-2 summasi qatorlardan hisoblangan halol summaga teng bo'lishi shart.
+import { rolSinovi } from '../lib/rol-sinovi.mjs';
+
+const son = (x) => (x == null ? null : Number(x));
+await rolSinovi('F-2 pul belgilari', async ({ S, kim, mumkin, radKod, teng, rost, one, sql, qadam, uuid }) => {
+  const K = S.K.id, pto = kim('K', 'pto'), prorab = kim('K', 'prorab'), boss = kim('K', 'boss'), buyurtmachi = kim('B', 'buyurtmachi'), o = S.o, r = S.ishA.res;
+  const akt = async (id) => { const p = (await pto.soro('akt_summa_paket_v1', { akt_id: id })).j; const x = p.natija?.paket ?? p.natija; return [son(x?.ustamali), son(x?.qqs_bilan)]; };
+  const pv = (id, blok = '') => one(`select manba, nk, tekshiruv from t2_akt_podval where akt_id = $1 and blok = $2`, [id, blok]);
+  const holatga = async (k, id, to) => k.yoz('akt_lifecycle_transition_v1', { akt_id: id, to_status: to, kutilgan_versiya: (await one('select versiya from t2_akt where id = $1', [id])).versiya });
+  const tasdiq = async (id) => { for (const [to, k] of [['submitted', pto], ['checked', boss], ['approved', boss]]) mumkin(`F-2 ${to}`, await holatga(k, id, to)); };
+  const q = (id, h, n, x = {}) => ({ qator_id: id, certified_quantity: h, ...(n == null ? { price_intentionally_absent: true } : { certified_unit_price: n, certified_amount: Math.round(h * n * 100) / 100 }), ...x });
+  const std = (h = 2, x = {}) => [q(r['Beton M300'], h, 500000, x), q(r.Ishchi, h * 5, 10000, x)]; let oy = 0;
+  const yarat = (qatorlar, raqam) => pto.yoz('akt_yarat_v2', { obyekt_id: o, oy: new Date(Date.UTC(2027, oy++, 1)).toISOString().slice(0, 10), raqam, operation_id: uuid(), qatorlar });
+  const qoralama = async (raqam, qatorlar = std()) => mumkin(`F-2 ${raqam} qoralamasi`, await yarat(qatorlar, raqam)).akt_id;
+  const podval = (id, x, k = pto) => k.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: id, blok: '', manba: 'import', podval: { nk: { 'НДС': 12, 'ПРОЧИЕ_ПОДРЯДЧИК': 18 }, qatorlar: [] }, ...x });
+  const replica = async (s, p) => { await sql(`set session_replication_role = replica`); await sql(s, p); await sql(`set session_replication_role = origin`); };
+  const qaytar = async (id, ulush = 1, x = {}) => (await sql(`select id, qator_id, coalesce(certified_quantity, hajm)::float8 h, certified_unit_price::float8 n from t2_akt_qator where akt_id = $1 order by id`, [id]))
+    .map((m) => q(m.qator_id, -m.h * ulush, m.n, { raw_snapshot: { source: 'storno', stornoOf: String(id), manba_akt_qator_id: m.id }, ...x }));
+  // Halol namuna: fayl podvali bilan 2 m3 beton va 10 soat ishchi.
+  const h0 = await qoralama('H-0'); mumkin('halol fayl podvali', await podval(h0, {})); const HALOL = await akt(h0);
+
+  await qadam('podvaldagi xizmat belgilari', async () => {
+    const KATTA = { itogo4: 892857141.96, nds: 107142857.04, vsego: 999999999 };
+    for (const [belgi, qiymat, kimdan] of [['imzo', { ustamasiz: 1100000, manba: 'reestr' }, pto], ['toldirildi', true, prorab], ['muzlatildi', true, pto], ['svod_qoida', 'smeta', pto], ['avto', 'smeta_podvali', pto], ['hujjat_asl', { vsego: 1 }, pto]]) {
+      const id = await qoralama(`B-${belgi}`); mumkin(`«${belgi}» belgisi bilan podval yuborildi`, await podval(id, { podval: { nk: { 'НДС': 12, 'ПРОЧИЕ_ПОДРЯДЧИК': 18 }, qatorlar: [], hujjat: KATTA, tekshiruv: { toliq: true, [belgi]: qiymat } } }, kimdan));
+      const t = (await pv(id)).tekshiruv; teng(`«${belgi}» saqlanmadi (svod_qoida ni server o'zi qo'yadi)`, [t[belgi] ?? null, t.toliq], [belgi === 'svod_qoida' ? 'hujjat' : null, true]);
+      await tasdiq(id); teng(`«${belgi}»: tasdiqlangan F-2 halol summada, 999 999 999 emas`, await akt(id), HALOL);
+      radKod(`«${belgi}»: tasdiqdan keyin foiz almashtirilmaydi`, await podval(id, { manba: 'backfill', podval: { nk: { 'НДС': 12, 'РИСК': 50 }, qatorlar: [] } }), 'F2_QABUL_QILINGAN');
+    }
+    const id = (await one(`select id from t2_akt where raqam = 'B-imzo' and obyekt_id = $1`, [o])).id, t = mumkin('F-2 buyurtmachiga', await pto.yubor('/api/tomon', { amal: 'taqdim_yarat', aloqa_id: S.aloqa.B, resurs: 'f2', manba_id: id })).id;
+    const d = (await buyurtmachi.ol('/api/tomon', { bolim: 'taqdim', taqdim_id: t })).j; teng('buyurtmachi ham halol summani ko\'radi', [d.mijoz_jami?.ustamali, d.mijoz_jami?.qqs_bilan], HALOL);
+  });
+
+  await qadam('foiz manbasi', async () => {
+    const id = await qoralama('S-0'), oldin = await akt(id); await podval(id, { manba: 'smeta', podval: { nk: { 'НДС': 12, 'РИСК': 200, 'ПРОЧИЕ_ПОДРЯДЧИК': 200 }, qatorlar: [] } });
+    teng("«smetadan» deb yuborilgan 200% foiz olinmaydi", await akt(id), oldin);
+    radKod('storno blokiga fayl foizi yozilmaydi', await podval(id, { blok: String(S.f2) }), 'STORNO_MANBA_NOTOGRI');
+    // Eski (shu ish chiqquncha tasdiqlangan) F-2: fayldan tiklash faqat reestrdagi imzolangan raqamga olib kelsa.
+    await tasdiq(id); await replica(`update t2_akt_podval set tekshiruv = tekshiruv || '{"toldirildi": true}' where akt_id = $1`, [id]); const T = await akt(id);
+    const bf = (nk) => podval(id, { manba: 'backfill', podval: { nk, qatorlar: [] } });
+    radKod("tasdiqlangan F-2 ga 200% foiz yozib bo'lmaydi", await bf({ 'НДС': 12, 'РИСК': 200 }), 'F2_REESTRGA_MOS_EMAS'); teng('summa joyida', await akt(id), T);
+    await sql(`update t2_f2_reestr_jami set kim = 'actor:1', qqssiz = $2, qqs_bilan = $3 where akt_id = $1 and holat = 'faol'`, [id, ...HALOL]);
+    mumkin('reestrdagi imzolangan summani beradigan fayl foizi yoziladi', await bf({ 'НДС': 12, 'ПРОЧИЕ_ПОДРЯДЧИК': 18 })); teng("va F-2 reestrdagi summani ko'rsatadi", await akt(id), HALOL);
+    radKod('ikkinchi marta yozilmaydi', await bf({ 'НДС': 12, 'РИСК': 50 }), 'F2_QABUL_QILINGAN');
+  });
+
+  await qadam('storno belgisi va summasi', async () => {
+    const boshqa = await qoralama('Y-0'); mumkin('boshqa qoralamaga katta foiz', await podval(boshqa, { podval: { nk: { 'НДС': 12, 'РИСК': 150 }, qatorlar: [] } }));
+    for (const [nom, s] of [['tasdiqlangan F-2', String(S.f2)], ['qoralama F-2', String(boshqa)], ['yozuv', 'abc']]) {
+      const x = await yarat(std(2, { raw_snapshot: { stornoOf: s } }), 'M'); rost(`oddiy (musbat) qatorga stornoOf = ${nom} qo'yib bo'lmaydi`, ['STORNO_LINE_INVALID', 'STORNO_SOURCE_NOT_APPROVED'].includes(x.j.code), x.j);
+    }
+    const f = await qoralama('F-0', std(4)); mumkin('fayl podvali', await podval(f, {})); await tasdiq(f); const F = await akt(f), bir = await qaytar(f);
+    radKod('storno summasi 1 so\'m deb yuborilsa rad', await yarat(bir.map((x) => ({ ...x, certified_amount: -1 })), 'F-1'), 'STORNO_LINE_INVALID');
+    radKod("manba F-2 si aytilmagan storno rad", await yarat(bir.map((x) => ({ ...x, raw_snapshot: { source: 'storno', manba_akt_qator_id: x.raw_snapshot.manba_akt_qator_id } })), 'F-1'), 'STORNO_LINE_INVALID');
+    const s1 = await qoralama('F-S1', bir), s2 = await qoralama('F-S2', bir);
+    radKod("storno foizi begona aktdan olinmaydi", await podval(s1, { blok: String(f), manba: 'storno', podval: null, manba_akt_id: boshqa }), 'STORNO_MANBA_NOTOGRI');
+    // Qoralamaga eski yo'l bilan yozilib qolgan noto'g'ri foiz ham tasdiqda manbadan almashadi.
+    await replica(`insert into t2_akt_podval(akt_id, blok, kompaniya_id, obyekt_id, manba, manba_akt_id, ishora, nk, nds_foiz, tekshiruv) select $1, $2, kompaniya_id, obyekt_id, 'import', null, 1, t2_nakrutka_default_v1() || '{"РИСК": 150}', 12, '{}' from t2_akt where id = $1`, [s1, String(f)]);
+    await tasdiq(s1); teng("tasdiqlangan storno asl F-2 ning aynan teskarisi", await akt(s1), F.map((x) => -x)); teng('foizi manbadan', (await pv(s1, String(f))).nk, (await pv(f)).nk);
+    for (const [to, k] of [['submitted', pto], ['checked', boss]]) mumkin(`ikkinchi storno ${to}`, await holatga(k, s2, to));
+    const ort = await holatga(boss, s2, 'approved'); radKod("bir F-2 ikki marta qaytarilmaydi: parallel ikkinchi storno tasdiqlanmaydi", ort, 'STORNO_ORTIQCHA'); rost('rad javobi qaysi qator va F-2 ekanini aytadi', /\(F-2 № F-0\)/.test(ort.j.error ?? ort.j.xato ?? ''), ort.j);
+    radKod('yangisi ochilmaydi ham', await yarat(bir, 'F-S3'), 'STORNO_LINE_INVALID');
+    // Qisman: 1/4 + 3/4 mumkin, ustiga yana 1/4 yo'q.
+    const g = await qoralama('G-0', std(4)); await tasdiq(g); const G = await akt(g), a = await qoralama('G-1', await qaytar(g, 0.25)), b = await qoralama('G-2', await qaytar(g, 0.75)); await tasdiq(a); await tasdiq(b);
+    const jam = [G, await akt(a), await akt(b)]; rost("qisman stornolar birga aslini qaytaradi", [0, 1].every((i) => Math.abs(jam[0][i] + jam[1][i] + jam[2][i]) < 0.03), jam); radKod("undan ortig'i yo'q", await yarat(await qaytar(g, 0.25), 'G-3'), 'STORNO_LINE_INVALID');
+  });
+
+  await qadam("tasdiqlangan F-2 dagi ish va material", async () => {
+    // Resurssiz ish o'z summasi bilan F-2 da: unga resurs qo'shilsa u «ota» bo'lib, F-2 jamisidan butunlay chiqib ketardi.
+    const ish = (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib, ota_id) values ($1, $2, 'bl', 'Resurssiz ish', 'm3', 10, 300000, 3000000, 'МАШ', 1, 9100, $3) returning id`, [o, K, S.bolim])).id;
+    const resurs = async () => pto.yoz('resurs_bola_qosh_v1', { kompaniya_id: K, obyekt_id: o, ota_qator_id: ish, tur: 'rs', nom: 'Yangi resurs', birlik: 'm3', hajm: 1, sabab: 'sinov', operation_id: uuid(), kutilgan_versiya: (await one('select versiya from t2_qator where id = $1', [ish])).versiya });
+    const f = await qoralama('R-0', [q(ish, 10, 300000)]); await tasdiq(f); const R = await akt(f); rost("F-2 ning puli shu ishda", R[1] > 3000000, R);
+    radKod("puli tasdiqlangan F-2 da turgan ishga resurs qo'shilmaydi", await resurs(), 'F2_QABUL_QILINGAN'); teng('F-2 summasi joyida (0 emas)', await akt(f), R);
+    // 7-band: qatorning hamma tasdiqlangan F-2 lari to'liq qaytarilgan bo'lsa u yana ochiladi, F-2 va stornosi esa qimirlamaydi.
+    const m = (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib, ota_id) values ($1, $2, 'mat', 'Qum', 'm3', 10, 100000, 1000000, 'МАТ', 1, 9200, $3) returning id`, [o, K, S.bolim])).id;
+    const usul = (u) => pto.yubor('/api/transport', { amal: 'belgila', obyekt_id: o, qator_idlar: [m], usul: u });
+    const f1 = await qoralama('Q-0', [q(m, 10, 100000)]); await tasdiq(f1); const Q = await akt(f1); radKod('tasdiqlangan F-2 materialining usuli yopiq', await usul('narx_ichida'), 'F2_QABUL_QILINGAN');
+    const yar = await qoralama('Q-1', await qaytar(f1, 0.5)); await tasdiq(yar); radKod("yarmi qaytarilganda ham yopiq", await usul('narx_ichida'), 'F2_QABUL_QILINGAN');
+    const qol = await qoralama('Q-2', await qaytar(f1, 0.5)); await tasdiq(qol); const S1 = [await akt(f1), await akt(yar), await akt(qol)];
+    mumkin("to'liq qaytarilgach ochiladi", await usul('narx_ichida')); teng("F-2 va ikkala stornosining summasi o'sha", [await akt(f1), await akt(yar), await akt(qol)], S1); teng('asl summa ham', S1[0], Q);
+    const yangi = await qoralama('Q-3', [q(m, 10, 100000)]); rost("yangi F-2 esa yangi usul bilan hisoblanadi", (await akt(yangi))[1] < Q[1], [await akt(yangi), Q]);
+  });
+
+  await qadam('imzolangan jami tiklangandan keyin', async () => {
+    const f = await qoralama('T-0', std(3)); await tasdiq(f); const st = await qoralama('T-S', await qaytar(f)); await pto.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: st, blok: String(f), manba: 'storno', podval: null, manba_akt_id: f });
+    await sql(`update t2_f2_reestr_jami set kim = 'actor:1', qqssiz = 2500000, qqs_bilan = 2800000 where akt_id = $1 and holat = 'faol'`, [f]);
+    const y = (await one(`select _t2_f2_imzo_tikla_v1(array[$1]::bigint[], true, $2::jsonb) x`, [f, { kim: 'egasi', summa: { [f]: 2800000 } }])).x; teng('tiklandi, qoralama stornosi aytildi', [y.ok, y.aktlar[0]?.qoralama_storno, await akt(f)], [true, [Number(st)], [2500000, 2800000]]);
+    await tasdiq(st); teng("tiklashdan OLDIN tuzilgan storno ham imzolangan summani aynan qaytaradi", await akt(st), [-2500000, -2800000]);
+    // Buyurtmachi qabul qilgan F-2 (yoki stornosi) reestrdan tiklanmaydi.
+    const qabul = async (id) => { const t = mumkin('buyurtmachiga', await pto.yubor('/api/tomon', { amal: 'taqdim_yarat', aloqa_id: S.aloqa.B, resurs: 'f2', manba_id: id })).id; mumkin('buyurtmachi qabul qildi', await buyurtmachi.yubor('/api/tomon', { amal: 'qaror', taqdim_id: t, qaror: 'qabul' })); };
+    const tikla = async (id) => (await one(`select _t2_f2_imzo_tikla_v1(array[$1]::bigint[]) x`, [id])).x.rad.map((x) => x.sabab), qolda = (id) => sql(`update t2_f2_reestr_jami set kim = 'actor:1', qqssiz = 2500000, qqs_bilan = 2800000 where akt_id = $1 and holat = 'faol'`, [id]);
+    const v = await qoralama('V-0', std(3)); await tasdiq(v); await qolda(v); teng('qabuldan oldin tiklash mumkin', await tikla(v), []); await qabul(v); teng('buyurtmachi qabul qilgan F-2 tiklanmaydi', await tikla(v), ['BUYURTMACHI_QABUL_QILGAN']);
+    const w = await qoralama('W-0', std(3)); await tasdiq(w); await qolda(w); const ws = await qoralama('W-S', await qaytar(w)); await tasdiq(ws); await qabul(ws); teng('stornosi qabul qilingani ham', await tikla(w), ['STORNOSINI_BUYURTMACHI_QABUL_QILGAN']);
+  });
+});

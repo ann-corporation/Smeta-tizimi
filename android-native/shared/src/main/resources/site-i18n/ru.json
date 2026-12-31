@@ -18575,6 +18575,7 @@
 "Tasdiqlangan F-2 bor, F-3 chiqarilmagan":"Ф-2 утверждена, а Ф-3 не выставлена",
 "Tasdiqlangan F-2 bo‘yicha bajarilgan ish (QQS siz).":"Выполнено по утверждённым Ф-2 (без НДС).",
 "Tasdiqlangan F-2 da: {a}":"В утверждённых Ф-2: {a}",
+"Tasdiqlangan F-2 faqat reestrda qo‘lda yozilgan imzolangan summaga teng chiqsa tiklanadi. Reestrdagi raqamni tekshiring.":"Утверждённая Ф-2 восстанавливается, только если итог равен подписанной сумме, внесённой в реестр вручную. Проверьте сумму в реестре.",
 "Tasdiqlangan F-2 lar asosida tayyor":"Готово по утверждённым Ф-2",
 "Tasdiqlangan F-2 minus hamma xarajat. Olingan materialning hammasi xarajat, omborda tursa ham.":"Утверждённая Ф-2 минус все расходы. Весь купленный материал — расход, даже если лежит на складе.",
 "Tasdiqlangan F-2 minus xarajatlar jadvali. Ombordan ishlatilgan material bu jadvalga o‘zi tushmaydi.":"Утверждённая Ф-2 минус таблица расходов. Израсходованный со склада материал сам в эту таблицу не попадает.",

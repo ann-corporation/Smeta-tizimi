@@ -4,7 +4,7 @@
  * (`f2Baholash`); pul arifmetikasi `hisob-yadro` da. Storno qatori bloki: `raw_snapshot.stornoOf` = manba akt id (SQL `t2_akt_podval.blok`).
  */
 import { qosh as qoshA } from './hisob-yadro/yaxlit';
-import { bosKesim, f2Baholash, kesimgaQosh, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok, type HisobKirish, type Kesim } from './hisob-yadro';
+import { bosKesim, f2Baholash, kesimgaQosh, trChiqaradimi, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok, type HisobKirish, type Kesim } from './hisob-yadro';
 import { STORNO_MANBA } from './f2-storno';
 import { mashinistMehnati } from './narx-bildirishnoma';
 import { daraxtTartibida, smetaDaraxtTartibi } from './f2-tayyor';
@@ -19,11 +19,13 @@ export type PereraschetAktQator = {
 };
 
 /** Smeta qatorining hujjat uchun maydonlari. */
-export type PereraschetSmetaQator = { id: number; kod?: string | null; nom?: string | null; birlik?: string | null; kat?: string | null; tur?: string | null; ota_id?: number | null; tartib?: number | null };
+export type PereraschetSmetaQator = { id: number; kod?: string | null; nom?: string | null; birlik?: string | null; kat?: string | null; tur?: string | null; ota_id?: number | null; tartib?: number | null; transport_usul?: string | null };
 
 export type PereraschetBlokQator = {
   qatorId: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string;
   hajm: number | null; narx: number | null; summa: number | null;
+  /** Transport-% bazasidan chiqaradigan usul (tkm / narx_ichida / ish); boshqasida maydon yo'q. */
+  trUsul?: string;
 };
 
 export type PereraschetBlok = {
@@ -62,11 +64,13 @@ export function pereraschetBloklari(
     const b = bloklar.get(manba) ?? { manbaAktId: manba, raqam: raqamlar.get(manba) ?? null, qatorlar: [], kesim: bosKesim(), jami: 0, nomalum: 0 };
     const sq = smeta.get(x.qator_id);
     const summa = son(x.certified_amount);
+    const usul = sq?.transport_usul && trChiqaradimi(sq.transport_usul) ? sq.transport_usul : null;
     b.qatorlar.push({
       qatorId: x.qator_id, kod: sq?.kod ?? null, nom: sq?.nom || `#${x.qator_id}`, birlik: sq?.birlik ?? null, kat: sq?.kat ?? null, tur: sq?.tur ?? 'rs',
-      hajm: son(x.certified_quantity) ?? son(x.hajm), narx: son(x.certified_unit_price), summa,
+      hajm: son(x.certified_quantity) ?? son(x.hajm), narx: son(x.certified_unit_price), summa, ...(usul ? { trUsul: usul } : {}),
     });
-    kesimgaQosh(b.kesim, sq?.kat, summa);
+    // Transport usuli yangi blok (`katKesimYigish`) va server (`tr_ex_*`) bilan bir xil: % bazasidan storno ham chiqariladi.
+    kesimgaQosh(b.kesim, sq?.kat, summa, false, usul);
     // Audit M1: ish (bl) puli resurslarida, mashinist mehnati — mashina-soatda: «summa noma'lum» sanalmaydi.
     if (summa == null) { if ((sq?.tur ?? 'rs') !== 'bl' && !mashinistMehnati({ nom: sq?.nom ?? null } as Parameters<typeof mashinistMehnati>[0])) b.nomalum++; } else b.jami = qoshA(b.jami, summa);
     bloklar.set(manba, b);
@@ -129,11 +133,11 @@ export function pereraschetBaholash(
 /** Excel hujjat (`f2Hujjat.eskiBloklar`) uchun eski bloklar: har biri o'z podvali (nk) bilan; podval yo'q - nk null (smeta podvali). */
 export function eskiBloklarHujjat(
   bloklar: readonly PereraschetBlok[], nkOl: (manbaAktId: number) => AktPodvalNk | null,
-  imzoOl: (manbaAktId: number) => AktImzoJami | null = () => null,
-): Array<{ nom: string; nk: Partial<Record<string, number>> | null; imzo: AktImzoJami | null; qatorlar: Array<{ id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null }> }> {
+  imzoOl: (manbaAktId: number) => AktImzoJami | null = () => null, yaxlitOl?: (manbaAktId: number) => ReadonlySet<number>,
+): Array<{ nom: string; nk: Partial<Record<string, number>> | null; imzo: AktImzoJami | null; yaxlitIds?: ReadonlySet<number>; qatorlar: Array<{ id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null; trUsul?: string }> }> {
   return bloklar.map((b) => {
     const nk = nkOl(b.manbaAktId);
     const toza = nk ? Object.fromEntries(Object.entries(nk).filter(([, v]) => v != null && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)])) : null;
-    return { nom: b.raqam || String(b.manbaAktId), nk: toza, imzo: imzoOl(b.manbaAktId), qatorlar: b.qatorlar.map((q) => ({ id: q.qatorId, kod: q.kod, nom: q.nom, birlik: q.birlik, kat: q.kat, tur: q.tur, hajm: q.hajm, narx: q.narx, summa: q.summa })) };
+    return { nom: b.raqam || String(b.manbaAktId), nk: toza, imzo: imzoOl(b.manbaAktId), ...(yaxlitOl ? { yaxlitIds: yaxlitOl(b.manbaAktId) } : {}), qatorlar: b.qatorlar.map((q) => ({ id: q.qatorId, kod: q.kod, nom: q.nom, birlik: q.birlik, kat: q.kat, tur: q.tur, hajm: q.hajm, narx: q.narx, summa: q.summa, ...(q.trUsul ? { trUsul: q.trUsul } : {}) })) };
   });
 }

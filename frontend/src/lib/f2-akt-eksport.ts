@@ -12,10 +12,10 @@ import type { F2Tafsilot } from '../api/t2-narx';
 import type { F2HujjatKonteksti } from '../api/f2-hujjat-kontekst';
 import { f2AktKirish, otaIdlari } from './f2-akt-hujjat';
 import { eskiBloklarHujjat, pereraschetBloklari, stornosizQatorlar, type PereraschetAktQator, type PereraschetBlok } from './f2-pereraschet';
-import { aktPodvalImzoOl, type AktPodvalQator } from './akt-podval';
+import { aktPodvalImzoOl, aktSvodQoidaOl, type AktPodvalQator } from './akt-podval';
 import { NDS_SUKUT_FOIZ, bosKesim, f2Baholash, f2YaxlitdanChiqadi, kesimgaQosh, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok } from './hisob-yadro';
 import { katKesimYigish } from './ustamali-summa';
-import { yaxlitQatorIdlari } from './svod-yaxlit';
+import { yaxlitQatorIdlariAkt } from './svod-yaxlit';
 import { y6, type F2Bolim, type F2Qator } from './f2-tayyor';
 import type { F2HujjatOpsiya } from './f2-hujjat';
 import type { AktMoliya } from './f2-oylik-paket/oylik';
@@ -70,7 +70,7 @@ function bargQoidasiBilan(b: PereraschetBlok, otalar: ReadonlySet<number>, yaxli
   if (pul.length === b.qatorlar.length && !yaxlitBor) return b;
   const kesim = bosKesim();
   let jami = 0; let nomalum = 0;
-  for (const q of pul) { kesimgaQosh(kesim, q.kat, q.summa, f2YaxlitQator(yaxlitIds, { id: q.qatorId, kat: q.kat })); if (q.summa == null) nomalum++; else jami = qoshA(jami, q.summa); }
+  for (const q of pul) { kesimgaQosh(kesim, q.kat, q.summa, f2YaxlitQator(yaxlitIds, { id: q.qatorId, kat: q.kat }), q.trUsul); if (q.summa == null) nomalum++; else jami = qoshA(jami, q.summa); }
   return { ...b, kesim, jami: yaxlit2(jami), nomalum };
 }
 
@@ -90,7 +90,11 @@ export function f2AktTayyorla(k: F2AktEksportKirish): F2AktTayyor | null {
   const kir = f2AktKirish(k.smeta, k.lines);
   if (!kir.qatorlar.length) return null;
   const otalar = otaIdlari(k.smeta);
-  const eskiB = pereraschetBloklari(k.aktQatorlar, new Map(k.smeta.map((r) => [r.id, r] as const)), k.raqamlar).map((b) => bargQoidasiBilan(b, otalar, yaxlitQatorIdlari(k.smeta, k.kontekst.svodYaxlit)));
+  /* Svod yaxlit bo'limi: har blok o'z qoidasida (SQL `tekshiruv.svod_qoida`) — imzolangan faylning o'z podvali bo'lsa svod bo'limi ham uning foizlarini oladi. */
+  const svodQoida = aktSvodQoidaOl(k.podvallar, k.akt.id);
+  const yaxlitOl = (hujjat: boolean) => yaxlitQatorIdlariAkt(k.smeta, k.kontekst.svodYaxlit, hujjat);
+  const blokYaxlit = (m: number) => yaxlitOl(svodQoida.blok(m));
+  const eskiB = pereraschetBloklari(k.aktQatorlar, new Map(k.smeta.map((r) => [r.id, r] as const)), k.raqamlar).map((b) => bargQoidasiBilan(b, otalar, blokYaxlit(b.manbaAktId)));
   const { oz: ozNk, blok: blokNk } = aktPodvalNkOl(k.podvallar, k.akt.id);
   const { oz: ozImzo, blok: blokImzo } = aktPodvalImzoOl(k.podvallar, k.akt.id);
   const ozNakrutka = ozNk ? (Object.fromEntries(Object.entries(ozNk).filter(([, v]) => v != null).map(([kk, v]) => [kk, Number(v)])) as F2HujjatKonteksti['nakrutka']) : null;
@@ -99,14 +103,14 @@ export function f2AktTayyorla(k: F2AktEksportKirish): F2AktTayyor | null {
   const qoralama = k.akt.holat === 'qoralama';
   /* Svod yaxlit (egasi 2026-10-27/30): belgili bo'lim qatorlariga ustama hisoblanmaydi — imzolangan hujjat (bronza VIP ART) va server
    * _t2_f2_ustamali (kesim.svod) bilan bir xil. Ilgari bu yerda hisobga olinmasdi: bronza F2 ga ustama (+309,8 mln) qo'shilardi. */
-  const yaxlitIds = yaxlitQatorIdlari(k.smeta, ctx.svodYaxlit);
+  const yaxlitIds = yaxlitOl(svodQoida.oz);
   return {
     bolimlar: kir.bolimlar, qatorlar, eskiBloklar: eskiB, topilmagan: kir.topilmagan, ozNk, blokNk, ozImzo, blokImzo, yaxlitIds, transportUsul: transportUsulXaritasi(k.smeta as unknown as readonly TransportMaydon[]),
     opsiya: {
       obyektNom: k.obyektNom, davr: k.akt.oy || '', raqam: k.akt.raqam, imzo: ctx.imzo, shartnoma: ctx.shartnoma,
       // Hujjatning o'z podvali bo'lsa - uning foizlari (QQS ham o'ziniki); yo'q - obyekt podvali va tizim QQS stavkasi.
       ndsFoiz: ozNk ? null : NDS_SUKUT_FOIZ, nakrutka: ozNakrutka ?? ctx.nakrutka, podval: ozNk ? null : ctx.podval, nkManba: ozNk ? null : ctx.nkManba ?? null,
-      eskiBloklar: eskiB.length ? eskiBloklarHujjat(eskiB, blokNk, blokImzo) : undefined, imzoJami: ozImzo,
+      eskiBloklar: eskiB.length ? eskiBloklarHujjat(eskiB, blokNk, blokImzo, blokYaxlit) : undefined, imzoJami: ozImzo,
       // M4: o'z podvali yo'q storno bloki — yadro bahosi kabi obyekt smeta podvali (aktning o'z podvali bo'lsa ham).
       eskiSmetaPodval: { podval: ctx.podval, nakrutka: ctx.nakrutka, nkManba: ctx.nkManba ?? null, ndsFoiz: NDS_SUKUT_FOIZ },
       // Tasdiqlangan akt — tarix: faqat sertifikatlangan qiymatlar, formulasiz. Qoralama — tirik (keshlangan natija = sertifikatlangan qiymat).
