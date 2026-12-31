@@ -13,6 +13,7 @@ begin
     'public._t2_tomon_predpisaniya_mi_v1(bigint,bigint,bigint)',
     'public._t2_tomon_pulsiz_mi_v1(bigint,bigint)',
     'public._t2_tomon_tolov_azo_v1(bigint,bigint)',
+    'public._t2_tomon_oz_f2_rad_v1(bigint,bigint)',
     'public._t2_yakka_texnadzor_mi_v1(bigint,bigint,text)'] loop
     if to_regprocedure(f) is null then raise exception 'ACC: % yo''q', f; end if;
     if has_function_privilege('anon', f, 'execute') or has_function_privilege('authenticated', f, 'execute') then raise exception 'ACC: % anon/authenticated uchun ochiq', f; end if;
@@ -24,6 +25,7 @@ begin
     ('public.t2_zakazchik_tolov_bekor_v1(bigint,bigint,bigint)', $q$_t2_tomon_tolov_azo_v1$q$, null),
     ('public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$TOMON_QAROR_EMAS$q$, null),
     ('public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id)$q$, null),
+    ('public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$_t2_tomon_oz_f2_rad_v1$q$, null),
     ('public.t2_nazorat_qaror_v1(bigint,bigint,bigint,text,text)', $q$TOMON_QAROR_EMAS$q$, null),
     ('public.t2_nazorat_qaror_v1(bigint,bigint,bigint,text,text)', $q$public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id)$q$, null),
     ('public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$'qaror' = any (v.amallar) and public._t2_vakolat_amalda_v1(v.id)$q$, null),

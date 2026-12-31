@@ -136,21 +136,26 @@ begin
     if not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide') then$q$,
       $q$  if q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id then
     if not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide') then$q$),
-    (37, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id)$q$, null, 1, $q$where v.holat = 'faol' and v.vakil_kompaniya_id = p_kompaniya_id and v.beruvchi_kompaniya_id = q.qabul_qiluvchi_kompaniya_id and v.obyekt_id = q.obyekt_id and q.resurs = any (v.resurslar)
+    (37, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$_t2_tomon_oz_f2_rad_v1$q$, null, 1, $q$  if q.resurs = 'f2' and v_yangi = 'qabul' and exists (select 1 from public.t2_azolik z where z.kompaniya_id = q.taqdim_etuvchi_kompaniya_id and z.foydalanuvchi_id = p_actor_id and z.holat = 'faol') then
+    return public._t2_tomon_oz_f2_rad_v1(p_kompaniya_id, q.taqdim_etuvchi_kompaniya_id);
+  end if;
+  -- texnik bosqich: buyurtmachining yakuniy qabuli oldidan$q$,
+      $q$  -- texnik bosqich: buyurtmachining yakuniy qabuli oldidan$q$),
+    (38, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id)$q$, null, 1, $q$where v.holat = 'faol' and v.vakil_kompaniya_id = p_kompaniya_id and v.beruvchi_kompaniya_id = q.qabul_qiluvchi_kompaniya_id and v.obyekt_id = q.obyekt_id and q.resurs = any (v.resurslar)
                    and public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id) is distinct from 'inspeksiya' and public._t2_vakolat_amalda_v1(v.id)) then$q$,
       $q$where v.holat = 'faol' and v.vakil_kompaniya_id = p_kompaniya_id and v.beruvchi_kompaniya_id = q.qabul_qiluvchi_kompaniya_id and v.obyekt_id = q.obyekt_id and q.resurs = any (v.resurslar)) then$q$),
-    (38, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$TOMON_QAROR_EMAS$q$, null, 1, $q$    if p_qaror is distinct from 'korilmoqda' and q.resurs in ('f2', 'aosr')
+    (39, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$TOMON_QAROR_EMAS$q$, null, 1, $q$    if p_qaror is distinct from 'korilmoqda' and q.resurs in ('f2', 'aosr')
        and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, a.id, q.resurs) then
       return jsonb_build_object('ok', false, 'code', 'TOMON_QAROR_EMAS', 'error', 'Bu tomon aktni qabul qilmaydi yoki rad etmaydi: qarorni buyurtmachi va texnik nazorat chiqaradi');
     end if;
     if v_rol in ('texnadzor', 'inspeksiya') then v_tur := 'mustaqil';$q$,
       $q$    if v_rol in ('texnadzor', 'inspeksiya') then v_tur := 'mustaqil';$q$),
-    (39, 'public.t2_zakazchik_tolov_bekor_v1(bigint,bigint,bigint)', $q$_t2_tomon_tolov_azo_v1$q$, null, 1, $q$perform public._t2_tomon_tolov_azo_v1(p_actor_id, p_kompaniya_id);$q$,
+    (40, 'public.t2_zakazchik_tolov_bekor_v1(bigint,bigint,bigint)', $q$_t2_tomon_tolov_azo_v1$q$, null, 1, $q$perform public._t2_tomon_tolov_azo_v1(p_actor_id, p_kompaniya_id);$q$,
       $q$perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'qaror');$q$),
-    (40, 'public.t2_zakazchik_tolov_yoz_v1(bigint,bigint,bigint,bigint,numeric,date,text,text,uuid)', $q$_t2_tomon_ish_beruvchi_mi_v1$q$, null, 1, $q$where a.holat = 'faol' and public._t2_tomon_ish_beruvchi_mi_v1(p_kompaniya_id, a.id) and not public._t2_tomon_boshqa_aloqada_v1(a.id, p_kompaniya_id, o.id)
+    (41, 'public.t2_zakazchik_tolov_yoz_v1(bigint,bigint,bigint,bigint,numeric,date,text,text,uuid)', $q$_t2_tomon_ish_beruvchi_mi_v1$q$, null, 1, $q$where a.holat = 'faol' and public._t2_tomon_ish_beruvchi_mi_v1(p_kompaniya_id, a.id) and not public._t2_tomon_boshqa_aloqada_v1(a.id, p_kompaniya_id, o.id)
      and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = o.kompaniya_id)$q$,
       $q$where a.holat = 'faol' and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = o.kompaniya_id)$q$),
-    (41, 'public.t2_zakazchik_tolov_yoz_v1(bigint,bigint,bigint,bigint,numeric,date,text,text,uuid)', $q$_t2_tomon_tolov_azo_v1$q$, null, 1, $q$perform public._t2_tomon_tolov_azo_v1(p_actor_id, p_kompaniya_id);$q$,
+    (42, 'public.t2_zakazchik_tolov_yoz_v1(bigint,bigint,bigint,bigint,numeric,date,text,text,uuid)', $q$_t2_tomon_tolov_azo_v1$q$, null, 1, $q$perform public._t2_tomon_tolov_azo_v1(p_actor_id, p_kompaniya_id);$q$,
       $q$perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'qaror');$q$)
   ) as v(tartib, imzo, belgi, orniga, soni, eski, yangi) order by tartib loop
     continue when to_regprocedure(x.imzo) is null;  -- keyingi migratsiya rollbacki bilan allaqachon o'chgan
@@ -165,6 +170,7 @@ begin
 end $mig$;
 
 drop function if exists public._t2_yakka_texnadzor_mi_v1(bigint,bigint,text);
+drop function if exists public._t2_tomon_oz_f2_rad_v1(bigint,bigint);
 drop function if exists public._t2_tomon_tolov_azo_v1(bigint,bigint);
 drop function if exists public._t2_tomon_pulsiz_mi_v1(bigint,bigint);
 drop function if exists public._t2_tomon_predpisaniya_mi_v1(bigint,bigint,bigint);

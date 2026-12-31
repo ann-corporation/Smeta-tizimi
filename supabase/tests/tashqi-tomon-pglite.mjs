@@ -614,6 +614,22 @@ Object.assign(KUTILGAN, { texnadzor: ['qabul', 'qabul', 'ALOQA_YOQ'], loyihachi:
 assert.ok(['mehmon', 'haydovchi', 'laboratoriya', 'yetkazuvchi', 'brigada', 'tashuvchi', 'texnika_ijarachi', 'bank'].every((r) => natija[r]), 'rollar ro‘yxati to‘liq: ' + Object.keys(natija));
 teng(natija, KUTILGAN, `${Object.keys(natija).length} ta rolning har biri: akt qabuli va to‘lov xabari faqat ruxsat ro‘yxatidagilarga`);
 await db.exec(`update t2_tomon_aloqa set qabul_rol = 'taminotchi' where id = 1043`);
+// Ikki tomonda ham a'zo odam o'z F-2 sini qabul qilmaydi: boshqa a'zo qabul qiladi, javob uning ismini aytadi.
+await db.exec(`update t2_tomon_grant set holat = 'bekor' where aloqa_id = 1001`); await grant(1001, 1, 11, 101, 'obyekt_holat', 'f2', 'aosr');
+await db.exec(`insert into t2_foydalanuvchi(id,login,ism) values (91,'ikki','Ikki tomonli'),(92,'ikkinchi','Boshqa rahbar'); insert into t2_azolik(foydalanuvchi_id,kompaniya_id,rol) values (91,1,'pto'),(91,11,'rahbar'),(92,11,'rahbar')`);
+const o1 = await taqdim(1001, 436, 'f2', 1, 91), o2 = await taqdim(1001, 437, 'f2'), o3 = await taqdim(1001, 438, 'f2'), o4 = await taqdim(1001, 439, 'f2'), o5 = await taqdim(1001, 435, 'f2'); assert.ok([o1, o2, o3, o4, o5].every((x) => x.id), JSON.stringify([o1, o2, o3, o4, o5]));
+const oz = await call('t2_tomon_qaror_v1', 91, 11, o1.id, 'qabul', null);
+teng([oz.code, oz.kim_qabul_qiladi, /Qabul qila oladi: Boshqa rahbar, Inspektor, Z1$/.test(oz.error), (await call('t2_tomon_qaror_v1', 91, 11, o2.id, 'qabul', null)).code, await V('select holat from t2_tomon_taqdim where id = $1', [o1.id])],
+  ['OZ_F2_QABUL', ['Boshqa rahbar', 'Inspektor', 'Z1'], true, 'OZ_F2_QABUL', 'yuborilgan'], 'ikki tomonda a’zo odam F-2 ni qabul qilmaydi (hamkasbi yuborganini ham), javob kim qabul qilishini aytadi');
+teng([(await call('t2_tomon_qaror_v1', 92, 11, o1.id, 'qabul', null)).holat, (await call('t2_tomon_qaror_v1', 91, 11, o2.id, 'tuzatish', 'Hajm noto‘g‘ri')).holat], ['qabul', 'tuzatish'], 'boshqa a’zo qabul qiladi; ikki tomonli odam tuzatishga qaytara oladi');
+await db.exec(`update t2_azolik set holat = 'chiqarilgan' where kompaniya_id = 11 and foydalanuvchi_id in (21, 24, 92)`).catch(async () => db.exec(`update t2_azolik set holat = 'bloklangan' where kompaniya_id = 11 and foydalanuvchi_id in (21, 24, 92)`));
+const yolgiz = await call('t2_tomon_qaror_v1', 91, 11, o3.id, 'qabul', null);
+teng([yolgiz.code, yolgiz.kim_qabul_qiladi, /rahbar yoki nazoratchi qo'shing$/.test(yolgiz.error)], ['OZ_F2_QABUL', [], true], 'boshqa qabul qiluvchi bo‘lmasa javob a’zo qo‘shishni aytadi');
+await db.exec(`update t2_azolik set holat = 'faol' where kompaniya_id = 11; update t2_azolik set holat = 'bloklangan' where kompaniya_id = 1 and foydalanuvchi_id = 91`);
+teng((await call('t2_tomon_qaror_v1', 91, 11, o3.id, 'qabul', null)).holat, 'qabul', 'pudratchidan chiqqach oddiy buyurtmachi a’zosidek qabul qiladi');
+// Ruxsat olib qo'yilgach ham buyurtmachi oldin yuborilgan aktga qaror chiqaradi (egasi 2026-12-31): pudratchi rad javobidan qochmaydi.
+await db.exec(`update t2_tomon_grant set holat = 'bekor' where aloqa_id = 1001`);
+teng([(await call('t2_tomon_qaror_v1', 21, 11, o4.id, 'rad', 'Hajm tasdiqlanmadi')).holat, (await call('t2_tomon_qaror_v1', 21, 11, o5.id, 'qabul', null)).holat], ['rad', 'qabul'], 'ruxsat olib qo‘yilgach ham buyurtmachi oldin yuborilgan F-2 ni rad etadi yoki qabul qiladi');
 // Ko'rikka chaqiruv faqat obyekt ochilgan tomonga boradi.
 await aloqa(1048, 1, 74, 'pudratchi', 'buyurtmachi');
 await rad(chaqir(12, 1, 440, [1048], ertaga), /ROL_NOTOGRI/, 'obyekt ochilmagan buyurtmachiga chaqiruv ketmaydi');
