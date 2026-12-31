@@ -16797,6 +16797,7 @@
 "Sizga (va siz dispetcher bo‘lgan firmalarga) biriktirilgan, hali yetkazilmagan reyslar.":"Назначенные вам (и фирмам, где вы диспетчер) рейсы, ещё не доставленные.",
 "Sizga ajratildi {a}, bajarib yubordingiz {y}, qabul qilindi {q}.":"Вам выделено {a}, вы выполнили и отправили {y}, принято {q}.",
 "Sizga berilgan {a} = pastga {b} + o‘zingizda {c}":"Передано вам {a} = передано ниже {b} + осталось у вас {c}",
+"Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.":"Вам открыт не весь проект: укажите подписанта на уровне объекта.",
 "Sizga hali akt yuborilmagan.":"Вам ещё не отправляли актов.",
 "Sizga hali chizma yuborilmagan. Chizmani loyihachi (yoki pudratchi) yuklab yuboradi; kelganda shu yerda va «Tomonlar hujjatlari»da ko‘rinadi.":"Чертежи вам ещё не отправляли. Их загружает и отправляет проектировщик (или подрядчик); они появятся здесь и в «Документах сторон».",
 "Sizga hali ish topshirilmagan.":"Вам ещё не передано работ.",

@@ -16,6 +16,7 @@
     "supabase/tests/lib/quruvchi-bootstrap.mjs",
     "supabase/tests/lib/rol-sahna.mjs",
     "supabase/tests/lib/rol-sinovi.mjs",
+    "supabase/tests/lib/hamkor-sahna.mjs",
     "supabase/tests/lib/jonli/*",
     "supabase/tests/rollar/**",
     "supabase/tests/rol-sikl.mjs",

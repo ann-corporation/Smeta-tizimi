@@ -16797,6 +16797,7 @@
 "Sizga (va siz dispetcher bo‘lgan firmalarga) biriktirilgan, hali yetkazilmagan reyslar.":"Trips assigned to you (and to firms you dispatch for) that are not delivered yet.",
 "Sizga ajratildi {a}, bajarib yubordingiz {y}, qabul qilindi {q}.":"Allocated to you {a}, done and sent {y}, accepted {q}.",
 "Sizga berilgan {a} = pastga {b} + o‘zingizda {c}":"Assigned to you {a} = passed down {b} + kept {c}",
+"Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.":"The whole project is not open to you: set the signatory at object level.",
 "Sizga hali akt yuborilmagan.":"No act has been sent to you yet.",
 "Sizga hali chizma yuborilmagan. Chizmani loyihachi (yoki pudratchi) yuklab yuboradi; kelganda shu yerda va «Tomonlar hujjatlari»da ko‘rinadi.":"No drawings have been sent to you yet. The designer (or contractor) uploads and sends them; they will appear here and in Party documents.",
 "Sizga hali ish topshirilmagan.":"No work has been assigned to you yet.",
