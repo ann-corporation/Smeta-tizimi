@@ -55,7 +55,7 @@ export const test = asos.extend<{ k: Kuzatuv; S: Sahna }>({
     const keyin = page.getByRole('dialog').getByRole('button', { name: 'Keyinroq', exact: true }).first();
     await page.addLocatorHandler(keyin, async () => { await keyin.click({ timeout: 3_000 }).catch(() => undefined); }, { noWaitAfter: true });
     await ber(k);
-    if (info.status !== info.expectedStatus) { const m = k.hisobot() + '\n  matn: ' + norm(await page.locator('main').innerText({ timeout: 2_000 }).catch(() => '')).slice(0, 1_200); console.log(`\n[${info.title}]\n  ${m}`); await info.attach('sahifa-xatolari', { body: m, contentType: 'text/plain' }); }
+    if (info.status !== info.expectedStatus) { const m = k.hisobot() + '\n  matn: ' + norm(await page.locator('main').innerText({ timeout: 2_000 }).catch(() => '')).slice(0, 1_200) + '\n  oyna: ' + norm((await page.locator('[role="dialog"]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 1_200); console.log(`\n[${info.title}]\n  ${m}`); await info.attach('sahifa-xatolari', { body: m, contentType: 'text/plain' }); }
   },
   S: async ({ request }, ber) => { await ber(await (await request.get('/__sinov/sahna.json')).json() as Sahna); },
 });

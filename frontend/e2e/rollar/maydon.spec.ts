@@ -47,7 +47,8 @@ test.describe('maydon yo‘li telefonda', () => {
     const oyna = page.getByTestId('obyekt-odam-oyna'); await expect(oyna).toBeVisible();
     for (const rol of ['usta', 'brigadir', 'ishchi']) {
       const nom = `Sinov K ${rol}`; const bor = page.getByTestId('odam-biriktirilgan').getByText(nom, { exact: true });
-      if (!(await bor.isVisible())) await page.getByTestId('odam-nomzodlar').getByRole('button').filter({ hasText: nom }).click();
+      const nomzod = page.getByTestId('odam-nomzodlar').getByRole('button').filter({ hasText: nom }); await expect(bor.or(nomzod)).toBeVisible(); // usta oldingi sinovda biriktirilgan bo'lishi mumkin
+      if (await nomzod.isVisible()) await nomzod.click();
       await expect(bor).toBeVisible();
     }
     await surat(page, 'prorab-odam-biriktirdi'); await sigadi(page); await sog(k);
