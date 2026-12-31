@@ -19,14 +19,14 @@ describe('kalitlar: SQL bilan paritet (bir xil holatlar fayli)', () => {
 });
 
 const kirim = (o: Partial<ZanjirKirim> = {}): ZanjirKirim => ({
-  kirim_id: 1, sana: '2026-11-02', nomi: 'Бетон В25', birligi: 'м3', obyomi: 10, narx: 125000.5, summa: 1250005, postavshik: 'Sintetik', manba: 'ombor_prixod_v1', faol: true,
+  kirim_id: 1, sana: '2026-11-02', nomi: 'Бетон В25', birligi: 'м3', obyomi: 10, qaytarilgan: null, narx: 125000.5, summa: 1250005, postavshik: 'Sintetik', manba: 'ombor_prixod_v1', faol: true,
   raqam: '06', raqam_manba: 'kirim', faktura_kalit: 'nom:sintetik#6',
   faktura: { id: 300, raqam: '6', sana: '2026-11-01', kontragent: 'Sintetik', inn: null, summa: 1400000, holat: 'faol', manba: 'raqam', takror_soni: 0 },
   shartnoma_id: 400, shartnoma_manba: 'taraf_nomi', obyekt_id: 10, obyekt_manba: 'ombor', bog_id: 5, bog_hajm: null, bog_summa: null, bog_izoh: null, ...o,
 });
 const zanjir = (o: Partial<QatorZanjir> = {}): QatorZanjir => ({
   qator: { akt_qator_id: 950, akt_id: 900, akt_raqam: '3', oy: '2026-11-01', akt_holat: 'tasdiqlangan', obyekt_id: 10, qator_id: 800, kod: 'С101', nom: 'Бетон В25', birlik: 'м3', kat: 'МАТ', hajm: 10, narx: 140000, summa: 1400000 },
-  ruxsat: { ombor: true, moliya: true, narx: true },
+  ruxsat: { ombor: true, moliya: true, narx: true, f2_narx: true },
   kirimlar: [kirim()], nomzodlar: [],
   shartnomalar: [{ id: 400, raqam: 'SH-1', nom: null, taraf: 'Sintetik', summa_bez_nds: 5000000, holat: 'faol' }],
   tolovlar: [{ id: 600, shartnoma_id: 400, sana: '2026-11-10', summa: 700000, tur: 'chiqim', holat: 'faol', manba: 'shartnoma' }],
@@ -54,6 +54,9 @@ describe('narxFarqi (T-12): F-2 narxi − xarid narxi, QQS siz', () => {
 describe('yetishmaydi (T-02): tizim o‘zi chiqaradigan ro‘yxat', () => {
   it('to‘liq zanjir, faqat narx yuqori signali', () => {
     expect(yetishmaydi(zanjir())).toEqual([{ tur: 'narx_yuqori', kirimId: 1, birlikFarq: 14999.5, jamiFarq: 149995 }]);
+  });
+  it('bekor qilingan kirim: bog‘ni olish aytiladi, hajmi sanalmaydi, boshqa ayb qo‘yilmaydi', () => {
+    expect(yetishmaydi(zanjir({ kirimlar: [kirim({ faol: false, raqam: null, narx: null })] }))).toEqual([{ tur: 'hajm_kam', f2Hajm: 10, kirimHajm: 0 }, { tur: 'kirim_bekor', kirimId: 1 }]);
   });
   it('kirim yo‘q — nomzodlar soni bilan', () => {
     expect(yetishmaydi(zanjir({ kirimlar: [], nomzodlar: [kirim({ kirim_id: 7 })] }))).toEqual([{ tur: 'kirim_yoq', nomzod: 1 }]);

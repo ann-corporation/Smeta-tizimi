@@ -12,7 +12,7 @@ const kirim = (o: Record<string, unknown> = {}) => ({
 });
 const QATOR = { akt_qator_id: 950, akt_id: 900, akt_raqam: '3', oy: '2026-11-01', akt_holat: 'tasdiqlangan', obyekt_id: 10, qator_id: 800, kod: 'С101', nom: 'Бетон В25', birlik: 'м3', kat: 'МАТ', hajm: 10, narx: 140000, summa: 1400000 };
 const TOLIQ = {
-  ok: true, qator: QATOR, ruxsat: { ombor: true, moliya: true, narx: true },
+  ok: true, qator: QATOR, ruxsat: { ombor: true, moliya: true, narx: true, f2_narx: true },
   kirimlar: [], nomzodlar: [kirim()],
   shartnomalar: [], tolovlar: [],
 };
@@ -63,6 +63,23 @@ describe('TaminotZanjirTortma', () => {
     const y = screen.getByTestId('zanjir-yetishmaydi').textContent!;
     expect(y).toMatch(/Xarid narxini ko‘rish ruxsati yo‘q/);
     expect(y).not.toMatch(/narx kiritilmagan/);
+  });
+
+  it('F-2 pulini ko‘rish ruxsati yo‘q: hajm bor, narx va summa «ko‘rinmaydi»', async () => {
+    javoblar.qator.body = { ...TOLIQ, qator: { ...QATOR, narx: null, summa: null }, ruxsat: { ombor: true, moliya: false, narx: false, f2_narx: false }, shartnomalar: null, tolovlar: null };
+    ochish();
+    const q = (await screen.findByText(/Narx \(ustamasiz\)/)).parentElement!;
+    expect(q.textContent!.match(/ko‘rinmaydi/g)).toHaveLength(2);
+    expect(q.textContent).not.toMatch(/noma’lum/);
+  });
+
+  it('qisman qaytarilgan kirim: qolgani va qaytarilgani; bekor kirimda raqam so‘ralmaydi', async () => {
+    javoblar.qator.body = { ...TOLIQ, kirimlar: [kirim({ bog_id: 5, obyomi: 6, qaytarilgan: 4 }), kirim({ kirim_id: 102, bog_id: 6, faol: false, raqam: null })], nomzodlar: [] };
+    ochish();
+    expect((await screen.findByTestId('zanjir-kirim-101')).textContent).toMatch(/Yetkazuvchiga qaytarildi: 4/);
+    const b = screen.getByTestId('zanjir-kirim-102');
+    expect(b.textContent).toMatch(/bekor qilingan yoki to‘liq qaytarilgan/);
+    expect(within(b).queryByRole('textbox')).toBeNull();
   });
 
   it('migratsiya qo‘llanmagan (501) — sababi ko‘rinadi, hech narsa yozilmaydi', async () => {

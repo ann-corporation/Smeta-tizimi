@@ -13,7 +13,9 @@ export type ZanjirFaktura = {
   holat: string | null; manba: 'qolda' | 'raqam'; bog_id?: number | null; takror_soni?: number | null;
 };
 export type ZanjirKirim = {
-  kirim_id: number; sana: string | null; nomi: string | null; birligi: string | null; obyomi: number | null; narx: number | null; summa: number | null;
+  kirim_id: number; sana: string | null; nomi: string | null; birligi: string | null;
+  /** Qolgan miqdor: yetkazuvchiga qaytarilgani (`qaytarilgan`) ayirilgan. */
+  obyomi: number | null; qaytarilgan: number | null; narx: number | null; summa: number | null;
   postavshik: string | null; manba: string | null; faol: boolean;
   raqam: string | null; raqam_manba: 'kirim' | 'toldirilgan' | null; faktura_kalit: string | null; faktura: ZanjirFaktura | null;
   shartnoma_id: number | null; shartnoma_manba: 'qolda' | 'qarz_asos' | 'taraf_nomi' | null;
@@ -29,7 +31,8 @@ export type ZanjirQatorInfo = {
 export type QatorZanjir = {
   qator: ZanjirQatorInfo;
   /** narx: kirim narxi va faktura summasi ko'rinadimi (yo'q bo'lsa ular null va «noma'lum» emas, «ko'rinmaydi»). */
-  ruxsat: { ombor: boolean; moliya: boolean; narx: boolean };
+  /** f2_narx: F-2 qatorining o'z narxi va summasi ko'rinadimi. */
+  ruxsat: { ombor: boolean; moliya: boolean; narx: boolean; f2_narx: boolean };
   kirimlar: ZanjirKirim[] | null; nomzodlar: ZanjirKirim[] | null;
   shartnomalar: ZanjirShartnoma[] | null; tolovlar: ZanjirTolov[] | null;
 };
@@ -70,7 +73,7 @@ function faktura(v: unknown): ZanjirFaktura | null {
 function kirim(v: Record<string, unknown>): ZanjirKirim {
   const sm = matn(v.shartnoma_manba);
   return {
-    kirim_id: id(v.kirim_id, 'kirim_id'), sana: matn(v.sana), nomi: matn(v.nomi), birligi: matn(v.birligi), obyomi: son(v.obyomi), narx: son(v.narx), summa: son(v.summa),
+    kirim_id: id(v.kirim_id, 'kirim_id'), sana: matn(v.sana), nomi: matn(v.nomi), birligi: matn(v.birligi), obyomi: son(v.obyomi), qaytarilgan: son(v.qaytarilgan), narx: son(v.narx), summa: son(v.summa),
     postavshik: matn(v.postavshik), manba: matn(v.manba), faol: v.faol !== false,
     raqam: matn(v.raqam), raqam_manba: v.raqam_manba === 'kirim' || v.raqam_manba === 'toldirilgan' ? v.raqam_manba : null,
     faktura_kalit: matn(v.faktura_kalit), faktura: faktura(v.faktura),
@@ -89,7 +92,7 @@ export function qatorZanjirTozala(j: unknown): QatorZanjir {
     qator: { akt_qator_id: id(q.akt_qator_id, 'akt_qator_id'), akt_id: id(q.akt_id, 'akt_id'), akt_raqam: matn(q.akt_raqam), oy: matn(q.oy), akt_holat: matn(q.akt_holat),
       obyekt_id: id(q.obyekt_id, 'obyekt_id'), qator_id: butun(q.qator_id), kod: matn(q.kod), nom: matn(q.nom), birlik: matn(q.birlik), kat: matn(q.kat),
       hajm: son(q.hajm), narx: son(q.narx), summa: son(q.summa) },
-    ruxsat: { ombor: r.ombor === true, moliya: r.moliya === true, narx: r.narx === true },
+    ruxsat: { ombor: r.ombor === true, moliya: r.moliya === true, narx: r.narx === true, f2_narx: r.f2_narx === true },
     kirimlar: royxat(j.kirimlar, 'kirimlar', kirim, r.ombor !== true),
     nomzodlar: royxat(j.nomzodlar, 'nomzodlar', kirim, r.ombor !== true),
     shartnomalar: royxat(j.shartnomalar, 'shartnomalar', (s) => ({ id: id(s.id, 'shartnoma.id'), raqam: matn(s.raqam), nom: matn(s.nom), taraf: matn(s.taraf), summa_bez_nds: son(s.summa_bez_nds), holat: matn(s.holat) }), r.moliya !== true),
@@ -150,6 +153,7 @@ export function narxFarqi(f2Narx: number | null, f2Hajm: number | null, f2Birlik
 export type Yetishmovchilik =
   | { tur: 'kirim_yoq'; nomzod: number }
   | { tur: 'hajm_kam'; f2Hajm: number; kirimHajm: number }
+  | { tur: 'kirim_bekor'; kirimId: number }
   | { tur: 'raqam_yoq'; kirimId: number }
   | { tur: 'narx_yoq'; kirimId: number }
   | { tur: 'faktura_yoq'; kirimId: number; raqam: string }
@@ -169,9 +173,10 @@ export function yetishmaydi(z: QatorZanjir): Yetishmovchilik[] {
   const out: Yetishmovchilik[] = [];
   if (z.kirimlar == null) { out.push({ tur: 'korinmaydi', bolim: 'ombor' }); return out; }
   if (z.kirimlar.length === 0) { out.push({ tur: 'kirim_yoq', nomzod: z.nomzodlar?.length ?? 0 }); return out; }
-  const kirimHajm = yigindi2Qatiy(z.kirimlar.map(bogHajmi));
+  const kirimHajm = yigindi2Qatiy(z.kirimlar.filter((k) => k.faol).map(bogHajmi)) ?? (z.kirimlar.some((k) => k.faol) ? null : 0);
   if (z.qator.hajm != null && kirimHajm != null && kirimHajm < z.qator.hajm) out.push({ tur: 'hajm_kam', f2Hajm: z.qator.hajm, kirimHajm });
   for (const k of z.kirimlar) {
+    if (!k.faol) { out.push({ tur: 'kirim_bekor', kirimId: k.kirim_id }); continue; }
     if (k.raqam == null) out.push({ tur: 'raqam_yoq', kirimId: k.kirim_id });
     else if (k.faktura == null) out.push({ tur: 'faktura_yoq', kirimId: k.kirim_id, raqam: k.raqam });
     if (k.faktura?.takror_soni) out.push({ tur: 'faktura_takror', kirimId: k.kirim_id, soni: k.faktura.takror_soni });

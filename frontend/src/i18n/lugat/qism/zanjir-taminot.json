@@ -1,4 +1,9 @@
 {
+  "Ta’minot zanjiri: F-2 qatori, kirim, faktura, to‘lov": { "ru": "Цепочка снабжения: строка Ф-2, приход, счёт-фактура, оплата", "en": "Supply chain: F-2 line, receipt, invoice, payment" },
+  "Yetkazuvchiga qaytarildi": { "ru": "Возвращено поставщику", "en": "Returned to the supplier" },
+  "Hajm va summa qolgani bo‘yicha": { "ru": "Объём и сумма указаны по остатку", "en": "Quantity and amount are for what remains" },
+  "Bu kirim bekor qilingan yoki to‘liq qaytarilgan": { "ru": "Этот приход отменён или полностью возвращён", "en": "This receipt was cancelled or fully returned" },
+  "Kirim #{id} bekor qilingan yoki to‘liq qaytarilgan: bog‘ni oling": { "ru": "Приход №{id} отменён или полностью возвращён: снимите связь", "en": "Receipt #{id} was cancelled or fully returned: remove the link" },
   "{n} ta kirim qatori": { "ru": "строк прихода: {n}", "en": "{n} receipt lines" },
   "{n} ta kirim qatori ikki marta kiritilgan bo‘lishi mumkin": { "ru": "строк прихода, возможно введённых дважды: {n}", "en": "{n} receipt lines may have been entered twice" },
   "{n} tasida narx yo‘q (summaga kirmagan)": { "ru": "без цены: {n} (не вошли в сумму)", "en": "{n} without a price (not included in the sum)" },

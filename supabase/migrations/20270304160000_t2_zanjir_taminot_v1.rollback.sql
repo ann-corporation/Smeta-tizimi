@@ -6,8 +6,10 @@ drop function if exists public.t2_zanjir_navbat_v1(bigint, bigint, bigint, integ
 drop function if exists public.t2_zanjir_qator_v1(bigint, bigint, bigint);
 drop function if exists public._t2_zanjir_kirim_doira_ok(bigint, bigint, bigint);
 drop function if exists public._t2_zanjir_kirim_json(bigint, bigint, boolean);
-drop function if exists public._t2_zanjir_kirim_faol(bigint, bigint, text, text, bigint);
-drop function if exists public._t2_zanjir_kirim_obyekt(bigint, bigint, text, bigint, bigint, bigint);
+drop function if exists public._t2_zanjir_kirimlar(bigint, bigint[]);
+drop function if exists public._t2_zanjir_ajdod(bigint);
+drop function if exists public._t2_zanjir_qaytish(bigint);
+drop function if exists public._t2_zanjir_kirim_obyekt(bigint, bigint[], text, bigint, bigint, bigint);
 drop function if exists public._t2_zanjir_faktura_kalit(text, text);
 drop function if exists public._t2_zanjir_nom_kalit(text);
 drop function if exists public._t2_zanjir_raqam_norm(text);

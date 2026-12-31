@@ -62,6 +62,7 @@ function yetishmovchilikMatni(y: Yetishmovchilik): string {
   switch (y.tur) {
     case 'kirim_yoq': return y.nomzod > 0 ? t('Ombor kirimi bog‘lanmagan: {n} ta mos kirim topildi — pastda bog‘lang', { n: y.nomzod }) : t('Ombor kirimi yo‘q: bu material omborga kirmagan yoki boshqa nom bilan kiritilgan');
     case 'hajm_kam': return t('Hajm yetmaydi: F-2 da {a}, kirimlarda {b}', { a: y.f2Hajm, b: y.kirimHajm });
+    case 'kirim_bekor': return t('Kirim #{id} bekor qilingan yoki to‘liq qaytarilgan: bog‘ni oling', { id: y.kirimId });
     case 'raqam_yoq': return t('Kirim #{id}: faktura raqami yo‘q', { id: y.kirimId });
     case 'narx_yoq': return t('Kirim #{id}: narx yo‘q (QQS siz narx kiritilmagan)', { id: y.kirimId });
     case 'faktura_yoq': return t('Kirim #{id}: «{r}» raqamli faktura hujjati tizimda yo‘q', { id: y.kirimId, r: y.raqam });
@@ -120,7 +121,7 @@ export function TaminotZanjirTortma(p: { kompaniyaId: number; aktQatorId: number
       <aside role="dialog" aria-modal="true" aria-label={t('Ta’minot zanjiri')} className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-border bg-surface shadow-2xl">
         <header className="flex items-start justify-between gap-2 border-b border-border p-4">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-wide text-text-dim">{t('Ta’minot zanjiri')}</p>
+            <p className="text-[11px] uppercase tracking-wide text-text-dim">{t('Ta’minot zanjiri: F-2 qatori, kirim, faktura, to‘lov')}</p>
             <h2 className="truncate text-[15px] font-semibold">
               {z.holat === 'ok' ? <>{z.data.qator.kod && <span className="mr-1.5 text-text-dim">{z.data.qator.kod}</span>}{z.data.qator.nom || t('Nomsiz qator')}</> : t('F-2 qatori')}
             </h2>
@@ -178,6 +179,8 @@ function KirimKarta({ k, z, band, bogBekor, raqamYoz, teg }: {
         <span>{t('Summa (QQS siz)')}: <Pul xarid v={k.summa} /></span>
         <span>{t('Kimdan')}: {k.postavshik ?? t('noma’lum')}</span>
       </div>
+      {k.qaytarilgan != null && k.qaytarilgan > 0 && <p className="text-text-dim">{t('Yetkazuvchiga qaytarildi')}: <Hajm v={k.qaytarilgan} b={k.birligi} />. {t('Hajm va summa qolgani bo‘yicha')}</p>}
+      {!k.faol && <p className="text-warn">{t('Bu kirim bekor qilingan yoki to‘liq qaytarilgan')}</p>}
       <Manba m={k.bog_id != null ? 'qolda' : k.manba} />
       {f.holat === 'farq' && (
         <p className={f.birlikFarq > 0 ? 'text-warn' : 'text-text-dim'} data-testid="zanjir-narx-farq">
@@ -185,8 +188,8 @@ function KirimKarta({ k, z, band, bogBekor, raqamYoz, teg }: {
         </p>
       )}
       {f.holat === 'nomalum' && f.sabab === 'birlik_farq' && <p className="text-text-dim">{t('Birlik har xil — narx solishtirilmadi')}</p>}
-      {k.raqam == null && <RaqamKirit kirimId={k.kirim_id} band={band} saqla={raqamYoz} />}
-      {k.obyekt_id == null && k.obyekt_manba !== 'tegishli_emas' && (
+      {k.faol && k.raqam == null && <RaqamKirit kirimId={k.kirim_id} band={band} saqla={raqamYoz} />}
+      {k.faol && k.obyekt_id == null && k.obyekt_manba !== 'tegishli_emas' && (
         <div className="mt-1 flex flex-wrap gap-1">
           <button type="button" className="fz-btn" disabled={band} onClick={() => teg(k.faktura_kalit ?? kirimTegKalit(k.kirim_id), true)}>{t('Shu obyektga belgilash')}</button>
           <button type="button" className="fz-btn" disabled={band} onClick={() => teg(k.faktura_kalit ?? kirimTegKalit(k.kirim_id), false)}>{t('Tegishli emas')}</button>
@@ -217,8 +220,8 @@ function QatorBolim({ z, band, bogla, bogBekor, raqamYoz, teg, qaytaYukla }: {
               <Qadam n={1} nom="F-2 qatori" holat="bor">
                 <div className="grid grid-cols-3 gap-x-3">
                   <span>{t('Hajm')}: <Hajm v={d.qator.hajm} b={d.qator.birlik} /></span>
-                  <span>{t('Narx (ustamasiz)')}: <Pul v={d.qator.narx} /></span>
-                  <span>{t('Summa (ustamasiz)')}: <Pul v={d.qator.summa} /></span>
+                  <span>{t('Narx (ustamasiz)')}: {d.ruxsat.f2_narx ? <Pul v={d.qator.narx} /> : <span className="text-text-mute">{t('ko‘rinmaydi')}</span>}</span>
+                  <span>{t('Summa (ustamasiz)')}: {d.ruxsat.f2_narx ? <Pul v={d.qator.summa} /> : <span className="text-text-mute">{t('ko‘rinmaydi')}</span>}</span>
                 </div>
                 <small className="block text-[11px] text-text-mute">{t('Manba')}: {t('F-2 №')} {d.qator.akt_raqam || '—'}{d.qator.oy ? ` · ${d.qator.oy.slice(0, 7)}` : ''}</small>
               </Qadam>
