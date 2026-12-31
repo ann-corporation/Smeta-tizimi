@@ -82,6 +82,19 @@ await rolSinovi('F-2 pul belgilari', async ({ S, kim, mumkin, radKod, teng, rost
     const yangi = await qoralama('Q-3', [q(m, 10, 100000)]); rost("yangi F-2 esa yangi usul bilan hisoblanadi", (await akt(yangi))[1] < Q[1], [await akt(yangi), Q]);
   });
 
+  await qadam("summa hajm × narxga teng emas: faqat ogohlantirish (egasi 2026-12-31)", async () => {
+    // 2 × 500 000 = 1 000 000, hujjatda 100 000 000. Tasdiqlovchi ikkala raqamni ko'radi, tasdiq o'tadi, hujjat summasi o'zgarmaydi.
+    const katta = [{ ...q(r['Beton M300'], 2, 500000), certified_amount: 1e8 }, q(r.Ishchi, 10, 10000)], ogoh = (j) => (j.ogohlantirishlar ?? []).filter((x) => x.code === 'SUMMA_HAJM_NARX_FARQ');
+    const o1 = await qoralama('O-0', katta), yub = ogoh((await holatga(pto, o1, 'submitted')).j); await holatga(boss, o1, 'checked'); const ts = await holatga(boss, o1, 'approved'); mumkin('farqli F-2 tasdiqlanadi', ts);
+    const g = ogoh(ts.j)[0]; teng('yuborishda ham, tasdiqda ham bitta ogohlantirish: qator, ikkala raqam va farq', [yub.length, g?.soni, g?.qatorlar.map((x) => [x.qator_id, son(x.summa), son(x.hisob), son(x.farq)])], [1, 1, [[Number(r['Beton M300']), 1e8, 1e6, 99e6]]]);
+    rost('matnda ham ikkala raqam', /Beton M300.*hujjatda 100 000 000\.00, hajm x narx 1 000 000\.00, farq 99 000 000\.00/.test(g?.xabar ?? ''), g?.xabar); teng("hujjatdagi summa o'zgarmadi", (await one('select sum(certified_amount)::float8 s from t2_akt_qator where akt_id = $1', [o1])).s, 1e8 + 1e5);
+    const st = await qoralama('O-S', (await qaytar(o1)).map((x) => ({ ...x, certified_amount: x.qator_id == r['Beton M300'] ? -1e8 : x.certified_amount }))); teng('storno qayta aytmaydi: summasi manbadan', ogoh((await holatga(pto, st, 'submitted')).j), []);
+    const o2 = await qoralama('O-1', [{ ...q(r['Beton M300'], 2, 500000), certified_amount: 1000000.9 }, q(r.Ishchi, 10, 10000)]); teng('yaxlitlash farqi (0,90 so\'m) aytilmaydi', ogoh((await holatga(pto, o2, 'submitted')).j), []);
+    const sim = (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib, ota_id) values ($1, $2, 'mat', 'Sim', 'm', 10, 1000, 10000, 'МАТ', 1, 9300, $3) returning id`, [o, K, S.bolim])).id;
+    const o3 = await qoralama('O-2', [{ ...q(sim, 5, 1000), certified_amount: 7000 }]), v = (await one('select versiya from t2_akt where id = $1', [o3])).versiya, y = await boss.yoz('akt_tasdiqlash', { akt_id: o3, kutilgan_versiya: v, operation_id: uuid() });
+    mumkin('yordamchi yo\'li ham tasdiqlaydi', y); teng('va u ham aytadi', ogoh(y.j.natija ?? y.j).length, 1);
+  });
+
   await qadam('imzolangan jami tiklangandan keyin', async () => {
     const f = await qoralama('T-0', std(3)); await tasdiq(f); const st = await qoralama('T-S', await qaytar(f)); await pto.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: st, blok: String(f), manba: 'storno', podval: null, manba_akt_id: f });
     await sql(`update t2_f2_reestr_jami set kim = 'actor:1', qqssiz = 2500000, qqs_bilan = 2800000 where akt_id = $1 and holat = 'faol'`, [f]);
