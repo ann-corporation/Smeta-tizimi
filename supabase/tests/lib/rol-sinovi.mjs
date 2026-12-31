@@ -6,7 +6,7 @@
 import { readdirSync } from 'node:fs';
 import { sahnaOch } from './rol-sahna.mjs';
 
-const RUXSAT_KOD = /PERMISSION|RUXSAT|ROL_YETARLI|AZO_EMAS|DENIED|FORBIDDEN|WRITE_ROLE|TARGET_SCOPE|BEGONA|TOPILMADI|NOT_FOUND|TOMON_EMAS|DOIRA|OBYEKT_YOQ|ALOQA_YOQ|ROLE|AKTOR|ACTOR|SCOPE|SOD_/i;
+const RUXSAT_KOD = /PERMISSION|RUXSAT|ROL_YETARLI|AZO_EMAS|DENIED|FORBIDDEN|WRITE_ROLE|TARGET_SCOPE|BEGONA|BIRIKTIRILMAGAN|TOPILMADI|NOT_FOUND|TOMON_EMAS|DOIRA|OBYEKT_YOQ|ALOQA_YOQ|ROLE|AKTOR|ACTOR|SCOPE|SOD_/i;
 const qisqa = (x) => { const s = typeof x === 'string' ? x : JSON.stringify(x); return (s ?? 'undefined').slice(0, 420); };
 
 const MIG = readdirSync(new URL('../../migrations/', import.meta.url)); const tushgan = (raqam) => MIG.some((f) => f.startsWith(raqam + '_'));
