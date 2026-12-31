@@ -42,7 +42,7 @@ export async function rolSinovi(rol, fn) {
   if (G.tashqi.length) yoz('qadam', 'tashqi tarmoqqa chiqilmagan', true); // chiqishga urinish bloklangan; ro'yxat hisobotda
   process.stdout.write('\n@@ROL ' + JSON.stringify({ rol, natija, tashqi: [...new Set(G.tashqi)] }) + '\n');
   if (!process.env.SINOV_YIGMA) chop({ rol, natija });
-  process.exit(natija.some((n) => n.holat === 'FAIL' || n.holat === 'TUZALGAN') ? 1 : 0);
+  process.exit(natija.some((n) => n.holat === 'FAIL') ? 1 : 0);
 }
 const BELGI = { PASS: '  ok  ', FAIL: 'XATO  ', MALUM: 'nuqson', TUZALGAN: 'TUZALGAN', SINALMADI: 'sinalmadi' };
 export function chop({ rol, natija }, { qisqa: q = false } = {}) {

@@ -6,7 +6,7 @@
 // Natija: docs/QURUVCHI_YOLI_SINOV.md ga qo'lda o'tkaziladigan hisobot (stdout) + fixtures/quruvchi-yoli/*.json.
 // Qadam holatlari: PASS | FAIL (haqiqiy nuqson yoki kutilmagan) | CANNOT (ishga tushirib bo'lmadi — sabab yoziladi) |
 // KUTADI (faqat SINOV_REJIM=prod: tuzatish repoda bor, prodga hali qo'llanmagan). FAIL yoki CANNOT bo'lsa chiqish kodi 1.
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { readdirSync, mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { bazaQur } from './lib/quruvchi-bootstrap.mjs';
@@ -62,10 +62,17 @@ async function rpc(nom, args, capture) {
     return res;
   }
 }
-const fixList = [];
+const fixList = []; const fixFarq = []; const fixBugun = new Map();
 function saqla(fayl, nom, args, natija) {
-  const f = `${fayl}.json`; fixList.push(f); if (!FIX_YOZ) return;
-  writeFileSync(FIX + f, JSON.stringify({ rpc: nom, args, ...natija }, null, 2));
+  const f = `${fayl}.json`; fixList.push(f); const matn = JSON.stringify({ rpc: nom, args, ...natija }, null, 2);
+  if (FIX_YOZ) writeFileSync(FIX + f, matn); else fixBugun.set(f, matn); // bitta nomga ikki yozuvda oxirgisi qoladi
+}
+/** Saqlangan namuna bugungi javob bilan bir xilmi (vaqt va tasodifiy uuid/xesh dan tashqari). Farq — sayt sinovi eski shaklni sinayotgani. */
+function solishtir(f, matn) {
+  const tekis = (x) => JSON.stringify(JSON.parse(x)).replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '<vaqt>').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '<uuid>').replace(/\b[0-9a-f]{32,64}\b/g, '<xesh>').replace(/"bugun":"[\d-]+"/g, '"bugun":"<vaqt>"');
+  if (!existsSync(FIX + f)) { fixFarq.push(`${f}: saqlanmagan`); return; }
+  const a = tekis(readFileSync(FIX + f, 'utf8')), b = tekis(matn); if (a === b) return;
+  let i = 0; while (a[i] === b[i]) i++; fixFarq.push(`${f}: saqlangan …${a.slice(Math.max(0, i - 40), i + 60)}… bugun …${b.slice(Math.max(0, i - 40), i + 60)}…`);
 }
 const sql = async (s, p = []) => (await db.query(s, p)).rows;
 const one = async (s, p = []) => (await sql(s, p))[0];
@@ -99,7 +106,7 @@ const eq = (a, b, nom, ex = {}) => tek(JSON.stringify(a) === JSON.stringify(b), 
 const rad = (r) => r.threw || r.v?.ok === false;       // rad etildi (xato yoki ok:false)
 const kod = (r) => r.threw ? (/PERMISSION_DENIED|42501|WRITE_ROLE|faol a'zosi|SUPERADMIN|DENIED/i.test(r.msg) ? 'RUXSAT' : r.msg.slice(0, 80)) : r.v?.code;
 
-export { db, rpc, sql, one, num, tiyin, lit, op, opOf, qadam, tek, eq, cannot, rad, kod, saqla, qadamlar, nuqsonlar, boot, bootMs, T0, FIX, fixList };
+export { db, rpc, sql, one, num, tiyin, lit, op, opOf, qadam, tek, eq, cannot, rad, kod, saqla, qadamlar, nuqsonlar, boot, bootMs, T0, FIX, fixList, fixFarq };
 const S = {}; // senariy holati (id lar)
 
 // =====================================================================================================================
@@ -330,7 +337,7 @@ await qadam('10', 'ish jurnali (mijoz agregati: t2_akt/t2_akt_qator fakt qatorla
   const r = await sql(`select a.id, a.oy, a.sana, aq.qator_id, aq.hajm, aq.summa from t2_akt a join t2_akt_qator aq on aq.akt_id = a.id where a.obyekt_id = $1 and a.tur = 'fakt' and a.holat <> 'bekor' order by a.id`, [S.o]);
   eq(r.length, 2, '2 ta jurnal yozuvi');
   eq(r.map((x) => num(x.hajm)), [6, 12], 'jurnal hajmlari');
-  if (FIX_YOZ) writeFileSync(FIX + '10-ish-jurnali-qatorlar.json', JSON.stringify({ rpc: 'TABLE t2_akt+t2_akt_qator (mijoz o\'qiydi)', rows: r }, null, 2)); fixList.push('10-ish-jurnali-qatorlar.json');
+  const jm = JSON.stringify({ rpc: 'TABLE t2_akt+t2_akt_qator (mijoz o\'qiydi)', rows: r }, null, 2); if (FIX_YOZ) writeFileSync(FIX + '10-ish-jurnali-qatorlar.json', jm); else fixBugun.set('10-ish-jurnali-qatorlar.json', jm); fixList.push('10-ish-jurnali-qatorlar.json');
   // Fakt qatorida narx saqlanmaydi (narx F-2 da qayd etiladi): summa = null (noma'lum), 0 EMAS.
   eq(r.map((x) => x.summa), [null, null], 'fakt qator summasi noma\'lum = null (0 emas)');
 });
@@ -624,4 +631,9 @@ const jamla = () => {
 };
 if (process.env.SINOV_BOOT_JSON && boot.st) writeFileSync(process.env.SINOV_BOOT_JSON, JSON.stringify({ tartib: boot.st.tartib, xatolar: boot.st.xatolar.map(({ toliq, ...x }) => x), jurnal: boot.jurnal }, null, 1));
 console.log(JSON.stringify({ qadamlar, nuqsonlar, boot: { snap: boot.snap, yiqildi: boot.st?.yiqildi, ibora: boot.st?.ibora, fayl: boot.st?.fayl, ms: bootMs }, jami: jamla(), ms: Date.now() - T0 }, null, 1));
-process.exitCode = jamla().FAIL + jamla().CANNOT ? 1 : 0;
+// Namunalar (frontend/src/api/quruvchi-yoli-fixtures.test.ts shularni o'qiydi) bugungi javobdan orqada qolmasin; yangilash: SINOV_FIXTURE_YOZ=1. Eski rejimda (prod) va qadam yiqilganda solishtirilmaydi.
+const fixTekshir = process.env.SINOV_REJIM !== 'prod' && !FIX_YOZ && !(jamla().FAIL + jamla().CANNOT);
+if (fixTekshir) for (const [f, m] of fixBugun) solishtir(f, m);
+if (fixTekshir) for (const f of readdirSync(FIX)) if (f.endsWith('.json') && !fixList.includes(f)) fixFarq.push(`${f}: endi yozilmaydi`);
+if (fixTekshir && fixFarq.length) console.error(`Namuna eskirgan (${fixFarq.length}):\n  ` + fixFarq.join('\n  '));
+process.exitCode = jamla().FAIL + jamla().CANNOT + (fixTekshir ? fixFarq.length : 0) ? 1 : 0;

@@ -22,7 +22,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi
-`{ nuqson: 'R-XXX-n sabab' }` hozir yiqilishi kutilgan tekshiruv. **Nuqson tuzalsa sinov `TUZALGAN` deb yiqiladi**: tuzatgan PR shu belgini olib tashlaydi. Yangi yiqilishni belgi bilan yashirmang: yo tuzating, yo egasiga topilma qilib yozing.
+`{ nuqson: 'R-XXX-n sabab' }` hozir yiqilishi kutilgan tekshiruv. Nuqson tuzalsa sinov uni `TUZALGAN` deb nomma-nom chiqaradi, lekin yiqilmaydi (parallel ishlar bir-birini qizil qilmasin): tuzatgan PR yoki undan keyingisi belgini olib tashlaydi, shundan keyin orqaga qaytsa sinov yiqiladi. Yangi yiqilishni belgi bilan yashirmang: yo tuzating, yo egasiga topilma qilib yozing.
 
 ## Shu ishda tuzatildi
 | Nima edi | Qayerda |

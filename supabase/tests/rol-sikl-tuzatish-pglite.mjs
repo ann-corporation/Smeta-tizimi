@@ -2,7 +2,8 @@
 // Yuritish: PGLITE_DIR=<@electric-sql/pglite> node supabase/tests/rol-sikl-tuzatish-pglite.mjs   (xatti-harakat: rol-sikl-pglite.mjs)
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { bazaQur } from './lib/quruvchi-bootstrap.mjs';
+import { bazaQur, kutayotganmi } from './lib/quruvchi-bootstrap.mjs';
+import { fayllar } from './lib/migratsiya-yuklash.mjs';
 
 const D = process.env.PGLITE_DIR; if (!D) throw new Error('PGLITE_DIR kerak');
 const { PGlite } = await import(pathToFileURL(`${D}/dist/index.js`)); const { pg_trgm } = await import(pathToFileURL(`${D}/dist/contrib/pg_trgm.js`));
@@ -14,11 +15,16 @@ let xato = 0; const ok = (nom, s, izoh = '') => { if (!s) xato++; console.log(`$
 
 const { db } = await bazaQur(PGlite, { rejim: 'prod', ext: { pg_trgm } });
 const rasm = async () => (await db.query(`select oid::regprocedure::text f, pg_get_functiondef(oid) d, proacl::text a from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1) order by 1`, [FN])).rows;
+// Tartib: 014500 siz qo'llanmaydi va hech narsani o'zgartirmaydi; kutayotgan oldingi migratsiyalar raqam bo'yicha qo'yilgach qo'llanadi.
+const prod = await rasm(); const rad = await db.exec(o('')).then(() => '', (e) => e.message); await db.exec('rollback').catch(() => {});
+ok("20270212014500 dan oldin qo'llansa to'xtaydi", /ROL_SIKL_TARTIB/.test(rad) && JSON.stringify(await rasm()) === JSON.stringify(prod), rad);
+for (const f of fayllar.filter((x) => kutayotganmi(x) && x < NOM)) { await db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8')); await db.exec('reset role; set search_path = public'); }
 const eski = await rasm(); ok('14 funksiya prodda bitta nusxada', eski.length === FN.length, eski.map((x) => x.f).join());
 await db.exec(o('')); const yangi = await rasm();
 ok('hammasi yangilandi', yangi.every((x, i) => x.d !== eski[i].d), yangi.filter((x, i) => x.d === eski[i].d).map((x) => x.f).join());
 ok('grantlar saqlandi', yangi.every((x, i) => x.a === eski[i].a));
-const acc = (await db.query(o('.acceptance'))).rows.filter((x) => x.nom !== 'anon yopiq'); // eski funksiya grantlari sinov bazasida yo'q, prodda tekshiriladi ok(`acceptance (${acc.length} qator)`, acc.length >= 12 && acc.every((x) => x.ok), JSON.stringify(acc.filter((x) => !x.ok)));
+const acc = (await db.query(o('.acceptance'))).rows.filter((x) => x.nom !== 'anon yopiq'); // eski funksiya grantlari sinov bazasida yo'q, prodda tekshiriladi
+ok(`acceptance (${acc.length} qator)`, acc.length >= 12 && acc.every((x) => x.ok), JSON.stringify(acc.filter((x) => !x.ok)));
 await db.exec(o('')); ok("takror qo'llash o'zgartirmaydi", JSON.stringify(await rasm()) === JSON.stringify(yangi));
 await db.exec(o('.rollback')); ok('rollback aynan eski holat', JSON.stringify(await rasm()) === JSON.stringify(eski));
 await db.exec(o('.rollback')); ok('takror rollback xavfsiz', JSON.stringify(await rasm()) === JSON.stringify(eski));

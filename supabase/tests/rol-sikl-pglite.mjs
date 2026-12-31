@@ -30,16 +30,18 @@ try {
   const navbat = [...ish]; await Promise.all(Array.from({ length: Math.min(availableParallelism(), 4) }, async () => { while (navbat.length) await bittasi(navbat.shift()); }));
 } finally { if (oz) rmSync(kesh, { recursive: true, force: true }); }
 
-const birik = new Map(); for (const r of hammasi) { if (!birik.has(r.rol)) birik.set(r.rol, []); birik.get(r.rol).push(...r.natija); }
+let tuzalgan = 0; const birik = new Map(); for (const r of hammasi) { if (!birik.has(r.rol)) birik.set(r.rol, []); birik.get(r.rol).push(...r.natija); }
 const son = (l, h) => l.filter((n) => n.holat === h).length; const satr = [];
 for (const [rol, natija] of [...birik].sort(([a], [b]) => a.localeCompare(b))) {
   chop({ rol, natija }, { qisqa: process.env.SINOV_BATAFSIL !== '1' });
-  const y = son(natija, 'FAIL') + son(natija, 'TUZALGAN'); xato += y;
-  satr.push([rol, son(natija, 'PASS'), y, son(natija, 'MALUM'), son(natija, 'SINALMADI')]);
+  const y = son(natija, 'FAIL'); xato += y; tuzalgan += son(natija, 'TUZALGAN');
+  satr.push([rol, son(natija, 'PASS') + son(natija, 'TUZALGAN'), y, son(natija, 'MALUM'), son(natija, 'SINALMADI')]);
 }
 const jami = satr.reduce((a, s) => a.map((x, i) => (i ? x + s[i] : x)), ['JAMI', 0, 0, 0, 0]);
 const jadval = ['| Rol | O\'tdi | Yiqildi | Ma\'lum nuqson | Sinalmadi |', '|---|---|---|---|---|', ...[...satr, jami].map((s) => `| ${s.join(' | ')} |`)].join('\n');
 console.log(`\n${jadval}\n\n${((Date.now() - T0) / 1000).toFixed(1)} s, rejim: ${rejim}`);
+// Tuzatgan PR yiqilmaydi (o'n ishdan biri nuqsonni yopsa, qolganlarini qizil qilmasin), lekin belgisi olib tashlanmaguncha har yurishda aytiladi.
+if (tuzalgan) console.log(`\n${tuzalgan} ta ma'lum nuqson TUZALGAN (yuqorida nomma-nom): rollar/*.mjs dagi nuqson belgisini olib tashlang.`);
 if (process.env.SINOV_JSON) writeFileSync(process.env.SINOV_JSON, JSON.stringify([...birik], null, 1));
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Har rol, butun sikl (${rejim})\n\n${jadval}\n`);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Har rol, butun sikl (${rejim})\n\n${jadval}\n${tuzalgan ? `\nTuzalgan nuqson belgisi qolgan: ${tuzalgan}\n` : ''}`);
 process.exit(xato ? 1 : 0);

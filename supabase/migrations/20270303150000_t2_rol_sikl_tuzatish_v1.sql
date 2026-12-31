@@ -6,6 +6,13 @@
 begin;
 set local lock_timeout = '5s';
 
+-- Tartib: 20270212014400, 20270212014500, keyin shu. 014500 t2_aosr_yoz_v2 ning eski tanasini md5 bilan talab qiladi: bu fayl oldin qo'llansa u to'xtab qolardi.
+do $t$ begin
+  if not exists (select 1 from pg_proc where oid = to_regprocedure('public.t2_aosr_yoz_v2(bigint,bigint,jsonb,bigint,integer,uuid,text)') and position('himoya_2_20270212014500' in prosrc) > 0) then
+    raise exception 'ROL_SIKL_TARTIB: avval 20270212014500_t2_himoya_2_v1 qo''llansin';
+  end if;
+end $t$;
+
 create or replace function pg_temp.rol_yama(p_fn text, p_juft text[]) returns void language plpgsql as $y$
 declare v_fn oid; d text; i integer;
 begin
@@ -68,7 +75,7 @@ select pg_temp.rol_yama('public.t2_zayavka_xarid_oldim_v1', array[
 select pg_temp.rol_yama('public.t2_zayavka_navbatim_v1', array[
   array[$eski$coalesce((select sum(x.miqdor) from public.t2_zayavka_xarid x$eski$, $yangi$coalesce((select sum(case when x.holat = 'keldi' then least(x.miqdor, coalesce(x.keldi_miqdor, x.miqdor)) else x.miqdor end) from public.t2_zayavka_xarid x$yangi$]]);
 
--- АОСР: nazoratchi qabul qilgan akt matni asosiy forma va eski yozish yo'li bilan ham o'zgarmaydi. Eski yo'lda faqat imzolangan nusxa (pdf_url) qo'shiladi.
+-- АОСР: nazoratchi qabul qilgan akt matni asosiy forma va eski yozish yo'li bilan ham o'zgarmaydi. Eski yo'lda faqat hali yo'q imzolangan nusxa (pdf_url) qo'shiladi, borini va izohni almashtirib bo'lmaydi.
 select pg_temp.rol_yama('public.t2_aosr_yoz_v2(bigint,bigint,jsonb,bigint,integer,uuid,text)', array[
   array[$eski$    if m ? 'holat' and (m->>'holat') = 'tasdiqlangan' and v_holat is distinct from 'tasdiqlangan' then$eski$, $yangi$    -- Qarshi tomon qabul qilgan akt muzlagan (aosr_tahrir_v1 bilan bir xil qoida): faqat o'zgarishsiz saqlash o'tadi.
     if v_holat = 'tasdiqlangan' and exists (select 1 from t2_aosr a, jsonb_each_text(m) e
@@ -84,7 +91,8 @@ select pg_temp.rol_yama('public.t2_aosr_yoz', array[
     IF EXISTS (SELECT 1 FROM t2_aosr a WHERE a.id = p_id AND a.holat = 'tasdiqlangan') THEN
       IF p_pdf_url IS NULL OR EXISTS (SELECT 1 FROM t2_aosr a WHERE a.id = p_id AND (COALESCE(p_raqam, a.raqam) IS DISTINCT FROM a.raqam OR COALESCE(p_ish_nomi, a.ish_nomi) IS DISTINCT FROM a.ish_nomi
            OR COALESCE(p_boshlanish_sana, a.boshlanish_sana) IS DISTINCT FROM a.boshlanish_sana OR COALESCE(p_tugash_sana, a.tugash_sana) IS DISTINCT FROM a.tugash_sana
-           OR COALESCE(p_bajarilgan, a.bajarilgan) IS DISTINCT FROM a.bajarilgan)) THEN
+           OR COALESCE(p_bajarilgan, a.bajarilgan) IS DISTINCT FROM a.bajarilgan
+           OR COALESCE(p_izoh, a.izoh) IS DISTINCT FROM a.izoh OR (NULLIF(a.pdf_url, '') IS NOT NULL AND p_pdf_url IS DISTINCT FROM a.pdf_url))) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'TASDIQLANGAN', 'error', 'Tasdiqlangan akt o''zgartirilmaydi');
       END IF;
       p_holat := NULL;

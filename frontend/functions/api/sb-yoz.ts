@@ -22,6 +22,7 @@
  */
 import { tokenJavobTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
+import { writeCommandPermission } from '../_shared/write-command-policy';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
@@ -4397,8 +4398,11 @@ export const onRequestPost: PagesFunction<{
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
       /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
-      const platforma = sess.rol === 'superadmin' && (!targets.size || dataPermission(amal,true,so).startsWith('control.global'));
-      if (!platforma) {
+      const kerak = writeCommandPermission(amal, so);
+      const platforma = sess.rol === 'superadmin' && (!targets.size || kerak.startsWith('control.global'));
+      if (kerak.includes('|') && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad
+        if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      } else if (!platforma) {
         if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       }
     }

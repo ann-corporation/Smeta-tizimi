@@ -60,6 +60,9 @@ await rolSinovi('texnazorat', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   radKod("tasdiqlangan akt tahrirlanmaydi (aosr_tahrir)", await pto.yoz('aosr_tahrir_v1', { aosr_id: A, maydon: { materiallar: 'A240' }, dry_run: false }), 'TASDIQLANGAN'); radKod("bog'langan hajm ham o'zgarmaydi", await pto.yoz('aosr_bog_hajm_v1', { aosr_id: A, bog: [{ qator_id: S.ishA.id, hajm: 10 }] }), 'TASDIQLANGAN');
   await pto.yoz('aosr_yoz_v2', { id: A, obyekt_id: S.o, malumot: { materiallar: 'A240' }, kutilgan_versiya: (await akt(A)).versiya }); await pto.yoz('aosr_yoz', { id: A, obyekt_id: S.o, ish_nomi: 'Boshqa ish', kutilgan_versiya: (await akt(A)).versiya });
   const am = await one('select ish_nomi, materiallar, holat from t2_aosr where id = $1', [A]); teng("qabul qilingan akt matni saqlandi: material (aosr_yoz_v2)", am.materiallar, 'A500'); teng('qabul qilingan akt matni saqlandi: ish nomi (aosr_yoz)', am.ish_nomi, 'Armatura karkasi');
+  const eskiYol = async (b) => pto.yoz('aosr_yoz', { id: A, obyekt_id: S.o, ...b, kutilgan_versiya: (await akt(A)).versiya }), nusxa = () => one('select pdf_url, izoh from t2_aosr where id = $1', [A]);
+  mumkin('imzolangan nusxa birinchi marta biriktiriladi', await eskiYol({ pdf_url: 'imzolangan.pdf' })); radKod('biriktirilgan nusxa almashtirilmaydi', await eskiYol({ pdf_url: 'boshqa.pdf' }), 'TASDIQLANGAN');
+  radKod('nusxa bilan birga izoh ham almashtirilmaydi', await eskiYol({ pdf_url: 'imzolangan.pdf', izoh: 'keyin yozilgan izoh' }), 'TASDIQLANGAN'); teng('nusxa va izoh joyida', await nusxa(), { pdf_url: 'imzolangan.pdf', izoh: null });
   teng("nazoratchi tomonda butunlik belgisi", (await ol(men, 'taqdim', { taqdim_id: t2 })).j.butunlik_ok, true);
 
   // ── 5. tekshiruv (sayt tashrifi) -> predpisaniya
