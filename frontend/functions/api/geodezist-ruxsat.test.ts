@@ -63,6 +63,9 @@ const chaqirildi = (nom: string) => rpclar.find((x) => x.nom === nom);
 
 const SXEMA = { amal: 'aosr_ijro_sxema_yoz_v1', obyekt_id: 21, qator_id: 5, malumot: { nom: 'Sxema', chizdi_fio: 'Sinov', chetlanishlar: [] } };
 const AKT = { amal: 'aosr_ijro_geodez_yoz_v1', obyekt_id: 21, malumot: { tur: 'syomka', raqam: 'IS-1', nuqtalar: [{ nom: 'A1', x_l: '1' }] } };
+const HAJM = { amal: 'aosr_ijro_hajm_yoz_v1', obyekt_id: 21, malumot: { raqam: 'H-1', sana: '2027-03-01', joy: 'Kotlovan', usul: 'setka', kiritma: { a: '10', b: '10', ustun: 2, qator: 2, tugunlar: [{ z1: '1', z2: '2' }, { z1: '1', z2: '2' }, { z1: '1', z2: '2' }, { tashqi: true }] } } };
+const HAJM_TAKLIF = { amal: 'aosr_ijro_hajm_holat_v1', hajm_id: 3, hajm_amal: 'taklif', malumot: { qator_id: 5, olchov: 'kesish' } };
+const CHOKISH = { amal: 'aosr_ijro_chokish_yoz_v1', obyekt_id: 21, chokish_amal: 'olchov', malumot: { sana: '2027-03-01', reper: 'Rp-1', olchovlar: [{ marka_id: 1, h: '100,1' }] } };
 const BEKOR = { amal: 'aosr_ijro_bekor_v1', tur: 'sxema', yozuv_id: 3, sabab: 'Xato o‘lchov' };
 
 describe('geodezist: mumkin', () => {
@@ -74,11 +77,16 @@ describe('geodezist: mumkin', () => {
     expect(rpclar.at(-1)!.args).toMatchObject({ p_obyekt_id: '21' });
     expect((await oqi({ soro: 'aosr_ijro_geodezist_reja_v1', kompaniya_id: 8, obyekt_id: 21 })).json.ok).toBe(true);
   });
+  it('hajm va cho‘kish o‘qiladi; yozuv_id faqat musbat butun son', async () => {
+    expect((await oqi({ soro: 'aosr_ijro_geodezist_hajm_v1', kompaniya_id: 8, obyekt_id: 21, yozuv_id: 4 })).json.ok).toBe(true); expect(rpclar.at(-1)!.args).toEqual({ p_actor_id: '7', p_kompaniya_id: '8', p_obyekt_id: '21', p_yozuv_id: '4' });
+    expect((await oqi({ soro: 'aosr_ijro_geodezist_chokish_v1', kompaniya_id: 8, obyekt_id: 21 })).json.ok).toBe(true);
+    rpclar = []; expect((await oqi({ soro: 'aosr_ijro_geodezist_hajm_v1', kompaniya_id: 8, obyekt_id: 21, yozuv_id: '4 or 1' })).json.ok).toBe(false); expect(chaqirildi('t2_aosr_ijro_geodezist_hajm_v1')).toBeUndefined();
+  });
   it('migratsiya qo‘llanmagan - sababli javob', async () => {
     funksiyaYoq = true;
     expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8 })).json.code).toBe('FUNKSIYA_YOQ');
   });
-  it.each([['sxema', SXEMA], ['geodezik akt', AKT], ['bekor', BEKOR]])('%s yozadi', async (_n, b) => {
+  it.each([['sxema', SXEMA], ['geodezik akt', AKT], ['bekor', BEKOR], ['hajm hisobi', HAJM], ['hajm taklifi', HAJM_TAKLIF], ['cho‘kish o‘lchovi', CHOKISH]])('%s yozadi', async (_n, b) => {
     const { status, json: j } = await yozish(b);
     expect([status, j.ok]).toEqual([200, true]);
     expect(chaqirildi('t2_' + b.amal)!.args).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8 });
@@ -107,12 +115,14 @@ describe('geodezist: mumkin emas', () => {
       expect(requestPermission(api, m, {}, new URLSearchParams())!.split('|').some((p) => GEODEZIST.includes(p)), api).toBe(false);
   });
   it('boshqa kompaniya obyekti va kompaniyasi', async () => {
-    expect((await yozish({ ...SXEMA, obyekt_id: 99 })).status).toBe(403); expect((await yozish({ ...SXEMA, kompaniya_id: 9 })).status).toBe(403);
+    for (const b of [SXEMA, HAJM, CHOKISH]) expect((await yozish({ ...b, obyekt_id: 99 })).status, b.amal).toBe(403); expect((await yozish({ ...SXEMA, kompaniya_id: 9 })).status).toBe(403);
     expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 9 })).status).toBe(403); expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8, obyekt_id: 99 })).status).toBe(403);
     expect(rpclar.some((x) => x.nom.includes('aosr_ijro'))).toBe(false);
   });
   it.each(['usta', 'omborchi', 'kuzatuvchi', 'qorovul'])('%s ekranni ham, yozuvni ham ololmaydi', async (r) => {
     rol = r; expect((await yozish(SXEMA)).status).toBe(403); expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8 })).status).toBe(403);
+    for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) expect((await yozish(b)).status, b.amal).toBe(403);
+    for (const soro of ['aosr_ijro_geodezist_hajm_v1', 'aosr_ijro_geodezist_chokish_v1']) expect((await oqi({ soro, kompaniya_id: 8, obyekt_id: 21 })).status, soro).toBe(403);
   });
 });
 

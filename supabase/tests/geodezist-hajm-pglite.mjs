@@ -1,7 +1,7 @@
 // SYOMKADAN HAJM (20270304120000): hisob formulalari, smeta birligi, faktga taklif va tasdiq zanjiri, huquqlar, rollback. Hamma migratsiya yuklangan toza
 // bazada, HAQIQIY rollar va HAQIQIY fakt yozuvchisi bilan. PGLITE_DIR - paket papkasi; GEO_SNAP - (ixtiyoriy) tayyor baza nusxasi. Sintetik qatorlar.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -50,6 +50,20 @@ for (const [u, p, kod] of [['setka', { ...setka(10, 10, [[1, 1], [1, 1]]), tugun
   ['kesim', { kesimlar: [{ pk: '0', f_kesish: '1' }, { pk: '1', f_kesish: '1', f_tokish: '0' }] }, 'OTMETKA'], ['qatlam', { maydon: '10', nuqtalar: [{ z1: '2', z2: '1' }] }, 'QALINLIK'], ['qatlam', { maydon: '10', nuqtalar: [{ h_mm: 'abc' }] }, 'SON'],
   ['dastur', { dastur: 'Boshqa' }, 'SHAKL'], ['boshqa', {}, 'USUL']]) await assert.rejects(hisob(u, p), (e) => e.message === kod, `${u}: ${kod}`);
 ok('hisob: kvadratlar, uchburchak, kesim, qatlam, dastur; noma\'lum otmetka rad');
+
+// ── EKRAN = SERVER ── Bitta namuna faylini ikki tomon ham tekshiradi: bu yerda server, geodezist-hajm.test.ts da ekran hisobi. GEO_NAMUNA=yoz - namunani qayta yaratish.
+const namunaFayl = new URL('../../frontend/src/lib/quruvchi/geodezist-hajm.namuna.json', import.meta.url);
+if (process.env.GEO_NAMUNA === 'yoz') {
+  let urug = 7; const tas = (a, b, k = 3) => { urug = (urug * 48271) % 2147483647; return Number((a + (urug / 2147483647) * (b - a)).toFixed(k)); }; const kor = [];
+  for (let i = 0; i < 24; i++) { const ustun = 2 + (i % 4), qator = 2 + (i % 3); const tugunlar = Array.from({ length: ustun * qator }, (_, m) => (m > 1 && tas(0, 1) < 0.18 ? { tashqi: true } : { z1: String(tas(98, 102)), z2: String(i % 5 === 0 ? tas(95, 98) : tas(98, 102)) })); kor.push(['setka', { a: String(tas(5, 25, 1)), b: String(tas(5, 25, 1)), ustun, qator, tugunlar }]); }
+  for (let i = 0; i < 12; i++) { let pk = 0; kor.push(['kesim', { kesimlar: Array.from({ length: 2 + (i % 4) }, () => { pk += tas(5, 60, 2); let o = -5; return i % 4 === 3 ? { pk: String(pk.toFixed(2)), f_kesish: String(tas(0, 9)), f_tokish: String(tas(0, 9)) } : { pk: String(pk.toFixed(2)), nuqtalar: Array.from({ length: 2 + (i % 5) }, () => { o += tas(0.5, 3, 2); return { o: String(o.toFixed(2)), z1: String(tas(98, 101)), z2: String(tas(98, 101)) }; }) }; }) }]); }
+  for (let i = 0; i < 12; i++) kor.push(['qatlam', { ...(i % 2 ? { maydon: String(tas(50, 5000, 2)) } : { uzunlik: String(tas(10, 900, 2)), eni: String(tas(3, 15, 2)) }), nuqtalar: Array.from({ length: 1 + (i % 6) }, (_, j) => (j % 2 ? { h_mm: String(tas(120, 260, 1)) } : { z1: '100', z2: String((100 + tas(0.12, 0.26)).toFixed(3)) })) }]);
+  const chiq = []; for (const [usul, kiritma] of kor) { let j; try { j = await hisob(usul, kiritma); } catch (e) { j = { xato: e.message }; } chiq.push({ usul, kiritma, server: { kesish: j.kesish ?? null, tokish: j.tokish ?? null, maydon: j.maydon ?? null, ortacha_mm: j.ortacha_mm ?? null, xato: j.xato ?? null } }); }
+  writeFileSync(namunaFayl, `[\n${chiq.map((x) => JSON.stringify(x)).join(',\n')}\n]\n`);
+}
+const namuna = JSON.parse(readFileSync(namunaFayl, 'utf8')); assert.ok(namuna.length >= 40);
+for (const [i, x] of namuna.entries()) { let j; try { j = await hisob(x.usul, x.kiritma); } catch (e) { j = { xato: e.message }; } assert.deepEqual({ kesish: j.kesish ?? null, tokish: j.tokish ?? null, maydon: j.maydon ?? null, ortacha_mm: j.ortacha_mm ?? null, xato: j.xato ?? null }, x.server, `namuna ${i}`); }
+ok(`ekran bilan bitta namuna: ${namuna.length} ta hisob`);
 
 const birlik = async (b) => (await one('select public._t2_aosr_ijro_birlik_v1($1) r', [b])).r;
 for (const [b, a, k] of [['м3', 'm3', 1], ['1000М3 ГРУНТА', 'm3', 1000], ['100 М3', 'm3', 100], ['1 000 м³', 'm3', 1000], ['M3', 'm3', 1], ['М2', 'm2', 1], ['1000 м² покрытия', 'm2', 1000], ['Т', 't', 1], ['100 т', 't', 100], ['тонна', 't', 1]]) assert.deepEqual(await birlik(b), { asos: a, koef: k }, b);

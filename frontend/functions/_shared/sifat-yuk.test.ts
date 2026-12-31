@@ -62,6 +62,22 @@ describe('sifat-yuk', () => {
     expect(dataPermission('aosr_ijro_royxat_v1', false)).toBe('document.read');
   });
 
+  it('hajm hisobi: faqat oq ro‘yxat, buzuq qator bo‘lsa butun so‘rov rad (jimgina tashlanmaydi)', () => {
+    const t = (x: unknown) => sifatYuk('aosr_ijro_hajm_yoz_v1', { kompaniya_id: 5, obyekt_id: 10, operation_id: OP, malumot: { raqam: 'H-1', kesish_m3: 999, usul: 'setka', kiritma: { a: '10', b: '10', ustun: 2, qator: 2, tugunlar: x } } }, 42);
+    const y = t([{ z1: '1', z2: '2', begona: 1 }, { tashqi: true }]) as Record<string, any>;
+    expect(y.p_malumot).toEqual({ raqam: 'H-1', usul: 'setka', kiritma: { a: '10', b: '10', ustun: 2, qator: 2, tugunlar: [{ z1: '1', z2: '2' }, { tashqi: true }] } });
+    for (const x of [undefined, [], 'x', [{ z1: '1', z2: '2' }, 5], Array.from({ length: 2001 }, () => ({ z1: '1', z2: '2' }))]) expect(typeof t(x)).toBe('string');
+    expect(typeof sifatYuk('aosr_ijro_hajm_yoz_v1', { kompaniya_id: 5, obyekt_id: 10, operation_id: OP, malumot: { usul: 'constructor', kiritma: {} } }, 42)).toBe('string');
+    const kes = sifatYuk('aosr_ijro_hajm_yoz_v1', { kompaniya_id: 5, obyekt_id: 10, operation_id: OP, malumot: { usul: 'kesim', kiritma: { kesimlar: [{ pk: '0', nuqtalar: [{ o: '0', z1: '1', z2: '2' }, null] }] } } }, 42); expect(typeof kes).toBe('string');
+  });
+  it('taklif va cho‘kish: noma’lum amal o‘tmaydi', () => {
+    expect(sifatYuk('aosr_ijro_hajm_holat_v1', { kompaniya_id: 5, hajm_id: 3, hajm_amal: 'taklif', operation_id: OP, malumot: { qator_id: 8, olchov: 'kesish', taklif_hajm: 5 } }, 42)).toMatchObject({ p_hajm_id: 3, p_amal: 'taklif', p_malumot: { qator_id: 8, olchov: 'kesish' } });
+    expect((sifatYuk('aosr_ijro_hajm_holat_v1', { kompaniya_id: 5, hajm_id: 3, hajm_amal: 'taklif', operation_id: OP, malumot: { taklif_hajm: 5 } }, 42) as any).p_malumot.taklif_hajm).toBeUndefined();
+    expect(typeof sifatYuk('aosr_ijro_hajm_holat_v1', { kompaniya_id: 5, hajm_id: 3, hajm_amal: 'tasdiqla', operation_id: OP }, 42)).toBe('string');
+    expect(typeof sifatYuk('aosr_ijro_chokish_yoz_v1', { kompaniya_id: 5, obyekt_id: 10, chokish_amal: 'ochir', operation_id: OP, malumot: {} }, 42)).toBe('string');
+    expect(typeof sifatYuk('aosr_ijro_chokish_yoz_v1', { kompaniya_id: 5, obyekt_id: 10, chokish_amal: 'olchov', operation_id: OP, malumot: { olchovlar: [{ marka_id: 1 }, 'x'] } }, 42)).toBe('string');
+  });
+
   it('tenant: kirim, АОСР, ish, fayl, protokol egalari tekshiriladi', () => {
     const y = sifatYuk('sklad_kirish_nazorat_yoz_v1', { kompaniya_id: 5, obyekt_id: 10, harakat_id: 77, qator_id: 8, document_id: 9, protokol_id: 4, operation_id: OP, malumot: { natija: 'qabul' } }, 42) as Record<string, unknown>;
     const t = yozishTalablari('sklad_kirish_nazorat_yoz_v1', y);

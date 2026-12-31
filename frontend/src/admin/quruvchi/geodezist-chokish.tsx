@@ -12,7 +12,8 @@ import { chokishOqi, chokishXulosa, otmetkaImport, yozishFarqi, type Chokish, ty
 import { sonOqi } from '../../lib/quruvchi/geodezist-hajm';
 import { chokishHujjat } from '../../lib/quruvchi/geodezist-hujjat';
 import { Katta } from '../darvoza/qismlar';
-import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, Maydon, SababliAmal, son, useGeoMalumot, useQoralama } from './geodezist-umumiy';
+import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, Maydon, SababliAmal, son } from './geodezist-umumiy';
+import { useGeoMalumot, useQoralama } from './useGeoMalumot';
 import type { Amal, BolimProps, GeoYuk, HaYoq } from './geodezist-turlar';
 import { RasmiyKorinish, type AsbobMalumot } from './sifat-korinish';
 

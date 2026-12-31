@@ -17,7 +17,8 @@ import {
 } from '../../lib/quruvchi/geodezist-hajm';
 import { Katta } from '../darvoza/qismlar';
 import { belgiAlmash } from './geodezist-qator';
-import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son, useGeoMalumot, useQoralama } from './geodezist-umumiy';
+import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son } from './geodezist-umumiy';
+import { useGeoMalumot, useQoralama } from './useGeoMalumot';
 import { almashtir as alm, type Amal, type BolimProps } from './geodezist-turlar';
 import { RasmiyKorinish, type AsbobMalumot } from './sifat-korinish';
 
