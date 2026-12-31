@@ -168,6 +168,8 @@
   "Smetada mehnati yo‘q ishlar: {n} ta. Ularga naryadni o‘zingiz tuzasiz:": { "ru": "Работ без трудозатрат в смете: {n}. Наряд на них составьте сами:", "en": "Works with no labour in the estimate: {n}. Make the work order for them yourself:" },
   "Naryadlar sahifasi": { "ru": "Страница нарядов", "en": "Work orders page" },
   "imzosi eskirgan": { "ru": "подпись устарела", "en": "signature is out of date" },
+  "obyektga biriktirilmagan": { "ru": "не закреплён за объектом", "en": "not assigned to the site" },
+  "Bu obyektga biriktirilmagan: {kim}. Avval «Odamlar» oynasidan qo‘shing, shunda imzolay oladi. Ruxsatingiz bo‘lmasa, rahbaringizga ayting.": { "ru": "За объектом не закреплён: {kim}. Сначала добавьте его в окне «Люди», тогда он сможет подписать. Если у вас нет права, скажите руководителю.", "en": "Not assigned to this site: {kim}. Add them in the “People” window first, then they can sign. If you don’t have access, tell your manager." },
   "imzo kutilmoqda": { "ru": "ждём подпись", "en": "waiting for signature" },
   "Qabul imzodan keyin ochiladi: ular telefonidagi «Bugun» sahifasida imzolaydi.": { "ru": "Приёмка откроется после подписей: они подписывают в телефоне на странице «Сегодня».", "en": "Acceptance opens after the signatures: they sign on the “Today” page on their phones." },
   "Avval bajarilgan hajmni belgilang. Keyin usta va brigadir telefonidagi «Bugun» sahifasida imzolaydi, shundan so‘ng qabul qilasiz.": { "ru": "Сначала укажите выполненный объём. Затем мастер и бригадир подпишут в телефоне на странице «Сегодня», после этого вы примете работу.", "en": "First enter the completed quantity. Then the master and the crew leader sign on the “Today” page on their phones, and after that you accept the work." },

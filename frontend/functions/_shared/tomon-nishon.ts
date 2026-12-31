@@ -56,3 +56,13 @@ export function qarshiTomonKalitlari(api: string, method: string, b: Record<stri
   }
   return yozish === '1' && method === 'POST' && sonmi(b.kompaniya_id) && !q.has('kompaniya_id') ? ol(TOMON_YOZISH, api, b.amal) : YOQ;
 }
+
+/**
+ * Laboratoriya ekrani hamkor obyektini alohida kalitda yuboradi (`hamkor_obyekt_id`, `hamkor_qator_id`): umumiy egalik tekshiruvi ularni ko'rmaydi, shuning uchun o'sha yozuv ham
+ * SHU KALITGA bo'ysunadi — «1» bo'lmasa yopiq. Istisno: `namuna_ol` + `sorov_id` — pudratchining o'z so'roviga javob, obyektni so'rovning o'zi beradi (yuborilgani hisobga olinmaydi).
+ */
+export function hamkorYozuviYopiq(api: string, method: string, b: Record<string, unknown>, yozish?: string): boolean {
+  if (yozish === '1' || api !== 'laboratoriya' || method !== 'POST') return false;
+  if (b.amal === 'namuna_ol' && sonmi(b.sorov_id)) return false;
+  return Object.keys(b).some((k) => k.startsWith('hamkor_') && b[k] != null && b[k] !== '');
+}

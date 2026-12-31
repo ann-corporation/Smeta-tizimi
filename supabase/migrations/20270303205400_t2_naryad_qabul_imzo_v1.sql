@@ -40,6 +40,13 @@ as $$
       and (p_orin <> 'brigadir' or coalesce(public._t2_naryad_brigadir_egasi_v1(n.id), z.imzoladi_actor_id) = z.imzoladi_actor_id))
 $$;
 
+-- Shu naryadni shu o'rinda imzolay oladigan odam obyektga biriktirilmaganmi: imzo hech qachon kelmaydi, avval odam qo'shiladi.
+create or replace function public._t2_naryad_imzo_biriksiz_v1(p_naryad_id bigint, p_orin text) returns boolean language sql stable security definer set search_path = public, pg_temp
+as $$ select not exists (select 1 from public.t2_naryad n join public.t2_azolik a on a.kompaniya_id = n.kompaniya_id and a.holat = 'faol' and a.rol = public._t2_naryad_imzo_roli_v1(p_orin)
+       join public.t2_foydalanuvchi u on u.id = a.foydalanuvchi_id and u.holat = 'faol'
+      where n.id = p_naryad_id and (p_orin <> 'brigadir' or a.foydalanuvchi_id = coalesce(public._t2_naryad_brigadir_egasi_v1(n.id), a.foydalanuvchi_id))
+        and coalesce(public._t2_topshiriq_doira(a.foydalanuvchi_id, n.kompaniya_id, n.obyekt_id), false)) $$;
+
 -- Qabulga to'siq (yo'q bo'lsa null). Hech narsa yozmaydi: qabul amalidan oldin chaqiriladi.
 create or replace function public._t2_naryad_qabul_tosiq_v1(p_naryad_id bigint, p_actor_id bigint, p_yuk jsonb) returns jsonb language plpgsql stable security definer set search_path = public, pg_temp
 as $$
@@ -62,10 +69,7 @@ begin
   v_egasi := public._t2_naryad_brigadir_egasi_v1(n.id); select u.ism into v_odam from public.t2_foydalanuvchi u where u.id = v_egasi;
   select string_agg(public._t2_naryad_imzo_roli_v1(o) || case when o = 'brigadir' and v_odam is not null then ' ' || v_odam else '' end, ' va ' order by o desc) into v_yoqlar from unnest(v_yoq) o;
   -- Imzolay oladigan odam bormi: shu lavozimdagi faol a'zolardan hech biri bu obyektda ishlamasa, avval birini biriktirish kerak (buni kim qila olishi ham aytiladi).
-  select coalesce(array_agg(o order by o desc), '{}') into v_biriksiz from unnest(v_yoq) o
-   where not exists (select 1 from public.t2_azolik a join public.t2_foydalanuvchi u on u.id = a.foydalanuvchi_id and u.holat = 'faol'
-                      where a.kompaniya_id = n.kompaniya_id and a.holat = 'faol' and a.rol = public._t2_naryad_imzo_roli_v1(o) and (o <> 'brigadir' or v_egasi is null or a.foydalanuvchi_id = v_egasi)
-                       and coalesce(public._t2_topshiriq_doira(a.foydalanuvchi_id, n.kompaniya_id, n.obyekt_id), false));
+  select coalesce(array_agg(o order by o desc), '{}') into v_biriksiz from unnest(v_yoq) o where public._t2_naryad_imzo_biriksiz_v1(n.id, o);
   return jsonb_build_object('ok', false, 'code', 'IMZO_KERAK', 'kutilmoqda', to_jsonb(v_yoq), 'biriktirilmagan', to_jsonb(v_biriksiz),
     'error', format('Qabuldan oldin %s imzolashi kerak.', v_yoqlar)
       || case when cardinality(v_biriksiz) > 0 then format(case when public._t2_obyekt_prorabniki_v1(n.kompaniya_id, p_actor_id, n.obyekt_id) or coalesce(public.t2_permission_allowed_v2(n.kompaniya_id, p_actor_id, 'company.member.manage'), false)
@@ -74,7 +78,7 @@ begin
 end $$;
 
 do $r$ declare f text; begin
-  foreach f in array array['_t2_naryad_imzo_roli_v1(text)', '_t2_naryad_imzo_kerak_v1(bigint,text)', '_t2_naryad_brigadir_egasi_v1(bigint)', '_t2_naryad_imzo_yaroqli_v1(bigint,text)', '_t2_naryad_qabul_tosiq_v1(bigint,bigint,jsonb)'] loop
+  foreach f in array array['_t2_naryad_imzo_roli_v1(text)', '_t2_naryad_imzo_kerak_v1(bigint,text)', '_t2_naryad_brigadir_egasi_v1(bigint)', '_t2_naryad_imzo_yaroqli_v1(bigint,text)', '_t2_naryad_imzo_biriksiz_v1(bigint,text)', '_t2_naryad_qabul_tosiq_v1(bigint,bigint,jsonb)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f); execute format('grant execute on function public.%s to service_role', f);
   end loop;
 end $r$;
@@ -111,9 +115,12 @@ begin
            else q.usta_narx_birlik is null and public._t2_naryad_son(x -> 'usta_narx') is not distinct from q.usta_narx end)) then
       return jsonb_build_object('ok', false, 'code', 'NARX_QULFLANGAN', 'error', 'Naryad imzolangan va qabul qilingan: narxi o‘zgarmaydi. Faqat narxi yo‘q ishga narx qo‘yiladi.');
     end if;/*/NQI*/$l$),
-    -- Yaroqsiz imzo (eskirgan yoki o'rniga boshqa odam qo'ygani) qabulgacha qayta qo'yiladi; qabuldan keyin avvalgi qoida.
+    -- Imzoli qabuldan keyin narxsiz satrga qo'yilgan BIRINCHI narx ham shu zahoti qulflanadi: aks holda bo'sh satr narxi keyin istalgancha almashtirilardi.
+    ('t2_naryad_yoz_v1(bigint,bigint,uuid,text,bigint,integer,jsonb)', $l$koef = v_koef, usta_birlik = v_ub where id = v_q.id;$l$,
+      $l$koef = v_koef, usta_birlik = v_ub/*NQI*/, narx_qulf = case when n.holat = 'qabul' and v_q.narx_qulf is not null then true else v_q.narx_qulf end/*/NQI*/ where id = v_q.id;$l$),
+    -- Yaroqsiz imzo (eskirgan yoki o'rniga boshqa odam qo'ygani) faqat qabulgacha qayta qo'yiladi. Qabuldan keyin qo'yilgan imzo o'rnida qoladi: narxsiz satrga narx yozilishi ham uni almashtirmaydi va o'chirmaydi.
     ('t2_maydon_naryad_imzo_v1(bigint,bigint,uuid,bigint,text,text,integer)', $l$/*/MYD*/ then
-    return public._t2_maydon_jurnal($l$, $l$/*/MYD*//*NQI*/ and (n.holat <> 'bajarildi' or public._t2_naryad_imzo_yaroqli_v1(n.id, p_rol))/*/NQI*/ then
+    return public._t2_maydon_jurnal($l$, $l$/*/MYD*//*NQI*/ and (n.holat <> 'bajarildi' or public._t2_naryad_imzo_yaroqli_v1(n.id, p_rol)) or found and n.holat <> 'bajarildi'/*/NQI*/ then
     return public._t2_maydon_jurnal($l$),
     ('t2_maydon_naryad_imzo_v1(bigint,bigint,uuid,bigint,text,text,integer)', $l$  if v_old.id is not null then -- hajm yoki narx$l$,
       $l$/*NQI*/  if public._t2_naryad_imzo_kerak_v1(p_kompaniya_id, p_rol) and not exists (select 1 from public.t2_azolik a where a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = p_actor_id
@@ -136,7 +143,9 @@ begin
       $l$i.mazmun <> public._t2_naryad_mazmun_v1(i.naryad_id) end/*/MYD*//*NQI*/, 'yaroqli', public._t2_naryad_imzo_yaroqli_v1(i.naryad_id, i.rol)/*/NQI*/$l$),
     ('t2_maydon_ol_v1(bigint,bigint,text,jsonb)', $l$/*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id,$l$,
       $l$/*NQI*/, 'kerak', (select coalesce(jsonb_agg(o order by o desc), '[]'::jsonb) from unnest(array['master', 'brigadir']) o where public._t2_naryad_imzo_kerak_v1(p_kompaniya_id, o))/*/NQI*//*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object(/*NQI*/'satrlar', (select coalesce(jsonb_agg(jsonb_build_object('nom', s.nom, 'birlik', s.birlik, 'kat', s.kat, 'hajm', coalesce(s.qabul_hajm, s.bajarilgan_hajm)) order by s.tartib), '[]'::jsonb)
-        from public.t2_naryad_qator s where s.naryad_id = z.id), 'versiya', z.versiya, 'boshqa_brigadirniki', coalesce(public._t2_naryad_brigadir_egasi_v1(z.id) <> p_actor_id, false),/*/NQI*/'id', z.id,$l$)
+        from public.t2_naryad_qator s where s.naryad_id = z.id), 'versiya', z.versiya,
+        'biriktirilmagan', case when z.holat = 'bajarildi' then (select coalesce(jsonb_agg(o order by o desc), '[]'::jsonb) from unnest(array['master', 'brigadir']) o where public._t2_naryad_imzo_kerak_v1(p_kompaniya_id, o) and public._t2_naryad_imzo_biriksiz_v1(z.id, o)) end,
+        'brigadir_ism', (select u.ism from public.t2_foydalanuvchi u where u.id = public._t2_naryad_brigadir_egasi_v1(z.id)), 'boshqa_brigadirniki', coalesce(public._t2_naryad_brigadir_egasi_v1(z.id) <> p_actor_id, false),/*/NQI*/'id', z.id,$l$)
   ) v(f, langar, yangi) loop
     d := pg_get_functiondef(('public.' || r.f)::regprocedure);
     if position(r.yangi in d) > 0 then continue; end if;
