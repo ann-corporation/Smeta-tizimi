@@ -51,7 +51,7 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
   * Kompaniya bo'yicha yig'indilar (F-2 portfeli, moliya, shartnoma, qarz, ostatka paketi, nakopitelniy) bu prorabga yopiq.
   * AI: o'z suhbatlari, sozlama va aniq tezkor savollar ochiq; erkin savol yopiq, chunki u butun kompaniya summalarini o'qiydi (`SCOPED_AI_REQUIRED`).
   * Hajm yozish («Bugun»), naryad va o'z kompaniyasining obyektlari avvalgidek. F-2 ni oyna obyektda rahbar yoki PTO tayyorlaydi. Kompaniyada oyna obyekt bo'lmasa yoki xodimda `financial.read` bo'lsa hech narsa o'zgarmaydi.
-  * **Chegarasi:** Diskdagi tayyor fayllar (imzolangan F-2) shu PR da yopilmagan. Tekshiruv idora tomonidagi fayl ruxsatlariga (20270303210600, 210900) obyekt bo'yicha qo'shiladi: yamoq va sinovi tayyor, o'sha PR ga o'tadi.
+  * **Chegarasi:** Diskdagi tayyor fayllar (imzolangan F-2) shu PR da yopilmagan. Uni idora tomonidagi fayl ruxsatlari yopadi (#1352, 20270303210980).
 * `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past. Daraja raqami faqat bosh pudratchiga chiqadi.
 
 ### Kim bajaradi
@@ -102,7 +102,11 @@ To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi 
 6. Ayirilgan avans **akt qabul qilingan kuni qotadi**, faqat shu kungacha berilgan avansdan (§6). Aktdan keyin kiritilgan avans, orqa sana bilan bo'lsa ham, keyingi aktdan ayiriladi.
 7. Ikkala kompaniyada ham a'zo odam **o'z subpudrat aktini o'zi qabul qilmaydi**: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Aktni yozgan yoki yuborgan odam keyin subpudratchidan chiqib ketgan bo'lsa ham qabul qila olmaydi. Usul F-2 dagi bilan bir xil (20270303180000).
 
-Ma'lum cheklov: foiz xato yozilib, shu foiz bilan akt qabul qilinsa, foizni keyin tuzatish o'sha aktni o'zgartirmaydi. Qabul qilingan subpudrat aktini qaytaradigan yo'l tizimda hali yo'q. Ekran saqlashdan oldin foizni shartnoma bilan solishtirishni so'raydi.
+Ma'lum cheklov: foiz xato yozilib, shu foiz bilan akt qabul qilinsa, foizni keyin tuzatish o'sha aktni o'zgartirmaydi. Ekran saqlashdan oldin foizni shartnoma bilan solishtirishni so'raydi. To'lov qo'lda kiritiladi, ya'ni xato foiz pulni o'zi ko'chirmaydi; kam ayirilgan avans qoldiqda turadi va keyingi aktlardan ayiriladi, ushlanma summasi esa o'sha aktda xato qoladi.
+F-2 dagi tuzatish yo'llari bunga yaramaydi (31.12.2026 da sinab ko'rildi):
+* **Storno** (manfiy qatorli F-2) hajmni qaytaradi, foiz esa akt qatorida emas, shartnomada turadi. Subpudrat akti manfiy hajmni qabul ham qilmaydi: `t2_sub_f2_yubor_v1` `F2_KELISHUVGA_MOS_EMAS` (`HAJM`) qaytaradi, jadvalda `hajm > 0` sharti bor.
+* **Tuzatuvchi F-2** (`t2_akt_correction_create_v1`) yangi akt bo'lib yuboriladi, eskisi esa qabul qilinganicha hajmni band qilib turadi: `HAJM_ORTIQ`.
+* Yo'l ochish uchun qabulda yozilgan fakt, xarajat, qarz va avans muhrining hammasiga teskari yozuv kerak. Bu yangi pul qoidasi, alohida ish.
 Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov
