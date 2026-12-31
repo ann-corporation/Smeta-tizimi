@@ -120,7 +120,7 @@ describe('GOLDEN: server fayli === sayt sahifa quruvchisi (bayt-bayt)', () => {
   });
   it('M-29', async () => {
     D.smeta = SMETA_M29; D.f2 = F2_M29.map((x) => ({ ...x }));
-    const y = await m29KirishOl(7);
+    const y = await m29KirishOl(7, { kompaniyaId: 1 }); // M29Native ham shunday chaqiradi: o'qilmagan manba ikkalasida bir xil aytiladi
     const sahifa = m29HujjatQur({ kirish: y.kirish, davr: '2026-09', obyektNom: 'Obyekt-A', pudratchi: 'Firma MChJ', imzo: IMZO0 });
     const r = await yarat({ tur: 'm29', oy_son: 202609 });
     expect(teng(await baytlar(r), sahifa.bytes)).toBe(true);

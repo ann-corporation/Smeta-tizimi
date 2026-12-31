@@ -559,6 +559,7 @@ end $$;
 
 revoke all on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) to service_role;
+comment on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) is 'F-2 akt qatorlarining АОСР qamrovi. Smeta qatori faqat akt_qator.qator_id orqali (F-2 tarixi qatori) o''qiladi. versiya: tarix (F-2 akt tarixi, faol/almashtirilgan farqsiz).';
 revoke all on function public._t2_aosr_ulush_ishlatilgan_v1(bigint, bigint) from public, anon, authenticated;
 grant execute on function public._t2_aosr_ulush_ishlatilgan_v1(bigint, bigint) to service_role;
 revoke all on function public._t2_aosr_natural_ishlatilgan_v1(bigint, bigint) from public, anon, authenticated;

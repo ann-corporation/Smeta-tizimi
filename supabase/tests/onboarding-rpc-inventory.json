@@ -3947,7 +3947,7 @@
  },
  {
   "rpc": "_t2_shartnoma_pretenziya_takror",
-  "imzo": "_t2_shartnoma_pretenziya_takror(uuid,bigint,text,jsonb)",
+  "imzo": "_t2_shartnoma_pretenziya_takror(uuid,bigint,bigint,text,jsonb)",
   "command": null,
   "natija_kalitlari": [
    "code",
@@ -4074,7 +4074,7 @@
  },
  {
   "rpc": "t2_shartnoma_pretenziya_summa_v1",
-  "imzo": "t2_shartnoma_pretenziya_summa_v1(bigint,bigint,bigint,text,numeric,text,text,integer,uuid)",
+  "imzo": "t2_shartnoma_pretenziya_summa_v1(bigint,bigint,bigint,text,numeric,text,text,text,integer,uuid)",
   "command": "shartnoma_pretenziya_summa_v1",
   "natija_kalitlari": [
    "_summa",
