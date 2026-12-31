@@ -67,7 +67,14 @@ assert.equal((await ol('chiqimlar', { qidir: 'kirpich' })).qatorlar.length, 1);
 await yaxshi('qosh', { olcham: '315/80', harakat_id: h1, soni: 2 }); await kod('CHIQIM_YETMAYDI', 'qosh', { olcham: '315/80', harakat_id: h1, soni: 2 });
 await yaxshi('qosh', { olcham: '315/80', harakat_id: h1 }); assert.equal((await ol('chiqimlar')).qatorlar.length, 0);
 await kod('CHIQIM_TOPILMADI', 'qosh', { olcham: '315/80', harakat_id: 999999 });
-await sql(`create table if not exists t2_tr_tamir_qism(id bigint generated always as identity, kompaniya_id bigint, harakat_id bigint, holat text)`); await sql(`insert into t2_tr_tamir_qism(kompaniya_id, harakat_id, holat) values ($1, $2, 'faol')`, [S.k, h2]);
+// Ta'mir qismi jadvali #1361 da: u hali yo'q bazada shu shakldagi o'rinbosar, bor bazada haqiqiy ta'mir yozuvi bilan
+if ((await one(`select to_regclass('public.t2_tr_tamir') as v`)).v) {
+  const tamirYoz = async (d) => { const v = await rpc('t2_tr_tamir_yoz_v1', { p_kompaniya_id: S.k, p_actor_id: boss, p_operation_id: op(), p_data: { j: d } }); assert.equal(v.ok, true, JSON.stringify(v)); return v; };
+  const tamir = await tamirYoz({ amal: 'tamir_och', mashina_id: m1, buzilgan_sana: D(5), tavsif: 'sinov ta’miri' });
+  await tamirYoz({ amal: 'qism_bogla', id: tamir.id, harakat_idlar: [h2] });
+} else {
+  await sql(`create table t2_tr_tamir_qism(id bigint generated always as identity, kompaniya_id bigint, harakat_id bigint, holat text)`); await sql(`insert into t2_tr_tamir_qism(kompaniya_id, harakat_id, holat) values ($1, $2, 'faol')`, [S.k, h2]);
+}
 await kod('CHIQIM_TOPILMADI', 'qosh', { olcham: 'x-x', harakat_id: h2 });
 assert.equal(Number((await one(`select count(*) n from t2_sklad_harakat where id in ($1, $2) and holat = 'faol'`, [h1, h2])).n), 2);
 ok('ombor chiqimi: miqdoridan ortiq bog‘lanmaydi, ta’mirga ketgani shina bo‘lmaydi, ombor qatori o‘zgarmaydi');
