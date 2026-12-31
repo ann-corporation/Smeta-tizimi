@@ -54,7 +54,7 @@ Kelgan buyurtmalar, o'z mashinasi va haydovchisini biriktirish, hujjatlar — **
 | Menga kim qancha to'laydi | mijoz bo'yicha kelishilgan summa (QQS siz, QQS alohida) | o'sha migratsiyada. To'lov tushgani tizimda saqlanmaydi — ekran shuni ochiq aytadi |
 | Bepul savollar | faol reys, bo'sh mashina, hujjat muddati | bor (modelsiz) |
 
-Qolgan: tashuvchi mashinalarini jonli xaritada ko'rish; firmaning ikkinchi dispetcheri o'z firmasi parkini ko'rmaydi (`t2_yb_park_v1` profil egasi bo'yicha).
+Qolgan: tashuvchi mashinalarini jonli xaritada ko'rish; o'zining yakka profili bor yoki bir nechta firmada dispetcher bo'lgan odamga firma avtomatik tanlanmaydi.
 
 ### Ombor / qabul
 Yetkazilgach «qabul qiling» so'rovi, qabul qilingan miqdor, TTN — **bor**. Yangi: har bekatda tushirilgan miqdor alohida yoziladi, farq ko'rinadi. Qolgan: bekat bo'yicha kirim hujjatini avtomatik yaratish.

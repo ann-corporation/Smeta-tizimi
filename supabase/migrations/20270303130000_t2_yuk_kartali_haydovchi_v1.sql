@@ -6,11 +6,17 @@
 --    frontend hisob-yadro bilan qo'shadi; to'lov tushgani faqat t2_yb_tolov ko'zgusi bor reysda ma'lum, qolganida NULL = noma'lum).
 -- 4) Kartochka nomi va guvohnomasi reysga NUSXALANADI: ochiq reysda kartochka tuzatilsa nusxa yangilanadi, yopilgan reys hujjati o'zgarmaydi. Yo'lda kartochka
 --    akkauntga bog'lansa — ochiq reys o'sha haydovchiga o'tadi.
--- 5) Bitta firma — bitta profil: ikkinchi dispetcher mavjud firma profilida ishlaydi, takror profil ochilmaydi; reysi bor yakka profil firmaga (va teskarisi) aylanmaydi.
+-- 5) Bitta firma — bitta profil: ikkinchi dispetcher mavjud firma profilida ishlaydi (mashina qo'shadi, yuk topadi), takror profil ochilmaydi; reysi bor yakka profil firmaga
+--    aylanmaydi, reysi, mashinasi, haydovchisi yoki taklifi bor firma profili yakkaga yoki boshqa kompaniyaga o'tmaydi. Profilni ochgan odam firmadan chiqsa, profil
+--    hozirgi dispetcherga topshiriladi (_t2_yb_profil_topshir): bildirishnoma ketgan odamga bormaydi, u o'ziga yangi yakka profil ocha oladi.
 -- QAYTA YOZILGAN MAVJUD FUNKSIYALAR (4 ta, imzo va javob shakli o'sha; .rollback.sql avvalgi matnini qaytaradi):
 --   _t2_yb_tashuvchi_ruxsat — firma profili faqat hozirgi logistics.dispatch ruxsati bilan (profilni ochgan odam firmadan chiqsa ko'rmaydi);
 --   _t2_yb_tashuvchi_tanla — o'z profili yo'q dispetcher yagona firmasining profilini oladi; t2_yb_p2_reys_v1 — firmadan chiqqan odamga reyslar ko'rinmaydi;
 --   t2_yb_bosh_v1 — reysdagi kartali haydovchi «bo'sh» deb sanalmaydi.
+-- JOYIDA YAMALGAN FUNKSIYALAR (12 ta: joriy ta'rifi pg_get_functiondef bilan olinib, faqat langar parcha almashtiriladi; .rollback.sql teskarisini qiladi):
+--   profil «kim ochgan» bo'yicha emas, hozirgi huquq bo'yicha tanlanadi (_t2_yb_tashuvchi_ozim) — t2_yb_tashuvchi_ol_v1, t2_yb_p1_reys_v1, t2_yb_p1_yaqin_v1, t2_yb_p2_qabul_v1,
+--   t2_yb_p3_menga_taklif_v1, t2_yb_p5_takliflarim_v1, t2_yb_p5_taklif_javob_v1, t2_yb_p5_baho_ol_v1, t2_yb_p5_yuk_egalari_v1, t2_yb_narx_belgi_v1, t2_lg_bekat_ol_v1 (bo'lsa);
+--   t2_yb_tashuvchi_saqla_v1 — firmaning istalgan dispetcheri mavjud firma profiliga mashina qo'shadi (nomi va telefoni o'zgarmaydi).
 -- Qolganlari o'zgarmaydi: kartochka biriktirilganda haydovchi_id = NULL, shuning uchun eski yo'llarda reys firma dispetcheriniki.
 -- Akkauntli haydovchi tayinlansa (t2_yb_p2_tayinla_v1) kartochka bog'i trigger bilan olinadi. Pul harakati yo'q. Hamma RPC faqat service_role. Qaytarish: .rollback.sql
 begin;
@@ -54,11 +60,16 @@ create trigger t2_yb_karta_surat after update of ism, telefon, guvohnoma_raqam, 
   when (old.ism is distinct from new.ism or old.telefon is distinct from new.telefon or old.guvohnoma_raqam is distinct from new.guvohnoma_raqam
      or old.foydalanuvchi_id is distinct from new.foydalanuvchi_id) execute function public._t2_yb_karta_surat_trg();
 
--- Profil qo'riqchisi: bitta kompaniyaga bitta faol firma profili; reysi bor profil turini (yakka <-> firma) yoki kompaniyasini o'zgartirmaydi — birovning reyslari boshqaga o'tib ketardi.
+-- Profil qo'riqchisi: bitta kompaniyaga bitta firma profili; reysi bor profil turini (yakka <-> firma) yoki kompaniyasini o'zgartirmaydi — birovning reyslari boshqaga o'tib ketardi.
+-- Firma profilida mashina, haydovchi yoki taklif bo'lsa ham: aks holda profilni ochgan odam firma parkini o'zi bilan olib ketardi.
 create or replace function public._t2_yb_profil_qoriq_trg() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  if tg_op = 'UPDATE' and exists (select 1 from public.t2_yb_bron where tashuvchi_id = old.id) then raise exception 'YB_PROFIL_REYSLI' using errcode = 'P0001'; end if;
+  if tg_op = 'UPDATE' then
+    if exists (select 1 from public.t2_yb_bron where tashuvchi_id = old.id) or (old.tur = 'firma' and (exists (select 1 from public.t2_yb_mashina where tashuvchi_id = old.id)
+        or exists (select 1 from public.t2_yb_haydovchi where tashuvchi_id = old.id) or exists (select 1 from public.t2_yb_taklif where tashuvchi_id = old.id))) then
+      raise exception 'YB_PROFIL_REYSLI' using errcode = 'P0001'; end if;
+  end if;
   if new.tur = 'firma' then
     perform pg_advisory_xact_lock(hashtextextended('t2_yb_firma|' || new.kompaniya_id, 0));
     if exists (select 1 from public.t2_yb_tashuvchi t where t.kompaniya_id = new.kompaniya_id and t.tur = 'firma' and t.id is distinct from new.id) then
@@ -98,6 +109,35 @@ begin
   return v;
 end $$;
 
+-- Aktorning profili: o'ziniki (yakka, yoki firmada HOZIR dispetcher bo'lsa), aks holda u dispetcher bo'lgan yagona firma profili. Yo'q yoki noaniq bo'lsa NULL qator (xato emas).
+create or replace function public._t2_yb_tashuvchi_ozim(p_actor bigint) returns public.t2_yb_tashuvchi
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v public.t2_yb_tashuvchi; v_ids bigint[];
+begin
+  select * into v from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor
+     and (t.tur = 'yakka' or (t.kompaniya_id is not null and public.t2_permission_allowed_v2(t.kompaniya_id, p_actor, 'logistics.dispatch')));
+  if found then return v; end if;
+  select array_agg(t.id) into v_ids from public.t2_azolik a join public.t2_yb_tashuvchi t on t.kompaniya_id = a.kompaniya_id and t.tur = 'firma'
+   where a.foydalanuvchi_id = p_actor and a.holat = 'faol' and public._t2_yb_tashuvchi_ruxsat(t, p_actor);
+  if cardinality(v_ids) = 1 then select * into v from public.t2_yb_tashuvchi where id = v_ids[1]; end if;
+  return v;
+end $$;
+
+-- Firma profilini ochgan odam endi dispetcher bo'lmasa, profil p_kimga ga (NULL — firmaning profilsiz dispetcherlaridan biriga) topshiriladi. Mashina, haydovchi, reyslarga tegilmaydi.
+create or replace function public._t2_yb_profil_topshir(p_tashuvchi_id bigint, p_kimga bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v public.t2_yb_tashuvchi; v_k bigint;
+begin
+  select * into v from public.t2_yb_tashuvchi where id = p_tashuvchi_id and tur = 'firma' and kompaniya_id is not null for update;
+  if not found or public.t2_permission_allowed_v2(v.kompaniya_id, v.foydalanuvchi_id, 'logistics.dispatch') then return; end if;
+  select a.foydalanuvchi_id into v_k from public.t2_azolik a
+   where a.kompaniya_id = v.kompaniya_id and a.holat = 'faol' and (p_kimga is null or a.foydalanuvchi_id = p_kimga)
+     and public.t2_permission_allowed_v2(v.kompaniya_id, a.foydalanuvchi_id, 'logistics.dispatch')
+     and not exists (select 1 from public.t2_yb_tashuvchi x where x.foydalanuvchi_id = a.foydalanuvchi_id)
+   order by a.foydalanuvchi_id limit 1;
+  if v_k is not null then update public.t2_yb_tashuvchi set foydalanuvchi_id = v_k, versiya = versiya + 1 where id = v.id; end if;
+end $$;
+
 -- Reyslar: tayinlangan haydovchi, yakka egasi yoki firmaning hozirgi dispetcheri.
 create or replace function public.t2_yb_p2_reys_v1(p_actor_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -133,6 +173,83 @@ begin
     into v;
   return v;
 end $$;
+
+-- Profil «kim ochgan» bo'yicha emas, hozirgi huquq bo'yicha: firmadan ketgan odam firma summalari, takliflari va yuklarini o'qimaydi, qolgan dispetcher esa ko'radi va mashina qo'shadi.
+create or replace function pg_temp.yb_yama(p_fn text, p_juft text[]) returns void language plpgsql as $y$
+declare v_fn oid := to_regprocedure(p_fn); d text; i integer;
+begin
+  if v_fn is null then raise exception 'YB_YAMA_DRIFT: % topilmadi', p_fn; end if;
+  d := replace(pg_get_functiondef(v_fn), chr(13), '');
+  for i in 1 .. array_length(p_juft, 1) loop
+    if position(p_juft[i][2] in d) > 0 and (position(p_juft[i][1] in p_juft[i][2]) > 0 or position(p_juft[i][1] in d) = 0) then continue; end if; -- allaqachon shu holatda
+    if length(d) - length(replace(d, p_juft[i][1], '')) <> length(p_juft[i][1]) then
+      raise exception 'YB_YAMA_DRIFT: % - langar bitta emas: %', p_fn, left(p_juft[i][1], 120); end if;
+    d := replace(d, p_juft[i][1], p_juft[i][2]);
+  end loop;
+  execute d;
+end $y$;
+select pg_temp.yb_yama('public.t2_yb_tashuvchi_ol_v1(bigint,text,jsonb)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+    if not found then return jsonb_build_object('ok', true, 'bolim', 'profil'$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+    if tsh.id is null then return jsonb_build_object('ok', true, 'bolim', 'profil'$n$],
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+    if not found then return jsonb_build_object('ok', true, 'bolim', 'meniki'$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+    if tsh.id is null then return jsonb_build_object('ok', true, 'bolim', 'meniki'$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p1_reys_v1(bigint)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p3_menga_taklif_v1(bigint)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_takliflarim_v1(bigint)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_baho_ol_v1(bigint)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p1_yaqin_v1(bigint,jsonb)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_narx_belgi_v1(bigint,jsonb)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_yuk_egalari_v1(bigint,jsonb)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_taklif_javob_v1(bigint,uuid,jsonb)', array[
+  array[$e$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$e$, $n$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p2_qabul_v1(bigint,uuid,jsonb)', array[
+  array[$e$select id into v_tid from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;$e$, $n$v_tid := (public._t2_yb_tashuvchi_ozim(p_actor_id)).id;$n$]]);
+select pg_temp.yb_yama('public.t2_yb_tashuvchi_saqla_v1(bigint,uuid,jsonb)', array[
+  array[$e$  select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
+  if not found then
+    insert$e$, $n$  -- Firma profili allaqachon bor: shu firmaning dispetcheri unga mashina qo'shadi (nomi, telefoni o'zgarmaydi); profilni ochgan odam ketgan bo'lsa profil shu dispetcherga o'tadi.
+  if v_kid is not null then
+    select * into tsh from public.t2_yb_tashuvchi where kompaniya_id = v_kid and tur = 'firma' order by (foydalanuvchi_id = p_actor_id) desc, id limit 1 for update;
+  end if;
+  if tsh.id is not null and tsh.foydalanuvchi_id <> p_actor_id then
+    perform public._t2_yb_profil_topshir(tsh.id, p_actor_id);
+  else
+  -- Firmadan ketgan odam o'ziga yakka profil ochyapti: firma profili firmada qoladi.
+  if v_kid is null then perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id and t.tur = 'firma'; end if;
+  select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
+  if not found then
+    insert$n$],
+  array[$e$      versiya = versiya + 1 where id = tsh.id returning * into tsh;
+  end if;
+$e$, $n$      versiya = versiya + 1 where id = tsh.id returning * into tsh;
+  end if;
+  end if;
+$n$]]);
+do $b$ begin if to_regprocedure('public.t2_lg_bekat_ol_v1(bigint,jsonb)') is not null then -- logistika markazi (20270219160000) qo'llanmagan bazada yo'q
+  perform pg_temp.yb_yama('public.t2_lg_bekat_ol_v1(bigint,jsonb)', array[array[$e$v_tsh := exists (select 1 from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id)$e$, $n$v_tsh := (public._t2_yb_tashuvchi_ozim(p_actor_id)).id is not null$n$]]); end if; end $b$;
 
 -- Kartochkani (va ixtiyoriy mashinani) reysga biriktirish: yuk ortilguncha, faqat o'z firmasining faol kartochkasi va mashinasi.
 create or replace function public.t2_yb_karta_tayinla_v1(p_actor_id bigint, p_operation_id uuid, p_data jsonb)
@@ -226,7 +343,7 @@ begin
 end $$;
 
 do $g$ declare f text; begin
-  foreach f in array array['_t2_yb_karta_trg()', '_t2_yb_karta_surat_trg()', '_t2_yb_profil_qoriq_trg()'] loop
+  foreach f in array array['_t2_yb_karta_trg()', '_t2_yb_karta_surat_trg()', '_t2_yb_profil_qoriq_trg()', '_t2_yb_tashuvchi_ozim(bigint)', '_t2_yb_profil_topshir(bigint,bigint)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
   foreach f in array array['t2_yb_karta_tayinla_v1(bigint,uuid,jsonb)', 't2_yb_karta_qadam_v1(bigint,uuid,jsonb)', 't2_yb_karta_reys_ol_v1(bigint,jsonb)',

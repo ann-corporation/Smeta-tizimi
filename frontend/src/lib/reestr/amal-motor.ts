@@ -124,12 +124,18 @@ function narxSon(yozuv: string, kopaytma: string | undefined): number | null {
   const n = sonTahlil(y).son;
   return n != null && Number.isFinite(n) && n > 0 ? yaxlit2(n * (KO_PAYTMA[(kopaytma ?? '').toLowerCase()] ?? 1)) : null;
 }
-/** Buyruq ichidan narx: faqat ANIQ belgili bitta son — «1200 ga», «1200 so‘m», «1200 qil», «до 1200». Aks holda null (so'raladi): nomdagi «12 mm», «М400» narx emas. */
+/** Farq («500 so‘mga oshir», «10% tushir») yangi narx emas; «1200 ga tushir» esa ikki ma'noli. Ikkalasida ham yangi narx so'raladi. */
+const FARQ = new RegExp(`(?<!\\p{L})(?:oshir|ko${OB}tar|ko${OB}pay|kamay|tushir|pasay|arzonla|qimmatla|chegir|skidk|скид|повыс|подним|подня|увелич|прибав|сниз|уменьш|пониз|убав|raise|increase|lower|reduce|decrease)|%|(?<!\\p{L})(?:foiz|protsent|процент|percent)`, 'iu');
+/** Buyruq ichidan narx: faqat ANIQ belgili bitta son — «1200 ga», «1200 so‘m», «1200 qil», «до 1200». Aks holda null (so'raladi): nomdagi «12 mm», «М400» narx emas;
+ *  qo'shma son («2 mln 500 ming») va «narx» so'zidan oldingi son («Armatura 12 ga narxini o‘zgartir») ham taxmin qilinmaydi. */
 export function narxAjrat(matn: string): number | null {
+  if (FARQ.test(matn)) return null;
   const l = [...matn.matchAll(new RegExp(`${NARX_SON}\\s*(?:so${OB}m\\p{L}*|сум\\p{L}*|uzs|ga(?!\\p{L})|qil(?!\\p{L}))`, 'giu')), ...matn.matchAll(new RegExp(`(?<!\\p{L})до\\s+${NARX_SON}(?=\\s*$|\\s+сум)`, 'giu'))];
   const s = [...new Set(l.map((m) => {
     /* «Armatura 12 120 000 so‘m»: bo‘shliqli son oldidan nom turgan bo‘lsa, birinchi guruh nomniki bo‘lishi mumkin. */
     const oldin = matn.slice(0, m.index).trim();
+    if (/(?:mlrd|mln|million|milliard|ming|yuz|млрд|млн|миллион\p{L}*|тыс\p{L}*)\.?(?:[\s-]*(?:u|yu|va|и))?$/iu.test(oldin)) return null;
+    if (/(?:narx|нарх|цен[аыуе]|price)/iu.test(matn.slice((m.index ?? 0) + m[0].length))) return null;
     return /\s/.test(m[1].trim()) && !m[0].startsWith('до') && oldin !== '' && !/(?:narx\p{L}*|цен\p{L}*|price|yangi|endi|=|:|-)$/iu.test(oldin) ? null : narxSon(m[1], m[2]);
   }))];
   return s.length === 1 ? s[0] : null;

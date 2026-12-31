@@ -57,9 +57,7 @@ export function MeningTransportim({ tr, reyslar, onOzgardi }: { tr: Transport; r
   const bugun = bugunToshkent();
   const [band, setBand] = useState(false);
   const [profil, setProfil] = useState<{ p: TashuvchiProfil; m: MashinaQator[] } | null>(null);
-  /** Firma profilini boshqa xodim ochgan: mashina qo‘shish o‘sha odamda (server mashinani profil egasidan qabul qiladi). */
-  const [profilBoshqada, setProfilBoshqada] = useState(false);
-  const profilOl = useCallback(async () => { const r = await ytProfil(); if (r.ok) setProfilBoshqada(!r.natija.tashuvchi); if (r.ok && r.natija.tashuvchi) setProfil({ p: r.natija.tashuvchi, m: r.natija.mashinalar ?? [] }); }, []);
+  const profilOl = useCallback(async () => { const r = await ytProfil(); if (r.ok && r.natija.tashuvchi) setProfil({ p: r.natija.tashuvchi, m: r.natija.mashinalar ?? [] }); }, []);
   useEffect(() => { void profilOl(); }, [profilOl]);
   const yangila = useCallback(async () => { await Promise.all([yukla(), profilOl(), onOzgardi?.()]); }, [yukla, profilOl, onOzgardi]);
   /** Bitta yozuv: xato toast bilan, muvaffaqiyatda qayta o'qiladi (taxmin qilinmaydi). */
@@ -117,7 +115,6 @@ export function MeningTransportim({ tr, reyslar, onOzgardi }: { tr: Transport; r
       </section>
 
       {profil && <div id="mashinalar-s"><Mashinalarim profil={profil.p} mashinalar={profil.m} onYangila={yangila} /></div>}
-      {!profil && profilBoshqada && <p id="mashinalar-s" className="dz-karta dz-izoh m-0">{t('Yangi mashinani firma profilini ochgan xodim qo‘shadi.')}</p>}
       {qayd && mashinalar.length > 0 && (
         <section className="dz-karta flex flex-col gap-3" aria-label={t('Mashina hujjatlari')}>
           <h3 className="dz-sarlavha">{t('Mashina hujjatlari')}</h3>

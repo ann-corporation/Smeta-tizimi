@@ -59,17 +59,21 @@ for (const f of ['20261201000000_t2_yuk_birjasi_v1.sql', '20261216400000_t2_logi
 for (const [fn, n] of [['_t2_yb_joy_param_v1', 2], ['t2_yb_p2_sozlama_saqla_v1', 3]]) await db.exec(songiTarif(fn, n, { gacha: NAVBAT }).sql);
 for (const f of [NAVBAT, '20270212013400_t2_yuk_bitim_hujjat_v1.sql', '20270220110000_t2_haydovchi_yuk_topish_v1.sql', '20270220150000_t2_yuk_tizim_narxi_v1.sql',
   '20270228110000_t2_yuk_oz_reys_v1.sql', '20270302100000_t2_yuk_park_qayd_v1.sql']) for (const s of faylIboralari(f)) await db.exec(s);
+await db.exec(songiTarif('t2_lg_bekat_ol_v1', 2, { gacha: nom + '.sql' }).sql.replace(/^/, 'set check_function_bodies = off; '));
 await db.exec(songiTarif('t2_yb_bosh_v1', 2, { gacha: nom + '.sql' }).sql);
 /* Mavjud funksiyalar ta'rifi migratsiyadan keyin ham o'zgarmasligi shart (additiv). */
-const tariflar = async () => (await q(`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) h from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like '%t2\\_yb\\_%' order by 1`));
+const tariflar = async () => (await q(`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) h from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%t2\\_yb\\_%' or p.proname = 't2_lg_bekat_ol_v1') order by 1`));
 const oldingi = await tariflar();
 await db.exec(await rd(''));
 await db.exec(await rd('')); // qayta qo'llash xavfsiz
 const keyingi = new Map((await tariflar()).map((x) => [x.f, x.h]));
-ok(oldingi.length > 60); eq(oldingi.filter((x) => keyingi.get(x.f) !== x.h).map((x) => x.f).sort(), ['_t2_yb_tashuvchi_ruxsat(t2_yb_tashuvchi,bigint)', '_t2_yb_tashuvchi_tanla(bigint,jsonb)', 't2_yb_bosh_v1(bigint,jsonb)', 't2_yb_p2_reys_v1(bigint)'],
-  'faqat migratsiya boshida e’lon qilingan to‘rt funksiya o‘zgardi'); eq(keyingi.size - oldingi.length, 8, '5 RPC va 3 trigger funksiyasi qo‘shildi');
-const acc = await q(await rd('.acceptance')); ok(acc.length === 8 && acc.every((r) => r.ok === true), JSON.stringify(acc));
-bosqich('haqiqiy migratsiyalar zanjiri, qayta qo‘llash, acceptance; faqat e’lon qilingan 4 funksiya o‘zgargan');
+ok(oldingi.length > 60); eq(oldingi.filter((x) => keyingi.get(x.f) !== x.h).map((x) => x.f).sort(), ['_t2_yb_tashuvchi_ruxsat(t2_yb_tashuvchi,bigint)', '_t2_yb_tashuvchi_tanla(bigint,jsonb)', 't2_lg_bekat_ol_v1(bigint,jsonb)', 't2_yb_bosh_v1(bigint,jsonb)',
+  't2_yb_narx_belgi_v1(bigint,jsonb)', 't2_yb_p1_reys_v1(bigint)', 't2_yb_p1_yaqin_v1(bigint,jsonb)', 't2_yb_p2_qabul_v1(bigint,uuid,jsonb)', 't2_yb_p2_reys_v1(bigint)', 't2_yb_p3_menga_taklif_v1(bigint)',
+  't2_yb_p5_baho_ol_v1(bigint)', 't2_yb_p5_taklif_javob_v1(bigint,uuid,jsonb)', 't2_yb_p5_takliflarim_v1(bigint)', 't2_yb_p5_yuk_egalari_v1(bigint,jsonb)', 't2_yb_tashuvchi_ol_v1(bigint,text,jsonb)',
+  't2_yb_tashuvchi_saqla_v1(bigint,uuid,jsonb)'],
+  'faqat migratsiya boshida e’lon qilingan funksiyalar o‘zgardi'); eq(keyingi.size - oldingi.length, 10, '5 RPC, 3 trigger funksiyasi va 2 ichki yordamchi qo‘shildi');
+const acc = await q(await rd('.acceptance')); ok(acc.length === 9 && acc.every((r) => r.ok === true), JSON.stringify(acc));
+bosqich('haqiqiy migratsiyalar zanjiri, qayta qo‘llash, acceptance; faqat e’lon qilingan funksiyalar o‘zgargan');
 
 // 1. Bo'sh joydan park: firma profili + mashina, akkauntsiz haydovchi, guvohnoma, hujjat muddati
 await assert.rejects(rpc('t2_yb_p2_park_ol_v1', 2, {}), /YB_TASHUVCHI_YOQ/); checks++;
@@ -141,8 +145,14 @@ eq((await rpc('t2_yb_p2_qadam_v1', 5, op(), { bron_id: B, qadam: 'keldi' })).cod
 /* Ikkinchi dispetcher (profili yo'q) tashuvchi_id YUBORMAYDI — ekran ham shunday: firma profili o'zi topiladi, takror firma ochilmaydi. */
 eq((await rpc('t2_yb_p2_park_ol_v1', 3, {})).tashuvchi_id, T); eq((await rpc('t2_yb_oz_park_v1', 3, {})).haydovchilar.length, 2);
 eq((await tay(3, { haydovchi_karta_id: H, mashina_id: M })).ok, true, 'tashuvchi_id siz tayinlash');
-await assert.rejects(rpc('t2_yb_tashuvchi_saqla_v1', 3, op(), { ism: 'Takror', davlat_raqami: '01A009AA', yuk_t: 5, kompaniya_id: 20 }), /YB_FIRMA_BOR/); checks++;
+/* Takror firma ochilmaydi: mashina mavjud profilga tushadi, profil nomi, telefoni va egasi o'zgarmaydi. */
+const profOldin = (await q('select foydalanuvchi_id::int f, ism, telefon, versiya v from t2_yb_tashuvchi where id=$1', [T]))[0];
+r = await rpc('t2_yb_tashuvchi_saqla_v1', 3, op(), { ism: 'Takror', telefon: '+998900000000', davlat_raqami: '01A009AA', yuk_t: 5, kompaniya_id: 20 }); eq([r.ok, r.tashuvchi_id, r.tur], [true, T, 'firma']);
+eq((await q('select foydalanuvchi_id::int f, ism, telefon, versiya v from t2_yb_tashuvchi where id=$1', [T]))[0], profOldin);
+await q('delete from t2_yb_mashina where id=$1', [r.mashina_id]);
 eq((await q(`select count(*)::int n from t2_yb_tashuvchi where kompaniya_id=20`))[0].n, 1);
+await rad(rpc('t2_yb_tashuvchi_saqla_v1', 6, op(), { ism: 'Begona', davlat_raqami: '01A008AA', yuk_t: 5, kompaniya_id: 20 }), 'begona mashina qo‘sha olmaydi');
+eq((await rpc('t2_yb_tashuvchi_ol_v1', 3, 'profil', {})).tashuvchi.id, T, 'ikkinchi dispetcher firma profilini ko‘radi'); eq((await rpc('t2_yb_p1_yaqin_v1', 3, { lat: 41.3, lng: 69.2 })).ok, true);
 await assert.rejects(rpc('t2_yb_p2_park_ol_v1', 6, {}), /YB_TASHUVCHI_YOQ/, 'begonaga firma tanlanmaydi'); checks++;
 await assert.rejects(rpc('t2_yb_p2_park_ol_v1', 5, {}), /YB_TASHUVCHI_YOQ/, 'haydovchi — dispetcher emas'); checks++;
 /* Ikki firmada dispetcher: taxmin qilinmaydi. */
@@ -226,6 +236,33 @@ await q(`update t2_azolik set holat='nofaol' where kompaniya_id=20 and foydalanu
 for (const f of ['t2_yb_haqim_v1', 't2_yb_p2_park_ol_v1', 't2_yb_karta_reys_ol_v1']) await rad(rpc(f, 2, {}), f + ' ishdan ketganga');
 eq((await rpc('t2_yb_p2_reys_v1', 2)).bronlar, []); eq((await rpc('t2_yb_karta_haydovchi_ol_v1', 2, B)).code, 'BRON_TOPILMADI');
 eq((await rpc('t2_yb_haqim_v1', 3, {})).reyslar.length, 2); eq((await rpc('t2_yb_p2_reys_v1', 3)).bronlar.length, 3);
+/* Summalar eski o'qish yo'llaridan ham ko'rinmaydi; qolgan dispetcher esa o'shalarni ko'radi. */
+const oqi = async (a) => { const [p, m, tk, r1, ng, b] = [await rpc('t2_yb_tashuvchi_ol_v1', a, 'profil', {}), await rpc('t2_yb_tashuvchi_ol_v1', a, 'meniki', {}), await rpc('t2_yb_p5_takliflarim_v1', a), await rpc('t2_yb_p1_reys_v1', a), await rpc('t2_yb_p3_menga_taklif_v1', a), await rpc('t2_yb_p5_baho_ol_v1', a)];
+  return { profil: p.tashuvchi?.id ?? null, mashina: p.mashinalar?.length ?? 0, meniki: m.bronlar.length, takliflar: tk.takliflar.length, reys: r1.bronlar.length, navbat: ng.ok, baho: b.ok, json: JSON.stringify([p, m, tk, r1]) }; };
+const ket = await oqi(2), qol = await oqi(3);
+eq([ket.profil, ket.mashina, ket.meniki, ket.takliflar, ket.reys], [null, 0, 0, 0, 0]); eq(ket.json.includes('narx'), false, 'ketgan odamga birorta narx bormaydi');
+eq(qol.profil, T); ok(qol.mashina === 2 && qol.meniki === 3 && qol.takliflar > 0 && qol.reys === 3, JSON.stringify(qol)); ok(ket.navbat && ket.baho && qol.navbat && qol.baho);
+for (const f of ['t2_yb_p1_yaqin_v1', 't2_yb_p5_yuk_egalari_v1', 't2_yb_narx_belgi_v1']) { const d = { lat: 41.3, lng: 69.2, yuk_ids: [Y] }; eq((await rpc(f, 2, d)).code, 'YB_TASHUVCHI_YOQ', f); eq((await rpc(f, 3, d)).ok, true, f); }
+eq((await rpc('t2_yb_p5_taklif_javob_v1', 2, op(), { taklif_id: 1, harakat: 'qabul' })).code, 'YB_TASHUVCHI_YOQ');
+/* Ketgan odam firma profilini «yakka» qilib ola olmaydi: profil qolgan dispetcherga o'tadi, o'zi yangi bo'sh yakka profil oladi. */
+await db.exec('begin');
+r = await rpc('t2_yb_tashuvchi_saqla_v1', 2, op(), { ism: 'Mustaqil', davlat_raqami: '01M001MM', yuk_t: 20 }); eq([r.ok, r.tur, r.tashuvchi_id !== T], [true, 'yakka', true]);
+eq((await q('select foydalanuvchi_id::int f, tur, ism, (select count(*)::int from t2_yb_mashina m where m.tashuvchi_id=t.id) m from t2_yb_tashuvchi t where id=$1', [T]))[0], { f: 3, tur: 'firma', ism: profOldin.ism, m: 2 });
+eq((await oqi(2)).meniki, 0);
+await db.exec('rollback');
+/* Qolgan dispetcher mashina qo'shganda ham profil unga o'tadi: yuk bildirishnomalari ketgan odamga bormaydi. */
+await db.exec('begin');
+eq((await rpc('t2_yb_tashuvchi_saqla_v1', 3, op(), { ism: 'X', davlat_raqami: '01A007AA', yuk_t: 12, kompaniya_id: 20 })).tashuvchi_id, T); eq((await q('select foydalanuvchi_id::int f from t2_yb_tashuvchi where id=$1', [T]))[0].f, 3);
+await db.exec('rollback');
+/* Reysi yo'q firma: parki (mashina yoki haydovchi) bor bo'lsa hozirgi egasi ham uni yakkaga yoki boshqa kompaniyaga o'tkaza olmaydi; bo'shi — mumkin. */
+await db.exec('begin'); await q(`insert into t2_foydalanuvchi(id, ism, login) values (8, 'E', 'e')`); await q(`insert into t2_kompaniya(id, nom) values (50, 'E1'), (51, 'E2')`);
+await q(`insert into t2_azolik(kompaniya_id, foydalanuvchi_id, huquq) values (50, 8, '{logistics.dispatch}'), (51, 8, '{logistics.dispatch}')`);
+r = await rpc('t2_yb_tashuvchi_saqla_v1', 8, op(), { ism: 'E', davlat_raqami: '01E001EE', yuk_t: 5, kompaniya_id: 50 }); const T8 = r.tashuvchi_id;
+const yot = async (d) => { await db.exec('savepoint s'); await assert.rejects(rpc('t2_yb_tashuvchi_saqla_v1', 8, op(), d), /YB_PROFIL_REYSLI/); checks++; await db.exec('rollback to savepoint s'); };
+await yot({ ism: 'E' }); await yot({ ism: 'E', kompaniya_id: 51 });
+await q('delete from t2_yb_mashina where tashuvchi_id=$1', [T8]); await rpc('t2_yb_haydovchi_karta_qosh_v1', 8, op(), { ism: 'Kartali Ikki', telefon: '+998901110000' }); await yot({ ism: 'E' });
+await q('delete from t2_yb_haydovchi where tashuvchi_id=$1', [T8]); eq((await rpc('t2_yb_tashuvchi_saqla_v1', 8, op(), { ism: 'E' })).tur, 'yakka', 'bo‘sh profil — mumkin');
+await db.exec('rollback');
 await q(`update t2_azolik set holat='faol' where kompaniya_id=20 and foydalanuvchi_id=2`);
 /* Yakka haydovchi: o'z profili o'zgarmagan qoida bilan. */
 r = await rpc('t2_yb_tashuvchi_saqla_v1', 6, op(), { ism: 'Yakka', davlat_raqami: '01B001BB', yuk_t: 20 }); eq(r.tur, 'yakka'); eq((await rpc('t2_yb_p2_park_ol_v1', 6, {})).tur, 'yakka');

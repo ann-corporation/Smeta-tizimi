@@ -21,4 +21,9 @@ select 'bir kompaniyada bitta firma profili (qo''riqchi trigger)', (select count
 union all
 select 'kartali reysda haydovchi nusxasi bor', not exists (select 1 from public.t2_yb_bron where haydovchi_karta_id is not null and karta_ism is null)
 union all
-select 'firma profili faqat ruxsat bilan', pg_get_functiondef('public._t2_yb_tashuvchi_ruxsat(public.t2_yb_tashuvchi,bigint)'::regprocedure) like '%p_t.tur = ''yakka''%';
+select 'firma profili faqat ruxsat bilan', pg_get_functiondef('public._t2_yb_tashuvchi_ruxsat(public.t2_yb_tashuvchi,bigint)'::regprocedure) like '%p_t.tur = ''yakka''%'
+union all
+select 'profil hozirgi huquq bo''yicha tanlanadi (11 ta yamoq)', (select count(*) from unnest(array['t2_yb_tashuvchi_ol_v1(bigint,text,jsonb)', 't2_yb_p1_reys_v1(bigint)', 't2_yb_p1_yaqin_v1(bigint,jsonb)',
+          't2_yb_p2_qabul_v1(bigint,uuid,jsonb)', 't2_yb_p3_menga_taklif_v1(bigint)', 't2_yb_p5_takliflarim_v1(bigint)', 't2_yb_p5_taklif_javob_v1(bigint,uuid,jsonb)',
+          't2_yb_p5_baho_ol_v1(bigint)', 't2_yb_p5_yuk_egalari_v1(bigint,jsonb)', 't2_yb_narx_belgi_v1(bigint,jsonb)', 't2_yb_tashuvchi_saqla_v1(bigint,uuid,jsonb)']) f
+         where pg_get_functiondef(to_regprocedure('public.' || f)) ~ '_t2_yb_(tashuvchi_ozim|profil_topshir)') = 11;

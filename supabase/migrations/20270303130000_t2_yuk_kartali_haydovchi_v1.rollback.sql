@@ -6,6 +6,84 @@ drop function if exists public._t2_yb_karta_surat_trg();
 drop trigger if exists t2_yb_profil_qoriq_ins on public.t2_yb_tashuvchi;
 drop trigger if exists t2_yb_profil_qoriq_upd on public.t2_yb_tashuvchi;
 drop function if exists public._t2_yb_profil_qoriq_trg();
+-- Joyida yamalgan funksiyalar: teskari almashtirish (topshirilgan profil egasi o'zgarmaydi, chunki eski egasi firmada emas).
+create or replace function pg_temp.yb_yama(p_fn text, p_juft text[]) returns void language plpgsql as $y$
+declare v_fn oid := to_regprocedure(p_fn); d text; i integer;
+begin
+  if v_fn is null then raise exception 'YB_YAMA_DRIFT: % topilmadi', p_fn; end if;
+  d := replace(pg_get_functiondef(v_fn), chr(13), '');
+  for i in 1 .. array_length(p_juft, 1) loop
+    if position(p_juft[i][2] in d) > 0 and (position(p_juft[i][1] in p_juft[i][2]) > 0 or position(p_juft[i][1] in d) = 0) then continue; end if; -- allaqachon shu holatda
+    if length(d) - length(replace(d, p_juft[i][1], '')) <> length(p_juft[i][1]) then
+      raise exception 'YB_YAMA_DRIFT: % - langar bitta emas: %', p_fn, left(p_juft[i][1], 120); end if;
+    d := replace(d, p_juft[i][1], p_juft[i][2]);
+  end loop;
+  execute d;
+end $y$;
+select pg_temp.yb_yama('public.t2_yb_tashuvchi_ol_v1(bigint,text,jsonb)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+    if tsh.id is null then return jsonb_build_object('ok', true, 'bolim', 'profil'$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+    if not found then return jsonb_build_object('ok', true, 'bolim', 'profil'$n$],
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+    if tsh.id is null then return jsonb_build_object('ok', true, 'bolim', 'meniki'$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+    if not found then return jsonb_build_object('ok', true, 'bolim', 'meniki'$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p1_reys_v1(bigint)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p3_menga_taklif_v1(bigint)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_takliflarim_v1(bigint)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_baho_ol_v1(bigint)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p1_yaqin_v1(bigint,jsonb)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_narx_belgi_v1(bigint,jsonb)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_yuk_egalari_v1(bigint,jsonb)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p5_taklif_javob_v1(bigint,uuid,jsonb)', array[
+  array[$e$tsh := public._t2_yb_tashuvchi_ozim(p_actor_id);
+  if tsh.id is null or tsh.holat <> 'faol' then$e$, $n$select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id and holat = 'faol';
+  if not found then$n$]]);
+select pg_temp.yb_yama('public.t2_yb_p2_qabul_v1(bigint,uuid,jsonb)', array[
+  array[$e$v_tid := (public._t2_yb_tashuvchi_ozim(p_actor_id)).id;$e$, $n$select id into v_tid from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;$n$]]);
+select pg_temp.yb_yama('public.t2_yb_tashuvchi_saqla_v1(bigint,uuid,jsonb)', array[
+  array[$e$  -- Firma profili allaqachon bor: shu firmaning dispetcheri unga mashina qo'shadi (nomi, telefoni o'zgarmaydi); profilni ochgan odam ketgan bo'lsa profil shu dispetcherga o'tadi.
+  if v_kid is not null then
+    select * into tsh from public.t2_yb_tashuvchi where kompaniya_id = v_kid and tur = 'firma' order by (foydalanuvchi_id = p_actor_id) desc, id limit 1 for update;
+  end if;
+  if tsh.id is not null and tsh.foydalanuvchi_id <> p_actor_id then
+    perform public._t2_yb_profil_topshir(tsh.id, p_actor_id);
+  else
+  -- Firmadan ketgan odam o'ziga yakka profil ochyapti: firma profili firmada qoladi.
+  if v_kid is null then perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id and t.tur = 'firma'; end if;
+  select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
+  if not found then
+    insert$e$, $n$  select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
+  if not found then
+    insert$n$],
+  array[$e$      versiya = versiya + 1 where id = tsh.id returning * into tsh;
+  end if;
+  end if;
+$e$, $n$      versiya = versiya + 1 where id = tsh.id returning * into tsh;
+  end if;
+$n$]]);
+do $b$ begin if to_regprocedure('public.t2_lg_bekat_ol_v1(bigint,jsonb)') is not null then -- logistika markazi (20270219160000) qo'llanmagan bazada yo'q
+  perform pg_temp.yb_yama('public.t2_lg_bekat_ol_v1(bigint,jsonb)', array[array[$e$v_tsh := (public._t2_yb_tashuvchi_ozim(p_actor_id)).id is not null$e$, $n$v_tsh := exists (select 1 from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id)$n$]]); end if; end $b$;
+drop function if exists public._t2_yb_tashuvchi_ozim(bigint);
+drop function if exists public._t2_yb_profil_topshir(bigint, bigint);
 -- Qayta yozilgan to'rt funksiyaning avvalgi matni (20261201000000, 20261216410000, 20270302190000).
 create or replace function public._t2_yb_tashuvchi_ruxsat(p_t public.t2_yb_tashuvchi, p_actor bigint) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$

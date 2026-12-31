@@ -49,7 +49,7 @@ function server({ yangi = true, firma = false, boshqaOchgan = false, yakka = fal
   const amal = (s: Sorov): unknown => {
     const d = s.data ?? {};
     switch (s.amal) {
-      case 'profil': return { tashuvchi: h.firma && !boshqaOchgan ? profil : null, mashinalar: h.mashinalar };
+      case 'profil': return { tashuvchi: h.firma ? profil : null, mashinalar: h.mashinalar };
       case 'saqla': h.firma = d.kompaniya_id === 5; h.mashinalar.push({ id: 3, davlat_raqami: d.davlat_raqami, turi: d.turi, yuk_t: d.yuk_t, yuk_m3: null, holat: 'faol' }); return { tashuvchi_id: 1, daraja: 1 };
       case 'park': return h.firma ? { tashuvchi_id: 1, tur: 'firma', haydovchilar: [], mashinalar: h.mashinalar } : yakka ? { tashuvchi_id: 9, tur: 'yakka', haydovchilar: [], mashinalar: [] } : xato('YB_TASHUVCHI_YOQ');
       case 'reys': return { bronlar: reys() };
@@ -181,10 +181,11 @@ describe('kirish: tashuvchi o‘z ish joyida ochiladi', () => {
     kir(['company.read', 'logistics.dispatch', 'logistics.trip']); server({ firma: true }); ilova();
     expect(await screen.findByTestId('tashuvchi-bosh', undefined, { timeout: 5000 })).toBeTruthy();
   });
-  it('ikkinchi dispetcher: firma profili ochilgan — takror ochish taklif qilinmaydi, mashinani kim qo‘shishi aytiladi', async () => {
-    const s = server({ firma: true, boshqaOchgan: true }); ilova('/admin/yuk-birjasi?m=tashuvchi');
+  it('ikkinchi dispetcher: firma profili ochilgan — takror ochish taklif qilinmaydi, mashinani o‘zi qo‘shadi', async () => {
+    const s = server({ firma: true }); ilova('/admin/yuk-birjasi?m=tashuvchi');
     expect(await screen.findByTestId('tashuvchi-bosh', undefined, { timeout: 5000 })).toBeTruthy(); expect(screen.queryByTestId('firma-ochish')).toBeNull();
-    expect(await screen.findByText('Yangi mashinani firma profilini ochgan xodim qo‘shadi.')).toBeTruthy(); expect(s.sorovlar.some((x) => x.amal === 'saqla')).toBe(false);
+    const bolim = await screen.findByRole('region', { name: 'Mashinalarim' }); expect(within(bolim).getAllByRole('button').length).toBeGreaterThan(0);
+    expect(s.sorovlar.some((x) => x.amal === 'saqla')).toBe(false);
   });
   it('yakka haydovchi profili so‘ralmasdan firmaga aylanmaydi', async () => {
     const s = server({ yakka: true }); let javob = false; const so = vi.spyOn(window, 'confirm').mockImplementation(() => javob);
