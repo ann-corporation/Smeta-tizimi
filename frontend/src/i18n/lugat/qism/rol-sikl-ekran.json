@@ -26,5 +26,9 @@
   "Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.": {
     "ru": "Вам открыт не весь проект: укажите подписанта на уровне объекта.",
     "en": "The whole project is not open to you: set the signatory at object level."
+  },
+  "Buyurtmachi qabul qilgan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.": {
+    "ru": "Сумма Ф-2, принятой заказчиком, не меняется. Для исправления составьте сторно или корректировочную Ф-2.",
+    "en": "The amount of an F-2 accepted by the customer does not change. To correct it, issue a reversal or a correction F-2."
   }
 }

@@ -123,6 +123,7 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
 
   // ── qabul qilingan F-2 muzlaganmi: pudratchi keyin ustama foizini o'zgartiradi
   mumkin('pudratchi yangi ustama koeffitsienti qo\'shadi (риск 5%)', await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 5 }));
-  const d2 = (await ol(men, 'taqdim', { taqdim_id: t2 })).j; teng('qabul qilingan F-2 summasi o\'zgarmaydi (6 969 602,79)', d2.mijoz_jami?.qqs_bilan, QQS_BILAN, { nuqson: 'R-BUYURTMACHI-3 smeta podvali yoq obyektda tasdiqlangan F-2 foizlari muzlamaydi: jami keyin ozgaradi, butunlik_ok=true' });
+  const d2 = (await ol(men, 'taqdim', { taqdim_id: t2 })).j; teng('qabul qilingan F-2 summasi o\'zgarmaydi (6 969 602,79)', d2.mijoz_jami?.qqs_bilan, QQS_BILAN);
+  b1 = await bugun(); teng("«Bugun», qarz va sverka ham o'sha", [b1?.f2?.qabul_qqs, b1?.qarz, (await sv()).aktlar?.map((y) => y.qqs_bilan)], [QQS_BILAN, 4969602.79, [QQS_BILAN]]);
   mumkin("shartnoma koeffitsientini ikkinchi marta o'zgartirish", await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 0 }));
 });

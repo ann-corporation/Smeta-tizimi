@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-30T21:57:44.48+00:00",
+    "generated_at": "2026-12-31T08:56:56.682+00:00",
     "shartnomalar": [
       {
         "f2": [
@@ -58,10 +58,10 @@
                 "qqs_bilan": 31976611.88,
                 "ustamasiz": 22560000,
                 "qator_soni": 4,
+                "akt_podvalli": 1,
                 "narxsiz_soni": 1,
                 "ustamasiz_qism": 0,
-                "subpudratchilar": [],
-                "yaxlit_qqs_bilan": null
+                "subpudratchilar": []
               },
               "katsiz": 0,
               "podval": {

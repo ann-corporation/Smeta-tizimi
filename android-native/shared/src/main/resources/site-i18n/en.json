@@ -3560,6 +3560,7 @@
 "Buyurtmachi o‘z odamlarini, pudratchi o‘zinikini belgilaydi: hujjat sahifalaridagi «Hujjat imzolari» panelida (loyiha, obyekt yoki razdel darajasida).":"The customer appoints its own people and the contractor its own, in the “Document signatures” panel on document pages (project, object or section level).",
 "Buyurtmachi pul o‘tkazganini xabar qildi. Pul kelgan bo‘lsa tasdiqlang":"The customer reports a payment. Confirm if the money has arrived",
 "Buyurtmachi qabul qilgan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Qabul qilinmagan F-2 alohida qator, qarzga kirmaydi.":"F-2 accepted by the customer (incl. VAT) − all payments (advance included). F-2 not yet accepted is a separate line and is not part of the debt.",
+"Buyurtmachi qabul qilgan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.":"The amount of an F-2 accepted by the customer does not change. To correct it, issue a reversal or a correction F-2.",
 "Buyurtmachi qabuli":"Customer acceptance",
 "Buyurtmachi qarzi":"Customer debt",
 "Buyurtmachi qarzi (QQS bilan)":"Customer debt (incl. VAT)",
