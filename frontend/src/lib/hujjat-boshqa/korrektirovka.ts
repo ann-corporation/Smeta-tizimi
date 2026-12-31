@@ -17,17 +17,24 @@ export type KorrektirovkaHujjatModel = {
   toliq: boolean; togri: number | null; ustama: number | null; qqs: number | null; qqsFoiz: number | null; jami: number | null;
   /** Amaldagi shartnoma summasi va korrektirovka bilan yangi JAMI (ДС da shu yoziladi). Biri noma'lum bo'lsa — null. */
   oldingiJami: number | null; yangiJami: number | null;
+  /** Kelishilgandan keyin shartnoma summasi o'zgargan (yangi ДС kiritilgan bo'lishi mumkin): korrektirovka ikkinchi marta qo'shilmasin deb yangi jami aytilmaydi. */
+  shartnomaOzgardi: boolean;
 };
 const TARTIB: readonly KorrektirovkaTur[] = ['qoshimcha', 'yozma', 'zamena', 'oshgan', 'kamaygan'];
 const bosh = '«____» ____________ 20__ г.';
 
+/** Bekor qilingan kelishuv paketni qoplamaydi va hujjatga raqam bermaydi. */
+export const faolDs = (p: Pick<Korrektirovka, 'ds'>) => (p.ds?.holat === 'faol' ? p.ds : null);
+
 export function korrektirovkaModeli(k: Pick<KorrektirovkaHujjatKirish, 'paket' | 'shartnoma'>): KorrektirovkaHujjatModel {
   const h = k.paket.hisob; const j = h.toliq ? h.jami : null;
   // ДС allaqachon bog'langan bo'lsa oldingi summa undan oldingi holat: uni bilib bo'lmaydi, yangi JAMI esa kelishuvning o'zida.
-  const ds = k.paket.ds; const oldingi = ds ? null : sonOl(k.shartnoma?.jami_nds_bilan ?? null);
+  const ds = faolDs(k.paket); const joriy = sonOl(k.shartnoma?.jami_nds_bilan ?? null); const asos = k.paket.asos_shartnoma_jami;
+  const shartnomaOzgardi = !ds && k.paket.holat === 'kelishildi' && asos !== undefined && sonOl(asos) !== joriy;
+  const oldingi = ds || shartnomaOzgardi ? null : joriy;
   return {
     toliq: h.toliq, togri: j?.ustamasiz ?? null, ustama: j ? ayirma2(j.ustamali, j.ustamasiz) : null, qqs: j?.qqs ?? null, qqsFoiz: j?.qqs_foiz ?? null, jami: j?.qqs_bilan ?? null,
-    oldingiJami: oldingi, yangiJami: ds ? sonOl(ds.jami_nds_bilan) : oldingi == null || !j ? null : yigindi2Qatiy([oldingi, j.qqs_bilan]),
+    shartnomaOzgardi, oldingiJami: oldingi, yangiJami: ds ? sonOl(ds.jami_nds_bilan) : oldingi == null || !j ? null : yigindi2Qatiy([oldingi, j.qqs_bilan]),
   };
 }
 
@@ -92,15 +99,15 @@ export function korrektirovkaVedomostHujjat(k: KorrektirovkaHujjatKirish): Hujja
 }
 
 export function korrektirovkaKelishuvHujjat(k: KorrektirovkaHujjatKirish): HujjatNatija & { model: KorrektirovkaHujjatModel } {
-  const m = korrektirovkaModeli(k); const y = yetishmaydiYigish(); const p = k.paket; const tm = tomonlar(k, y);
-  const raqam = y.ol(toza(p.ds?.raqam), 'raqam', 'Номер дополнительного соглашения (по реестру договоров)', JOYLAR.shartnoma);
-  const sana = y.ol(sanaRu(p.ds?.sana), 'sana', 'Дата дополнительного соглашения', JOYLAR.shartnoma);
+  const m = korrektirovkaModeli(k); const y = yetishmaydiYigish(); const p = k.paket; const ds = faolDs(p); const tm = tomonlar(k, y);
+  const raqam = y.ol(toza(ds?.raqam), 'raqam', 'Номер дополнительного соглашения (по реестру договоров)', JOYLAR.shartnoma);
+  const sana = y.ol(sanaRu(ds?.sana), 'sana', 'Дата дополнительного соглашения', JOYLAR.shartnoma);
   if (m.yangiJami == null) y.qosh('jami', 'Новая общая стоимость договора (неизвестна сумма договора или корректировки)', JOYLAR.shartnoma);
   const pul = (x: number) => x.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const v = new RasmiyVaraq({
     nom: 'Доп. соглашение', kattaHarf: false,
     sarlavha: `ДОПОЛНИТЕЛЬНОЕ СОГЛАШЕНИЕ № ${raqam ?? '______'} от ${sana ?? bosh}`,
-    ostSarlavha: [`к договору № ${tm.shRaqam ?? '______'} от ${tm.shSana ?? bosh}`, ...(p.ds ? [] : ['ПРОЕКТ: соглашение ещё не зарегистрировано'])],
+    ostSarlavha: [`к договору № ${tm.shRaqam ?? '______'} от ${tm.shSana ?? bosh}`, ...(ds ? [] : ['ПРОЕКТ: соглашение ещё не зарегистрировано'])],
     titul: [['Заказчик:', tm.zak], ['Подрядчик:', tm.pud], ['Объект:', k.obyektNom ?? k.kontekst?.obyektNom ?? null], ['Основание:', `Ведомость изменений № ${p.raqam} от ${sanaRu(p.sana)}`]],
     ustunlar: [{ sarlavha: '№ п/п', kenglik: 6, tur: 'tartib' }, { sarlavha: 'Показатель', kenglik: 74, tur: 'matn' }, { sarlavha: 'Сумма, сум', kenglik: 26, tur: 'pul' }],
     yonalish: 'portrait',
@@ -111,7 +118,7 @@ export function korrektirovkaKelishuvHujjat(k: KorrektirovkaHujjatKirish): Hujja
   v.qator('ish', [2, 'Накладные расходы, сметная прибыль и прочие начисления по договору', m.ustama ?? ''], { daraja: 1 });
   v.qator('ish', [3, m.qqsFoiz == null ? 'НДС' : `НДС ${m.qqsFoiz}%`, m.qqs ?? ''], { daraja: 1 });
   v.qator('jami', [null, 'Изменение стоимости с НДС', m.jami ?? '']);
-  if (!p.ds) v.qator('oddiy', [null, 'Стоимость договора до изменения с НДС (по данным учёта)', m.oldingiJami ?? '']);
+  if (!ds) v.qator('oddiy', [null, 'Стоимость договора до изменения с НДС (по данным учёта)', m.oldingiJami ?? '']);
   v.qator('vsego', [null, 'Новая общая стоимость договора с НДС', m.yangiJami ?? '']);
   v.bosh();
   band(`2. Общая стоимость договора с учётом изменений составляет ${m.yangiJami == null ? '______________________' : pul(m.yangiJami)} сум с НДС.`);
@@ -120,5 +127,5 @@ export function korrektirovkaKelishuvHujjat(k: KorrektirovkaHujjatKirish): Hujja
   const ilova = vedomostVaraqi(k, m, y, true);
   ilova.imzo(imzoTomonlari(['ЗАКАЗЧИК', 'ПОДРЯДЧИК'], tm.nom));
   yetishmaydiYoz(v, y.royxat);
-  return { bytes: rasmiyKitob([v, ilova]).bytes, faylNomi: hujjatFaylNomi({ obyekt: k.obyektNom ?? k.kontekst?.obyektNom, hujjat: `Доп соглашение ${raqam ?? `корректировка ${p.raqam}`}`, davr: p.ds?.sana ?? p.sana }), yetishmaydi: y.royxat, model: m };
+  return { bytes: rasmiyKitob([v, ilova]).bytes, faylNomi: hujjatFaylNomi({ obyekt: k.obyektNom ?? k.kontekst?.obyektNom, hujjat: `Доп соглашение ${raqam ?? `корректировка ${p.raqam}`}`, davr: ds?.sana ?? p.sana }), yetishmaydi: y.royxat, model: m };
 }

@@ -8,6 +8,8 @@ drop function if exists public.t2_korrektirovka_ol_v1(bigint, bigint, bigint, bi
 drop function if exists public._t2_shartnoma_qismlar_v1(bigint, bigint);
 drop function if exists public.t2_korrektirovka_nomzod_v1(bigint, bigint, bigint);
 drop function if exists public._t2_korrektirovka_qamrov_v1(bigint);
+drop function if exists public._t2_korrektirovka_hajm_xato_v1(bigint);
+drop function if exists public._t2_korrektirovka_hujjat_v1(bigint, bigint, bigint);
 drop function if exists public._t2_korrektirovka_hisob_v1(bigint);
 drop function if exists public._t2_korrektirovka_barg_v1(bigint);
 do $$ begin
@@ -16,6 +18,7 @@ do $$ begin
     raise notice '20270303220000 rollback: korrektirovka yozuvlari bor - jadvallar saqlandi';
   else
     drop table public.t2_korrektirovka_amal, public.t2_korrektirovka_qator, public.t2_korrektirovka;
+    drop function if exists public._t2_korrektirovka_qator_ochdi_v1(); -- jadval saqlansa trigger ham qoladi
   end if;
 end $$;
 notify pgrst, 'reload schema';

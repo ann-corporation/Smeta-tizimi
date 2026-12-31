@@ -28,7 +28,7 @@ export function KorrektirovkaNomzodlar({ d, qoralamaRaqam, band, onQosh }: {
   const hammasiTanlangan = hammasi.length > 0 && hammasi.every((x) => tanlangan.has(x.qator_id));
   async function qosh() {
     const qs = d.nomzodlar.filter((x) => tanlangan.has(x.qator_id) && tanlanadi(x)).slice(0, 500);
-    if (qs.length && await onQosh(qs.map(nomzodQatori))) setTanlangan(new Set());
+    if (qs.length && await onQosh(qs.map(nomzodQatori))) belgila(qs.map((x) => x.qator_id), false); // 500 tadan ortig'i tanlangan holda qoladi
   }
   const yonalish = qoralamaRaqam ? t('{r} ga qo‘shish', { r: qoralamaRaqam }) : t('Yangi korrektirovkaga qo‘shish');
   return (

@@ -135,6 +135,48 @@ await db.exec(`insert into t2_akt_podval(akt_id, blok, kompaniya_id, obyekt_id, 
 r = await ogoh(null, yuk([[S1.b, 1], [S1.m, 1, 1000000]])); eq(son(top(r, 'BOLIM_EKSPERTIZA').f2_jami_qqs_bilan), 12320000, 'o‘z podvali bor akt bilan ham (4 + 6 + 1) x 1,12');
 await assert.rejects(ogoh(qo, null, U.begona)); checks++; eq((await ogoh(qo, null, U.begona, X, OX)).code, 'AKT_YOQ'); eq((await ogoh(null, yuk([[A.b, 1]]), U.begona, X, OX)).code, 'QATOR_YOQ');
 
+// 7b) mustaqil ko'riklar topganlari. Yangi ishlar alohida bo'limda, summalar qo'lda hisoblangan.
+const RM = await qator(O, 'rz', 'Pardozlash'); const yp = async (nom, qatorlar) => { const y = await yoz('yarat', { nom }); const a = await yoz('qator_qosh', { qatorlar }, { p: y.id, v: 1 }); return { id: y.id, r: a, k: a.ok ? (await ol(y.id)).paketlar[0] : null }; };
+const bekor = async (p) => yoz('holat', { holat: 'bekor' }, { p, v: (await ol(p)).paketlar[0].versiya });
+const res = (o, nom, hajm, narx, x) => qator(O, 'mat', nom, { ota_id: o, birlik: 'm3', hajm, narx, kat: 'МАТ', ...x });
+// Resursi almashtirilgan ish 10 m3 oshdi: faqat yangi resurs (10 x 1500), eskisi emas
+const W1 = await ish('Bo‘yoq', RM, 100, 1000); const W1z = await res(W1.b, 'Yangi bo‘yoq', 100, 1500, { zamena: true, change_type: 'REPLACEMENT', replaces_line_id: W1.m });
+let x = await yp('almash', [{ qator_id: W1.b, farq_hajm: 10 }]); eq(son(x.k.hisob.jami.ustamasiz), 15000, '10 x 1500 (25 000 emas)');
+r = await yoz('qator_qosh', { qatorlar: [{ qator_id: W1z, farq_hajm: 100, asl_farq_hajm: -100 }] }, { p: x.id, v: 2 }); eq(son((await ol(x.id)).paketlar[0].hisob.jami.ustamasiz), 65000, '10 x 1500 + 100 x (1500 - 1000)'); await bekor(x.id);
+const W2 = await ish('Sirlash', RM, 100, 1000); await res(W2.b, 'Yangi sir', 40, 1500, { zamena: true, change_type: 'REPLACEMENT', replaces_line_id: W2.m });
+x = await yp('qisman', [{ qator_id: W2.b, farq_hajm: 10 }]); eq(son(x.k.hisob.jami.ustamasiz), 12000, '6 x 1000 + 4 x 1500'); await bekor(x.id);
+// Ishga qo'shilgan resurs: o'z qatori ham ro'yxatda bo'lsa bir marta
+const W3 = await ish('Plitka', RM, 100, 1000); const W3q = await res(W3.b, 'Yelim', 20, 1000, { qoshimcha: true, change_type: 'ADDITIONAL' });
+x = await yp('resurs', [{ qator_id: W3.b, farq_hajm: 10 }]); eq(son(x.k.hisob.jami.ustamasiz), 12000, 'yolg‘iz: 10 x 1000 + 2 x 1000'); await yoz('qator_qosh', { qatorlar: [{ qator_id: W3q, farq_hajm: 22 }] }, { p: x.id, v: 2 });
+eq(son((await ol(x.id)).paketlar[0].hisob.jami.ustamasiz), 32000, '10 x 1000 + 22 x 1000 (34 000 emas)'); await yoz('qator_tahrir', { satr_id: (await ol(x.id)).paketlar[0].qatorlar[1].id, farq_hajm: 20 }, { p: x.id, v: 3 }); eq(son((await ol(x.id)).paketlar[0].hisob.jami.ustamasiz), 32000, 'resurs qatori 20: qolgan 2 tasi ish ichida'); await bekor(x.id);
+x = await yp('kamaydi', [{ qator_id: W3.b, farq_hajm: -10 }, { qator_id: W3q, farq_hajm: 20 }]); eq(son(x.k.hisob.jami.ustamasiz), 8000, '-10 x 1000 - 2 x 1000 + 20 x 1000'); await bekor(x.id);
+// Bitta hajm ikki korrektirovkada kelishilmaydi (P da: devor 24, qazish -12, suvoq -30)
+eq((await yp('takror', [{ qator_id: Q.b, farq_hajm: 24 }])).r.code, 'HAJM_BAND'); eq((await yp('takror2', [{ qator_id: B.b, farq_hajm: -39 }])).r.code, 'HAJM_KOP', '12 + 39 > 50'); eq((await yp('takror3', [{ qator_id: C.b, farq_hajm: -11 }])).r.code, 'HAJM_KOP', 'almashtirilgan 30 ham hisobda');
+x = await yp('qolgani', [{ qator_id: B.b, farq_hajm: -38 }]); eq(x.r.ok, true); r = await yoz('qator_tahrir', { satr_id: x.k.qatorlar[0].id, farq_hajm: -38.5 }, { p: x.id, v: 2 }); eq([r.code, son((await ol(x.id)).paketlar[0].qatorlar[0].farq_hajm)], ['HAJM_KOP', -38], 'rad etilgan tahrir yozilmaydi'); await bekor(x.id);
+await fakt(Z.b, 35); let nx = (await nomzod()).nomzodlar.find((q) => q.qator_id === Z.b); eq([son(nx.taklif_hajm), son(nx.asl_farq_hajm) + 0], [5, 0], 'asl suvoq ikkinchi marta ayrilmaydi');
+x = await yp('nisbat', [{ qator_id: Z.b, farq_hajm: 5, asl_farq_hajm: -5 }]); r = await yoz('qator_tahrir', { satr_id: x.k.qatorlar[0].id, farq_hajm: 4 }, { p: x.id, v: 2 }); eq([r.ok, son((await ol(x.id)).paketlar[0].qatorlar[0].asl_farq_hajm)], [true, -4], 'almashtirilgan hajm ham shu nisbatda'); await bekor(x.id);
+// Kelishilgan summa muhrlangan: narx o'zgarsa ham o'sha; tahrirga qaytarilsa yangidan hisoblanadi
+x = await yp('muhr', [{ qator_id: W3.b, farq_hajm: 10, asos_matn: 'xat' }]); eq(x.k.muhrlandi, false); r = await yoz('holat', { holat: 'kelishildi', kelishgan_kim: 'Vakil', kelishuv_sana: '2026-12-10' }, { p: x.id, v: 2 }); await sql('update t2_qator set narx = 5000, summa = 500000 where id = $1', [W3.m]);
+let km = (await ol(x.id)).paketlar[0]; eq([km.muhrlandi, son(km.hisob.jami.ustamasiz), son(km.asos_shartnoma_jami)], [true, 12000, 900000000]); await yoz('holat', { holat: 'qoralama' }, { p: x.id, v: 3 }); km = (await ol(x.id)).paketlar[0]; eq([km.muhrlandi, son(km.hisob.jami.ustamasiz), km.asos_shartnoma_jami], [false, 52000, null]); await bekor(x.id);
+// Almashtirilgan asl ish F-2 da eski hajmida: kelishuv uni kamaytirgan
+w = top(await ogoh(null, yuk([[C.b, 40], [C.m, 40, 500]])), 'KELISHUVSIZ_ISH'); eq([w.oshgan_soni, son(w.qatorlar[0].kelishilgan_hajm), son(w.qatorlar[0].ortiq_hajm)], [1, -30, 30], '40 olingan, kelishuvdan keyin 10 qolgan'); eq(top(await ogoh(null, yuk([[C.b, 10], [C.m, 10, 500]])), 'KELISHUVSIZ_ISH'), undefined);
+// Smeta qatorini o'chirish: tuzilayotgan paketda «smetada yo'q» bo'lib qoladi, kelishilganda to'xtaydi
+const D1 = await qator(O, 'bl', 'O‘chadigan ish', { ota_id: RM, birlik: 'm2', hajm: 3, qoshimcha: true, change_type: 'ADDITIONAL' }), D2 = await qator(O, 'bl', 'O‘chadigan ish 2', { ota_id: RM, birlik: 'm2', hajm: 3, qoshimcha: true, change_type: 'ADDITIONAL' });
+x = await yp('ochirish', [{ qator_id: D1, farq_hajm: 3 }, { qator_id: D2, farq_hajm: 3 }]); await yoz('qator_olib_tashla', { satr_id: x.k.qatorlar[0].id }, { p: x.id, v: 2 }); await sql('delete from t2_qator where id = $1', [D1]); checks++; await sql('delete from t2_qator where id = $1', [D2]);
+km = (await ol(x.id)).paketlar[0]; eq([km.qator_soni, km.qatorlar[0].tur, km.qatorlar[0].qator_id, km.hisob.smetasiz_soni], [1, 'yozma', null, 1]); await bekor(x.id);
+await assert.rejects(sql(`delete from t2_qator where id = $1`, [N.m]).then(() => sql(`delete from t2_qator where id = $1`, [N.b])), /KORREKTIROVKADA_BOR.*K-1/); checks++;
+// Hajmi yozilmagan ish yo'qolmaydi, 0 ham deyilmaydi
+const H1 = await qator(O, 'bl', 'Hajmsiz qo‘shimcha', { ota_id: RM, birlik: 'm2', qoshimcha: true, change_type: 'ADDITIONAL' }), H2 = await qator(O, 'bl', 'Hajmsiz asl', { ota_id: RM, birlik: 'm2' }), H3 = await qator(O, 'bl', 'Hajmsiz bajarilmagan', { ota_id: RM, birlik: 'm2' }); await fakt(H2, 9);
+await sql(`insert into t2_qator_bajarilmadi(kompaniya_id, obyekt_id, qator_id, sabab_kod, actor_id, operation_id) values ($1, $2, $3, 'buyurtmachi_chiqardi', $4, $5)`, [K, O, H3, U.pto, op()]);
+n = await nomzod(); eq([H1, H2, H3].map((q) => { const z = n.nomzodlar.find((v) => v.qator_id === q); return [z?.tur, z?.taklif_hajm]; }), [['qoshimcha', null], ['oshgan', null], ['kamaygan', null]]); eq((await ogoh(null, yuk([[H2, 9]]))).tekshirilmadi, [{ kod: 'HAJM_NOMALUM', soni: 1 }]);
+// Dalil: faqat amaldagi, shu obyektniki yoki umumiy hujjat
+const huj = (h, t, o) => id(`insert into t2_document_registry(kompaniya_id, obyekt_id, provider, external_file_id, external_parent_id, document_type, status, original_filename) values ($1, $2, 'cloudflare_r2', gen_random_uuid()::text, 'x', $3, $4, 'Sinov.pdf') returning id`, [K, o, t, h]);
+const O2 = await id(`insert into t2_obyekt(kompaniya_id, loyiha_id, nom) values ($1, $2, 'Boshqa obyekt') returning id`, [K, L]);
+for (const [h, kutil] of [[await huj('deleted', 'ozgarish_dalili', O), 'HUJJAT_YOQ'], [await huj('active', 'ozgarish_dalili', O2), 'HUJJAT_YOQ'], [await huj('active', 'hr_pasport', null), 'HUJJAT_YOQ'], [await huj('active', 'chizma', null), undefined], [await huj('active', 'ozgarish_dalili', O), undefined]]) { x = await yp('dalil', [{ qator_id: W2.b, farq_hajm: 1, hujjat_id: h }]); eq(x.r.code, kutil); if (x.k) await bekor(x.id); }
+// Pul huquqi yo'q odam: hajm va asos ko'rinadi, summa hech qayerda yo'q
+const kz = await ol(P, U.kuzatuvchi); eq([kz.ok, kz.pul_yashirin, kz.paketlar[0].hisob.jami, kz.paketlar[0].hisob.qatorlar, kz.paketlar[0].ds.jami_nds_bilan, kz.shartnoma.jami_nds_bilan, kz.shartnoma.boshqa_nds_bilan], [true, true, null, {}, null, null, null]); ok(kz.paketlar[0].qatorlar.length > 3 && kz.shartnoma.qismlar.every((q) => q.jami_nds_bilan === null && q.izoh === null)); ok(!('asos_shartnoma_jami' in kz.paketlar[0]));
+r = await ogoh(null, yuk([[S1.b, 6], [S1.m, 6, 1000000], [W3q, 5, 1000]]), U.kuzatuvchi); eq([r.pul_yashirin, r.shu_f2_qqs_bilan, kodlar(r), top(r, 'KELISHUVSIZ_ISH')?.yangi_qqs_bilan ?? null], [true, null, ['KELISHUVSIZ_ISH'], null]); ok(r.ogohlar[0].qatorlar.every((q) => q.ustamasiz === null)); eq((await ol(P)).pul_yashirin, false);
+
 // 8) rollback: yozuv bor bo'lsa jadval saqlanadi; qayta qo'llanadi
-await db.exec(mig('.rollback')); eq((await one(`select to_regproc('public.t2_f2_ogoh_v1') f, to_regclass('public.t2_korrektirovka')::text t`)), { f: null, t: 't2_korrektirovka' }); await db.exec(mig()); eq((await ol()).paketlar.length, 1); await db.exec(mig('.acceptance')); checks++;
+await db.exec(mig('.rollback')); eq((await one(`select to_regproc('public.t2_f2_ogoh_v1') f, to_regclass('public.t2_korrektirovka')::text t`)), { f: null, t: 't2_korrektirovka' }); await db.exec(mig()); ok((await ol()).paketlar.length > 1); await db.exec(mig('.acceptance')); checks++;
 console.log(`OK: ${checks} tekshiruv`);

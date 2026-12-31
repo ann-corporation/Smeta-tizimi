@@ -10,7 +10,8 @@ begin
        or has_table_privilege('authenticated', 'public.' || f, 'insert') then raise exception '%: brauzer roliga ochiq', f; end if;
   end loop;
   -- 2) Funksiyalar faqat service_role ga ochiq.
-  foreach f in array array['public._t2_korrektirovka_barg_v1(bigint)', 'public._t2_korrektirovka_hisob_v1(bigint)', 'public._t2_korrektirovka_qamrov_v1(bigint)', 'public._t2_shartnoma_qismlar_v1(bigint,bigint)',
+  foreach f in array array['public._t2_korrektirovka_barg_v1(bigint)', 'public._t2_korrektirovka_hisob_v1(bigint)', 'public._t2_korrektirovka_qamrov_v1(bigint)', 'public._t2_korrektirovka_hajm_xato_v1(bigint)',
+      'public._t2_korrektirovka_hujjat_v1(bigint,bigint,bigint)', 'public._t2_shartnoma_qismlar_v1(bigint,bigint)',
       'public._t2_akt_qator_yuk_v1(bigint,bigint[])', 'public.t2_korrektirovka_nomzod_v1(bigint,bigint,bigint)', 'public.t2_korrektirovka_ol_v1(bigint,bigint,bigint,bigint)',
       'public.t2_korrektirovka_yoz_v1(bigint,bigint,bigint,bigint,text,jsonb,integer,uuid)', 'public.t2_f2_ogoh_v1(bigint,bigint,bigint,bigint,jsonb)'] loop
     if to_regprocedure(f) is null then raise exception '% yo''q', f; end if;

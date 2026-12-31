@@ -30,6 +30,12 @@ describe('korrektirovka hujjatlari', () => {
     expect(h.model).toMatchObject({ yangiJami: 12000, oldingiJami: null }); expect(h.yetishmaydi.some((x) => x.kalit === 'raqam')).toBe(false);
     expect(matnlar(h.bytes)[0].some((x) => x.includes('№ 3 от'))).toBe(true);
   });
+  it('kelishilgandan keyin shartnoma summasi o‘zgargan yoki kelishuv bekor: yangi jami taxmin qilinmaydi', () => {
+    expect(korrektirovkaModeli({ paket: paket({ asos_shartnoma_jami: 10000 }), shartnoma: shart })).toMatchObject({ shartnomaOzgardi: false, yangiJami: 12016 });
+    expect(korrektirovkaModeli({ paket: paket({ asos_shartnoma_jami: 7984 }), shartnoma: shart })).toMatchObject({ shartnomaOzgardi: true, oldingiJami: null, yangiJami: null, jami: 2016 });
+    const h = korrektirovkaKelishuvHujjat({ paket: paket({ asos_shartnoma_jami: 10000, ds: { id: 4, raqam: '3', sana: '2026-05-10', jami_nds_bilan: 99999, holat: 'bekor' } }), shartnoma: shart });
+    expect(h.model.yangiJami).toBe(12016); expect(h.yetishmaydi.some((x) => x.kalit === 'raqam')).toBe(true); expect(matnlar(h.bytes).flat()).not.toContain('99999');
+  });
   it('ro‘yxat: turlar bo‘yicha, asosi va almashtirilgan asl ish bilan; formulalar toza', () => {
     const h = korrektirovkaVedomostHujjat({ paket: paket(), shartnoma: shart }); const m = matnlar(h.bytes)[0].join('\n');
     for (const x of ['Тестовая работа', 'взамен: Старая', 'письмо 5', 'Исключено', 'K-1']) expect(m).toContain(x);
