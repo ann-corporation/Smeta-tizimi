@@ -10,7 +10,7 @@
 --   Taklif = o'lchangan hajm - shu ORALIQDA faktga allaqachon yozilgani: prorab kunlik yozib borgan bo'lsa hajm ikki marta kirmaydi.
 -- NOMA'LUM 0 EMAS: bitta otmetkasi yo'q nuqta bilan hisob saqlanmaydi. Yumshatish, siqilish koeffitsienti va zichlik TAXMIN QILINMAYDI: zichlikni odam
 --   manbasi bilan yozadi. Loyiha sirtigacha hisoblangan hajm (reja) faktga taklif qilinmaydi. Smeta qatori o'zgarmaydi. PUL YO'Q.
--- TALAB: 20270303202000 (geodezist ish joyi), 20270303210800 (yozish sohasi). Prodga QO'LLANMAGAN.
+-- TALAB: 20270303202000 (geodezist ish joyi). Prodga QO'LLANMAGAN.
 begin;
 set local lock_timeout = '3s';
 
@@ -18,7 +18,6 @@ do $$ begin
   if to_regprocedure('public._t2_aosr_ijro_yozish_rad_v1(bigint,bigint,bigint,bigint)') is null then
     raise exception '20270304120000: avval 20270303202000 qo''llanishi kerak';
   end if;
-  if to_regprocedure('public._t2_yozuv_soha_v1(bigint,bigint,text)') is null then raise exception '20270304120000: avval 20270303210800 qo''llanishi kerak'; end if;
 end $$;
 
 create table if not exists public.t2_aosr_ijro_hajm (
@@ -256,7 +255,7 @@ end $$;
 -- u laborant, yurist, ekspert, loyihachi, smetachi va mehnat muhofazasida ham bor. O'qish avvalgidek. Shlyuzdagi egizagi: write-command-policy.ts ('geodeziya').
 create or replace function public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id bigint, p_actor_id bigint) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
-  select coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'survey.write'), false) or public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'aosr');
+  select exists (select 1 from unnest(array['survey.write', 'fakt.write', 'f2.prepare', 'quality.decide']) r where public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, r));
 $$;
 
 -- Hajm hisobini yozish. Hajm har doim serverda qayta hisoblanadi; ekrandagi son faqat ko'rsatish uchun.
