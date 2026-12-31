@@ -110,5 +110,9 @@ describe('«Qurilish maydoni» dagi bo‘lim', () => {
     fireEvent.click(within(k).getByRole('button', { name: 'Rasmiy ko‘rinish' })); expect(await within(k).findByText(/ВЕДОМОСТЬ ПОДСЧЁТА/)).toBeTruthy();
     bos('Cho‘kish kuzatuvi'); await screen.findByTestId('chokish-bolimi'); expect(screen.queryByRole('button', { name: /Marka qo‘shish|Yangi o‘lchov|O‘zgartirish|Bekor/ })).toBeNull();
   });
+  it('server yozishga ruxsat bermasa (laborant, yurist) yozish tugmalari chiqmaydi', async () => {
+    hajm = { ...(hajm as object), yozadi: false }; chokish = { ...(chokish as object), yozadi: false }; ofis(); bos('Syomkadan hajm'); await screen.findByTestId('hajm-karta'); expect(screen.queryByRole('button', { name: /Kvadratlar|bog‘lash|Keyingi/ })).toBeNull();
+    bos('Cho‘kish kuzatuvi'); await screen.findAllByTestId('marka'); expect(screen.queryByRole('button', { name: /Marka qo‘shish|Yangi o‘lchov|O‘zgartirish|Bekor/ })).toBeNull();
+  });
   it('kutilmagan javob - xato matni, bo‘sh ro‘yxat emas', async () => { hajm = { ok: true, yozuvlar: [{}], ishlar: [] }; ofis(); bos('Syomkadan hajm'); expect(await screen.findByRole('button', { name: 'Qayta urinish' })).toBeTruthy(); expect(screen.queryByText(/Hali hajm hisobi yo‘q/)).toBeNull(); });
 });

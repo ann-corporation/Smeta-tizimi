@@ -13,6 +13,7 @@ drop function if exists public.t2_aosr_ijro_geodezist_hajm_v1(bigint, bigint, bi
 drop function if exists public.t2_aosr_ijro_hajm_holat_v1(bigint, bigint, bigint, text, jsonb, uuid);
 drop function if exists public.t2_aosr_ijro_hajm_yoz_v1(bigint, bigint, bigint, bigint, jsonb, uuid);
 drop function if exists public._t2_aosr_ijro_hajm_eskirgan_v1(bigint, bigint[]);
+drop function if exists public._t2_aosr_ijro_olchov_yoza_v1(bigint, bigint);
 drop function if exists public._t2_aosr_ijro_olchov_rad_v1(bigint, bigint, bigint, bigint);
 drop function if exists public._t2_aosr_ijro_fakt_oraliq_v1(bigint, date, date);
 drop function if exists public._t2_aosr_ijro_hajm_hisob_v1(text, jsonb);

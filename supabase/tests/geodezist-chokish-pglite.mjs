@@ -58,6 +58,8 @@ e = await ol(U.geodezist); assert.deepEqual(e.markalar.map((x) => [x.chokish_mm,
 for (const [m, k] of [[olchov(kun(-30), { M1: '1' }), 'SANA_BAND'], [olchov(kun(1), { M1: '1' }), 'SANA_NOTOGRI'], [olchov(bugun, { M1: '' }), 'OLCHOV_KERAK'], [olchov(bugun, { M1: 'abc' }), 'SON'], [olchov(bugun, { M1: '1' }, { reper: '' }), 'REPER_KERAK'],
   [olchov(bugun, { M1: '1' }, { asbob_amal_gacha: '2026-02-01' }), 'ASBOB_MUDDATI_OTGAN'], [{ ...asos, sana: bugun, olchovlar: [{ marka_id: 999999, h: '1' }] }, 'MARKA_BEGONA'], [{ ...asos, sana: bugun, olchovlar: [{ marka_id: M.M1, h: '1' }, { marka_id: M.M1, h: '2' }] }, 'MARKA_BEGONA']])
   assert.deepEqual(await kod(yoz(U.geodezist, 'olchov', m)), [false, k], k);
+for (const r of ['laborant', 'yurist', 'smetachi']) { U[r] = await odam(r); for (const a of ['markalar', 'olchov']) await assert.rejects(yoz(U[r], a, {}), RAD, `${r} ${a}`); }
+for (const r of ['geodezist', 'pto']) assert.equal((await ol(U[r])).yozadi, true, r);
 ok('sikllar: birinchisidan va oldingisidan farq, noma\'lumlar, rad sabablari');
 
 // ── CHEGARA va OGOHLANTIRISH ──

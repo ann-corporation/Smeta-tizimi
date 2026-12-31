@@ -254,7 +254,8 @@ function bogOqi(x: unknown): HajmBog | null {
     holat: ['qoralama', 'tasdiqlangan', 'rad'].includes(String(x.holat)) ? (x.holat as HajmBog['holat']) : null, qarorIzoh: matn(x.qaror_izoh) };
 }
 /** Kutilmagan shakl — null: ekran «o'qilmadi» deydi, bo'sh ro'yxat ko'rsatmaydi. */
-export function hajmRoyxatOqi(j: unknown): { yozuvlar: HajmYozuv[]; ishlar: HajmIsh[] } | null {
+export type HajmRoyxat = { yozuvlar: HajmYozuv[]; ishlar: HajmIsh[]; /** server aytadi: shu odam yoza oladimi */ yozadi: boolean };
+export function hajmRoyxatOqi(j: unknown): HajmRoyxat | null {
   if (!obyektmi(j) || j.ok !== true || !Array.isArray(j.yozuvlar) || !Array.isArray(j.ishlar)) return null;
   const yozuvlar: HajmYozuv[] = [];
   for (const x of j.yozuvlar) {
@@ -271,7 +272,7 @@ export function hajmRoyxatOqi(j: unknown): { yozuvlar: HajmYozuv[]; ishlar: Hajm
     if (q == null || !k || !['m3', 'm2', 't'].includes(String(x.asos))) return null;
     ishlar.push({ qatorId: q, kod: matn(x.kod), nom: matn(x.nom) ?? `#${q}`, birlik: matn(x.birlik) ?? '', asos: x.asos as HajmIsh['asos'], koef: k, bolim: matn(x.bolim), smetaHajm: sonmi(x.smeta_hajm), faktHajm: sonmi(x.fakt_hajm) });
   }
-  return { yozuvlar, ishlar };
+  return { yozuvlar, ishlar, yozadi: j.yozadi !== false };
 }
 /** Saqlangan hisobning kiritmasi (hujjat va «Davom ettirish»). */
 export function kiritmaOqi(usul: HajmUsul, x: unknown): Kiritma | null {

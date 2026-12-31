@@ -119,6 +119,13 @@ describe('geodezist: mumkin emas', () => {
     expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 9 })).status).toBe(403); expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8, obyekt_id: 99 })).status).toBe(403);
     expect(rpclar.some((x) => x.nom.includes('aosr_ijro'))).toBe(false);
   });
+  it.each(['laborant', 'yurist', 'ekspert', 'loyihachi', 'smetachi', 'mehnat_muhofaza'])('%s hajm va cho‘kish yozolmaydi (document.write yetmaydi), sxemani avvalgidek yozadi', async (r) => {
+    rol = r; for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) { const x = await yozish(b); expect([x.status, x.json.code], b.amal).toEqual([403, 'PERMISSION_DENIED']); }
+    expect(rpclar.some((x) => /hajm|chokish/.test(x.nom))).toBe(false); expect((await yozish(SXEMA)).status).toBe(200);
+  });
+  it.each(['pto', 'prorab', 'bosh_muhandis', 'boss'])('%s hajm va cho‘kishni yozadi', async (r) => {
+    rol = r; for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) expect((await yozish(b)).status, b.amal).toBe(200);
+  });
   it.each(['usta', 'omborchi', 'kuzatuvchi', 'qorovul'])('%s ekranni ham, yozuvni ham ololmaydi', async (r) => {
     rol = r; expect((await yozish(SXEMA)).status).toBe(403); expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8 })).status).toBe(403);
     for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) expect((await yozish(b)).status, b.amal).toBe(403);

@@ -110,6 +110,15 @@ const yarim = await yoz(U.geodezist, {}, { kiritma: { ...kub(-1), tugunlar: [{ z
 assert.deepEqual([yarim.ok, yarim.code, yarim.joy], [false, 'HISOB_OTMETKA', '3'], 'qaysi nuqta to\'liq emasligi aytiladi');
 assert.deepEqual(await kod(yoz(U.geodezist, { o: O2 })), [false, 'OBYEKT_DOIRA']); await assert.rejects(yoz(U.usta), RAD); await assert.rejects(yoz(U.kuzatuvchi), RAD); await assert.rejects(yoz(U.geodezist, { k: K2 }), /42501|a'zo|azosi/);
 ok('yozish: hisob serverda, takror yuborish, rad sabablari, begona obyekt va rol');
+{ // document.write ning o'zi yozishga yetmaydi; o'qiydi. AOSR sohasidagilar yozadi.
+  for (const r of ['laborant', 'yurist', 'ekspert', 'loyihachi', 'smetachi', 'mehnat_muhofaza']) {
+    U[r] = await odam(r); await assert.rejects(yoz(U[r]), RAD, r); for (const a of ['bogla', 'taklif', 'bekor']) await assert.rejects(holat(U[r], h1.id, a, { sabab: 'Sinov sababi' }), RAD, `${r} ${a}`);
+    assert.equal((await q('select count(*)::int c from t2_aosr_ijro_hajm where actor_id = $1', [U[r]]))[0].c, 0);
+    const o = await ol(U[r]).catch((e) => ({ xato: e.message })); if (!o.xato) assert.equal(o.yozadi, false, r);
+  }
+  for (const r of ['geodezist', 'pto', 'prorab', 'boss']) assert.equal((await ol(U[r])).yozadi, true, r);
+}
+ok('hajmni laborant, yurist, ekspert, loyihachi, smetachi, mehnat muhofazasi yozmaydi');
 
 // ── O'QISH ──
 const e = await ol(U.geodezist); assert.deepEqual(e.ishlar.map((x) => Number(x.qator_id)), [Q.qaz, Q.qol, Q.yol, Q.tn].map(Number), 'faqat faol ishlar, hajm birligi bilan');

@@ -23,9 +23,9 @@ export const siklShakliga = (f: SiklYuki): SiklShakli => ({ sana: f.sana, reper:
 /** Musbat — cho'kdi, manfiy — ko'tarildi: ishoraga emas, so'zga tayanamiz. */
 const mmMatni = (x: number | null) => (x == null ? t('noma’lum') : x < 0 ? t('{n} mm ko‘tarildi', { n: son(-x) }) : t('{n} mm cho‘kdi', { n: son(x) }));
 
-export function ChokishBolimi({ boshlangich, onShakl, ...p }: BolimProps & { boshlangich?: SiklShakli | null; onShakl?: (ochiq: boolean) => void }) {
-  const { kompaniyaId: kid, obyektId: oid } = p; const kalit = `geo-chokish:${kid}:${p.uid ?? 0}:${oid}`;
-  const d = useGeoMalumot<Chokish>(kalit, () => chokishOl(kid, oid), chokishOqi, p.yangilik ?? 0); const q = useQoralama<SiklShakli>(`${kalit}:qoralama`);
+export function ChokishBolimi({ boshlangich, onShakl, ...kir }: BolimProps & { boshlangich?: SiklShakli | null; onShakl?: (ochiq: boolean) => void }) {
+  const { kompaniyaId: kid, obyektId: oid } = kir; const kalit = `geo-chokish:${kid}:${kir.uid ?? 0}:${oid}`;
+  const d = useGeoMalumot<Chokish>(kalit, () => chokishOl(kid, oid), chokishOqi, kir.yangilik ?? 0); const p = { ...kir, yozadi: kir.yozadi && d.data?.yozadi !== false }; const q = useQoralama<SiklShakli>(`${kalit}:qoralama`);
   const [shakl, setShakl] = useState<SiklShakli | null>(boshlangich ?? null); const [och, setOch] = useState<'marka' | 'hujjat' | null>(null); const [tahrir, setTahrir] = useState<number | null>(null); const [band, setBand] = useState(false);
   useEffect(() => { onShakl?.(!!shakl); }, [shakl, onShakl]);
   const yubor = async (y: GeoYuk, ok: string, fayl: File | null = null): HaYoq => {

@@ -10,7 +10,7 @@
 --   Taklif = o'lchangan hajm - shu ORALIQDA faktga allaqachon yozilgani: prorab kunlik yozib borgan bo'lsa hajm ikki marta kirmaydi.
 -- NOMA'LUM 0 EMAS: bitta otmetkasi yo'q nuqta bilan hisob saqlanmaydi. Yumshatish, siqilish koeffitsienti va zichlik TAXMIN QILINMAYDI: zichlikni odam
 --   manbasi bilan yozadi. Loyiha sirtigacha hisoblangan hajm (reja) faktga taklif qilinmaydi. Smeta qatori o'zgarmaydi. PUL YO'Q.
--- TALAB: 20270303202000 (geodezist ish joyi). Prodga QO'LLANMAGAN.
+-- TALAB: 20270303202000 (geodezist ish joyi), 20270303210800 (yozish sohasi). Prodga QO'LLANMAGAN.
 begin;
 set local lock_timeout = '3s';
 
@@ -18,6 +18,7 @@ do $$ begin
   if to_regprocedure('public._t2_aosr_ijro_yozish_rad_v1(bigint,bigint,bigint,bigint)') is null then
     raise exception '20270304120000: avval 20270303202000 qo''llanishi kerak';
   end if;
+  if to_regprocedure('public._t2_yozuv_soha_v1(bigint,bigint,text)') is null then raise exception '20270304120000: avval 20270303210800 qo''llanishi kerak'; end if;
 end $$;
 
 create table if not exists public.t2_aosr_ijro_hajm (
@@ -251,6 +252,13 @@ begin
   return null;
 end $$;
 
+-- Kim YOZADI: geodezist (survey.write) yoki akt, fakt, F-2 ishi bor lavozim (PTO, prorab, bosh muhandis, rahbariyat). document.write ning o'zi yetmaydi:
+-- u laborant, yurist, ekspert, loyihachi, smetachi va mehnat muhofazasida ham bor. O'qish avvalgidek. Shlyuzdagi egizagi: write-command-policy.ts ('geodeziya').
+create or replace function public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id bigint, p_actor_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'survey.write'), false) or public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'aosr');
+$$;
+
 -- Hajm hisobini yozish. Hajm har doim serverda qayta hisoblanadi; ekrandagi son faqat ko'rsatish uchun.
 create or replace function public.t2_aosr_ijro_hajm_yoz_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint, p_document_id bigint, p_malumot jsonb, p_operation_id uuid)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
@@ -258,6 +266,7 @@ declare m jsonb := coalesce(p_malumot, '{}'::jsonb); v_old public.t2_aosr_ijro_h
   h jsonb; v_id bigint; v_bugun date := (now() at time zone 'Asia/Tashkent')::date;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  if not public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED: geodeziya' using errcode = '42501'; end if;
   v_err := public._t2_aosr_ijro_olchov_rad_v1(p_kompaniya_id, p_actor_id, p_obyekt_id, p_document_id);
   if v_err is not null then return jsonb_build_object('ok', false, 'code', v_err); end if;
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
@@ -311,6 +320,7 @@ begin
   if found then return v_prev || jsonb_build_object('qayta', true); end if;
   select * into g from public.t2_aosr_ijro_hajm where id = p_hajm_id and kompaniya_id = p_kompaniya_id and holat = 'faol' for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  if not public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED: geodeziya' using errcode = '42501'; end if;
   v_err := public._t2_aosr_ijro_olchov_rad_v1(p_kompaniya_id, p_actor_id, g.obyekt_id, null);
   if v_err is not null then return jsonb_build_object('ok', false, 'code', v_err); end if;
   if v_huquq = 'geodezist' and g.actor_id <> p_actor_id then return jsonb_build_object('ok', false, 'code', 'BEGONA_YOZUV'); end if;
@@ -389,7 +399,7 @@ begin
     return coalesce((select jsonb_build_object('ok', true, 'id', h.id, 'kiritma', h.kiritma, 'hisob', h.hisob) from public.t2_aosr_ijro_hajm h
       where h.id = p_yozuv_id and h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id), jsonb_build_object('ok', false, 'code', 'TOPILMADI'));
   end if;
-  return jsonb_build_object('ok', true,
+  return jsonb_build_object('ok', true, 'yozadi', public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id, p_actor_id),
     'yozuvlar', coalesce((select jsonb_agg(z.j order by z.sana desc, z.id desc) from (
       select h.id, h.sana, jsonb_build_object('id', h.id, 'raqam', h.raqam, 'sana', h.sana, 'oldingi_sana', h.oldingi_sana, 'joy', h.joy, 'usul', h.usul, 'sirt_1', h.sirt_1, 'sirt_2', h.sirt_2,
         'hisob', h.hisob - 'kesimlar', 'kesish', h.kesish_m3, 'tokish', h.tokish_m3, 'maydon', h.maydon_m2, 'asbob_nom', h.asbob_nom, 'asbob_raqam', h.asbob_raqam,
@@ -434,7 +444,7 @@ do $g$
 declare f text;
 begin
   foreach f in array array['_t2_aosr_ijro_son_v1(text,text,numeric)', '_t2_aosr_ijro_birlik_v1(text)', '_t2_aosr_ijro_hajm_hisob_v1(text,jsonb)', '_t2_aosr_ijro_fakt_oraliq_v1(bigint,date,date)',
-    '_t2_aosr_ijro_olchov_rad_v1(bigint,bigint,bigint,bigint)', '_t2_aosr_ijro_hajm_eskirgan_v1(bigint,bigint[])', 't2_aosr_ijro_hajm_yoz_v1(bigint,bigint,bigint,bigint,jsonb,uuid)',
+    '_t2_aosr_ijro_olchov_rad_v1(bigint,bigint,bigint,bigint)', '_t2_aosr_ijro_olchov_yoza_v1(bigint,bigint)', '_t2_aosr_ijro_hajm_eskirgan_v1(bigint,bigint[])', 't2_aosr_ijro_hajm_yoz_v1(bigint,bigint,bigint,bigint,jsonb,uuid)',
     't2_aosr_ijro_hajm_holat_v1(bigint,bigint,bigint,text,jsonb,uuid)', 't2_aosr_ijro_geodezist_hajm_v1(bigint,bigint,bigint,bigint)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);

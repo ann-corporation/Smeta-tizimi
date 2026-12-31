@@ -13,7 +13,7 @@ begin;
 set local lock_timeout = '3s';
 
 do $$ begin
-  if to_regprocedure('public._t2_aosr_ijro_olchov_rad_v1(bigint,bigint,bigint,bigint)') is null then
+  if to_regprocedure('public._t2_aosr_ijro_olchov_yoza_v1(bigint,bigint)') is null then
     raise exception '20270304120100: avval 20270304120000 qo''llanishi kerak';
   end if;
 end $$;
@@ -117,6 +117,7 @@ declare m jsonb := coalesce(p_malumot, '{}'::jsonb); v_err text; v_prev jsonb; r
   k public.t2_aosr_ijro_marka; c public.t2_aosr_ijro_chokish; v_h numeric; v_korilgan bigint[] := array[]::bigint[]; v_oshgan integer;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  if not public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED: geodeziya' using errcode = '42501'; end if;
   v_err := public._t2_aosr_ijro_olchov_rad_v1(p_kompaniya_id, p_actor_id, p_obyekt_id, p_document_id);
   if v_err is not null then return jsonb_build_object('ok', false, 'code', v_err); end if;
   v_huquq := public._t2_aosr_ijro_huquq_v1(p_kompaniya_id, p_actor_id);
@@ -218,7 +219,7 @@ begin
   v_men := public._t2_aosr_ijro_huquq_v1(p_kompaniya_id, p_actor_id) = 'geodezist';
   v_err := public._t2_aosr_ijro_olchov_rad_v1(p_kompaniya_id, p_actor_id, p_obyekt_id, null);
   if v_err is not null then return jsonb_build_object('ok', false, 'code', v_err); end if;
-  return jsonb_build_object('ok', true,
+  return jsonb_build_object('ok', true, 'yozadi', public._t2_aosr_ijro_olchov_yoza_v1(p_kompaniya_id, p_actor_id),
     'markalar', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'nom', m.nom, 'joy', m.joy, 'chegara_mm', m.chegara_mm, 'chegara_manba', m.chegara_manba, 'holat', m.holat, 'holat_sana', m.holat_sana,
         'holat_sabab', m.holat_sabab, 'soni', h.soni, 'birinchi_sana', h.birinchi_sana, 'birinchi_h', h.birinchi_h, 'oldingi_sana', h.oldingi_sana, 'oxirgi_sana', h.oxirgi_sana, 'oxirgi_h', h.oxirgi_h,
         'chokish_mm', h.chokish_mm, 'oxirgi_farq_mm', h.oxirgi_farq_mm, 'eng_kop_mm', h.eng_kop_mm, 'chegara_oshdi', h.chegara_oshdi, 'qatorlar', h.qatorlar) order by m.id)

@@ -5,7 +5,7 @@
 import { yangiOperationId } from './supabase';
 import { SIFAT_XATO, SIFAT_YOQ_SABAB, sbOqish, sifatYoz, type SifatYozNatija } from './t2-sifat';
 import { chokishOqi, type Chokish } from '../lib/quruvchi/geodezist-chokish';
-import { hajmRoyxatOqi, kiritmaOqi, kiritmaYuki, obyektmi, type HajmIsh, type HajmYozuv, type HajmUsul, type Kiritma, type Olchov, type Sirt } from '../lib/quruvchi/geodezist-hajm';
+import { hajmRoyxatOqi, kiritmaOqi, kiritmaYuki, obyektmi, type HajmIsh, type HajmRoyxat, type HajmYozuv, type HajmUsul, type Kiritma, type Olchov, type Sirt } from '../lib/quruvchi/geodezist-hajm';
 
 /** Shu bo'limlarning xato kodlari → odam tili; qolgani umumiy ro'yxatdan. */
 export const GEO_XATO: Readonly<Record<string, string>> = {
@@ -46,7 +46,7 @@ async function oqi<T>(soro: string, kid: number, oid: number, f: (j: unknown) =>
   const code = obyektmi(r.natija) && r.natija.ok !== true && typeof r.natija.code === 'string' ? r.natija.code : null; const d = f(r.natija);
   return d ? { ok: true, data: d, xom: r.natija } : { ok: false, code, xato: (code && GEO_XATO[code]) || SHAKL };
 }
-export type HajmRoyxat = { yozuvlar: HajmYozuv[]; ishlar: HajmIsh[] };
+export type { HajmRoyxat };
 export const hajmlarOl = (kid: number, oid: number): Promise<GeoOqish<HajmRoyxat>> => oqi('aosr_ijro_geodezist_hajm_v1', kid, oid, hajmRoyxatOqi);
 export const chokishOl = (kid: number, oid: number): Promise<GeoOqish<Chokish>> => oqi('aosr_ijro_geodezist_chokish_v1', kid, oid, chokishOqi);
 export const hajmKiritmaOl = (kid: number, oid: number, y: { id: number; usul: HajmUsul }): Promise<GeoOqish<Kiritma>> =>

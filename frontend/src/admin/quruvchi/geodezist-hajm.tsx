@@ -29,9 +29,9 @@ export const hajmShakliga = (f: HajmYuki): HajmShakli => ({ raqam: f.raqam, sana
   asbob: { nom: f.asbob_nom, raqam: f.asbob_raqam ?? '', tekshiruv: f.asbob_tekshiruv_sana, amal: f.asbob_amal_gacha } });
 const keyingiRaqam = (y: readonly { raqam: string }[]) => `H-${y.reduce((m, x) => Math.max(m, Number(/(\d+)\s*$/.exec(x.raqam)?.[1] ?? 0)), 0) + 1}`;
 
-export function HajmBolimi({ boshlangich, onShakl, ...p }: BolimProps & { boshlangich?: HajmShakli | null; onShakl?: (ochiq: boolean) => void }) {
-  const { kompaniyaId: kid, obyektId: oid } = p; const kalit = `geo-hajm:${kid}:${p.uid ?? 0}:${oid}`;
-  const d = useGeoMalumot<HajmRoyxat>(kalit, () => hajmlarOl(kid, oid), hajmRoyxatOqi, p.yangilik ?? 0);
+export function HajmBolimi({ boshlangich, onShakl, ...kir }: BolimProps & { boshlangich?: HajmShakli | null; onShakl?: (ochiq: boolean) => void }) {
+  const { kompaniyaId: kid, obyektId: oid } = kir; const kalit = `geo-hajm:${kid}:${kir.uid ?? 0}:${oid}`;
+  const d = useGeoMalumot<HajmRoyxat>(kalit, () => hajmlarOl(kid, oid), hajmRoyxatOqi, kir.yangilik ?? 0); const p = { ...kir, yozadi: kir.yozadi && d.data?.yozadi !== false };
   const q = useQoralama<HajmShakli>(`${kalit}:qoralama`);
   const [shakl, setShakl] = useState<HajmShakli | null>(boshlangich ?? null); const [band, setBand] = useState(false); const [hammasi, setHammasi] = useState(false);
   useEffect(() => { onShakl?.(!!shakl); }, [shakl, onShakl]);

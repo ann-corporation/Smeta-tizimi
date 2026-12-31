@@ -11,7 +11,7 @@ export type Marka = { id: number; nom: string; joy: string | null; chegaraMm: nu
   oshdi: boolean | null; nuqtalar: MarkaNuqta[] };
 export type Sikl = { id: number; sana: string; reper: string; yuklama: string | null; olchovlar: { markaId: number; h: number | null; izoh: string | null }[]; asbobNom: string; asbobRaqam: string | null; asbobTekshiruv: string; asbobAmal: string;
   bajardi: string; izoh: string | null; bekor: string | null; meniki: boolean; fayl: string | null };
-export type Chokish = { markalar: Marka[]; sikllar: Sikl[] };
+export type Chokish = { markalar: Marka[]; sikllar: Sikl[]; /** server aytadi: shu odam yoza oladimi */ yozadi: boolean };
 
 export function chokishOqi(j: unknown): Chokish | null {
   if (!obyektmi(j) || j.ok !== true || !Array.isArray(j.markalar) || !Array.isArray(j.sikllar)) return null;
@@ -31,7 +31,7 @@ export function chokishOqi(j: unknown): Chokish | null {
     sikllar.push({ id, sana, reper: matn(x.reper) ?? '—', yuklama: matn(x.yuklama), olchovlar: o as Sikl['olchovlar'], asbobNom: matn(x.asbob_nom) ?? '—', asbobRaqam: matn(x.asbob_raqam), asbobTekshiruv: ts, asbobAmal: ag,
       bajardi: matn(x.bajardi_fio) ?? '—', izoh: matn(x.izoh), bekor: x.holat === 'bekor' ? matn(x.bekor_sabab) ?? '—' : null, meniki: x.meniki === true, fayl: matn(x.fayl) });
   }
-  return { markalar, sikllar };
+  return { markalar, sikllar, yozadi: j.yozadi !== false };
 }
 
 export type ChokishXulosa = { sikl: number; olchangan: number; engKop: Marka | null; engKam: Marka | null; notekis: number | null; ortacha: number | null; oshgan: Marka[]; chegarasiz: number };

@@ -2,9 +2,9 @@
 with f as (
   select p.oid, p.proname::text as nom, p.prosrc, p.prosecdef, p.provolatile, coalesce(array_to_string(p.proconfig, ','), '') as cfg
     from pg_proc p where p.pronamespace = 'public'::regnamespace
-     and p.proname in ('_t2_aosr_ijro_son_v1', '_t2_aosr_ijro_birlik_v1', '_t2_aosr_ijro_hajm_hisob_v1', '_t2_aosr_ijro_fakt_oraliq_v1', '_t2_aosr_ijro_olchov_rad_v1', '_t2_aosr_ijro_hajm_eskirgan_v1',
+     and p.proname in ('_t2_aosr_ijro_son_v1', '_t2_aosr_ijro_birlik_v1', '_t2_aosr_ijro_hajm_hisob_v1', '_t2_aosr_ijro_fakt_oraliq_v1', '_t2_aosr_ijro_olchov_rad_v1', '_t2_aosr_ijro_olchov_yoza_v1', '_t2_aosr_ijro_hajm_eskirgan_v1',
        't2_aosr_ijro_hajm_yoz_v1', 't2_aosr_ijro_hajm_holat_v1', 't2_aosr_ijro_geodezist_hajm_v1'))
-select 'funksiyalar' as tekshiruv, count(*) = 9 as ok from f
+select 'funksiyalar' as tekshiruv, count(*) = 10 as ok from f
 union all select 'search_path', bool_and(cfg like '%search_path=public%') from f
 union all select 'faqat service_role', bool_and(not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute')
     and has_function_privilege('service_role', oid, 'execute')) from f
