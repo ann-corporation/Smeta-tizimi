@@ -136,7 +136,8 @@ teng([(await och(q1.id, u.pto, P)).bandlar[1].izoh, (await och(q1.id, u.s, S)).b
 teng(pl(await kut(u.z, Z)).length, 0, 'muddat o\'tmagan: buyurtmachida qo\'shimcha karta yo\'q');
 const radk = pl(await kut(u.pto, P));
 teng(radk.map((x) => [x.sarlavha, x.kechikkan, x.kimdan]), [['Planyorka: rad etilgan qaror 1 ta', false, 'Sinov Sub']], 'rad etilgan qaror bayon egasiga qaytadi');
-await q(`update t2_topshiriq set muddat = $1`, [kun(-1)]);
+// Oddiy topshiriq kartasi current_date (UTC) bilan, planyorka Toshkent kuni bilan hisoblaydi: 2 kun oldingi sana ikkalasida ham kechikkan.
+await q(`update t2_topshiriq set muddat = $1`, [kun(-2)]);
 const kp = await kut(u.pto, P), kz = await kut(u.z, Z), kt = await kut(u.t, T), ks = await kut(u.s, S);
 teng(pl(kp).map((x) => [x.sarlavha, x.kechikkan, x.manba_id, x.obyekt_nom, x.amallar]), [['Planyorka: muddati o‘tgan qaror 1 ta, rad etilgan 1 ta', true, q1.id, 'A blok', ['ochish']]], 'pudratchi: obyektga bitta karta');
 teng(pl(kt).map((x) => x.sarlavha), ['Planyorka: muddati o‘tgan qaror 2 ta'], 'nazorat: ikkala tomonning kechikkani');
