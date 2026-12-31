@@ -8,6 +8,8 @@
   "Hamkorlik qabul qilindi": { "ru": "Партнёрство принято", "en": "Partnership accepted" },
   "So‘rov rad etildi": { "ru": "Запрос отклонён", "en": "Request declined" },
   "Mening ish joyim": { "ru": "Моё рабочее место", "en": "My workspace" },
+  "Kompaniya xodimi": { "ru": "Сотрудник компании", "en": "Company employee" },
+  "Tezkor amallar": { "ru": "Быстрые действия", "en": "Quick actions" },
   "Shaxsiy ish joyi": { "ru": "Личное рабочее место", "en": "Personal workspace" },
   "Kompaniya shart emas: shaxsiy ish joyingizda o‘zingiz uchun ishlashingiz mumkin. Kompaniyaga taklif orqali qo‘shilasiz.": { "ru": "Компания не обязательна: в личном рабочем месте можно работать для себя. В компанию вы вступаете по приглашению.", "en": "A company is optional: you can work for yourself in your personal workspace. You join a company by invitation." },
   "Tashkilotlar": { "ru": "Организации", "en": "Organizations" },

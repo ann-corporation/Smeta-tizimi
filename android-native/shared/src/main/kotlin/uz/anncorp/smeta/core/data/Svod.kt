@@ -87,7 +87,9 @@ data class SvodDs(val id: Long, val raqam: String?, val sana: String?, val jamiN
 data class SvodF2(val aktId: Long, val obyektId: Long?, val oy: String?, val raqam: String?, val hujjatJami: Double?)
 data class SvodF3(val id: Long, val manba: String?, val raqam: String?, val sotuvSana: String?, val sotuvSumma: Double?, val holat: String?)
 data class SvodTolov(val id: Long, val sana: String?, val summa: Double?, val tur: String?, val izoh: String?)
-data class SvodShartnoma(val id: Long, val raqam: String, val jamiNdsBilan: Double?, val ds: List<SvodDs>, val f2: List<SvodF2>, val f3: List<SvodF3>, val tolovlar: List<SvodTolov>)
+data class SvodShartnoma(val id: Long, val raqam: String, val jamiNdsBilan: Double?, val ds: List<SvodDs>, val f2: List<SvodF2>, val f3: List<SvodF3>, val tolovlar: List<SvodTolov>,
+    /** Payments are closed to this person (no `financial.read`): the list is empty, which does NOT mean «not paid». */
+    val tolovYopiq: Boolean = false)
 
 fun parseSvod(body: JsonElement?): Map<Long, SvodShartnoma>? {
     val n = natijaOf(body) ?: return null
@@ -101,6 +103,7 @@ fun parseSvod(body: JsonElement?): Map<Long, SvodShartnoma>? {
             o["f2"].arr().orEmpty().mapNotNull { x -> x.obj()?.let { SvodF2(it["akt_id"].num()?.toLong() ?: return@mapNotNull null, it["obyekt_id"].num()?.toLong(), it["oy"].str(), it["raqam"].str(), it["hujjat_jami"].num()) } },
             o["f3"].arr().orEmpty().mapNotNull { x -> x.obj()?.let { SvodF3(it["id"].num()?.toLong() ?: return@mapNotNull null, it["manba"].str(), it["raqam"].str(), it["sotuv_sana"].str(), it["sotuv_summa"].num(), it["holat"].str()) } },
             o["tolovlar"].arr().orEmpty().mapNotNull { x -> x.obj()?.let { SvodTolov(it["id"].num()?.toLong() ?: return@mapNotNull null, it["sana"].str(), it["summa"].num(), it["tur"].str(), it["izoh"].str()) } },
+            o["tolov_yopiq"].toString() == "true",
         )
     }.associateBy { it.id }
 }

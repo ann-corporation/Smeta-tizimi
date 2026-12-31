@@ -8,7 +8,7 @@ import { hujjatTekshir } from '../hujjat-yozuvchi';
 import { formulalarniQaytaHisobla } from '../hujjat-yozuvchi/test-formula';
 import { NDS_SUKUT_FOIZ, ayirma2, qatorSumma, qqsAjrat2, qqsBilan, qqsSumma } from '../hisob-yadro';
 import type { Rekvizit } from './umumiy';
-import { tolovChiqimmi, tolovTopshiriqHujjat, tolovTopshiriqModeli, type TolovYozuv } from './tolov-topshiriq';
+import { maqsadKodiAjrat, rekvizitXatosi, tolovChiqimmi, tolovTopshiriqHujjat, tolovTopshiriqModeli, type TolovYozuv } from './tolov-topshiriq';
 import { dopKelishuvHujjat, dopKelishuvModeli } from './dop-kelishuv';
 import { zamenaAktiHujjat, zamenaAktiModeli } from './zamena-akti';
 import { bajarilmadiAktiHujjat, bajarilmadiAktiModeli } from './bajarilmadi-akti';
@@ -71,6 +71,26 @@ describe('to\u2018lov topshiriqnomasi', () => {
     const kalitlar = h.yetishmaydi.map((x) => x.kalit);
     expect(kalitlar.length).toBeGreaterThanOrEqual(3);
     expect(h.yetishmaydi.every((x) => x.nom.length > 0)).toBe(true);
+  });
+  it('bank blankidagi maydonlar bor; tizimda yo‘g‘i bo‘sh chiziq va ro‘yxatda (bank nomi, maqsad kodi, imzochilar)', () => {
+    const h = tolovTopshiriqHujjat({ tolov: TOLOV, tolovchi: { ...REK_T, boshHisobchi: 'Петрова П.П.' }, oluvchi: REK_O, qqsTolovchi: true });
+    const m = matnlar(h.bytes).join('\n');
+    for (const x of ['ПЛАТЁЖНОЕ ПОРУЧЕНИЕ № ПП-17 от 05.03.2026', 'ИНН (СТИР)', 'Расчётный счёт', 'МФО банка', 'Сумма прописью', 'Код назначения платежа: __________', 'Назначение платежа: Оплата по договору № Д-5',
+      'Руководитель: Иванов И.И.', 'Главный бухгалтер: Петрова П.П.', 'Отметки банка']) expect(m).toContain(x);
+    expect(h.yetishmaydi.map((x) => x.kalit)).toEqual(['oluvchi.bank', 'maqsad_kodi']);
+  });
+  it('maqsad kodi faqat izoh boshidan olinadi, o‘ylab topilmaydi', () => {
+    expect(maqsadKodiAjrat('00000 Оплата за материалы')).toBe('00000');
+    for (const x of ['Оплата 00000', '12345 договор', '000001 Оплата', null, '']) expect(maqsadKodiAjrat(x)).toBeNull();
+    const h = tolovTopshiriqHujjat({ tolov: { ...TOLOV, izoh: '00000 Оплата за материалы' }, tolovchi: REK_T, oluvchi: REK_O, qqsTolovchi: true });
+    expect(h.model.maqsadKodi).toBe('00000'); expect(h.yetishmaydi.some((x) => x.kalit === 'maqsad_kodi')).toBe(false);
+  });
+  it('xonasi yetishmagan hisob, MFO, STIR belgilanadi (qiymat o‘zgartirilmaydi)', () => {
+    expect(rekvizitXatosi('hisob', '2020 8000 0000 0000 0001')).toBeNull(); expect(rekvizitXatosi('inn', '12345678901234')).toBeNull(); expect(rekvizitXatosi('mfo', null)).toBeNull();
+    const h = tolovTopshiriqHujjat({ tolov: TOLOV, tolovchi: REK_T, oluvchi: { ...REK_O, hisob: '2020', mfo: '12' }, qqsTolovchi: true });
+    expect(h.yetishmaydi.find((x) => x.kalit === 'oluvchi.hisob.xona')?.sabab).toContain('20 цифр');
+    expect(h.yetishmaydi.some((x) => x.kalit === 'oluvchi.mfo.xona')).toBe(true);
+    expect(matnlar(h.bytes).join('\n')).toContain('2020');
   });
   it('faqat chiqim yoki qaytarim', () => {
     expect(tolovChiqimmi({ yonalish: 'chiqim', tur: 'yetkazuvchi' })).toBe(true);

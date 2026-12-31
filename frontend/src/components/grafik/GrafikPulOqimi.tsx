@@ -28,6 +28,9 @@ function Uchlik({ v, nisbat }: { v: number | null; nisbat: CashflowNatija['nisba
 const DAVR_NOMI: Record<OyQatori['davr'], string> = { otgan: 'o‘tgan', joriy: 'joriy oy', kelgusi: 'kelgusi' };
 
 export function GrafikPulOqimi({ malumot, cf }: { malumot: GrafikMalumot; cf: CashflowNatija }) {
+  // Smeta yoki F-2 yopiq bo'lsa jami noto'g'ri chiqadi: umuman ko'rsatilmaydi. Faqat to'lov yopiq bo'lsa to'lov ustunlari olinadi, reja va F-2 qoladi
+  if (malumot.pulYashirin) return <p className="text-sm text-text-mute" data-testid="pul-oqimi-yopiq">{t('Pul oqimi sizning lavozimingizga yopiq. Ruxsatni direktor beradi.')}</p>;
+  const tolov = !malumot.tolovYashirin;
   return (
     <section className="flex flex-col gap-3" data-testid="pul-oqimi" aria-label={t('Oylik pul oqimi prognozi')}>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -39,10 +42,11 @@ export function GrafikPulOqimi({ malumot, cf }: { malumot: GrafikMalumot; cf: Ca
           <div className="fz-panel__h"><span>{t('Hisob-kitob holati (QQS bilan)')}</span></div>
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-sm tabular-nums">
             <dt className="text-text-mute">{t('Hisoblangan (F2 reestri)')}</dt><dd className="text-right">{pul(cf.jamiHisoblangan)}</dd>
-            <dt className="text-text-mute">{t('To‘langan')}</dt><dd className="text-right">{pul(cf.jamiTolangan)}</dd>
-            <dt className="text-text-mute">{t('Hisoblangan, to‘lanmagan')}</dt><dd className="text-right">{pul(cf.tolanmaganQoldiq)}</dd>
+            {tolov && <><dt className="text-text-mute">{t('To‘langan')}</dt><dd className="text-right">{pul(cf.jamiTolangan)}</dd>
+            <dt className="text-text-mute">{t('Hisoblangan, to‘lanmagan')}</dt><dd className="text-right">{pul(cf.tolanmaganQoldiq)}</dd></>}
             <dt className="text-text-mute">{t('Bajarilgan, hali hisoblanmagan (fakt − F2)')}</dt><dd className="text-right">{pul(cf.hisoblanmaganFakt)}</dd>
           </dl>
+          {!tolov && <p className="mt-1 text-xs text-text-mute" data-testid="tolov-yopiq">{t('To‘lov va qarz sizga yopiq: ularni rahbar va buxgalter ko‘radi.')}</p>}
         </div>
       </div>
 
@@ -56,7 +60,7 @@ export function GrafikPulOqimi({ malumot, cf }: { malumot: GrafikMalumot; cf: Ca
                   <th className="px-2 py-1 text-left">{t('Oy')}</th>
                   <th className="px-2 py-1 text-right">{t('Reja (grafikdan)')}</th>
                   <th className="px-2 py-1 text-right">{t('Hisoblangan (F2)')}</th>
-                  <th className="px-2 py-1 text-right">{t('To‘langan')}</th>
+                  {tolov && <th className="px-2 py-1 text-right">{t('To‘langan')}</th>}
                   <th className="px-2 py-1 text-right">{t('Kutilayotgan hisob')}</th>
                 </tr>
               </thead>
@@ -70,7 +74,7 @@ export function GrafikPulOqimi({ malumot, cf }: { malumot: GrafikMalumot; cf: Ca
                       {o.f3 != null && <div className="text-[10px] text-text-mute">{t('shundan F3 da')}: <FmtN val={o.f3} kasr={0} /></div>}
                       {o.hisoblanganNomalum > 0 && <div className="text-[10px] text-warn">{o.hisoblanganNomalum} {t('ta F2 summasi noma’lum')}</div>}
                     </td>
-                    <td className="px-2 py-1 text-right">{pul(o.tolangan)}</td>
+                    {tolov && <td className="px-2 py-1 text-right">{pul(o.tolangan)}</td>}
                     <td className="px-2 py-1 text-right font-semibold">{o.davr === 'otgan' ? <span className="text-text-mute">{'—'}</span> : pul(o.prognoz)}</td>
                   </tr>
                 ))}

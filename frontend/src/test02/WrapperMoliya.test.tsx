@@ -2,7 +2,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-vi.mock('../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 1 } }) }));
+const m = vi.hoisted(() => ({ permissions: undefined as string[] | undefined }));
+vi.mock('../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 1, permissions: m.permissions } }) }));
+vi.mock('../components/moliya/BugalterBugun', () => ({ BugalterBugun: () => <p>bugalter-bugun</p> }));
 vi.mock('../components/vizual/RahbarKartalari', () => ({ RahbarKartalari: ({ kartalar, yol }: { kartalar: string[]; yol: (x: string) => string }) => <>{kartalar.map((k) => <a key={k} href={yol(k)}>{k}</a>)}</> }));
 vi.mock('../admin/components/ZanjirChizigi', () => ({ ZanjirChizigi: () => null }));
 vi.mock('./TestTolov', () => ({ default: () => <p>tolov-tana</p> }));
@@ -16,8 +18,9 @@ vi.mock('../components/nazorat-2/KimKechiktiryapti', () => ({ default: () => <p>
 vi.mock('../components/nazorat-2/MaterialFarqi', () => ({ default: () => <p>material-tana</p> }));
 vi.mock('../components/nazorat-2/OyKerak', () => ({ default: () => <p>oy-tana</p> }));
 import WrapperMoliya from './WrapperMoliya';
+import { ROLE_PERMISSIONS } from '../lib/company-authorization/effective-authorization';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); m.permissions = undefined; });
 const och = (yol: string) => render(<MemoryRouter initialEntries={[yol]}><Routes><Route path="/admin/moliya" element={<WrapperMoliya />} /><Route path="/admin/shartnoma-liniya" element={<p>liniya</p>} /></Routes></MemoryRouter>);
 
 describe('Moliya kirishi', () => {
@@ -25,6 +28,10 @@ describe('Moliya kirishi', () => {
     och('/admin/moliya?obyekt=7');
     expect(screen.getByText('qotgan').getAttribute('href')).toBe('/admin/moliya?obyekt=7&tab=qotgan');
     expect(screen.getByRole('link', { name: 'To‘lovlar' }).getAttribute('href')).toBe('/admin/moliya?obyekt=7&tab=tolov');
+  });
+  it('buxgalter navbati faqat buxgalteriya yozadigan odamda; rahbar (faqat o‘qish) ko‘rmaydi', () => {
+    m.permissions = ROLE_PERMISSIONS.bugalter; och('/admin/moliya'); expect(screen.getByText('bugalter-bugun')).toBeTruthy(); cleanup();
+    for (const rol of ['rahbar', 'kadr', 'pto'] as const) { m.permissions = ROLE_PERMISSIONS[rol]; och('/admin/moliya'); expect(screen.queryByText('bugalter-bugun'), rol).toBeNull(); cleanup(); }
   });
   it('noto‘g‘ri tab bosh sahifani ochadi', () => { och('/admin/moliya?tab=constructor'); expect(screen.getByTestId('moliya-bosh')).toBeTruthy(); });
   it.each(['foyda', 'qotgan', 'zarar', 'tannarx', 'uchfoyda', 'kechikish', 'material', 'oy', 'tolov', 'faktura'])('eski havola ?tab=%s ishlaydi', async (x) => {

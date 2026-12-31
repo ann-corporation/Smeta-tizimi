@@ -9,7 +9,7 @@ import { YOQILGI_NOMI, sanaRu, type GsmModel, type PutevoyModel, type RaportMode
 
 export type EksportMeta = {
   tashkilot?: string | null; zakazchik?: string | null; obyekt?: string | null;
-  mashinaNomi?: string | null; mashinaRaqam?: string | null; mashinaTuri?: string | null; haydovchi?: string | null;
+  mashinaNomi?: string | null; mashinaRaqam?: string | null; mashinaTuri?: string | null; /** t2_tr_mashina.turi kodi: sarlavha shundan. */ mashinaKod?: string | null; haydovchi?: string | null;
   smena?: string | null; raqam?: string | null; dan?: string | null; gacha?: string | null; yoqilgi?: string | null;
 };
 export type TexnikaNatija = { bytes: Uint8Array; faylNomi: string; yetishmaydi: number };
@@ -31,15 +31,23 @@ function yakunla(v: RasmiyVaraq, yetishmaydi: ReadonlyArray<{ nom: string; sabab
 }
 
 /* ───────── Путевой лист ───────── */
+/** Varaq kimniki ekani sarlavhada: yuk, yengil, avtobus yoki qurilish mashinasi. Tur noma'lum bo'lsa — umumiy sarlavha. */
+const VARAQ_NOMI: Readonly<Record<string, string>> = {
+  yuk: 'ПУТЕВОЙ ЛИСТ ГРУЗОВОГО АВТОМОБИЛЯ', samosval: 'ПУТЕВОЙ ЛИСТ ГРУЗОВОГО АВТОМОБИЛЯ', beton_mikser: 'ПУТЕВОЙ ЛИСТ ГРУЗОВОГО АВТОМОБИЛЯ', yengil: 'ПУТЕВОЙ ЛИСТ ЛЕГКОВОГО АВТОМОБИЛЯ',
+  avtobus: 'ПУТЕВОЙ ЛИСТ АВТОБУСА', kran: 'ПУТЕВОЙ ЛИСТ СТРОИТЕЛЬНОЙ МАШИНЫ', ekskavator: 'ПУТЕВОЙ ЛИСТ СТРОИТЕЛЬНОЙ МАШИНЫ', yuklagich: 'ПУТЕВОЙ ЛИСТ СТРОИТЕЛЬНОЙ МАШИНЫ', buldozer: 'ПУТЕВОЙ ЛИСТ СТРОИТЕЛЬНОЙ МАШИНЫ',
+};
 export function putevoyYoz(m: PutevoyModel, meta: EksportMeta): TexnikaNatija {
   const v = new RasmiyVaraq({
-    nom: 'Путевой лист', kattaHarf: false, sarlavha: 'ПУТЕВОЙ ЛИСТ', yonalish: 'landscape',
-    ostSarlavha: ['(автомобиля / строительной машины; составлен по данным рейсов)'],
+    nom: 'Путевой лист', kattaHarf: false, sarlavha: VARAQ_NOMI[meta.mashinaKod ?? ''] ?? 'ПУТЕВОЙ ЛИСТ', yonalish: 'landscape',
+    ostSarlavha: [VARAQ_NOMI[meta.mashinaKod ?? ''] ? '(составлен по данным рейсов)' : '(автомобиля / строительной машины; составлен по данным рейсов)'],
     titul: [
       ['№:', bosh(meta.raqam)], ['Дата:', sanaRu(m.sana)], ['Смена:', bosh(meta.smena)], ['Организация:', bosh(meta.tashkilot)],
       ['Транспортное средство:', [bosh(meta.mashinaNomi), bosh(meta.mashinaTuri)].filter(Boolean).join(', ') || null],
       ['Государственный номер:', bosh(meta.mashinaRaqam)], ['Водитель:', bosh(meta.haydovchi)],
       ['Спидометр, км (выезд / возвращение):', m.odometr.chiqishda == null && m.odometr.qaytishda == null ? null : `${m.odometr.chiqishda ?? '—'} / ${m.odometr.qaytishda ?? '—'}`],
+      ...(m.moto.chiqishda == null && m.moto.qaytishda == null && m.moto.soat == null ? [] : [
+        ['Моточасы (выезд / возвращение):', m.moto.chiqishda == null && m.moto.qaytishda == null ? null : `${m.moto.chiqishda ?? '—'} / ${m.moto.qaytishda ?? '—'}`] as [string, string | null],
+        ['Отработано, ч:', m.moto.soat == null ? null : String(m.moto.soat).replace('.', ',')] as [string, string | null]]),
       ['Остаток топлива, л (выезд / возвращение):', m.qoldiq.chiqishda == null ? null : `${m.qoldiq.chiqishda} / ${m.qoldiq.qaytishda ?? '—'}`],
     ],
     ustunlar: [ustun('№ п/п', 5, 'tartib'), ustun('Рейс', 10), ustun('Маршрут', 30), ustun('Выезд', 12), ustun('Возвращение', 12),

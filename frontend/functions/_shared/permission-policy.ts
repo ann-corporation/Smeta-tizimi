@@ -1,11 +1,19 @@
 import { logistikaRuxsat } from './logistika';
-import { writeCommandPermission } from './write-command-policy';
+import { reyestrRuxsati, writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
+import { NAZORAT_OQISH, OQISH_ANIQ } from './oqish-darajasi';
+
+/** Kassir (20270303210100): o'qishda faqat shu nomlar cash.* bilan ham o'tadi; order yozish (bux_kassa_yoz_v1) — write-command-policy.ts. Birinchisi — buxgalterniki (avvalgidek), RPC ham tekshiradi; storno va qolgan bux_* — faqat financial.*. */
+const KASSA_OQISH: Readonly<Record<string, string>> = { bux_kassa_kitob_v1: 'financial.read|cash.read', bux_kassa_royxat_v1: 'financial.write|cash.write' };
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
+  /* Yozish: buyruq reyestrda bo'lsa ruxsat o'sha yerdan. Nom bo'yicha taxmin (pastda) middleware bilan farq qilib, o'tgan amalni sb-yoz da rad etardi. */
+  const aniq = write ? reyestrRuxsati(name) : undefined; if (aniq && !aniq.includes('|')) return aniq; // «a|b» ni sb-yoz writeCommandPermission dan o'zi oladi
   const n = name.replace(/^t2_/, '');
+  /* Aniq huquqli o'qishlar (pul, kadr): regex va `document.read` sukutidan oldin. Sukutda qolganlar - HUJJAT_OQISHI (oqish-darajasi.ts). */
+  if (!write && Object.hasOwn(OQISH_ANIQ, n)) return OQISH_ANIQ[n];
   /* TENDER (2026-11-03): mavjud xarid capability lari. Yetkazuvchi tomoni — supply.offer, tasdiq/g'olib/raund — procurement.approve,
      qolgani — procurement.write; o'qish — procurement.read (RPC ichida supply.offer/fulfil ham qabul qilinadi). write-command-policy.ts bilan bir xil. */
   if (/^tender_/.test(n)) {
@@ -41,6 +49,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   /* O'rganish halqasi (20261217400000): o'z tajribasi/ishqalanish - company.read; sozlama - control.company.write; takliflar navbati - faqat platforma egasi. RPC ham tekshiradi. */
   if (n === 'osuvchi_yoz_v1') { const oa = String(body.osuvchi_amal || ''); return oa === 'taklif_yigish' || oa === 'taklif_qaror' ? 'control.global.write' : oa === 'sozlama_saqla' ? 'control.company.write' : 'company.read'; }
   if (n === 'osuvchi_ol_v1') return 'company.read';
+  /* Mexanik «Bugun» (20270303210400): park holati va muddatlar, pulsiz (RPC ham shuni tekshiradi). */
+  if (n === 'transport_mexanik_v1') return 'machinery.read';
   if (n === 'osuvchi_platforma_ol_v1') return 'control.global.read';
   /* Qurilish maydoni (20270212014100): o'qish fakt.read (usta, brigadir, prorab, PTO); yozish — write-command-policy.ts dagi aniq
      capability (reyestrda yo'q maydon_* amali fail-closed). Bu yerda faqat ASOSIY capability (tasniflash); «a|b» talabi (ikkalasidan biri) writeCommandPermission da —
@@ -53,6 +63,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     if (n === 'akt_tasdiqlash') return 'f2.approve';
     if (n === 'akt_lifecycle_transition_v1') {
       const target=String(body.to_status||body.holat||'');
+      /* Bosh muhandis (f2.approve bor, f2.prepare yo'q) shaxsiy rejimda F-2 ni o'zi yakunlaydi: oraliq «submitted» ga f2.approve ham yetadi.
+         Boshqa rol yoki korporativ rejimda RPC f2.prepare talab qilib rad etadi (20270303210200). */
       return target==='cancelled'?'f2.cancel':target==='superseded'?'f2.correct':['draft','submitted'].includes(target)?'f2.prepare':'f2.approve';
     }
     if (n === 'akt_bekor') return 'f2.cancel';
@@ -61,6 +73,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     if (n === 'akt_yarat') return body.tur === 'fakt' ? 'fakt.write' : 'f2.prepare';
     if (/f2|(^|_)akt_/.test(n)) return 'f2.prepare';
   } else if (/f2|(^|_)akt(?:_|$)|viborka|nakop/.test(n)) return 'f2.read';
+  const kassa = write ? undefined : KASSA_OQISH[n];
+  if (kassa) return kassa;
   if (/tolov|xarajat|faktura|bux|debitor|financial|boss|rahbar_panel|rahbar_pult|moslash_qutisi/.test(n)) return write ? 'financial.write' : 'financial.read';
   if (/fakt/.test(n)) return write ? 'fakt.write' : 'fakt.read';
   if (/narx|price|nakrutka|alias/.test(n)) return write ? 'narx.write' : 'narx.read';
@@ -108,8 +122,10 @@ export const hajmUstunlari = (ustunlar?: string): string => {
   const q = !s.length || s.includes('*') ? [...HAJM_USTUNLARI] : s.filter(hajmUstuni);
   return (q.length ? q : ['qator_id']).join(',');
 };
+/** Brigada tarkibi (ismlar, pulsiz): dala faktini o'qiydigan yoki tabel yozadigan odam. Kadrlar xodimi brigadani tuzadi, lekin fakt.read yo'q edi (20270303210990). */
+const brigadaOqishi = (b: { soro?: unknown; bolim?: unknown }): string | null => (b.soro === 'maydon_ol_v1' && b.bolim === 'brigadalar' ? 'fakt.read|hr.tabel.write' : null);
 /** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
-export const oqishRuxsati = (b: HajmSoro & { soro?: unknown }, nom = String(b.jadval || b.soro || '')): string => hajmOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
+export const oqishRuxsati = (b: HajmSoro & { soro?: unknown; bolim?: unknown }, nom = String(b.jadval || b.soro || '')): string => hajmOqishi(b) ?? brigadaOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
@@ -166,9 +182,9 @@ export function requestPermission(api: string, method: string, b: Record<string,
   /* «Mening oyligim»: RPC faqat o'z qatorini beradi (foydalanuvchi_id = sessiya); ishchi va haydovchida document.read yo'q. */
   if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
   if (api === 'sb' && !b.soro) { const h = hajmOqishi(b); if (h) return h; }
-  if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : muqobilBilan(dataPermission(String(b.jadval || b.soro || ''),false,b));
+  if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : brigadaOqishi(b) ?? muqobilBilan(dataPermission(String(b.jadval || b.soro || ''),false,b));
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.
-  if (api === 'kesh') return keshRpcmi(b.rpc) ? dataPermission(keshAsl(b.rpc), false, b) : 'document.read';
+  if (api === 'kesh') return keshRpcmi(b.rpc) ? muqobilBilan(dataPermission(keshAsl(b.rpc), false, b)) : 'document.read';
   if (api === 'sb-yoz') return writeCommandPermission(String(b.amal || 'qator_tahrir'),b);
   if (api === 'boshqaruv') return method === 'GET' ? 'control.global.read' : 'control.global.write';
   if (api === 'grafik') return method === 'GET' ? 'document.read' : 'project.write';
@@ -221,6 +237,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   /* Fakt manbasi/prorab tasdig'i (WP-15): o'qish fakt.read, yozish fakt.write; kompaniya a'zoligi va huquq bazada ham tekshiriladi. */
   if (api === 'fakt-manba') return method === 'GET' ? 'fakt.read' : 'fakt.write';
   if (api === 'hujjat-nazorat' && method === 'POST' && MOLIYA_HUJJAT_AMALI.has(String(b.amal))) return 'document.write|financial.write';
+  /* Smeta, F-2 va Forma 3 summalari: amal bo'yicha aniq huquq (bazadagi ba'zi funksiyalar faqat a'zolikni tekshiradi). Qolgan amallar o'z huquqini RPC da so'raydi. */
+  if (api === 'hujjat-nazorat' && method === 'GET') return NAZORAT_OQISH[q.get('amal') || 'workbench'] ?? 'control.global.read'; // noma'lum amal hech qaysi kompaniya roliga ochilmaydi
   if (api.startsWith('hujjat')) return method === 'GET' || b.amal === 'royxat' ? 'document.read' : 'document.write';
   return 'document.read';
 }
@@ -228,7 +246,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
 /** T4 (egasi 2026-10-21/22): o'chirilgan modul faqat YOZISHNI to'xtatadi. O'qish va PTO yadrosi (obyekt, smeta, Fakt,
  *  F2, Nakop, M-29) hech qachon modulga bog'lanmaydi — kompaniya o'z ma'lumotini doim ko'radi. */
 export const YOZISH_MODULI: Readonly<Record<string, string>> = {
-  'narx.write': 'module.narx', 'project.write': 'module.loyiha', 'financial.write': 'module.erp',
+  'narx.write': 'module.narx', 'project.write': 'module.loyiha', 'financial.write': 'module.erp', 'cash.write': 'module.erp',
 };
 /** Nishon kompaniyalardan birida modul o'chirilgan bo'lsa — modul kodi; aks holda null. Holat noma'lum → null (fail-open). */
 export function yopiqModul(permission: string, companyIds: readonly number[], off: Record<number, string[]> | undefined): string | null {

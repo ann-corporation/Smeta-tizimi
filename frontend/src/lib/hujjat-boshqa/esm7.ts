@@ -26,7 +26,7 @@ export const TARIF_RU: Readonly<Record<string, { birlik: string; nom: string }>>
 
 export type Esm7Model = {
   oy: string; kunSoni: number; soatJami: number; imzosizSoni: number;
-  miqdor: number | null; narx: number; summa: number | null; qqsFoiz: number | null; qqs: number | null; qqsBilan: number | null;
+  miqdor: number | null; narx: number | null; summa: number | null; qqsFoiz: number | null; qqs: number | null; qqsBilan: number | null;
   /** Akt bilan nomuvofiqliklar (soat yig'indisi / summa) — hujjatga ogohlantirish. */
   nomuvofiq: string[];
 };
@@ -61,6 +61,7 @@ export function esm7Hujjat(k: Esm7Kirish): HujjatNatija & { model: Esm7Model } {
   const egasi = y.ol(toza(k.qisqa?.egasi_nom), 'egasi', 'Исполнитель (владелец техники)', JOYLAR.yozuv);
   const ijarachi = y.ol(toza(k.qisqa?.ijarachi_nom), 'ijarachi', 'Заказчик (арендатор)', JOYLAR.yozuv);
   if (!akt) y.qosh('akt', 'Месячный акт аренды не составлен — стоимость не определена', JOYLAR.yozuv);
+  if (m.narx == null) y.qosh('stavka', 'Ставка и стоимость — указывает бухгалтерия', JOYLAR.yozuv);
   if (m.qqsFoiz == null && akt) y.qosh('qqs', 'Ставка НДС аренды', JOYLAR.yozuv);
   const tarif = TARIF_RU[k.ijara.tarif_birlik] ?? { birlik: k.ijara.tarif_birlik, nom: k.ijara.tarif_birlik };
   const [yil, oyRaqam] = m.oy.split('-');
@@ -96,7 +97,7 @@ export function esm7Hujjat(k: Esm7Kirish): HujjatNatija & { model: Esm7Model } {
   v.qator('vsego', [null, 'ВСЕГО с НДС', null, null, m.qqsBilan == null ? '' : { f: `ROUND(E${rSum}+E${rSum + 1},2)`, v: m.qqsBilan }]);
   v.bosh();
   if (m.imzosizSoni) v.izoh(`Дней без подписи заказчика в журнале: ${m.imzosizSoni}. Акт составляется только по подписанным дням.`);
-  if (m.summa == null) v.izoh('Стоимость не определена (это не нуль): месячный акт аренды не составлен.');
+  if (m.summa == null) v.izoh(m.narx == null ? 'Ставка и стоимость не указаны (это не нуль): заполняет бухгалтерия.' : 'Стоимость не определена (это не нуль): месячный акт аренды не составлен.');
   for (const t of m.nomuvofiq) v.izoh(t);
   v.imzo(imzoTomonlari(['СОСТАВИЛ', 'ЗАКАЗЧИК', 'ПРОВЕРИЛ'], { ...nom, tuzuvchi: egasi ?? nom.tuzuvchi, zakazchik: ijarachi ?? nom.zakazchik }, { СОСТАВИЛ: 'Исполнитель — владелец техники' }));
   yetishmaydiYoz(v, y.royxat);

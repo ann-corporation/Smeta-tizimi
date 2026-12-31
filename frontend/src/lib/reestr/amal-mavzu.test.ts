@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { amalIshga, juftAmallari, tugunAmallari } from './amal-mavzu';
 
-const hamma = { permissions: ['smeta.write', 'financial.write', 'warehouse.write', 'document.write', 'company.member.manage', 'f2.prepare', 'f2.approve', 'narx.write', 'project.read'], superadmin: false };
+const hamma = { permissions: ['smeta.write', 'object.write', 'financial.write', 'warehouse.write', 'document.write', 'company.member.manage', 'f2.prepare', 'f2.approve', 'narx.write', 'project.read'], superadmin: false };
 
 describe('amal adapteri (mindmap karta, ikkinchi ro‘yxatsiz)', () => {
   it('tugun turi bo‘yicha amallar reestrdan: shartnoma tugunida to‘lov, obyektda zayavka/arxiv', () => {

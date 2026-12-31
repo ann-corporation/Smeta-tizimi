@@ -108,7 +108,7 @@ export function HujjatTugma({ kalit, kid, obyektId, tayyorla, sabab, yorliq, man
                 <b>{t('To‘ldirilmagan ma’lumotlar')}</b>
                 <ul className="mt-1 list-disc pl-5">
                   {natija.yetishmaydi.map((y) => (
-                    <li key={y.kalit}>{y.nom}{y.joy && y.joy.yol ? <> — <Link to={y.joy.yol} className="underline">{t(y.joy.nom)}</Link></> : null}</li>
+                    <li key={y.kalit}>{y.nom}{y.sabab ? `: ${y.sabab}` : ''}{y.joy && y.joy.yol ? <> — <Link to={y.joy.yol} className="underline">{t(y.joy.nom)}</Link></> : null}</li>
                   ))}
                 </ul>
               </div>
