@@ -4,7 +4,7 @@
  * (`f2Baholash`); pul arifmetikasi `hisob-yadro` da. Storno qatori bloki: `raw_snapshot.stornoOf` = manba akt id (SQL `t2_akt_podval.blok`).
  */
 import { qosh as qoshA } from './hisob-yadro/yaxlit';
-import { bosKesim, f2Baholash, kesimgaQosh, yaxlit2, type AktPodvalNk, type F2Baho, type F2Blok, type HisobKirish, type Kesim } from './hisob-yadro';
+import { bosKesim, f2Baholash, kesimgaQosh, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok, type HisobKirish, type Kesim } from './hisob-yadro';
 import { STORNO_MANBA } from './f2-storno';
 import { mashinistMehnati } from './narx-bildirishnoma';
 import { daraxtTartibida, smetaDaraxtTartibi } from './f2-tayyor';
@@ -112,8 +112,9 @@ export type PereraschetBaho = {
  */
 export function pereraschetBaholash(
   bloklar: readonly PereraschetBlok[], nkOl: (manbaAktId: number) => AktPodvalNk | null, yangiKesim: Kesim | null, smeta: HisobKirish,
+  imzoOl: (manbaAktId: number) => AktImzoJami | null = () => null,
 ): PereraschetBaho {
-  const blokBirlik = (b: PereraschetBlok): F2Blok => ({ kalit: `s:${b.manbaAktId}`, nom: b.raqam ?? String(b.manbaAktId), kesim: b.kesim, nk: nkOl(b.manbaAktId) });
+  const blokBirlik = (b: PereraschetBlok): F2Blok => ({ kalit: `s:${b.manbaAktId}`, nom: b.raqam ?? String(b.manbaAktId), kesim: b.kesim, nk: nkOl(b.manbaAktId), imzo: imzoOl(b.manbaAktId) });
   const yangiBor = !!yangiKesim && (Object.keys(yangiKesim.summalar).length > 0 || yangiKesim.nomalum !== 0 || yangiKesim.nomalumSoni > 0 || yangiKesim.summasizSoni > 0 || !!yangiKesim.yaxlit || yangiKesim.yaxlitQator != null);
   const yangiBlok: F2Blok | null = yangiBor ? { kalit: 'yangi', nom: 'yangi', kesim: yangiKesim! } : null;
   const eskiBloklar = bloklar.map(blokBirlik);
@@ -128,10 +129,11 @@ export function pereraschetBaholash(
 /** Excel hujjat (`f2Hujjat.eskiBloklar`) uchun eski bloklar: har biri o'z podvali (nk) bilan; podval yo'q - nk null (smeta podvali). */
 export function eskiBloklarHujjat(
   bloklar: readonly PereraschetBlok[], nkOl: (manbaAktId: number) => AktPodvalNk | null,
-): Array<{ nom: string; nk: Partial<Record<string, number>> | null; qatorlar: Array<{ id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null }> }> {
+  imzoOl: (manbaAktId: number) => AktImzoJami | null = () => null,
+): Array<{ nom: string; nk: Partial<Record<string, number>> | null; imzo: AktImzoJami | null; qatorlar: Array<{ id: number; kod: string | null; nom: string; birlik: string | null; kat: string | null; tur: string; hajm: number | null; narx: number | null; summa: number | null }> }> {
   return bloklar.map((b) => {
     const nk = nkOl(b.manbaAktId);
     const toza = nk ? Object.fromEntries(Object.entries(nk).filter(([, v]) => v != null && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)])) : null;
-    return { nom: b.raqam || String(b.manbaAktId), nk: toza, qatorlar: b.qatorlar.map((q) => ({ id: q.qatorId, kod: q.kod, nom: q.nom, birlik: q.birlik, kat: q.kat, tur: q.tur, hajm: q.hajm, narx: q.narx, summa: q.summa })) };
+    return { nom: b.raqam || String(b.manbaAktId), nk: toza, imzo: imzoOl(b.manbaAktId), qatorlar: b.qatorlar.map((q) => ({ id: q.qatorId, kod: q.kod, nom: q.nom, birlik: q.birlik, kat: q.kat, tur: q.tur, hajm: q.hajm, narx: q.narx, summa: q.summa })) };
   });
 }

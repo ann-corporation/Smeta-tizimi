@@ -107,7 +107,8 @@ const DEFAULT_MODELS: Record<AiProvider, string> = {
   gemini: 'gemini-2.5-flash',
   groq: 'llama-3.3-70b-versatile',
   openai: 'gpt-4o-mini',
-  anthropic: 'claude-3-5-haiku-latest',
+  /* claude-3-5-haiku 2026-02 da o'chirilgan (404) - zaxira yo'li ishlamay qolgan edi. ANTHROPIC_MODEL undan ustun. */
+  anthropic: 'claude-haiku-4-5',
   /* openrouter/auto NOTO'G'RI standart: qimmat modelni tanlab yuborishi mumkin. Aniq arzon model; katalogdagi tanlov undan ustun. */
   openrouter: 'google/gemini-2.5-flash-lite',
 };
@@ -510,7 +511,16 @@ export function isAiGatewayError(error: unknown): error is AiGatewayError {
   return error instanceof AiGatewayError;
 }
 
-export function aiPublicError(error: unknown): { code: AiErrorCode; message: string } {
+/** Provayder hisobi muammosi (kalit yaroqsiz / balans tugagan / ruxsat yo'q): qayta urinish yordam bermaydi, egasi hal qiladi. */
+export function aiHisobMuammosi(error: unknown): boolean {
+  return isAiGatewayError(error) && error.code === 'provider_unavailable' && (error.status === 401 || error.status === 402 || error.status === 403);
+}
+
+export function aiPublicError(error: unknown): { code: AiErrorCode; message: string; hisob?: true } {
+  if (aiHisobMuammosi(error)) {
+    /* Audit 2026-12-30: balans tugaganda «keyinroq qayta urinib ko'ring» chiqardi - foydalanuvchi qayta-qayta bosardi, egasi bilmasdi. */
+    return { code: 'provider_unavailable', hisob: true, message: 'AI vaqtincha o\'chiq: provayder hisobida muammo. Qayta urinish yordam bermaydi - administratorga xabar bering.' };
+  }
   if (isAiGatewayError(error)) {
     const messages: Record<AiErrorCode, string> = {
       request_invalid: 'AI so\'rovi tekshiruvdan o\'tmadi',

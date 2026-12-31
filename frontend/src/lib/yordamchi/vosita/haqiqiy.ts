@@ -49,7 +49,7 @@ export function haqiqiyVositaApi(k: number): VositaApi {
       const kechikkan = b.ok ? b.natija.kutayotgan.murojaat_kechikkan : 0;
       if (m.ok) q.push({ nom: 'Menga ochiq murojaatlar', soni: m.natija.length, yol: '/admin/murojaatlar' });
       if (kechikkan) q.push({ nom: 'Muddati o‘tgan murojaatlar', soni: kechikkan, yol: '/admin/murojaatlar' });
-      if (t.ok) q.push({ nom: 'Menga kelgan taqdimlar (ko‘rib chiqilmagan)', soni: t.natija.filter((x2) => x2.holat === 'yuborilgan' || x2.holat === 'ko_rilmoqda').length, yol: '/admin/hamkorlar' });
+      if (t.ok) q.push({ nom: 'Menga kelgan taqdimlar (ko‘rib chiqilmagan)', soni: t.natija.filter((x2) => x2.holat === 'yuborilgan' || x2.holat === 'ko_rilmoqda').length, yol: '/admin/taqdimlar' });
       if (x.ok) q.push({ nom: 'Tasdiqlanishi kutilayotgan to‘lov xabarlari', soni: x.natija.length });
       return q;
     },

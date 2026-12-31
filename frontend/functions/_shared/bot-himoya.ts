@@ -90,6 +90,14 @@ const TICK = /(?:^|-)tick$|^(?:bildirishnoma-yetkaz|kunlik|monitor|reliz|arxiv-t
 const YUKLASH = /(?:^|-)yukla(?:sh)?$|^(?:avatar|yuk-dalil|foto-dalil|foto-ai|hujjat-maydoni-yukla|hujjat-yukla|smeta-yukla|hujjat-ol|f2-moslash|loyiha-ai-oqish)$/;
 const DB_GUARD_YO = new Set(['sb', 'sb-yoz', 'kesh']);
 
+/**
+ * Kanonik bo'lmagan /api yo'li (audit 2026-12-30). Pages yo'naltirgichi harf registrini farqlamaydi: `/api/Gas` ham gas.ts ga boradi,
+ * lekin ruxsat (SCOPED_APIS), qulf, modul va so'rov chegarasi oxirgi bo'lakni AYNAN solishtiradi - katta harfli yo'l ularning hammasidan o'tib ketardi.
+ * Barcha endpoint fayllari kichik lotin harf, raqam, `.`, `_`, `-` dan iborat; boshqa ko'rinish (katta harf, %-kodlash) bazaga yetmasdan 404 oladi.
+ */
+export const apiYolNotogri = (pathname: string): boolean =>
+  /^\/api(?:\/|$)/i.test(pathname) && !/^\/api(?:\/[a-z0-9._-]+)*\/?$/.test(pathname);
+
 export function sinfla(pathname: string, method: string): { sinf: Sinf; api: string } | null {
   if (!pathname.startsWith('/api/')) return null;
   const qismlar = pathname.split('/').filter(Boolean);

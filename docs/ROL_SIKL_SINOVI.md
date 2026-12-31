@@ -21,7 +21,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Obyekt egasi so'ralmaydigan amallar aniq ro'yxatda (`_shared/tomon-nishon.ts`, 10 ta yozuv). Sinov ro'yxatni shu fayldan o'qiydi va har birini o'z faol aloqasi bor begona nomidan ham, K ning haqiqiy yozuvi ustida bosadi: RPC rad etmasa yiqiladi. Yangi amal ro'yxatga yozilmaguncha umumiy qoidada (yopiq) turadi.
 - `hamkor-kalit.mjs`: hamkor yozuvlari **sukut bo'yicha yopiq**. Yagona kalit: `frontend/wrangler.toml` `[vars]` `HAMKOR_YOZISH`, faqat `"1"` ochadi (egasi ruxsati bilan). Sinov haqiqiy hamkorni bir xil so'rovlar bilan ikki holatda yurgizadi: yopiqda har yozuv 403 va baza o'zgarmaydi, o'qishlar ishlaydi; ochiqda hamma yozuv o'tadi. Qolgan rol fayllari ochiq holatda yuradi, begona tomon sinovi shu bois to'liq.
 - `hamkor-doira.mjs`: haqiqiy hamkor o'z chegarasidan chiqa olmaydi (yozuvlar kaliti ochiq). Har yozuv: ochilmagan boshqa obyekt, to'xtatilgan va yopilgan aloqa, past rol. Loyiha darajasidagi imzochi faqat egasi yoki loyihaning o'zi ochilgan hamkorga. Yagona istisno: aloqa yopilsa ham texnika egasi IMZOLANGAN kunlar aktini topshiradi. Sahna `hamkor-kalit.mjs` bilan bitta (`lib/hamkor-sahna.mjs`): ro'yxatga yangi yozuv qo'shilsa namunasiz sinov yiqiladi.
-- `f2-muzlatish.mjs`: F-2 summasi tasdiqdan keyin o'zgarmaydi (pastda «Qabul qilingan F-2 summasi»). Migratsiyaning o'zi: `f2-muzlatish-pglite.mjs`.
+- `f2-muzlatish.mjs`: F-2 summasi tasdiqdan keyin o'zgarmaydi (pastda «Qabul qilingan F-2 summasi»). Migratsiyalarning o'zi: `f2-muzlatish-pglite.mjs`, `f2-imzo-pglite.mjs`.
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi
@@ -49,15 +49,24 @@ Ro'yxat sinovning o'zida: `grep -rho "R-[A-Z0-9-]*-[0-9]*" supabase/tests/rollar
 - **Egasi qaror qiladi:** R-PTO-3 (pul ish qatorida bo'lsa ikki xil jami), R-RAHBAR-1 (rahbar F-2 yubora oladimi).
 
 ## Qabul qilingan F-2 summasi
-Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi. `20270303150100_t2_f2_muzlatish_v1`.
+Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi; tasdiqlangan F-2 ham, buyurtmachi tizimda bo'lmasa ham. `20270303150100_t2_f2_muzlatish_v1`.
 - **Sababi:** F-2 o'z foizini `t2_akt_podval` da saqlaydi, lekin yozuv faqat smeta podvali bor obyektda ochilardi. Podvali yo'q obyektda tasdiqlangan F-2 har safar joriy shartnoma foizidan hisoblanardi.
 - **Endi:** foiz tasdiqlash onida shu jadvalga yoziladi. F-2, nakopitelniy, Forma-3, rahbar pulti, buyurtmachi ekrani allaqachon shu yozuvdan o'qiydi; moliya va pul tahlili ham har aktning o'z foizidan hisoblaydi. Formula o'zgarmadi.
 - **Eski F-2:** migratsiya bugun ko'rinib turgan summasini muzlatadi, lekin avval F-2 reestridagi har faol yozuv bilan (qo'lda kiritilgani ham) solishtiradi. 1000 so'mdan ortiq farq qilgan F-2 **muzlamaydi**, ikkala raqami bilan `reestr_farq` ro'yxatida qoladi (migratsiya xabari va audit `f2_muzlatish`): qaysi raqam imzolanganini egasi aytadi. Uning stornosi ham birga kutadi, buyurtmachi esa javobgacha uni qabul qila olmaydi (`F2_SUMMA_ANIQLANMAGAN`; rad etish va tuzatish so'rash ochiq). Reestrda yozuvi yo'q F-2 muzlaydi va `reestrsiz` da aytiladi.
-- **Egasi javobidan keyin:** hozirgi raqam to'g'ri bo'lsa `select _t2_f2_muzlat_toldir_v1(null, array[<akt id>])`; reestrdagi to'g'ri bo'lsa asl foizlar F-2 faylidan tiklanadi (mavjud «Podval tiklash» oynasi).
-- **Buyurtmachi qabul qilgan F-2:** undagi materialning transport usuli, kategoriyasi va bo'lim belgisi o'zgarmaydi, ishi «ustamasiz» kabi belgili bo'limga ko'chmaydi, fayldan podval tiklash ham tegmaydi (`F2_QABUL_QILINGAN`; rad javobi qator nomi va F-2 raqamini aytadi). Ommaviy amalda bitta shunday qator bo'lsa hammasi bekor bo'ladi: yarim yozilgan holat qolmaydi.
-- **Himoyani hamma tasdiqlangan F-2 ga kengaytirish** tayyor, lekin o'chiq: `t2_platforma_sozlama` da `f2_himoya_tasdiqlangan = true`. Egasi qaroriga qadar yoqilmaydi. Fayldan podval tiklash kalit yoqilganda ham tasdiqlangan F-2 da ochiq qoladi (eski xato foizni tuzatish yo'li).
+- **Egasi javobidan keyin:** hozirgi raqam to'g'ri bo'lsa `select _t2_f2_muzlat_toldir_v1(null, array[<akt id>])`; reestrdagi (imzolangan) to'g'ri bo'lsa «Imzolangan jamini tiklash» (pastda).
+- **O'z podvali bor, lekin summasi reestrdan 1000 so'mdan ortiq farq qiladigan F-2** ham `podvalli_farq` da aytiladi (ilgari «allaqachon muzlagan» bo'lib jim o'tardi).
+- **Hamma tasdiqlangan F-2 himoyada** (egasi 2026-12-31, 7-qoida), buyurtmachi tizimda bo'lmasa ham: undagi materialning transport usuli, kategoriyasi va bo'lim belgisi o'zgarmaydi, ishi «ustamasiz» kabi belgili bo'limga ko'chmaydi, fayldan podval tiklash ham tegmaydi (`F2_QABUL_QILINGAN`; rad javobi qator nomi va F-2 raqamini aytadi). Ommaviy amalda bitta shunday qator bo'lsa hammasi bekor bo'ladi.
+- **Ochiq qoladigani:** summasi hali aniqlanmagan F-2 (noto'g'ri raqam qulflanmaydi) va eski aktda bugungi summasi vaqtincha muzlagan, buyurtmachi qabul qilmagan F-2 ni asl fayldan tiklash. Himoyani faqat qabul qilinganlarga qaytarish: `t2_platforma_sozlama` da `f2_himoya_tasdiqlangan = false`.
 - **Tuzatish yo'li:** storno asl foiz bilan qaytaradi (summa aynan teskarisi). Korrektirovka F-2 yangi hujjat: joriy foizda tuziladi va qayta tasdiqlanadi, asl F-2 o'z summasida qoladi.
 - **Qoralama** avvalgidek joriy foiz bilan birga o'zgaradi.
+
+## Imzolangan jamini tiklash
+`20270303150200_t2_f2_imzolangan_jami_v1`. Egasi (2026-12-31): imzolangan qog'ozdagi raqam reestrdagi raqam.
+- **Nega siljiydi:** F-2 jamisi har o'qilganda akt qatorlari, smeta qatorining hozirgi kategoriyasi, hozirgi «svod» belgisi va foizdan yig'iladi. Topilgan sabablar: (1) F-2 tasdiqlangandan keyin bo'limga «svod, ustama hisoblanmaydi» belgisi qo'yilgan; (2) tuproq tashish ishiga kategoriya berilmagan, unga прочие va страхование qo'shilmaydi; (3) hujjatda suvga 2% ombor haqi olinmagan; (4) import boshqa fayldan yoki narxsiz qatorlar bilan qilingan. Narx, hajm va foizlar o'zgarmagan.
+- **Yechim:** aktning `t2_akt_podval` yozuviga imzolangan jami (`hujjat_itogo4/nds/vsego`) va `tekshiruv.imzo` belgisi yoziladi, yagona paket (`_t2_summa_paket_v1`) va ekran yadrosi (`f2Baholash`) shuni oladi. Akt va smeta qatorlariga tegilmaydi. Belgisiz F-2 natijasi aynan avvalgi. Qatorlar jami imzolangan paytdagidan boshqa bo'lsa belgi ishlamaydi.
+- **Storno:** to'liq storno imzolangan summani aynan qaytaradi (eskisi ham, keyingisi ham); qisman storno o'z qatorlari va foizidan.
+- **Ф-2 fayli:** farq yashirilmaydi, «Корректировка до суммы подписанного документа» satri bilan chiqadi. Pul tahlilida kategoriya kesimi hisoblangan holicha qoladi, jami imzolangani.
+- **Ishlatish:** `select _t2_f2_imzo_tikla_v1(array[<akt id>])` faqat ko'rsatadi (oldin, keyin, stornolari, rad sabablari). Yozish ikkinchi argument `true` bilan, faqat egasining alohida «ha» sidan keyin. Summa qo'lda kiritilmaydi: reestrning qo'lda yozilgan qatoridan olinadi. Migratsiyaning o'zi hech bir F-2 ni o'zgartirmaydi.
 
 ## Sinalmaydi
 Didox va bank ulanishi, Telegram va SMS yetkazish, haqiqiy fayl ombori (R2 xotirada), AI javoblari, telefon ilovalari, yuklama ostidagi tezlik.

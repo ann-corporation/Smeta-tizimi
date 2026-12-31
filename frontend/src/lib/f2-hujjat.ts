@@ -19,7 +19,7 @@ import { davrMatni } from './nakopitelniy-vedomost-export';
 import { lrvKalitYoz } from './lrv-qayta-import';
 import type { NakrutkaKoeffitsientlar } from '../api/t2-nakrutka';
 import { NAKRUTKA_KATLAR, nakrutkaKat, nakrutkaPodvaliYoz, type KatSummalar, type NakrutkaKat } from './nakrutka-podval';
-import { serverMerosKoefQoy, trChiqaradimi, trKaliti, yigindi2, type Podval, type TrKalit } from './hisob-yadro';
+import { imzoAmaldami, serverMerosKoefQoy, trChiqaradimi, trKaliti, yigindi2, type AktImzoJami, type Podval, type TrKalit } from './hisob-yadro';
 import { kodlarMatni, resursGuruhKaliti, shifrKorinish } from './f2-resurs-guruh';
 import { BOLIMSIZ_KALIT, f2BolimIerarxiya } from './f2-bolim-daraxti';
 import { sumRefs } from './hujjat-yozuvchi/formula';
@@ -53,12 +53,14 @@ export type F2HujjatOpsiya = {
    * PERERASCHET (egasi 2026-11-03): hujjat TEPASIDA eski F2 lar minus bloklari — har biri O'Z hujjat podvali (nk) bilan, alohida jami va
    * podval; pastda yangi qatorlar (smeta podvali); oxirida sof jami (yangi − eski). Bloksiz — avvalgidek.
    */
-  eskiBloklar?: ReadonlyArray<{ nom: string; nk: Partial<NakrutkaKoeffitsientlar> | null; qatorlar: ReadonlyArray<EskiBlokQator> }>;
+  eskiBloklar?: ReadonlyArray<{ nom: string; nk: Partial<NakrutkaKoeffitsientlar> | null; imzo?: AktImzoJami | null; qatorlar: ReadonlyArray<EskiBlokQator> }>;
   /**
    * O'z podvali (nk) YO'Q storno bloki podvali (audit B M4): panel / yadro bahosi bilan bir xil — obyekt SMETA podvali va
    * foizlari. Berilmasa — hujjatning `podval` / `nakrutka` / `ndsFoiz` i (yangi blok bilan bir xil).
    */
   eskiSmetaPodval?: { podval: Podval | null; nakrutka: Partial<NakrutkaKoeffitsientlar> | null; nkManba?: string | null; ndsFoiz?: number | null };
+  /** Aktning o'z qatorlari uchun imzolangan hujjat jamisi: podval hisobidan farq qilsa hujjatda ochiq satr bilan ko'rsatiladi. */
+  imzoJami?: AktImzoJami | null;
   /** Smeta qatorlari (rz zanjiri): berilsa - hujjatda uchastka/fayl > razdel > ichki razdel iyerarxiyasi. */
   rows?: readonly T2Qator[];
   /**
@@ -312,6 +314,15 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
   const jamiQator = (matn: string, tarkib: readonly number[], js: number): number =>
     v.qator('jami', (): Qiymat[] => [null, null, matn, null, null, null, null, { f: sumRefs('H', tarkib), v: yaxlit2(js) }, null, null]);
 
+  /** Imzolangan jami podval hisobidan boshqa bo'lsa: ikki ochiq satr (farq va imzolangan jami). Teng yoki belgisiz — hujjat o'zgarmaydi. */
+  const imzoYoz = (imzo: AktImzoJami | null | undefined, togri: number | null, vsegoQator: number, vsego: number | null): { qator: number; jami: number } | null => {
+    if (!imzoAmaldami(imzo, togri) || vsego == null || Math.abs(yaxlit2(imzo.vsego - vsego)) < 0.005) return null;
+    const farq = yaxlit2(imzo.vsego - vsego);
+    const fq = v.qator('oddiy', (): Qiymat[] => [null, null, 'Корректировка до суммы подписанного документа, с НДС', null, null, null, null, farq, null, null]);
+    const qator = v.qator('vsego', (): Qiymat[] => [null, null, 'ВСЕГО ПО ПОДПИСАННОМУ ДОКУМЕНТУ, с НДС', null, null, null, null, { f: `ROUND(H${vsegoQator}+H${fq},2)`, v: imzo.vsego }, null, null]);
+    return { qator, jami: imzo.vsego };
+  };
+
   /* PERERASCHET: eski F2 bloklari (minus) hujjat TEPASIDA - har biri o'z qatorlari, jami va O'Z hujjat podvali bilan.
    * Egasi (2026-11-06): qatorlar eski F2 dan AYNAN ko'chiriladi (qiymat, formula emas), lekin yangi blok kabi
    * TUZILMADA — razdel sarlavhalari (ichki razdelda to'liq yo'l), ish (BL) ostida resurslari, har razdel jami; smeta daraxti tartibida. */
@@ -364,8 +375,9 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     const pr = nakrutkaPodvaliYoz(v, { podval: bPodval, katUstun: 'J', oraliq: [bBosh, bOxirgi], pulUstunlar: ['H'], foizUstun: 'G', nk: bnk, katSummalar: { H: bks }, kfJadval: false,
       nomalum: Math.abs(bNom) >= 0.005 ? { H: yaxlit2(bNom) } : null, yaxlitOldin: Math.abs(bYax) >= 0.005 ? { H: yaxlit2(bYax) } : null,
       sarlavha: `РАСЧЕТ К ОПЛАТЕ — Сторно Ф-2 № ${b.nom} (${b.nk ? 'подвал исходного документа' : 'подвал сметы'})`, vsegoNom: `ВСЕГО К ОПЛАТЕ — Сторно Ф-2 № ${b.nom}` });
-    eskiVsegoQatorlar.push(pr.vsegoQator);
-    eskiVsegoJS = qoshA(eskiVsegoJS, pr.natija.H.vsego ?? 0);
+    const eskiImzo = imzoYoz(b.imzo, bJami, pr.vsegoQator, pr.natija.H.vsego ?? null);
+    eskiVsegoQatorlar.push(eskiImzo?.qator ?? pr.vsegoQator);
+    eskiVsegoJS = qoshA(eskiVsegoJS, eskiImzo?.jami ?? pr.natija.H.vsego ?? 0);
     v.bosh();
   }
   birinchi = v.r;
@@ -416,8 +428,9 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
       yaxlitOldin: Math.abs(yaxlitJS) >= 0.005 ? { H: yaxlit2(yaxlitJS) } : null,
       ...(trBor ? { trUstun: 'L', trChiqar: { H: trks } } : {}),
       ...(eski.length ? { sarlavha: 'РАСЧЕТ К ОПЛАТЕ — новые позиции (подвал сметы)', vsegoNom: 'ВСЕГО К ОПЛАТЕ — новые позиции' } : {}) });
-    yangiVsegoQator = yp.vsegoQator;
-    yangiVsegoJS = yp.natija.H.vsego ?? 0;
+    const yangiImzo = imzoYoz(o.imzoJami, jamiJS, yp.vsegoQator, yp.natija.H.vsego ?? null);
+    yangiVsegoQator = yangiImzo?.qator ?? yp.vsegoQator;
+    yangiVsegoJS = yangiImzo?.jami ?? yp.natija.H.vsego ?? 0;
     /* СПРАВОЧНО: транспорт - faqat t·km qatori bor hujjatda (aks holda hujjat o'zgarmaydi). H katakda TIRIK SUMIF formulalari
        (yashirin L belgi ustuni; % — podvaldagi transport qatorlari yig'indisi). Jamilarga kirmaydi (podvaldan keyin). */
     if (tkm.size || ishBor) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gunzipSync } from 'fflate';
-import { arxivTickIsh, MUHR_BLOK_QATOR, muhrSovut } from './arxiv-tick';
+import { arxivTickIsh, depsYarat, MUHR_BLOK_QATOR, muhrSovut } from './arxiv-tick';
 import { sha256Hex } from '../_shared/r2-saqlash';
 import type { ArxivDeps } from '../_shared/arxiv';
 
@@ -91,5 +91,20 @@ describe('arxivTickIsh faqatMuhr', () => {
     const s = soxta();
     const r = await arxivTickIsh(s.d, {}, new Date('2026-11-15T12:00:00Z'), { faqatMuhr: true });
     expect(r.oyna).toBe(false); expect(s.chaqiruv).toEqual([]);
+  });
+});
+
+describe('depsYarat.rpc: `returns void` RPC bo‘sh tana qaytaradi', () => {
+  const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'k', R2_CANONICAL: {} } as unknown as Parameters<typeof depsYarat>[0];
+  const bilan = (javob: () => Response) => depsYarat(env, (async () => javob()) as unknown as typeof fetch);
+
+  it('204 / bo‘sh tana -> null (avval «Unexpected end of JSON input» bilan muhr sovutish to‘xtardi)', async () => {
+    await expect(bilan(() => new Response(null, { status: 204 })).rpc('t2_qator_muhr_sovuq_tasdiq_v1', {})).resolves.toBeNull();
+    await expect(bilan(() => new Response('', { status: 200 })).rpc('t2_qator_muhr_sovuq_tasdiq_v1', {})).resolves.toBeNull();
+  });
+  it('JSON tana o‘zgarishsiz o‘qiladi; xato holati avvalgidek', async () => {
+    await expect(bilan(() => new Response('[{"a":1}]')).rpc('x', {})).resolves.toEqual([{ a: 1 }]);
+    await expect(bilan(() => new Response('42')).rpc('x', {})).resolves.toBe(42);
+    await expect(bilan(() => new Response('{}', { status: 500 })).rpc('x', {})).rejects.toThrow('RPC_x_500');
   });
 });
