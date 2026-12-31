@@ -10,7 +10,7 @@ import { PretenziyaMuddat } from './PretenziyaMuddat';
 import { dalilMalumot, type PretenziyaQator, type PretenziyaRoyxat } from '../../lib/pretenziya/model';
 import { manbaNamuna, tafsilNamuna } from '../../lib/pretenziya/namuna.fixture';
 
-const Q = (id: number, p: Partial<PretenziyaQator> = {}): PretenziyaQator => ({ id, shartnomaId: 9, shartnomaRaqam: 'T-9', obyekt: null, yonalish: 'bizdan', mavzu: 'sifat', tomon: 'ООО Т', raqam: null, matn: 'Брак', sana: '2026-12-10', javobMuddati: null, holat: 'ochiq', natija: null, javobSana: null, masul: null, kechikkan: false, yaqin: false, dalilSoni: 0, talab: null, qabul: null, ...p });
+const Q = (id: number, p: Partial<PretenziyaQator> = {}): PretenziyaQator => ({ id, shartnomaId: 9, shartnomaRaqam: 'T-9', obyekt: null, yonalish: 'bizdan', mavzu: 'sifat', tomon: 'ООО Т', raqam: null, matn: 'Брак', sana: '2026-12-10', javobMuddati: null, holat: 'ochiq', natija: null, javobSana: null, masul: null, kechikkan: false, yaqin: false, dalilSoni: 0, talab: null, talabQqs: null, qabul: null, qabulQqs: null, ...p });
 const R = (p: Partial<PretenziyaRoyxat> = {}): PretenziyaRoyxat => ({ bugun: '2026-12-30', soni: 1, yopiqSoni: 0, kesilgan: false, summaKorinadi: true, yozish: true, qatorlar: [Q(7)], jami: [], ...p });
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 beforeEach(() => { m.royxat.mockResolvedValue(ok(R())); m.ol.mockResolvedValue(ok(tafsilNamuna())); m.manba.mockResolvedValue(ok(manbaNamuna())); m.tolov.mockResolvedValue(ok({ akt: new Map(), subAkt: new Map(), bogsiz: 0 }));
@@ -26,14 +26,14 @@ describe('pretenziyalar reestri', () => {
     const d = screen.getByTestId('shartnoma-pretenziya') as HTMLDetailsElement; d.open = true; fireEvent(d, new Event('toggle'));
     await screen.findByTestId('pretenziya-qator'); expect(m.royxat).toHaveBeenCalledTimes(1); expect(m.royxat).toHaveBeenCalledWith(1, 9);
   });
-  it('jami: ma’lum summa va noma‘lum soni alohida; hammasi noma‘lum — raqam yo‘q; yo‘nalishlar qo‘shilmaydi', async () => {
-    m.royxat.mockResolvedValue(ok(R({ jami: [{ yonalish: 'bizdan', holat: 'ochiq', soni: 3, talab: 1500, talabNomalum: 2, qabul: null, qabulNomalum: 3 }, { yonalish: 'bizga', holat: 'ochiq', soni: 1, talab: null, talabNomalum: 1, qabul: null, qabulNomalum: 1 }] })));
+  it('jami: QQS siz va QQS bilan summalar alohida, umumiysi yo‘q; noma‘lum soni alohida; hammasi noma‘lum — raqam yo‘q; yo‘nalishlar qo‘shilmaydi', async () => {
+    m.royxat.mockResolvedValue(ok(R({ jami: [{ yonalish: 'bizdan', holat: 'ochiq', soni: 4, talab: { siz: 1500, bilan: 1120 }, talabNomalum: 2, qabul: { siz: null, bilan: 560 }, qabulNomalum: 3 }, { yonalish: 'bizga', holat: 'ochiq', soni: 1, talab: { siz: null, bilan: null }, talabNomalum: 1, qabul: { siz: null, bilan: null }, qabulNomalum: 1 }] })));
     chiz(); const a = await screen.findByTestId('jami-bizdan-ochiq'), b = screen.getByTestId('jami-bizga-ochiq');
-    expect(a.textContent).toMatch(/Javob kutilmoqda · 3.*1.500.*yana 2 tasida summa noma‘lum/); expect(b.textContent).toBe('Javob berishimiz kerak · 1summa noma‘lum');
+    expect(a.textContent).toMatch(/Javob kutilmoqda · 4.*1.500.*\(QQS siz\).*1.120.*\(QQS bilan\).*yana 2 tasida summa noma‘lum.*tan olingan: 560.*\(QQS bilan\)/); expect(a.textContent).not.toMatch(/2.620/); expect(b.textContent).toBe('Javob berishimiz kerak · 1summa noma‘lum');
     expect(screen.getByTestId('pretenziya-jami').textContent).toContain('qarz, to‘lov va buxgalteriya hisobiga kirmaydi');
   });
   it('moliya huquqi yo‘q: ro‘yxat, jami va kartada summa ham, «noma‘lum» ham yozilmaydi', async () => {
-    m.royxat.mockResolvedValue(ok(R({ summaKorinadi: false, qatorlar: [Q(7), Q(8)], jami: [{ yonalish: 'bizdan', holat: 'ochiq', soni: 2, talab: null, talabNomalum: 0, qabul: null, qabulNomalum: 0 }] })));
+    m.royxat.mockResolvedValue(ok(R({ summaKorinadi: false, qatorlar: [Q(7), Q(8)], jami: [{ yonalish: 'bizdan', holat: 'ochiq', soni: 2, talab: { siz: null, bilan: null }, talabNomalum: 0, qabul: { siz: null, bilan: null }, qabulNomalum: 0 }] })));
     m.ol.mockResolvedValue(ok(tafsilNamuna({}, { summaKorinadi: false, summaYozish: false })));
     chiz(); expect((await screen.findByTestId('summa-yashirin')).textContent).toContain('moliya huquqi'); expect(screen.getByTestId('shartnoma-pretenziya').textContent).not.toContain('summa noma‘lum');
     expect(screen.queryByRole('button', { name: 'Summani yozish' })).toBeNull(); expect(m.tolov).not.toHaveBeenCalled();
@@ -126,10 +126,12 @@ describe('pretenziya kartasi', () => {
 
   it('summa: noma‘lum — 0 emas; asos shart; tan olingan summa faqat javobdan keyin; o‘zgartirish sabab bilan', async () => {
     await karta(); expect(screen.getByTestId('summa-talab').textContent).toContain('noma‘lum'); expect(screen.getByTestId('summa-talab').textContent).not.toMatch(/\d/); expect(within(screen.getByTestId('summa-qabul')).queryByRole('button')).toBeNull(); expect(screen.getByTestId('pretenziya-summa').textContent).toContain('tizim jarimani hisoblamaydi');
-    bos('Summani yozish'); bos('Summani saqlash'); expect(m.toast).toHaveBeenLastCalledWith('Summani musbat son bilan yozing.', 'danger'); yoz(/^Talab summasi/, '1500000'); bos('Summani saqlash'); expect(m.toast).toHaveBeenLastCalledWith(expect.stringContaining('Summa asosini'), 'danger');
-    yoz(/^Asosi/, 'п. 7.2'); bos('Summani saqlash'); await waitFor(() => expect(m.summa).toHaveBeenCalledTimes(1)); expect(m.summa.mock.calls[0][0]).toMatchObject({ versiya: 2, tur: 'talab', summa: 1500000, asos: 'п. 7.2', sabab: null });
-    cleanup(); m.summa.mockClear(); await karta({ talabSumma: 100, talabAsos: 'п. 7.2', natija: 'qisman', holat: 'javob_berildi' }); expect(within(screen.getByTestId('summa-qabul')).getByRole('button')).toBeTruthy();
-    bos('O‘zgartirish'); bos('«Noma‘lum» qilish'); expect(m.summa).not.toHaveBeenCalled(); yoz('O‘zgartirish sababi', 'ошибка'); bos('«Noma‘lum» qilish'); await waitFor(() => expect(m.summa).toHaveBeenCalled()); expect(m.summa.mock.calls[0][0]).toMatchObject({ summa: null, asos: null, sabab: 'ошибка' });
+    bos('Summani yozish'); bos('Summani saqlash'); expect(m.toast).toHaveBeenLastCalledWith('Summani musbat son bilan yozing.', 'danger'); yoz(/^Talab summasi/, '1500000');
+    const qqs = within(screen.getByRole('radiogroup', { name: 'Summada QQS' })).getAllByRole('radio') as HTMLInputElement[]; expect(qqs.map((x) => x.checked)).toEqual([false, false]); for (const x of qqs) expect(x.closest('label')!.className).toContain('min-h-[44px]');
+    bos('Summani saqlash'); expect(m.toast).toHaveBeenLastCalledWith('Summa QQS bilanmi yoki QQS sizmi — tanlang.', 'danger'); fireEvent.click(screen.getByLabelText('QQS siz')); bos('Summani saqlash'); expect(m.toast).toHaveBeenLastCalledWith(expect.stringContaining('Summa asosini'), 'danger');
+    yoz(/^Asosi/, 'п. 7.2'); bos('Summani saqlash'); await waitFor(() => expect(m.summa).toHaveBeenCalledTimes(1)); expect(m.summa.mock.calls[0][0]).toMatchObject({ versiya: 2, tur: 'talab', summa: 1500000, qqs: 'siz', asos: 'п. 7.2', sabab: null });
+    cleanup(); m.summa.mockClear(); await karta({ talabSumma: 100, talabQqs: 'bilan', talabAsos: 'п. 7.2', natija: 'qisman', holat: 'javob_berildi' }); expect(within(screen.getByTestId('summa-qabul')).getByRole('button')).toBeTruthy();
+    expect(screen.getByTestId('summa-talab').textContent).toContain('(QQS bilan)'); bos('O‘zgartirish'); expect((screen.getByLabelText('QQS bilan') as HTMLInputElement).checked).toBe(true); bos('«Noma‘lum» qilish'); expect(m.summa).not.toHaveBeenCalled(); yoz('O‘zgartirish sababi', 'ошибка'); bos('«Noma‘lum» qilish'); await waitFor(() => expect(m.summa).toHaveBeenCalled()); expect(m.summa.mock.calls[0][0]).toMatchObject({ summa: null, qqs: null, asos: null, sabab: 'ошибка' });
   });
 
   it('dalillar: bekor yozuv va topilmagan manba aytiladi; aktga bog‘lanmagan to‘lov bo‘lsa «to‘lanmagan» isbotlanmaydi', async () => {

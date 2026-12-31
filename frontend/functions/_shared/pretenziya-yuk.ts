@@ -18,6 +18,10 @@ export const PRETENZIYA_AMALLAR = {
 export type PretenziyaAmal = keyof typeof PRETENZIYA_AMALLAR;
 export const pretenziyaAmalmi = (a: string): a is PretenziyaAmal => Object.prototype.hasOwnProperty.call(PRETENZIYA_AMALLAR, a);
 
+/** O'qish: document.write YOKI financial.read (RPC ham shuni tekshiradi). Umumiy tasnif (document.read) yetmaydi: u dala rollarida ham bor, pretenziya matnida esa summa va nizo mazmuni yoziladi. */
+export const PRETENZIYA_OQISH = 'document.write|financial.read';
+export const pretenziyaSoromi = (soro: unknown): boolean => typeof soro === 'string' && /^(t2_)?shartnoma_pretenziya_/.test(soro);
+
 type Qoida = { matn?: Record<string, number>; sana?: readonly string[]; id?: readonly string[] };
 /** Shaklni oq ro'yxat bo'yicha ko'chiradi; noma'lum kalit yoki noto'g'ri tur — xato matni. Bo'sh — null (yozilmagan). */
 function shakl(x: unknown, q: Qoida): Yuk | string {
@@ -78,8 +82,10 @@ export function pretenziyaYuk(amal: PretenziyaAmal, so: Yuk, actor: number): Yuk
     if (so.tur !== 'talab' && so.tur !== 'qabul') return 'Pretenziya summasi turi: talab yoki qabul.';
     // summa kaliti aniq bo'lishi shart: null — «noma'lum»ga qaytarish; yo'q kalit jimgina o'chirmasin.
     if (!Object.prototype.hasOwnProperty.call(so, 'summa') || (so.summa !== null && !(typeof so.summa === 'number' && Number.isFinite(so.summa) && so.summa > 0))) return 'Pretenziya summasi musbat son yoki null bo‘lishi kerak.';
+    // QQS belgisi taxmin qilinmaydi: summa bor - belgi ham aniq kelishi shart; summa yo'q - belgi ham yo'q.
+    if (so.summa !== null && so.qqs !== 'bilan' && so.qqs !== 'siz') return 'Pretenziya summasi QQS bilanmi yoki QQS sizmi — ko‘rsatilishi shart.';
     if (so.asos != null && (typeof so.asos !== 'string' || so.asos.length > 500)) return 'Pretenziya summasining asosi 500 belgigacha matn bo‘lishi kerak.';
-    return { ...asos, p_id: pid, p_tur: so.tur, p_summa: so.summa, p_asos: so.asos ?? null, p_kutilgan_versiya: v };
+    return { ...asos, p_id: pid, p_tur: so.tur, p_summa: so.summa, p_qqs: so.summa === null ? null : so.qqs, p_asos: so.asos ?? null, p_kutilgan_versiya: v };
   }
   const h = String(so.holat_amal ?? '');
   if (!['topshir', 'javob', 'yop', 'qayta_och', 'bekor'].includes(h)) return 'Pretenziya holati amali noto‘g‘ri.';

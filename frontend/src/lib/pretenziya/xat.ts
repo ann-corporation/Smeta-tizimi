@@ -44,8 +44,8 @@ export function xatMaydonlari(t: PretenziyaTafsil): PretenziyaXat {
   if (p.raqam) m.prRaqam = p.raqam;
   if (p.sana) m.prSana = p.sana;
   m.buzilish = nuqtasiz(p.matn);
-  // Summa faqat ko'rishga ruxsat bor va ma'lum bo'lsa; hisoblanmaydi — kiritilgan qiymat va asosi ko'chadi.
-  const pul = t.summaKorinadi && p.talabSumma != null ? `Заявленная сумма: ${pulMatn(p.talabSumma)} сум${p.talabAsos ? ` (основание: ${nuqtasiz(p.talabAsos)})` : ''}` : '';
+  // Summa faqat ko'rishga ruxsat bor va ma'lum bo'lsa; hisoblanmaydi — kiritilgan qiymat, QQS belgisi va asosi ko'chadi.
+  const pul = t.summaKorinadi && p.talabSumma != null ? `Заявленная сумма: ${pulMatn(p.talabSumma)} сум${p.talabQqs ? (p.talabQqs === 'bilan' ? ' с НДС' : ' без НДС') : ''}${p.talabAsos ? ` (основание: ${nuqtasiz(p.talabAsos)})` : ''}` : '';
   const talab = [p.talab ? nuqtasiz(p.talab) : '', pul].filter(Boolean).join('. ');
   if (talab) m.talab = talab;
   if (p.javobMuddati) m.javobSana = p.javobMuddati;

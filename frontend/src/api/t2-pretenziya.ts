@@ -5,7 +5,7 @@
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, type AktNatija } from './supabase';
-import { aktTolovlari, manbaTekshir, royxatTekshir, tafsilTekshir, type AktTolovlar, type DalilTur, type PretenziyaManba, type PretenziyaRoyxat, type PretenziyaTafsil } from '../lib/pretenziya/model';
+import { aktTolovlari, manbaTekshir, royxatTekshir, tafsilTekshir, type AktTolovlar, type DalilTur, type PretenziyaManba, type PretenziyaRoyxat, type PretenziyaTafsil, type Qqs } from '../lib/pretenziya/model';
 
 export type PretenziyaXato = { ok: false; code: string; error: string };
 export type PretenziyaNatija<T> = { ok: true; data: T } | PretenziyaXato;
@@ -44,6 +44,6 @@ export const pretenziyaHolat = (p: { kompaniyaId: number; id: number; versiya: n
   yozAmali({ amal: 'shartnoma_pretenziya_holat_v1', kompaniya_id: p.kompaniyaId, id: p.id, kutilgan_versiya: p.versiya, holat_amal: p.amal, malumot: p.malumot ?? null, sabab: p.sabab, operation_id: p.operationId });
 export const pretenziyaDalil = (p: { kompaniyaId: number; id: number; qosh?: DalilKalit[]; olish?: number[]; sabab?: string | null; operationId: string }): Promise<PretenziyaYozildi> =>
   yozAmali({ amal: 'shartnoma_pretenziya_dalil_v1', kompaniya_id: p.kompaniyaId, id: p.id, qosh: p.qosh ?? null, olish: p.olish ?? null, sabab: p.sabab ?? null, operation_id: p.operationId });
-/** `summa: null` — «noma'lum»ga qaytarish. */
-export const pretenziyaSumma = (p: { kompaniyaId: number; id: number; versiya: number; tur: 'talab' | 'qabul'; summa: number | null; asos: string | null; sabab: string | null; operationId: string }): Promise<PretenziyaYozildi> =>
-  yozAmali({ amal: 'shartnoma_pretenziya_summa_v1', kompaniya_id: p.kompaniyaId, id: p.id, kutilgan_versiya: p.versiya, tur: p.tur, summa: p.summa, asos: p.asos, sabab: p.sabab, operation_id: p.operationId });
+/** `summa: null` — «noma'lum»ga qaytarish (qqs ham null). Summa bor bo'lsa `qqs` majburiy: taxmin qilinmaydi. */
+export const pretenziyaSumma = (p: { kompaniyaId: number; id: number; versiya: number; tur: 'talab' | 'qabul'; summa: number | null; qqs: Qqs | null; asos: string | null; sabab: string | null; operationId: string }): Promise<PretenziyaYozildi> =>
+  yozAmali({ amal: 'shartnoma_pretenziya_summa_v1', kompaniya_id: p.kompaniyaId, id: p.id, kutilgan_versiya: p.versiya, tur: p.tur, summa: p.summa, qqs: p.qqs, asos: p.asos, sabab: p.sabab, operation_id: p.operationId });

@@ -4,15 +4,18 @@ import { t } from '../../i18n/til';
 import { pretenziyalarOl } from '../../api/t2-pretenziya';
 import type { PretenziyaRoyxat } from '../../lib/pretenziya/model';
 import { PretenziyaQatori } from './ShartnomaPretenziya';
+import { usePretenziyaOqiy } from './umumiy';
 
 export function PretenziyaMuddat({ kompaniyaId, yangila = 0, hammasi = false, onOch }: { kompaniyaId: number; /** O'zgarsa qayta o'qiladi. */ yangila?: number; hammasi?: boolean; onOch: (p: { shartnomaId: number; id: number }) => void }) {
   const [d, setD] = useState<PretenziyaRoyxat | null>(null);
   const [xato, setXato] = useState(false);
+  const oqiy = usePretenziyaOqiy();
   useEffect(() => {
+    if (!oqiy) { setD(null); setXato(false); return undefined; }
     let tirik = true;
     void pretenziyalarOl(kompaniyaId, null).then((r) => { if (!tirik) return; setD(r.ok ? r.data : null); setXato(!r.ok && !/FUNKSIYA_YOQ|PERMISSION_DENIED|42501|403/.test(`${r.code} ${r.error}`)); });
     return () => { tirik = false; };
-  }, [kompaniyaId, yangila]);
+  }, [kompaniyaId, yangila, oqiy]);
   const q = d?.qatorlar.filter((x) => hammasi || x.kechikkan || x.yaqin) ?? [];
   if (xato) return <p role="alert" className="m-0 text-[12px] text-warn" data-testid="pretenziya-muddat-xato">{t('Pretenziyalarning javob muddatlarini o‘qib bo‘lmadi.')}</p>;
   if (!d || q.length === 0) return null;

@@ -243,10 +243,6 @@
   "ru": "Признанная сумма, сум",
   "en": "Accepted amount, UZS"
  },
- "Asosi (shartnoma bandi, hisob, QQS bilan yoki QQS siz)": {
-  "ru": "Основание (пункт договора, расчёт, с НДС или без НДС)",
-  "en": "Basis (contract clause, calculation, incl. or excl. VAT)"
- },
  "Summani saqlash": {
   "ru": "Сохранить сумму",
   "en": "Save amount"
@@ -282,10 +278,6 @@
  "yana {n} tasida noma‘lum": {
   "ru": "ещё у {n} неизвестно",
   "en": "unknown for {n} more"
- },
- "Summalar qo‘lda kiritilganicha qo‘shilgan. Ular qarz, to‘lov va buxgalteriya hisobiga kirmaydi.": {
-  "ru": "Суммы сложены так, как введены вручную. В долги, платежи и бухгалтерию они не входят.",
-  "en": "Amounts are added as entered by hand. They are not included in debts, payments or accounting."
  },
  "xat": {
   "ru": "письмо",

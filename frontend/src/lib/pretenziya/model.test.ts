@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LUGAT_EN, LUGAT_RU } from '../../i18n/lugat';
-import { BOSH_SHAKL, DALIL_NOMI, HOLAT_NOMI, MAVZU_NOMI, NATIJA_NOMI, TARIX_NOMI, YONALISH_NOMI, aktTolovlari, holatNomi, manbaTekshir, rolJavobgari, royxatTekshir, shaklXatosi, shaklYuk, sukutJavobgar, tafsilTekshir, yagonaQarshi, type PretenziyaShakl } from './model';
+import { BOSH_SHAKL, DALIL_NOMI, HOLAT_NOMI, MAVZU_NOMI, NATIJA_NOMI, QQS_NOMI, TARIX_NOMI, YONALISH_NOMI, aktTolovlari, holatNomi, manbaTekshir, rolJavobgari, royxatTekshir, shaklXatosi, shaklYuk, sukutJavobgar, tafsilTekshir, yagonaQarshi, type PretenziyaShakl } from './model';
 
 const Q = { id: 1, shartnoma_id: 9, yonalish: 'bizdan', holat: 'ochiq', mavzu: 'sifat', tomon_nom: 'ООО Т', matn: 'x', kechikkan: true, dalil_soni: 2 };
 const R = { ok: true, bugun: '2026-12-30', soni: 1, summa_korinadi: true, yozish: true, qatorlar: [Q], jami: [] };
@@ -8,9 +8,9 @@ const R = { ok: true, bugun: '2026-12-30', soni: 1, summa_korinadi: true, yozish
 describe('pretenziya modeli', () => {
   it('noma‘lum summa null bo‘lib qoladi, 0 ga aylanmaydi; bo‘sh satr ham', () => {
     expect(royxatTekshir(R)!.qatorlar[0]).toMatchObject({ talab: null, qabul: null, kechikkan: true, yaqin: false, dalilSoni: 2 });
-    expect(royxatTekshir({ ...R, qatorlar: [{ ...Q, talab_summa: '', qabul_summa: '12.50' }] })!.qatorlar[0]).toMatchObject({ talab: null, qabul: 12.5 });
-    const j = royxatTekshir({ ...R, jami: [{ yonalish: 'bizga', holat: 'ochiq', soni: 2, talab_summa: null, talab_nomalum: 2 }, { yonalish: 'bizdan', holat: 'yopildi', soni: 1, talab_summa: '100' }, { yonalish: 'bizdan', holat: 'ochiq', soni: 1, talab_summa: 5 }] })!.jami;
-    expect(j.map((x) => [x.yonalish, x.holat, x.talab, x.talabNomalum])).toEqual([['bizdan', 'ochiq', 5, 0], ['bizdan', 'yopildi', 100, 0], ['bizga', 'ochiq', null, 2]]);
+    expect(royxatTekshir({ ...R, qatorlar: [{ ...Q, talab_summa: '', qabul_summa: '12.50', qabul_qqs: 'bilan' }] })!.qatorlar[0]).toMatchObject({ talab: null, talabQqs: null, qabul: 12.5, qabulQqs: 'bilan' });
+    const j = royxatTekshir({ ...R, jami: [{ yonalish: 'bizga', holat: 'ochiq', soni: 2, talab_qqs_siz: null, talab_qqs_bilan: null, talab_nomalum: 2 }, { yonalish: 'bizdan', holat: 'yopildi', soni: 1, talab_qqs_siz: '100' }, { yonalish: 'bizdan', holat: 'ochiq', soni: 2, talab_qqs_siz: 5, talab_qqs_bilan: '112', qabul_qqs_bilan: 7 }] })!.jami;
+    expect(j.map((x) => [x.yonalish, x.holat, x.talab, x.talabNomalum])).toEqual([['bizdan', 'ochiq', { siz: 5, bilan: 112 }, 0], ['bizdan', 'yopildi', { siz: 100, bilan: null }, 0], ['bizga', 'ochiq', { siz: null, bilan: null }, 2]]); expect(j[0].qabul).toEqual({ siz: null, bilan: 7 });
   });
   it('shakli buzuq javob qabul qilinmaydi; summa_korinadi bo‘lmasa ham', () => {
     for (const x of [null, [], {}, { ...R, bugun: null }, { ...R, qatorlar: null }, { ...R, summa_korinadi: undefined }]) expect(royxatTekshir(x)).toBeNull();
@@ -22,9 +22,9 @@ describe('pretenziya modeli', () => {
     expect([d.p.sana, ...d.tarix.map((x) => x.yaratildi)]).toEqual(['2026-12-30', '2026-12-31', '2026-12-30']);
   });
   it('tafsil: dalil manbasi topilmasa null, bekor yozuv — amalda emas; tanilmagan tarix amali tashlanadi', () => {
-    const d = tafsilTekshir({ pretenziya: { ...Q, versiya: '3', talab_summa: 0 }, summa_korinadi: false, dalillar: [{ id: 1, tur: 'prostoy', manba_id: 11, malumot: { soat: '3.5', sana: '2026-12-02T00:00:00', amalda: false } }, { id: 2, tur: 'foto', manba_id: 5, malumot: null }, { id: 3, tur: 'x', manba_id: 1 }],
+    const d = tafsilTekshir({ pretenziya: { ...Q, versiya: '3', talab_summa: 0, talab_qqs: 'siz', qabul_qqs: 'boshqa' }, summa_korinadi: false, dalillar: [{ id: 1, tur: 'prostoy', manba_id: 11, malumot: { soat: '3.5', sana: '2026-12-02T00:00:00', amalda: false } }, { id: 2, tur: 'foto', manba_id: 5, malumot: null }, { id: 3, tur: 'x', manba_id: 1 }],
       tarix: [{ id: 1, amal: 'yaratildi', yaratildi: '2026-12-01T10:00:00Z' }, { id: 2, amal: 'nimadir' }] })!;
-    expect(d.p).toMatchObject({ versiya: 3, talabSumma: 0 }); expect(d.summaKorinadi).toBe(false); expect(d.summaYozish).toBe(false);
+    expect(d.p).toMatchObject({ versiya: 3, talabSumma: 0, talabQqs: 'siz', qabulQqs: null }); expect(d.summaKorinadi).toBe(false); expect(d.summaYozish).toBe(false);
     expect(d.dalillar).toMatchObject([{ manbaId: 11, malumot: { soat: 3.5, sana: '2026-12-02', amalda: false } }, { tur: 'foto', malumot: null }]); expect(d.tarix).toHaveLength(1);
   });
   it('manba: ruxsatsiz tur — null, bo‘sh tur — []', () => {
@@ -60,7 +60,7 @@ describe('pretenziya modeli', () => {
     expect(sukutJavobgar(bor, 'Bosh pudratchi')).toEqual([]); expect(sukutJavobgar(['buyurtmachi'], 'Subpudratchi')).toEqual([]);
   });
   it('dinamik nomlarning ru va en tarjimasi bor', () => {
-    const nomlar = [YONALISH_NOMI, MAVZU_NOMI, HOLAT_NOMI, NATIJA_NOMI, DALIL_NOMI, TARIX_NOMI].flatMap((o) => Object.values(o) as string[]).concat(holatNomi('ochiq', 'bizga'), holatNomi('ochiq', 'bizdan'), 'Yoki javob muddati (aniq sana)');
+    const nomlar = [YONALISH_NOMI, MAVZU_NOMI, HOLAT_NOMI, NATIJA_NOMI, QQS_NOMI, DALIL_NOMI, TARIX_NOMI].flatMap((o) => Object.values(o) as string[]).concat(holatNomi('ochiq', 'bizga'), holatNomi('ochiq', 'bizdan'), 'Yoki javob muddati (aniq sana)');
     expect(nomlar.filter((k) => !LUGAT_RU[k] || !LUGAT_EN[k])).toEqual([]);
   });
 });

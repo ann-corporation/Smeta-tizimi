@@ -22,8 +22,9 @@ describe('pretenziya xati', () => {
     expect(ilovalarMatni([D(1, 'foto', M({})), D(2, 'foto', M({ yopiq: true })), D(3, 'akt', M({ yopiq: true }))]).split('\n')).toEqual(['Фотофиксация: 1 шт.', 'Материалы по другим объектам: 2 шт. (содержание уточнить)']);
   });
   it('summa xatga faqat ko‘rinsa va ma‘lum bo‘lsa kiradi', () => {
-    const p = { talabSumma: 1500000, talabAsos: 'п. 7.2 договора.' };
-    expect(xatMaydonlari(tafsilNamuna(p)).maydon.talab).toBe('Устранить отставание. Заявленная сумма: 1 500 000,00 сум (основание: п. 7.2 договора)');
+    const p = { talabSumma: 1500000, talabQqs: 'siz' as const, talabAsos: 'п. 7.2 договора.' };
+    expect(xatMaydonlari(tafsilNamuna(p)).maydon.talab).toBe('Устранить отставание. Заявленная сумма: 1 500 000,00 сум без НДС (основание: п. 7.2 договора)');
+    expect(xatMaydonlari(tafsilNamuna({ ...p, talabQqs: 'bilan', talabAsos: null })).maydon.talab).toBe('Устранить отставание. Заявленная сумма: 1 500 000,00 сум с НДС');
     expect(xatMaydonlari(tafsilNamuna(p, { summaKorinadi: false })).maydon.talab).toBe('Устранить отставание');
     expect(xatMaydonlari(tafsilNamuna()).maydon.talab).toBe('Устранить отставание');
   });

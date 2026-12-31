@@ -1,7 +1,7 @@
 /**
  * SHARTNOMA PRETENZIYALARI — sof model (t2_shartnoma_pretenziya_*_v1, 20270303164200): javobni tekshirish, nomlar, shakl tekshiruvi.
  * Summa qo'lda kiritiladi va qanday bo'lsa shunday ko'rsatiladi: penya hisoblanmaydi. null = «noma'lum», 0 emas; `summaKorinadi=false` — ruxsat yo'q
- * (noma'lum emas). Bu summalar qarz, to'lov va buxgalteriyaga kirmaydi.
+ * (noma'lum emas). Bu summalar qarz, to'lov va buxgalteriyaga kirmaydi. Har summa QQS belgisi bilan: belgisi har xil summalar qo'shilmaydi va o'tkazilmaydi.
  */
 import type { Javobgar, ProstoySabab } from '../quruvchi/maydon';
 import { toshkentSana } from '../yuk-tashish/bitim-hujjat';
@@ -26,6 +26,11 @@ export const TARIX_NOMI = { yaratildi: 'Yaratildi', tuzatildi: 'Tuzatildi', tops
   talab_summa: 'Talab summasi o‘zgardi', qabul_summa: 'Tan olingan summa o‘zgardi', dalil: 'Dalillar o‘zgardi' } as const;
 export type TarixAmal = keyof typeof TARIX_NOMI;
 
+/** Kiritilgan summa QQS bilanmi yoki QQS siz (foydalanuvchi tanlaydi, sukut yo'q). */
+export const QQSLAR = ['siz', 'bilan'] as const;
+export type Qqs = typeof QQSLAR[number];
+export const QQS_NOMI: Record<Qqs, string> = { siz: 'QQS siz', bilan: 'QQS bilan' };
+
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 const royxat = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.map(obj).filter((q): q is Record<string, unknown> => q != null) : []);
 const son = (v: unknown): number | null => (v == null || v === '' || typeof v === 'boolean' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -37,9 +42,11 @@ const biri = <T extends string>(v: unknown, r: readonly T[]): T | null => r.find
 export type PretenziyaQator = {
   id: number; shartnomaId: number; shartnomaRaqam: string | null; obyekt: string | null; yonalish: Yonalish; mavzu: Mavzu; tomon: string; raqam: string | null; matn: string;
   sana: string | null; javobMuddati: string | null; holat: Holat; natija: Natija | null; javobSana: string | null; masul: string | null;
-  kechikkan: boolean; yaqin: boolean; dalilSoni: number; talab: number | null; qabul: number | null;
+  kechikkan: boolean; yaqin: boolean; dalilSoni: number; talab: number | null; talabQqs: Qqs | null; qabul: number | null; qabulQqs: Qqs | null;
 };
-export type PretenziyaJami = { yonalish: Yonalish; holat: Holat; soni: number; talab: number | null; talabNomalum: number; qabul: number | null; qabulNomalum: number };
+/** QQS belgisi bo'yicha alohida jamilar; null — bunday belgili summa yo'q (0 emas). Umumiy (aralash) jami yo'q. */
+export type QqsJami = Record<Qqs, number | null>;
+export type PretenziyaJami = { yonalish: Yonalish; holat: Holat; soni: number; talab: QqsJami; talabNomalum: number; qabul: QqsJami; qabulNomalum: number };
 export type PretenziyaRoyxat = { bugun: string; soni: number; /** Odamga biriktirilmagan obyektlardagi pretenziyalar soni: ro'yxatda ham, jamida ham yo'q. */ yopiqSoni: number; kesilgan: boolean; summaKorinadi: boolean; yozish: boolean; qatorlar: PretenziyaQator[]; jami: PretenziyaJami[] };
 
 export function royxatTekshir(x: unknown): PretenziyaRoyxat | null {
@@ -50,11 +57,11 @@ export function royxatTekshir(x: unknown): PretenziyaRoyxat | null {
     if (id == null || sh == null || !y || !h || !tomon) return [];
     return [{ id, shartnomaId: sh, shartnomaRaqam: matn(q.shartnoma_raqam), obyekt: matn(q.obyekt), yonalish: y, mavzu: biri(q.mavzu, MAVZULAR) ?? 'boshqa', tomon, raqam: matn(q.raqam), matn: matn(q.matn) ?? '',
       sana: sana(q.sana), javobMuddati: sana(q.javob_muddati), holat: h, natija: biri(q.javob_natija, NATIJALAR), javobSana: sana(q.javob_sana), masul: matn(q.masul),
-      kechikkan: q.kechikkan === true, yaqin: q.yaqin === true, dalilSoni: son(q.dalil_soni) ?? 0, talab: son(q.talab_summa), qabul: son(q.qabul_summa) }];
+      kechikkan: q.kechikkan === true, yaqin: q.yaqin === true, dalilSoni: son(q.dalil_soni) ?? 0, talab: son(q.talab_summa), talabQqs: biri(q.talab_qqs, QQSLAR), qabul: son(q.qabul_summa), qabulQqs: biri(q.qabul_qqs, QQSLAR) }];
   });
   const jami = royxat(n.jami).flatMap((q): PretenziyaJami[] => {
     const y = biri(q.yonalish, YONALISHLAR), h = biri(q.holat, HOLATLAR), soni = son(q.soni);
-    return y && h && soni != null ? [{ yonalish: y, holat: h, soni, talab: son(q.talab_summa), talabNomalum: son(q.talab_nomalum) ?? 0, qabul: son(q.qabul_summa), qabulNomalum: son(q.qabul_nomalum) ?? 0 }] : [];
+    return y && h && soni != null ? [{ yonalish: y, holat: h, soni, talab: { siz: son(q.talab_qqs_siz), bilan: son(q.talab_qqs_bilan) }, talabNomalum: son(q.talab_nomalum) ?? 0, qabul: { siz: son(q.qabul_qqs_siz), bilan: son(q.qabul_qqs_bilan) }, qabulNomalum: son(q.qabul_nomalum) ?? 0 }] : [];
   }).sort((a, b) => YONALISHLAR.indexOf(a.yonalish) - YONALISHLAR.indexOf(b.yonalish) || HOLATLAR.indexOf(a.holat) - HOLATLAR.indexOf(b.holat));
   const soni = son(n.soni) ?? qatorlar.length;
   return { bugun, soni, yopiqSoni: son(n.yopiq_soni) ?? 0, kesilgan: soni > qatorlar.length, summaKorinadi: n.summa_korinadi, yozish: n.yozish === true, qatorlar, jami };
@@ -72,7 +79,7 @@ export type Pretenziya = {
   id: number; shartnomaId: number; shartnomaRaqam: string | null; obyektId: number | null; obyekt: string | null; yonalish: Yonalish; mavzu: Mavzu; tomonNom: string; tomonRol: string | null; tomonInn: string | null;
   raqam: string | null; matn: string; talab: string | null; sana: string | null; javobMuddati: string | null; holat: Holat; natija: Natija | null; javobSana: string | null; javobMatn: string | null;
   xatDocumentId: number | null; xatFayl: string | null; javobDocumentId: number | null; javobFayl: string | null; masulId: number | null; masul: string | null; yozgan: string | null; versiya: number;
-  talabSumma: number | null; talabAsos: string | null; qabulSumma: number | null; qabulAsos: string | null;
+  talabSumma: number | null; talabQqs: Qqs | null; talabAsos: string | null; qabulSumma: number | null; qabulQqs: Qqs | null; qabulAsos: string | null;
 };
 export type PretenziyaTafsil = { p: Pretenziya; summaKorinadi: boolean; yozish: boolean; summaYozish: boolean; dalillar: Dalil[]; tarix: PretenziyaTarix[] };
 
@@ -90,7 +97,7 @@ export function tafsilTekshir(x: unknown): PretenziyaTafsil | null {
     p: { id, shartnomaId: sh, shartnomaRaqam: matn(q.shartnoma_raqam), obyektId: son(q.obyekt_id), obyekt: matn(q.obyekt), yonalish: y, mavzu: biri(q.mavzu, MAVZULAR) ?? 'boshqa', tomonNom: tomon, tomonRol: matn(q.tomon_rol), tomonInn: matn(q.tomon_inn),
       raqam: matn(q.raqam), matn: matn(q.matn) ?? '', talab: matn(q.talab), sana: sana(q.sana), javobMuddati: sana(q.javob_muddati), holat: h, natija: biri(q.javob_natija, NATIJALAR), javobSana: sana(q.javob_sana), javobMatn: matn(q.javob_matn),
       xatDocumentId: son(q.xat_document_id), xatFayl: matn(q.xat_fayl), javobDocumentId: son(q.javob_document_id), javobFayl: matn(q.javob_fayl), masulId: son(q.masul_id), masul: matn(q.masul), yozgan: matn(q.yozgan), versiya,
-      talabSumma: son(q.talab_summa), talabAsos: matn(q.talab_asos), qabulSumma: son(q.qabul_summa), qabulAsos: matn(q.qabul_asos) },
+      talabSumma: son(q.talab_summa), talabQqs: biri(q.talab_qqs, QQSLAR), talabAsos: matn(q.talab_asos), qabulSumma: son(q.qabul_summa), qabulQqs: biri(q.qabul_qqs, QQSLAR), qabulAsos: matn(q.qabul_asos) },
     summaKorinadi: n.summa_korinadi, yozish: n.yozish === true, summaYozish: n.summa_yozish === true,
     dalillar: royxat(n.dalillar).flatMap((d): Dalil[] => { const i = son(d.id), m = son(d.manba_id), tur = biri(d.tur, DALIL_TURLARI); return i != null && m != null && tur ? [{ id: i, tur, manbaId: m, malumot: dalilMalumot(d.malumot) }] : []; }),
     tarix: royxat(n.tarix).flatMap((r): PretenziyaTarix[] => { const i = son(r.id); return i != null && typeof r.amal === 'string' && r.amal in TARIX_NOMI

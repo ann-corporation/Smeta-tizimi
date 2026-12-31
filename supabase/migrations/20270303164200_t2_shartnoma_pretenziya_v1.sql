@@ -4,14 +4,18 @@
 -- Sabab: pretenziya faqat xat shabloni edi (lib/shartnoma-shablon): qayd, muddat, javob, summa va dalil saqlanmasdi.
 --   t2_tomon_murojaat / t2_xat mos emas: ular faqat tizimdagi IKKI kompaniya orasida (faol aloqa) va yozilishi bilan qarshi tomonga ko'rinadi;
 --   pretenziya esa shartnomaning istalgan tomoniga (tizimda yo'q bo'lsa ham) beriladigan ichki yuridik qayd va qoralama bo'lib turadi.
--- ADDITIV: 3 jadval + 7 RPC + 6 ichki yordamchi. Qayta ta'riflangan mavjud funksiya BITTA: t2_hujjat_eslatma_v1 (20261127000000 tanasi + bitta qator:
+-- ADDITIV: 3 jadval + 7 RPC + 7 ichki yordamchi. Qayta ta'riflangan mavjud funksiya BITTA: t2_hujjat_eslatma_v1 (20261127000000 tanasi + bitta qator:
 --   pretenziya javob muddati). Mavjud mavzular (hujjat.muddat_yaqin / hujjat.muddat_otdi) qayta ishlatiladi, yangi cron yo'q.
 --
 -- Qoidalar:
 --   * summa QO'LDA kiritiladi va asosi (matn) bilan saqlanadi; tizim penya/jarima HISOBLAMAYDI. NULL = noma'lum, 0 emas. Hech qaysi hisob, qarz, to'lov yoki
 --     provodkaga o'tmaydi. Jami faqat ma'lum summalar, noma'lumlari alohida sanaladi; yo'nalish va holat bo'yicha alohida;
+--   * har summa bilan QQS belgisi saqlanadi (talab_qqs, qabul_qqs: 'bilan' | 'siz') - majburiy, sukut yo'q. Belgisi har xil summalar bir-biriga QO'SHILMAYDI,
+--     solishtirilmaydi (tan olingan <= talab faqat belgilar bir xil bo'lsa) va biridan ikkinchisiga o'tkazilmaydi;
 --   * pul maydonlari faqat financial.read bilan qaytadi, faqat financial.write bilan (alohida RPC) yoziladi; auditga summa qiymati yozilmaydi;
---   * qolgan hammasi document.read / document.write (yurist rolida bor). To'xtalish va foto - fakt.read, akt - f2.read bor odam biriktiradi;
+--   * O'QISH: document.write YOKI financial.read (_t2_shartnoma_pretenziya_oqiy). document.read yetmaydi: u usta, brigadir, omborchi, mexanik kabi rollarda ham bor,
+--     pretenziya matnida esa odatda summa va nizo mazmuni yoziladi. Shu sababli mas'ul ham shunday odam bo'ladi, umumiy auditga esa matn va sabab yozilmaydi (tarixda bor);
+--   * yozish - document.write (yurist rolida bor). To'xtalish va foto - fakt.read, akt - f2.read bor odam biriktiradi;
 --     biriktirilgan dalilning PULSIZ tavsifi pretenziyani ko'ra oladigan odamga ko'rinadi;
 --   * OBYEKT DOIRASI (_t2_topshiriq_doira = _t2_obyekt_doira_ok, obyektsiz - ochiq): ruxsati ayrim obyektlar bilan cheklangan odam boshqa obyektga oid pretenziyani
 --     ko'rmaydi va yozmaydi (DOIRA_YOQ; ro'yxatda faqat soni aytiladi). Obyektsiz (butun shartnoma bo'yicha) pretenziya mavjud shartnoma RPC lari kabi - a'zolik va
@@ -21,7 +25,7 @@
 --   * holat: qoralama -> ochiq -> javob_berildi -> yopildi; bekor. Kelgan pretenziya darhol ochiq. Qoralamadan keyingi tuzatish - sabab bilan, tarix o'chmaydi;
 --   * hech narsa yuborilmaydi: «topshir» - odam o'zi topshirganini qayd qilishi;
 --   * qarshi tomon - shartnomaning mavjud tomoni (nom, rol, INN nusxasi: tomonlar ro'yxati saqlashda qayta yoziladi, id si turg'un emas).
--- Funksiya nomida narx/tolov/f2 yo'q: shlyuz tasnifi (dataPermission) document.read; yozish - write-command-policy.ts dagi aniq capability.
+-- Funksiya nomida narx/tolov/f2 yo'q: shlyuzning umumiy tasnifi (dataPermission) document.read; sb.ts ustiga yuqoridagi o'qish qoidasini qo'shadi (_shared/pretenziya-yuk.ts); yozish - write-command-policy.ts dagi aniq capability.
 -- Hajm: qator ~1 KB, dalil ~100 B, tarix ~300 B; shartnomaga bir necha qator. Backfill yo'q. versiya: texnik - t2_qator o'qilmaydi.
 -- Migratsiyada o'z begin/commit YO'Q (ijrochi tranzaksiyada qo'llaydi).
 
@@ -53,8 +57,10 @@ create table if not exists public.t2_shartnoma_pretenziya (
   javob_document_id bigint references public.t2_document_registry(id) on delete set null,
   masul_id bigint references public.t2_foydalanuvchi(id) on delete set null,
   talab_summa numeric check (talab_summa is null or talab_summa > 0),
+  talab_qqs text check (talab_qqs in ('bilan', 'siz')),            -- kiritilgan summa QQS bilanmi yoki QQS siz
   talab_asos text check (talab_asos is null or length(btrim(talab_asos)) between 3 and 500),
   qabul_summa numeric check (qabul_summa is null or qabul_summa > 0),
+  qabul_qqs text check (qabul_qqs in ('bilan', 'siz')),
   qabul_asos text check (qabul_asos is null or length(btrim(qabul_asos)) between 3 and 500),
   actor_id bigint not null,
   versiya integer not null default 1,
@@ -66,6 +72,7 @@ create table if not exists public.t2_shartnoma_pretenziya (
   constraint t2_shartnoma_pretenziya_javob_ck check ((javob_natija is null) = (javob_sana is null) and (holat <> 'javob_berildi' or javob_natija is not null)
     and (javob_sana is null or javob_sana >= sana)),
   constraint t2_shartnoma_pretenziya_asos_ck check ((talab_summa is null) = (talab_asos is null) and (qabul_summa is null) = (qabul_asos is null)),
+  constraint t2_shartnoma_pretenziya_qqs_ck check ((talab_summa is null) = (talab_qqs is null) and (qabul_summa is null) = (qabul_qqs is null)),
   constraint t2_shartnoma_pretenziya_qabul_ck check (qabul_summa is null or (javob_natija is not null and javob_natija <> 'rad'))
 );
 create index if not exists t2_shartnoma_pretenziya_sh_idx on public.t2_shartnoma_pretenziya (shartnoma_id, id desc);
@@ -111,8 +118,14 @@ comment on table public.t2_shartnoma_pretenziya_tarix is
   'Pretenziya tarixi (faqat qo''shiladi). talab_summa / qabul_summa qatorlarining ozgarish va sabab maydoni pul: faqat financial.read bilan qaytadi.';
 
 -- ───────────── Ichki yordamchilar ─────────────
--- Takror operatsiya: NULL - yangi; aks holda oldingi natija yoki OPERATION_ID_BAND (boshqa odam, amal yoki yozuvning operation_id si).
-create or replace function public._t2_shartnoma_pretenziya_takror(p_operation_id uuid, p_actor_id bigint, p_command text, p_bog jsonb)
+-- Pretenziyani kim o'qiy oladi: hujjat yozadigan yoki moliyani ko'radigan a'zo.
+create or replace function public._t2_shartnoma_pretenziya_oqiy(p_kompaniya_id bigint, p_actor_id bigint)
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read'), false)
+$$;
+
+-- Takror operatsiya: NULL - yangi; aks holda oldingi natija yoki OPERATION_ID_BAND (boshqa odam, amal, yozuv yoki kompaniyaning operation_id si; doirasi toraygan odamga ham).
+create or replace function public._t2_shartnoma_pretenziya_takror(p_operation_id uuid, p_actor_id bigint, p_kompaniya_id bigint, p_command text, p_bog jsonb)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_log public.t2_onboarding_command_log%rowtype;
 begin
@@ -120,7 +133,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('t2_shartnoma_pretenziya:' || p_operation_id, 0));
   select * into v_log from public.t2_onboarding_command_log where operation_id = p_operation_id;
   if not found then return null; end if;
-  if v_log.command <> p_command or v_log.actor_id is distinct from p_actor_id or not (v_log.natija @> p_bog) then
+  if v_log.command <> p_command or v_log.actor_id is distinct from p_actor_id or not coalesce(v_log.natija @> p_bog, false)
+     or not exists (select 1 from public.t2_shartnoma_pretenziya p where p.id::text = v_log.natija->>'id' and p.kompaniya_id = p_kompaniya_id
+                       and public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, p.obyekt_id)) then
     return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_BAND');
   end if;
   return v_log.natija;
@@ -214,13 +229,14 @@ begin
 end $$;
 
 -- Javob muddati yaqin/o'tgan ochiq pretenziyalar -> mavjud mavzular (hujjat.muddat_yaqin / hujjat.muddat_otdi). Kuniga bir marta (operation_id = md5).
--- Oluvchi: kompaniya rahbariyati (outbox qoidasi) + mas'ul (hali a'zo bo'lsa). Payload da pul va matn yo'q.
+-- Oluvchi: kompaniya rahbariyati (outbox qoidasi) + mas'ul (hali a'zo va pretenziyani o'qiy olsa). Payload da pul va matn yo'q: faqat raqamlar (id) va muddat.
 create or replace function public._t2_shartnoma_pretenziya_eslatma(p_kun_oldin integer)
 returns integer language plpgsql security definer set search_path = public, pg_temp as $$
 declare r record; v_n integer := 0; v_mavzu text; v_bugun date := (now() at time zone 'Asia/Tashkent')::date;
 begin
   for r in select p.id, p.kompaniya_id, p.shartnoma_id, p.obyekt_id, p.javob_muddati,
-                  (select z.foydalanuvchi_id from public.t2_azolik z where z.kompaniya_id = p.kompaniya_id and z.foydalanuvchi_id = p.masul_id and z.holat = 'faol' limit 1) as masul
+                  (select z.foydalanuvchi_id from public.t2_azolik z where z.kompaniya_id = p.kompaniya_id and z.foydalanuvchi_id = p.masul_id and z.holat = 'faol'
+                      and public._t2_shartnoma_pretenziya_oqiy(p.kompaniya_id, p.masul_id) limit 1) as masul
              from public.t2_shartnoma_pretenziya p
             where p.holat = 'ochiq' and p.javob_muddati is not null and p.javob_muddati <= v_bugun + p_kun_oldin and p.javob_muddati >= v_bugun - 30 loop
     v_mavzu := case when r.javob_muddati < v_bugun then 'hujjat.muddat_otdi' else 'hujjat.muddat_yaqin' end;
@@ -245,11 +261,11 @@ declare
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
-  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, 'shartnoma_pretenziya_saqla_v1',
+  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, p_kompaniya_id, 'shartnoma_pretenziya_saqla_v1',
     case when p_id is null then jsonb_build_object('shartnoma_id', p_shartnoma_id, 'yangi', true) else jsonb_build_object('id', p_id, 'yangi', false) end);
   if v_prev is not null then return v_prev; end if;
   if p_malumot is null or jsonb_typeof(p_malumot) <> 'object' then return jsonb_build_object('ok', false, 'code', 'MALUMOT_NOTOGRI'); end if;
-  if p_malumot ?| array['talab_summa', 'qabul_summa', 'talab_asos', 'qabul_asos'] then return jsonb_build_object('ok', false, 'code', 'SUMMA_ALOHIDA'); end if;
+  if p_malumot ?| array['talab_summa', 'qabul_summa', 'talab_qqs', 'qabul_qqs', 'talab_asos', 'qabul_asos'] then return jsonb_build_object('ok', false, 'code', 'SUMMA_ALOHIDA'); end if;
   if length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
 
   if p_id is null then
@@ -303,6 +319,9 @@ begin
   if v_n.masul_id is not null and v_n.masul_id is distinct from v_e.masul_id
      and not exists (select 1 from public.t2_azolik z where z.kompaniya_id = p_kompaniya_id and z.foydalanuvchi_id = v_n.masul_id and z.holat = 'faol') then
     return jsonb_build_object('ok', false, 'code', 'MASUL_AZO_EMAS');
+  end if;
+  if v_n.masul_id is not null and v_n.masul_id is distinct from v_e.masul_id and not public._t2_shartnoma_pretenziya_oqiy(p_kompaniya_id, v_n.masul_id) then
+    return jsonb_build_object('ok', false, 'code', 'MASUL_RUXSAT_YOQ');
   end if;
   if v_n.xat_document_id is not null and v_n.xat_document_id is distinct from v_e.xat_document_id
      and public._t2_shartnoma_pretenziya_dalil_xato(p_kompaniya_id, p_actor_id, v_n.shartnoma_id, null, 'hujjat', v_n.xat_document_id) is not null then
@@ -359,7 +378,7 @@ declare
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
-  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, 'shartnoma_pretenziya_holat_v1', jsonb_build_object('id', p_id, 'amal', p_amal));
+  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, p_kompaniya_id, 'shartnoma_pretenziya_holat_v1', jsonb_build_object('id', p_id, 'amal', p_amal));
   if v_prev is not null then return v_prev; end if;
   if p_amal is null or p_amal not in ('topshir', 'javob', 'yop', 'qayta_och', 'bekor') then return jsonb_build_object('ok', false, 'code', 'AMAL_NOTOGRI'); end if;
   if length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
@@ -408,7 +427,7 @@ begin
            javob_matn = v_n.javob_matn, javob_document_id = v_n.javob_document_id, versiya = versiya + 1, yangilandi = now() where id = p_id returning * into v_n;
     insert into public.t2_shartnoma_pretenziya_tarix (kompaniya_id, pretenziya_id, amal, ozgarish, sabab, actor_id) values (p_kompaniya_id, p_id, v_tarix, v_ozg, v_sabab, p_actor_id);
     perform public.t2_audit_yoz(p_kompaniya_id, 'shartnoma_pretenziya_holat', 'shartnoma', v_e.obyekt_id,
-      format('pretenziya=%s shartnoma=%s amal=%s %s->%s sabab=%s', p_id, v_e.shartnoma_id, p_amal, v_e.holat, v_n.holat, coalesce(v_sabab, '-')), 'actor:' || p_actor_id, null);
+      format('pretenziya=%s shartnoma=%s amal=%s %s->%s', p_id, v_e.shartnoma_id, p_amal, v_e.holat, v_n.holat), 'actor:' || p_actor_id, null);
     v_res := jsonb_build_object('ok', true, 'id', p_id, 'amal', p_amal, 'versiya', v_n.versiya, 'holat', v_n.holat);
   end if;
   insert into public.t2_onboarding_command_log(operation_id, actor_id, command, natija) values (p_operation_id, p_actor_id, 'shartnoma_pretenziya_holat_v1', v_res);
@@ -416,23 +435,24 @@ begin
 end $$;
 
 -- ───────────── 3. Summa (faqat financial.write) ─────────────
--- p_tur: talab (pretenziyada so'ralgan) | qabul (javobda tan olingan). p_summa NULL = noma'lumga qaytarish. Mavjud qiymatni o'zgartirish - sabab bilan
+-- p_tur: talab (pretenziyada so'ralgan) | qabul (javobda tan olingan). p_qqs: 'bilan' | 'siz' - summa bilan majburiy. p_summa NULL = noma'lumga qaytarish. Mavjud qiymatni o'zgartirish - sabab bilan
 -- (qoralamadagi talab bundan mustasno). Hech narsa hisoblanmaydi va hech qayerga o'tkazilmaydi; javob va auditda summa qiymati yo'q.
-create or replace function public.t2_shartnoma_pretenziya_summa_v1(p_actor_id bigint, p_kompaniya_id bigint, p_id bigint, p_tur text, p_summa numeric, p_asos text, p_sabab text,
+create or replace function public.t2_shartnoma_pretenziya_summa_v1(p_actor_id bigint, p_kompaniya_id bigint, p_id bigint, p_tur text, p_summa numeric, p_qqs text, p_asos text, p_sabab text,
   p_kutilgan_versiya integer, p_operation_id uuid)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_prev jsonb; v_res jsonb; v_e public.t2_shartnoma_pretenziya%rowtype; v_asos text := nullif(btrim(coalesce(p_asos, '')), ''); v_sabab text := nullif(btrim(coalesce(p_sabab, '')), '');
-  v_eski numeric; v_eski_asos text; v_versiya integer;
+  v_eski numeric; v_eski_qqs text; v_eski_asos text; v_versiya integer; v_qqs text := case when p_summa is not null then p_qqs end;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'financial.write');
-  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, 'shartnoma_pretenziya_summa_v1', jsonb_build_object('id', p_id, 'tur', p_tur));
+  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, p_kompaniya_id, 'shartnoma_pretenziya_summa_v1', jsonb_build_object('id', p_id, 'tur', p_tur));
   if v_prev is not null then return v_prev; end if;
   if p_tur is null or p_tur not in ('talab', 'qabul') then return jsonb_build_object('ok', false, 'code', 'TUR_NOTOGRI'); end if;
   if p_summa is null then v_asos := null;
   else
     if p_summa = 'NaN'::numeric or p_summa <= 0 or p_summa >= 1e15 then return jsonb_build_object('ok', false, 'code', 'SUMMA_NOTOGRI'); end if;
+    if v_qqs is null or v_qqs not in ('bilan', 'siz') then return jsonb_build_object('ok', false, 'code', 'QQS_KERAK'); end if;
     if length(coalesce(v_asos, '')) < 3 then return jsonb_build_object('ok', false, 'code', 'ASOS_KERAK'); end if;
   end if;
   if length(coalesce(v_asos, '')) > 500 or length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
@@ -443,20 +463,21 @@ begin
   if v_e.holat in ('yopildi', 'bekor') then return jsonb_build_object('ok', false, 'code', 'HOLAT_YOPIQ'); end if;
   if p_tur = 'qabul' and p_summa is not null then
     if coalesce(v_e.javob_natija, 'rad') = 'rad' then return jsonb_build_object('ok', false, 'code', 'QABUL_JAVOBSIZ'); end if;
-    if p_summa > v_e.talab_summa then return jsonb_build_object('ok', false, 'code', 'QABUL_TALABDAN_KOP'); end if;
+    if v_qqs = v_e.talab_qqs and p_summa > v_e.talab_summa then return jsonb_build_object('ok', false, 'code', 'QABUL_TALABDAN_KOP'); end if;
   end if;
-  if p_tur = 'talab' and p_summa < v_e.qabul_summa then return jsonb_build_object('ok', false, 'code', 'QABUL_TALABDAN_KOP'); end if;
-  if p_tur = 'talab' then v_eski := v_e.talab_summa; v_eski_asos := v_e.talab_asos; else v_eski := v_e.qabul_summa; v_eski_asos := v_e.qabul_asos; end if;
-  if v_eski is not distinct from p_summa and v_eski_asos is not distinct from v_asos then
+  if p_tur = 'talab' and v_qqs = v_e.qabul_qqs and p_summa < v_e.qabul_summa then return jsonb_build_object('ok', false, 'code', 'QABUL_TALABDAN_KOP'); end if;
+  if p_tur = 'talab' then v_eski := v_e.talab_summa; v_eski_qqs := v_e.talab_qqs; v_eski_asos := v_e.talab_asos;
+  else v_eski := v_e.qabul_summa; v_eski_qqs := v_e.qabul_qqs; v_eski_asos := v_e.qabul_asos; end if;
+  if v_eski is not distinct from p_summa and v_eski_qqs is not distinct from v_qqs and v_eski_asos is not distinct from v_asos then
     v_res := jsonb_build_object('ok', true, 'id', p_id, 'tur', p_tur, 'versiya', v_e.versiya, 'ozgarish_yoq', true);
   else
     if v_eski is not null and not (p_tur = 'talab' and v_e.holat = 'qoralama') and length(coalesce(v_sabab, '')) < 3 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
     update public.t2_shartnoma_pretenziya set
-           talab_summa = case when p_tur = 'talab' then p_summa else talab_summa end, talab_asos = case when p_tur = 'talab' then v_asos else talab_asos end,
-           qabul_summa = case when p_tur = 'qabul' then p_summa else qabul_summa end, qabul_asos = case when p_tur = 'qabul' then v_asos else qabul_asos end,
+           talab_summa = case when p_tur = 'talab' then p_summa else talab_summa end, talab_qqs = case when p_tur = 'talab' then v_qqs else talab_qqs end, talab_asos = case when p_tur = 'talab' then v_asos else talab_asos end,
+           qabul_summa = case when p_tur = 'qabul' then p_summa else qabul_summa end, qabul_qqs = case when p_tur = 'qabul' then v_qqs else qabul_qqs end, qabul_asos = case when p_tur = 'qabul' then v_asos else qabul_asos end,
            versiya = versiya + 1, yangilandi = now() where id = p_id returning versiya into v_versiya;
     insert into public.t2_shartnoma_pretenziya_tarix (kompaniya_id, pretenziya_id, amal, ozgarish, sabab, actor_id)
-    values (p_kompaniya_id, p_id, p_tur || '_summa', jsonb_build_object('summa', jsonb_build_object('eski', v_eski, 'yangi', p_summa), 'asos', jsonb_build_object('eski', v_eski_asos, 'yangi', v_asos)), v_sabab, p_actor_id);
+    values (p_kompaniya_id, p_id, p_tur || '_summa', jsonb_build_object('summa', jsonb_build_object('eski', v_eski, 'yangi', p_summa), 'qqs', jsonb_build_object('eski', v_eski_qqs, 'yangi', v_qqs), 'asos', jsonb_build_object('eski', v_eski_asos, 'yangi', v_asos)), v_sabab, p_actor_id);
     perform public.t2_audit_yoz(p_kompaniya_id, 'shartnoma_pretenziya_summa', 'shartnoma', v_e.obyekt_id,
       format('pretenziya=%s shartnoma=%s tur=%s', p_id, v_e.shartnoma_id, p_tur), 'actor:' || p_actor_id, null);
     v_res := jsonb_build_object('ok', true, 'id', p_id, 'tur', p_tur, 'versiya', v_versiya);
@@ -473,7 +494,7 @@ declare v_prev jsonb; v_res jsonb; v_e public.t2_shartnoma_pretenziya%rowtype; d
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
-  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, 'shartnoma_pretenziya_dalil_v1', jsonb_build_object('id', p_id));
+  v_prev := public._t2_shartnoma_pretenziya_takror(p_operation_id, p_actor_id, p_kompaniya_id, 'shartnoma_pretenziya_dalil_v1', jsonb_build_object('id', p_id));
   if v_prev is not null then return v_prev; end if;
   if (p_qosh is not null and (jsonb_typeof(p_qosh) <> 'array' or jsonb_array_length(p_qosh) > 200)) or coalesce(cardinality(p_olish), 0) > 200 then return jsonb_build_object('ok', false, 'code', 'DALIL_NOTOGRI'); end if;
   if length(coalesce(v_sabab, '')) > 500 then return jsonb_build_object('ok', false, 'code', 'MATN_UZUN'); end if;
@@ -513,7 +534,7 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 declare v_pul boolean; v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_q jsonb; v_jami jsonb; v_soni integer; v_yopiq integer; v_ob bigint[];
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
-  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
+  if not public._t2_shartnoma_pretenziya_oqiy(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
   if p_shartnoma_id is not null and not exists (select 1 from public.t2_shartnoma s where s.id = p_shartnoma_id and s.kompaniya_id = p_kompaniya_id) then
     return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_NOT_FOUND');
   end if;
@@ -530,7 +551,7 @@ begin
              'javob_natija', x.javob_natija, 'javob_sana', x.javob_sana, 'masul_id', x.masul_id, 'masul', f.ism, 'versiya', x.versiya,
              'kechikkan', coalesce(x.holat = 'ochiq' and x.javob_muddati < v_bugun, false), 'yaqin', coalesce(x.holat = 'ochiq' and x.javob_muddati between v_bugun and v_bugun + 2, false),
              'dalil_soni', (select count(*) from public.t2_shartnoma_pretenziya_dalil d where d.pretenziya_id = x.id and d.holat = 'faol'))
-             || case when v_pul then jsonb_build_object('talab_summa', x.talab_summa, 'qabul_summa', x.qabul_summa) else '{}'::jsonb end order by x.tartib), '[]'::jsonb) into v_q
+             || case when v_pul then jsonb_build_object('talab_summa', x.talab_summa, 'talab_qqs', x.talab_qqs, 'qabul_summa', x.qabul_summa, 'qabul_qqs', x.qabul_qqs) else '{}'::jsonb end order by x.tartib), '[]'::jsonb) into v_q
     from (select p.*, row_number() over (order by case when p_shartnoma_id is null then p.javob_muddati end nulls last, p.id desc) as tartib from public.t2_shartnoma_pretenziya p
            where p.kompaniya_id = p_kompaniya_id and case when p_shartnoma_id is null then p.holat = 'ochiq' else p.shartnoma_id = p_shartnoma_id end
              and (p.obyekt_id is null or p.obyekt_id = any (v_ob))
@@ -538,10 +559,13 @@ begin
     join public.t2_shartnoma s on s.id = x.shartnoma_id left join public.t2_obyekt o on o.id = x.obyekt_id left join public.t2_foydalanuvchi f on f.id = x.masul_id;
   if p_shartnoma_id is not null then
     select coalesce(jsonb_agg(jsonb_build_object('yonalish', g.yonalish, 'holat', g.holat, 'soni', g.soni)
-             || case when v_pul then jsonb_build_object('talab_summa', g.talab, 'talab_malum', g.talab_malum, 'talab_nomalum', g.soni - g.talab_malum,
-                                                        'qabul_summa', g.qabul, 'qabul_malum', g.qabul_malum, 'qabul_nomalum', g.qabul_kerak - g.qabul_malum) else '{}'::jsonb end
+             -- QQS bilan va QQS siz summalar alohida jami: umumiy (aralash) jami berilmaydi
+             || case when v_pul then jsonb_build_object('talab_qqs_siz', g.talab_siz, 'talab_qqs_bilan', g.talab_bilan, 'talab_malum', g.talab_malum, 'talab_nomalum', g.soni - g.talab_malum,
+                                                        'qabul_qqs_siz', g.qabul_siz, 'qabul_qqs_bilan', g.qabul_bilan, 'qabul_malum', g.qabul_malum, 'qabul_nomalum', g.qabul_kerak - g.qabul_malum) else '{}'::jsonb end
              order by g.yonalish, g.holat), '[]'::jsonb) into v_jami
-      from (select p.yonalish, p.holat, count(*) as soni, sum(p.talab_summa) as talab, count(p.talab_summa) as talab_malum, sum(p.qabul_summa) as qabul, count(p.qabul_summa) as qabul_malum,
+      from (select p.yonalish, p.holat, count(*) as soni, count(p.talab_summa) as talab_malum, count(p.qabul_summa) as qabul_malum,
+                   sum(p.talab_summa) filter (where p.talab_qqs = 'siz') as talab_siz, sum(p.talab_summa) filter (where p.talab_qqs = 'bilan') as talab_bilan,
+                   sum(p.qabul_summa) filter (where p.qabul_qqs = 'siz') as qabul_siz, sum(p.qabul_summa) filter (where p.qabul_qqs = 'bilan') as qabul_bilan,
                    count(*) filter (where p.javob_natija in ('toliq', 'qisman')) as qabul_kerak
               from public.t2_shartnoma_pretenziya p where p.shartnoma_id = p_shartnoma_id and p.kompaniya_id = p_kompaniya_id and (p.obyekt_id is null or p.obyekt_id = any (v_ob)) group by p.yonalish, p.holat) g;
   end if;
@@ -555,14 +579,14 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 declare v_p public.t2_shartnoma_pretenziya%rowtype; v_pul boolean;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
-  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
+  if not public._t2_shartnoma_pretenziya_oqiy(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
   select * into v_p from public.t2_shartnoma_pretenziya where id = p_id and kompaniya_id = p_kompaniya_id;
   if not found then return jsonb_build_object('ok', false, 'code', 'PRETENZIYA_NOT_FOUND'); end if;
   if not public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, v_p.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'DOIRA_YOQ'); end if;
   v_pul := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read');
   return jsonb_build_object('ok', true, 'summa_korinadi', v_pul, 'yozish', public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'),
     'summa_yozish', public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.write'),
-    'pretenziya', (to_jsonb(v_p) - 'kompaniya_id' - 'actor_id' - 'kontragent_id' - case when v_pul then '{}'::text[] else array['talab_summa', 'talab_asos', 'qabul_summa', 'qabul_asos'] end)
+    'pretenziya', (to_jsonb(v_p) - 'kompaniya_id' - 'actor_id' - 'kontragent_id' - case when v_pul then '{}'::text[] else array['talab_summa', 'talab_qqs', 'talab_asos', 'qabul_summa', 'qabul_qqs', 'qabul_asos'] end)
       || jsonb_build_object('shartnoma_raqam', (select s.raqam from public.t2_shartnoma s where s.id = v_p.shartnoma_id), 'obyekt', (select o.nom from public.t2_obyekt o where o.id = v_p.obyekt_id),
            'masul', (select f.ism from public.t2_foydalanuvchi f where f.id = v_p.masul_id), 'yozgan', (select f.ism from public.t2_foydalanuvchi f where f.id = v_p.actor_id),
            'xat_fayl', (select d.original_filename from public.t2_document_registry d where d.id = v_p.xat_document_id),
@@ -585,7 +609,7 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 declare v_yoz boolean; v_ob bigint[]; v_sh jsonb; v_az jsonb := '[]'::jsonb; v_d jsonb := '{}'::jsonb; v_x jsonb; v_fakt boolean; v_f2 boolean;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
-  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
+  if not public._t2_shartnoma_pretenziya_oqiy(p_kompaniya_id, p_actor_id) then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
   if p_shartnoma_id is null and p_obyekt_id is null then return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_KERAK'); end if;
   if p_shartnoma_id is not null and not exists (select 1 from public.t2_shartnoma s where s.id = p_shartnoma_id and s.kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_NOT_FOUND'); end if;
   if p_obyekt_id is not null and not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'OBYEKT_NOT_FOUND'); end if;
@@ -602,7 +626,8 @@ begin
    where p_shartnoma_id is not null or p_obyekt_id = any (s.ob);
   if v_yoz then
     select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'ism', f.ism, 'rol', z.rol) order by f.ism, f.id), '[]'::jsonb) into v_az
-      from public.t2_azolik z join public.t2_foydalanuvchi f on f.id = z.foydalanuvchi_id where z.kompaniya_id = p_kompaniya_id and z.holat = 'faol';
+      from public.t2_azolik z join public.t2_foydalanuvchi f on f.id = z.foydalanuvchi_id where z.kompaniya_id = p_kompaniya_id and z.holat = 'faol'
+       and public._t2_shartnoma_pretenziya_oqiy(p_kompaniya_id, z.foydalanuvchi_id);
   end if;
   if p_shartnoma_id is not null and v_yoz then
     select coalesce(array_agg(o), '{}'::bigint[]) into v_ob from unnest(case when p_obyekt_id is not null then array[p_obyekt_id] else public._t2_shartnoma_pretenziya_obyektlar(p_shartnoma_id) end) o

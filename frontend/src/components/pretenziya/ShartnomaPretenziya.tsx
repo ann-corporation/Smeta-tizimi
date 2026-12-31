@@ -1,12 +1,12 @@
 /**
  * SHARTNOMA PRETENZIYALARI — shartnoma kartasidagi bo'lim: reestr (biz bergan / bizga kelgan), javob muddati, holat bo'yicha jami va yangi qayd.
- * Dangasa: ochilmaguncha so'rov yo'q. Jami faqat ma'lum summalar, noma'lumlari alohida sanaladi; yo'nalishlar qo'shilmaydi.
+ * Dangasa: ochilmaguncha so'rov yo'q. Jami faqat ma'lum summalar, noma'lumlari alohida sanaladi; yo'nalishlar ham, QQS bilan va QQS siz summalar ham qo'shilmaydi.
+ * Hujjat yozish yoki moliya huquqi yo'q odamga bo'lim chizilmaydi (so'rov ham yo'q); havola bilan kelgan bo'lsa — sababi aytiladi.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Scale } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
-import { pulMatni } from '../../lib/format-yagona';
 import { sanaKorinish } from '../../lib/shartnoma-hujjat-korinish';
 import { pretenziyaManbaOl, pretenziyaYarat, pretenziyalarOl, type PretenziyaNatija } from '../../api/t2-pretenziya';
 import { BOSH_SHAKL, MAVZU_NOMI, NATIJA_NOMI, YONALISHLAR, YONALISH_NOMI, holatNomi, qarshiTomonlar, shaklYuk, yagonaQarshi, type PretenziyaJami, type PretenziyaManba, type PretenziyaQator, type PretenziyaRoyxat } from '../../lib/pretenziya/model';
@@ -14,7 +14,7 @@ import type { PretenziyaXat } from '../../lib/pretenziya/xat';
 import { useAmalId } from '../shartnoma-liniya/useAmalId';
 import { PretenziyaForma } from './PretenziyaForma';
 import { PretenziyaKarta } from './PretenziyaKarta';
-import { tugma, xatoMatni } from './umumiy';
+import { jamiMatnlari, summaMatni, tugma, usePretenziyaOqiy, xatoMatni } from './umumiy';
 
 export function MuddatBelgi({ q }: { q: Pick<PretenziyaQator, 'kechikkan' | 'yaqin' | 'javobMuddati' | 'holat'> }) {
   if (q.holat !== 'ochiq') return null;
@@ -30,11 +30,11 @@ function Jami({ jami, summa }: { jami: PretenziyaJami[]; summa: boolean }) {
           {jami.filter((j) => j.yonalish === y).map((j) => (
             <div key={j.holat} className="flex flex-wrap justify-between gap-x-3 border-t border-border/40 py-1" data-testid={`jami-${y}-${j.holat}`}>
               <span>{t(holatNomi(j.holat, y))} · {j.soni}</span>
-              {summa && <span className="text-right">{j.talab == null ? <span className="text-text-mute">{t('summa noma‘lum')}</span> : <><b className="tabular-nums">{pulMatni(j.talab)}</b>{j.talabNomalum > 0 && <span className="block text-[11.5px] text-warn">{t('yana {n} tasida summa noma‘lum', { n: j.talabNomalum })}</span>}</>}
-                {j.qabul != null && <span className="block text-[11.5px] text-text-mute">{t('tan olingan')}: {pulMatni(j.qabul)}{j.qabulNomalum > 0 && ` (${t('yana {n} tasida noma‘lum', { n: j.qabulNomalum })})`}</span>}</span>}
+              {summa && <span className="text-right">{jamiMatnlari(j.talab).length === 0 ? <span className="text-text-mute">{t('summa noma‘lum')}</span> : <>{jamiMatnlari(j.talab).map((x) => <b key={x} className="block tabular-nums">{x}</b>)}{j.talabNomalum > 0 && <span className="block text-[11.5px] text-warn">{t('yana {n} tasida summa noma‘lum', { n: j.talabNomalum })}</span>}</>}
+                {jamiMatnlari(j.qabul).length > 0 && <span className="block text-[11.5px] text-text-mute">{t('tan olingan')}: {jamiMatnlari(j.qabul).join('; ')}{j.qabulNomalum > 0 && ` (${t('yana {n} tasida noma‘lum', { n: j.qabulNomalum })})`}</span>}</span>}
             </div>))}
         </div>))}
-      {summa && <p className="m-0 text-[11.5px] text-text-mute sm:col-span-2">{t('Summalar qo‘lda kiritilganicha qo‘shilgan. Ular qarz, to‘lov va buxgalteriya hisobiga kirmaydi.')}</p>}
+      {summa && <p className="m-0 text-[11.5px] text-text-mute sm:col-span-2">{t('Summalar qo‘lda kiritilganicha qo‘shilgan: QQS bilan va QQS siz alohida. Ular qarz, to‘lov va buxgalteriya hisobiga kirmaydi.')}</p>}
     </div>
   );
 }
@@ -45,12 +45,18 @@ export function PretenziyaQatori({ q, summa, onOch, shartnomali = false }: { q: 
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="min-w-0 break-words">{t(MAVZU_NOMI[q.mavzu])} · {q.tomon}</b><span className="fz-chip">{t(YONALISH_NOMI[q.yonalish])}</span><span className="fz-chip">{t(holatNomi(q.holat, q.yonalish))}</span><MuddatBelgi q={q} /></span>
       <span className="mt-0.5 line-clamp-2 block break-words text-text-dim">{q.matn}</span>
       <span className="block text-[11.5px] text-text-mute">{[shartnomali && q.shartnomaRaqam ? `№ ${q.shartnomaRaqam}` : null, q.raqam && `${t('xat')} ${q.raqam}`, q.sana && sanaKorinish(q.sana), q.obyekt, q.masul, t('{n} ta dalil', { n: q.dalilSoni }),
-        q.natija && t(NATIJA_NOMI[q.natija]), summa ? (q.talab == null ? t('summa noma‘lum') : pulMatni(q.talab)) : null].filter(Boolean).join(' · ')}</span>
+        q.natija && t(NATIJA_NOMI[q.natija]), summa ? (q.talab == null ? t('summa noma‘lum') : summaMatni(q.talab, q.talabQqs)) : null].filter(Boolean).join(' · ')}</span>
     </button></li>
   );
 }
 
-export function ShartnomaPretenziya({ kompaniyaId, shartnomaId, bugun, ochiqId = null, onXat, onOzgardi }: {
+type BolimProps = Parameters<typeof PretenziyaBolimi>[0];
+export function ShartnomaPretenziya(p: BolimProps) {
+  if (usePretenziyaOqiy()) return <PretenziyaBolimi {...p} />;
+  return p.ochiqId == null ? null : <p className="fz-note m-0 text-[12.5px]" data-testid="pretenziya-ruxsatsiz">{t('Pretenziyani hujjat yozadigan yoki moliya huquqi bor xodim ko‘radi.')}</p>;
+}
+
+function PretenziyaBolimi({ kompaniyaId, shartnomaId, bugun, ochiqId = null, onXat, onOzgardi }: {
   kompaniyaId: number; shartnomaId: number; bugun: string;
   /** Bildirishnoma yoki muddat ro'yxatidan: shu qayd darhol ochiladi. */
   ochiqId?: number | null; onXat?: (x: PretenziyaXat) => void;

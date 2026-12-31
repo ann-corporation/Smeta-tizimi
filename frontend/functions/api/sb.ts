@@ -20,6 +20,7 @@
  */
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, hajmOqishi, hajmUstunlari, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
+import { PRETENZIYA_OQISH, pretenziyaSoromi } from '../_shared/pretenziya-yuk';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizUpstream } from '../_shared/xato';
@@ -181,8 +182,10 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
+      /* Pretenziya: middleware dagi umumiy document.read ustiga document.write yoki financial.read (usta, ombor, mexanik matnni ko'rmaydi). */
+      const permission=pretenziyaSoromi(so.soro)?PRETENZIYA_OQISH:so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
+      if (pretenziyaSoromi(so.soro) && !sess.kompaniyalar?.some(a=>a.kompaniya_id===Number(so.kompaniya_id))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Pretenziyalarni ko‘rishga ruxsat yo‘q.' }, { status: 403 });
     }
 
     /* ══════════ O'QISH-RPC (AI konteksti) ══════════════════════════════
@@ -341,7 +344,7 @@ export const onRequestPost: PagesFunction<{
            (20270303163000). Yozmaydi; a'zolik + financial.read RPC ichida; shartnoma_id MAJBURIY (butun kompaniya bo'yicha og'ir so'ralmaydi). */
         tolov_zanjir_v1: 'kompaniya_actor',
         shartnoma_tolov_qabul_holat_v1: 'kompaniya_actor',
-        /* Pretenziyalar (20270303164200): ro'yxat (shartnoma yoki kompaniya bo'yicha ochiqlar), bitta qayd, shakl manbalari. stable; a'zolik + document.read,
+        /* Pretenziyalar (20270303164200): ro'yxat (shartnoma yoki kompaniya bo'yicha ochiqlar), bitta qayd, shakl manbalari. stable; a'zolik + (document.write yoki financial.read),
            pul kalitlari financial.read bo'lmasa qaytmaydi - hammasi RPC ichida. */
         shartnoma_pretenziya_royxat_v1: 'kompaniya_actor',
         shartnoma_pretenziya_ol_v1: 'kompaniya_actor',

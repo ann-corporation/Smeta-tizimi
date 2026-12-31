@@ -13,7 +13,7 @@ import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-
 /** Pretenziya shlyuzi: ruxsat (yurist yozadi, summa yozmaydi), oq ro'yxat, egalik, actor sessiyadan, FUNKSIYA_YOQ. */
 const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key', SESSIYA_KALIT: 'k'.repeat(32) };
 const OP = '33333333-3333-4333-8333-333333333333';
-type Rol = 'yurist' | 'bugalter' | 'kuzatuvchi' | 'haydovchi';
+type Rol = 'yurist' | 'bugalter' | 'kuzatuvchi' | 'haydovchi' | 'usta' | 'brigadir' | 'omborchi' | 'mexanik' | 'rahbar' | 'pto';
 afterEach(() => { vi.unstubAllGlobals(); otaKeshTozala(); vakolatKeshTozala(); ilovaKeshTozala(); });
 
 async function chaqir(qaysi: 'sb' | 'sb-yoz', body: unknown, { rol = 'yurist' as Rol, status = 200, egasi = 17 } = {}) {
@@ -39,7 +39,7 @@ async function chaqir(qaysi: 'sb' | 'sb-yoz', body: unknown, { rol = 'yurist' as
 const M = { yonalish: 'bizdan', mavzu: 'kechikish', tomon_nom: 'Buyurtmachi-Test', matn: 'Не передан фронт', obyekt_id: 4, javob_muddati: '2027-01-15', talab: '' };
 const YANGI = { amal: 'shartnoma_pretenziya_saqla_v1', kompaniya_id: 17, shartnoma_id: 9, operation_id: OP, malumot: M, dalillar: [{ tur: 'prostoy', id: 1, izoh: 'x' }] };
 const HOLAT = { amal: 'shartnoma_pretenziya_holat_v1', kompaniya_id: 17, id: 5, kutilgan_versiya: 1, operation_id: OP };
-const SUMMA = { amal: 'shartnoma_pretenziya_summa_v1', kompaniya_id: 17, id: 5, kutilgan_versiya: 1, operation_id: OP, tur: 'talab', summa: 100.5, asos: 'п. 7.2' };
+const SUMMA = { amal: 'shartnoma_pretenziya_summa_v1', kompaniya_id: 17, id: 5, kutilgan_versiya: 1, operation_id: OP, tur: 'talab', summa: 100.5, qqs: 'siz', asos: 'п. 7.2' };
 
 describe('ruxsat', () => {
   it('reyestr RPC bilan bir xil: qayd — document.write, summa — financial.write, o‘qish — document.read', () => {
@@ -51,6 +51,14 @@ describe('ruxsat', () => {
     expect((await chaqir('sb-yoz', SUMMA, { rol: 'bugalter' })).rpc).toHaveLength(1); expect((await chaqir('sb-yoz', YANGI, { rol: 'bugalter' })).res.status).toBe(403);
     expect((await chaqir('sb-yoz', YANGI, { rol: 'kuzatuvchi' })).rpc).toHaveLength(0);
     expect((await chaqir('sb', { soro: 'shartnoma_pretenziya_royxat_v1', kompaniya_id: 17, shartnoma_id: 9 }, { rol: 'haydovchi' })).rpc).toHaveLength(0);
+  });
+  it('o‘qish: document.read yetmaydi — usta, brigadir, ombor, mexanik, kuzatuvchi so‘rovi bazaga bormaydi va aniq kod bilan qaytadi; hujjat yozadigan yoki moliyani ko‘radigan rol o‘qiydi', async () => {
+    const soro = [{ soro: 'shartnoma_pretenziya_royxat_v1', shartnoma_id: 9 }, { soro: 'shartnoma_pretenziya_royxat_v1' }, { soro: 'shartnoma_pretenziya_ol_v1', id: 5 }, { soro: 'shartnoma_pretenziya_manba_v1', obyekt_id: 4 }];
+    for (const rol of ['usta', 'brigadir', 'omborchi', 'mexanik', 'kuzatuvchi'] as const) {
+      expect(ROLE_PERMISSIONS[rol]).toContain('document.read');
+      for (const b of soro) { const { res, rpc, json } = await chaqir('sb', { kompaniya_id: 17, ...b }, { rol }); expect(rpc).toHaveLength(0); expect(res.status).toBe(403); expect(json).toMatchObject({ ok: false, code: 'PERMISSION_DENIED' }); }
+    }
+    for (const rol of ['yurist', 'bugalter', 'rahbar', 'pto'] as const) for (const b of soro) expect((await chaqir('sb', { kompaniya_id: 17, ...b }, { rol })).rpc).toHaveLength(1);
   });
   it('pretenziya yoki shartnoma boshqa kompaniyaniki — RPC chaqirilmaydi', async () => {
     for (const b of [YANGI, { ...HOLAT, holat_amal: 'yop', sabab: 'x' }]) { const { res, rpc } = await chaqir('sb-yoz', b, { egasi: 18 }); expect(res.status).toBe(403); expect(rpc).toHaveLength(0); }
@@ -66,7 +74,8 @@ describe('yozish shakli', () => {
   it('topshirish, javob, dalil va summa', async () => {
     expect((await chaqir('sb-yoz', { ...HOLAT, holat_amal: 'topshir', malumot: { sana: '2026-12-30', raqam: 'П-1' } })).rpc[0].body).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_id: 5, p_amal: 'topshir', p_malumot: { sana: '2026-12-30', raqam: 'П-1' }, p_sabab: null, p_kutilgan_versiya: 1, p_operation_id: OP });
     expect((await chaqir('sb-yoz', { ...HOLAT, amal: 'shartnoma_pretenziya_dalil_v1', qosh: null, olish: [3], sabab: 'xato' })).rpc[0].body).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_id: 5, p_qosh: null, p_olish: [3], p_sabab: 'xato', p_operation_id: OP });
-    expect((await chaqir('sb-yoz', { ...SUMMA, summa: null, asos: null, sabab: 'xato' }, { rol: 'bugalter' })).rpc[0].body).toMatchObject({ p_tur: 'talab', p_summa: null, p_asos: null, p_sabab: 'xato' });
+    expect((await chaqir('sb-yoz', SUMMA, { rol: 'bugalter' })).rpc[0].body).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_id: 5, p_tur: 'talab', p_summa: 100.5, p_qqs: 'siz', p_asos: 'п. 7.2', p_sabab: null, p_kutilgan_versiya: 1, p_operation_id: OP });
+    expect((await chaqir('sb-yoz', { ...SUMMA, summa: null, asos: null, sabab: 'xato' }, { rol: 'bugalter' })).rpc[0].body).toMatchObject({ p_tur: 'talab', p_summa: null, p_qqs: null, p_asos: null, p_sabab: 'xato' });
   });
   it.each([
     ['pul kaliti qaydda', { ...YANGI, malumot: { ...M, talab_summa: 5 } }], ['uzun matn kesilmaydi', { ...YANGI, malumot: { ...M, matn: 'x'.repeat(4001) } }], ['buzuq sana', { ...YANGI, malumot: { ...M, javob_muddati: '2027-02-31' } }],
@@ -75,6 +84,9 @@ describe('yozish shakli', () => {
   ])('%s — 400, RPC chaqirilmaydi', async (_n, b) => { const { res, rpc } = await chaqir('sb-yoz', b); expect(res.status).toBe(400); expect(rpc).toHaveLength(0); });
   it.each([['kalit yo‘q', undefined], ['satr', '100'], ['nol', 0], ['manfiy', -1]])('summa %s — 400 (jimgina «noma‘lum» bo‘lmaydi)', async (_n, summa) => {
     const { res, rpc } = await chaqir('sb-yoz', { ...SUMMA, summa }, { rol: 'bugalter' }); expect(res.status).toBe(400); expect(rpc).toHaveLength(0);
+  });
+  it.each([['yo‘q', undefined], ['bo‘sh', ''], ['noma‘lum', 'ha'], ['mantiqiy', true]])('QQS belgisi %s — 400, taxmin qilinmaydi', async (_n, qqs) => {
+    const { res, rpc } = await chaqir('sb-yoz', { ...SUMMA, qqs }, { rol: 'bugalter' }); expect(res.status).toBe(400); expect(rpc).toHaveLength(0);
   });
   it('migratsiya qo‘llanmagan — 501 FUNKSIYA_YOQ', async () => {
     const { res, json } = await chaqir('sb-yoz', YANGI, { status: 404 }); expect(res.status).toBe(501); expect(json.code).toBe('FUNKSIYA_YOQ'); expect(JSON.stringify(json)).not.toContain('Could not find');

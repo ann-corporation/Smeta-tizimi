@@ -22,14 +22,14 @@ const saqla = async (a, m, { id = null, sh = 10, d = null, sabab = null, v = nul
   (await q1('select public.t2_shartnoma_pretenziya_saqla_v1($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7,$8,$9::uuid) r', [a, k, id, sh, m == null ? null : JSON.stringify(m), d && JSON.stringify(d), sabab, v, op])).r;
 const holat = async (a, id, amal, v, m = {}, sabab = null, { op = OP(), k = 1 } = {}) =>
   (await q1('select public.t2_shartnoma_pretenziya_holat_v1($1,$2,$3,$4,$5::jsonb,$6,$7,$8::uuid) r', [a, k, id, amal, JSON.stringify(m), sabab, v, op])).r;
-const summa = async (a, id, tur, s, v, { asos = 'п. 7.2 договора', sabab = null, op = OP(), k = 1 } = {}) =>
-  (await q1('select public.t2_shartnoma_pretenziya_summa_v1($1,$2,$3,$4,$5::numeric,$6,$7,$8,$9::uuid) r', [a, k, id, tur, s, asos, sabab, v, op])).r;
+const summa = async (a, id, tur, s, v, { qqs = 'siz', asos = 'п. 7.2 договора', sabab = null, op = OP(), k = 1 } = {}) =>
+  (await q1('select public.t2_shartnoma_pretenziya_summa_v1($1,$2,$3,$4,$5::numeric,$6,$7,$8,$9,$10::uuid) r', [a, k, id, tur, s, qqs, asos, sabab, v, op])).r;
 const dalil = async (a, id, qosh, olish = [], { sabab = null, op = OP() } = {}) =>
   (await q1('select public.t2_shartnoma_pretenziya_dalil_v1($1,1,$2,$3::jsonb,$4::bigint[],$5,$6::uuid) r', [a, id, qosh && JSON.stringify(qosh), olish, sabab, op])).r;
 const ol = async (id, a = BOSS, k = 1) => (await q1('select public.t2_shartnoma_pretenziya_ol_v1($1,$2,$3) r', [k, a, id])).r;
 const royxat = async (sh = 10, a = BOSS, k = 1) => (await q1('select public.t2_shartnoma_pretenziya_royxat_v1($1,$2,$3) r', [k, a, sh])).r;
 const manba = async (sh, ob, a = BOSS, k = 1) => (await q1('select public.t2_shartnoma_pretenziya_manba_v1($1,$2,$3,$4) r', [k, a, sh, ob])).r;
-const PUL = ['talab_summa', 'talab_asos', 'qabul_summa', 'qabul_asos'];
+const PUL = ['talab_summa', 'talab_qqs', 'talab_asos', 'qabul_summa', 'qabul_qqs', 'qabul_asos'];
 
 try {
   await db.exec(`begin;
@@ -66,7 +66,7 @@ try {
   await db.exec('alter default privileges in schema public grant all on tables to anon, authenticated, service_role');
   await db.exec(await sql(MIG + '.sql'));
   const acc = (await db.query(await sql(MIG + '.acceptance.sql'))).rows;
-  assert.equal(acc.length, 5); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
+  assert.equal(acc.length, 7); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
 
   await db.exec(`
     insert into public.t2_kompaniya values (1,'Pudrat-Test'),(2,'Boshqa-Test'),(3,'Sub-Test');
@@ -113,7 +113,7 @@ try {
   assert.equal(await kod(YUR, M(), { sh: 12 }), 'SHARTNOMA_BEKOR');
   assert.equal(await kod(YUR, M(), { op: null }), 'OPERATION_ID_REQUIRED');
   await rad(() => saqla(BUX, M()), /PERMISSION_DENIED/); await rad(() => saqla(KUZ, M()), /PERMISSION_DENIED/); await rad(() => saqla(BEGONA, M()), /AZO_EMAS/);
-  await rad(() => royxat(10, OMB), /PERMISSION_DENIED/);                                            // haydovchi: document.read yo'q
+  assert.equal(await kod(YUR, M({ masul_id: KUZ })), 'MASUL_RUXSAT_YOQ');                           // pretenziyani o'qiy olmaydigan odam mas'ul bo'lmaydi
   // Dalil: yurist to'xtalishni (fakt.read) va aktni (f2.read) o'zi biriktira olmaydi; begona/bekor/boshqa obyekt yozuvi topilmaydi
   const D = (tur, id) => [{ tur, id }];
   assert.equal(await kod(YUR, M(), { d: D('prostoy', 1) }), 'DALIL_RUXSAT_YOQ');
@@ -156,18 +156,42 @@ try {
   await rad(() => summa(YUR, P, 'talab', 500, 2), /PERMISSION_DENIED/); await rad(() => summa(PTO, P, 'talab', 500, 2), /PERMISSION_DENIED/);
   for (const s of [0, -5, 'NaN']) assert.equal((await summa(BUX, P, 'talab', s, 2)).code, 'SUMMA_NOTOGRI');
   assert.equal((await summa(BUX, P, 'talab', 500, 2, { asos: ' ' })).code, 'ASOS_KERAK');
+  for (const q of [null, '', 'ha', 'QQS']) assert.equal((await summa(BUX, P, 'talab', 500, 2, { qqs: q })).code, 'QQS_KERAK');      // QQS belgisi taxmin qilinmaydi
   assert.equal((await summa(BUX, P, 'qabul', 500, 2)).code, 'QABUL_JAVOBSIZ');
   assert.equal((await summa(BUX, P, 'talab', '1234567.89', 2, { asos: 'п. 7.2: 45 дней' })).versiya, 3);
   assert.equal((await summa(BUX, P, 'talab', 987654.5, 3, { asos: 'пересчёт' })).ok, true);         // qoralamada sababsiz
   x = await ol(P); assert.deepEqual([Number(x.pretenziya.talab_summa), x.pretenziya.talab_asos, x.pretenziya.versiya], [987654.5, 'пересчёт', 4]);
-  for (const a of [YUR, PTO, KUZ]) {
+  for (const a of [YUR, PTO]) {
     const y = await ol(P, a), z = await royxat(10, a);
     assert.equal(y.summa_korinadi, false); for (const k of PUL) assert.equal(k in y.pretenziya, false, k);
-    assert.doesNotMatch(JSON.stringify([y, z]), /987654|1234567|пересчёт|45 дней|talab_summa":|qabul_summa":/);
+    assert.doesNotMatch(JSON.stringify([y, z]), /987654|1234567|пересчёт|45 дней|talab_summa":|qabul_summa":|_qqs/);
     assert.equal(y.tarix.some(h => h.amal === 'talab_summa' && !('ozgarish' in h)), true);
   }
   assert.doesNotMatch((await q1(`select string_agg(matn, ' ') m from public.audit`)).m, /987654|1234567|пересчёт/);
   assert.doesNotMatch((await q1(`select string_agg(natija::text, ' ') m from public.t2_onboarding_command_log`)).m, /987654|1234567|пересчёт/);
+
+  // 4a. O'qish: document.write yoki financial.read. Haqiqiy rol katalogi: document.read bor, lekin ikkalasi ham yo'q rollar pretenziya matnini hech bir yo'l bilan olmaydi
+  {
+    const HAMMA = ['boss', 'admin', 'superadmin', 'rahbar', 'director', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi', 'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'haydovchi',
+      'inspektor', 'loyihachi', 'sotuvchi', 'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert', 'qorovul', 'ishchi'];
+    await db.exec(`insert into public.t2_foydalanuvchi select 100 + g, 'Rol ' || g from generate_series(1, ${HAMMA.length}) g`);
+    for (const [i, rol] of HAMMA.entries()) await db.query('insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values ($1, 1, $2)', [101 + i, rol]);
+    const oqiydi = [], eski = [];
+    for (const [i, rol] of HAMMA.entries()) {
+      const a = 101 + i; await db.exec('savepoint x');
+      try { const q = [await royxat(10, a), await ol(P, a), await manba(10, null, a)]; assert.deepEqual(q.map(z => z.ok), [true, true, true]); oqiydi.push(rol); await db.exec('release savepoint x'); }
+      catch (e) { assert.match(String(e.message), /PERMISSION_DENIED/, rol); await db.exec('rollback to savepoint x'); for (const f of [() => royxat(10, a), () => royxat(null, a), () => ol(P, a), () => manba(10, null, a), () => manba(null, 100, a)]) await rad(f, /PERMISSION_DENIED/); }
+      if ((await q1(`select 'document.read' = any (public.t2_role_permissions_v2($1)) r`, [rol])).r) eski.push(rol);
+    }
+    assert.deepEqual(oqiydi, ['boss', 'admin', 'superadmin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'loyihachi', 'yurist', 'laborant', 'mehnat_muhofaza', 'ekspert']);
+    assert.deepEqual(eski.filter(q => !oqiydi.includes(q)), ['pudratchi', 'kuzatuvchi', 'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'inspektor', 'dispetcher', 'sifat', 'tender']);
+    assert.deepEqual(oqiydi.filter(q => !eski.includes(q)), []);                                      // hech bir rol yangi huquq olmadi
+    // shaxsiy ruxsat qo'shilgan usta (document.write) - o'qiydi; mas'ul nomzodlari ham faqat o'qiy oladiganlar
+    const usta = 101 + HAMMA.indexOf('usta'); await db.query(`insert into public.t2_azolik_ruxsat_qoshimcha select id, 'document.write', true from public.t2_azolik where foydalanuvchi_id = $1`, [usta]);
+    assert.equal((await royxat(10, usta)).ok, true);
+    const nomzod = (await manba(10, null, PTO)).azolar.map(q => q.id); assert.equal(nomzod.includes(usta), true); assert.equal(nomzod.includes(101 + HAMMA.indexOf('brigadir')), false);
+    await db.exec('delete from public.t2_azolik_ruxsat_qoshimcha; delete from public.t2_azolik where foydalanuvchi_id > 100');
+  }
 
   // 5. Holatlar. Qoralamaga javob/yopish yo'q; topshirish sanasi kelajakda emas
   assert.equal((await holat(YUR, P, 'javob', 4, { natija: 'rad', sana: b.bugun })).code, 'HOLAT_MOS_EMAS');
@@ -181,6 +205,9 @@ try {
   assert.deepEqual([r.holat, r.versiya], ['ochiq', 5]);
   assert.deepEqual(await holat(YUR, P, 'topshir', 4, { sana: b.on_kun }, null, { op: op5 }), r);
   assert.equal((await holat(YUR, P, 'bekor', 5, {}, 'xato', { op: op5 })).code, 'OPERATION_ID_BAND');
+  // O'sha odam boshqa kompaniyada ham a'zo: u yerdan 1-kompaniya natijasi qaytmaydi (1-kompaniyadan ketgan bo'lsa ham o'zining eski javobini olmaydi)
+  await db.exec(`savepoint ikki; insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (${YUR}, 2, 'yurist')`);
+  assert.deepEqual(await holat(YUR, P, 'topshir', 4, {}, null, { op: op5, k: 2 }), { ok: false, code: 'OPERATION_ID_BAND' }); await db.exec('rollback to savepoint ikki');
   // topshirilgandan keyin tuzatish faqat sabab bilan (matn, summa, dalil olish)
   const T = p => M({ raqam: 'П-1', sana: b.on_kun, javob_muddati: b.kecha, masul_id: YUR, ...p });
   assert.equal(await kod(YUR, T({ matn: 'Boshqa matn' }), { id: P, v: 5 }), 'SABAB_KERAK');
@@ -209,6 +236,9 @@ try {
   const o = (await db.query(`select mavzu, entity_jadval, entity_id::int id, payload, foydalanuvchi_idlar u from public.t2_outbox order by entity_id`)).rows;
   assert.deepEqual(o.map(q => [q.mavzu, q.entity_jadval, q.id, q.u.map(Number)]), [['hujjat.muddat_otdi', 't2_shartnoma_pretenziya', P, [YUR]], ['hujjat.muddat_yaqin', 't2_shartnoma_pretenziya', Y, []]]);
   assert.deepEqual(o[0].payload, { pretenziya_id: P, shartnoma_id: 10, muddat: b.kecha });
+  // Mas'ulning o'qish huquqi keyin olingan bo'lsa unga eslatma bormaydi (ochib bo'lmaydigan havola); rahbariyat eslatmasi qoladi
+  await db.exec(`savepoint masul; update public.t2_azolik set rol = 'usta' where foydalanuvchi_id = ${YUR}; delete from public.t2_outbox`); await esl();
+  assert.deepEqual((await db.query('select foydalanuvchi_idlar u from public.t2_outbox')).rows.map(q => q.u), [[], []]); await db.exec('rollback to savepoint masul');
   await db.exec(`update public.t2_outbox set yaratildi = now() - interval '5 minutes'`); await db.query('select public.t2_outbox_ishlov_v1()');
   const kim = (await db.query(`select foydalanuvchi_id::int u, count(*)::int n from public.t2_bildirishnoma group by 1 order by 1`)).rows.map(q => [q.u, q.n]);
   assert.deepEqual(kim, [[BOSS, 2], [PTO, 2], [YUR, 1]]);                                            // yurist faqat mas'ul bo'lganini oladi
@@ -221,12 +251,22 @@ try {
   assert.equal((await summa(BUX, P, 'qabul', 1000.01, 8)).code, 'QABUL_TALABDAN_KOP');
   assert.equal((await summa(BUX, P, 'qabul', 400, 8, { asos: 'ответ № 3' })).versiya, 9);
   assert.equal((await summa(BUX, P, 'talab', 399, 9, { sabab: 'kamaytirish' })).code, 'QABUL_TALABDAN_KOP');
+  // Belgilar har xil - solishtirilmaydi va o'tkazilmaydi: talab 1000 (QQS siz), tan olingan 1120 (QQS bilan) saqlanadi; belgi bir xillashsa - qoida yana ishlaydi
+  await db.exec('savepoint qqs');
+  assert.equal((await summa(BUX, P, 'qabul', 1120, 9, { qqs: 'bilan', sabab: 'Javobda QQS bilan' })).versiya, 10);
+  x = await ol(P); assert.deepEqual([Number(x.pretenziya.talab_summa), x.pretenziya.talab_qqs, Number(x.pretenziya.qabul_summa), x.pretenziya.qabul_qqs], [1000, 'siz', 1120, 'bilan']);
+  assert.deepEqual(x.tarix[0].ozgarish.qqs, { eski: 'siz', yangi: 'bilan' });
+  assert.equal((await summa(BUX, P, 'talab', 1000, 10, { qqs: 'bilan', sabab: 'Belgi xato edi' })).code, 'QABUL_TALABDAN_KOP');
+  assert.equal((await summa(BUX, P, 'qabul', 1120, 10, { qqs: 'siz', sabab: 'Belgi xato edi' })).code, 'QABUL_TALABDAN_KOP');
+  assert.equal((await summa(BUX, P, 'talab', 2000, 10, { qqs: 'bilan' })).code, 'SABAB_KERAK');     // belgining o'zi ham sabab bilan almashadi
+  let jq = (await royxat(10, BUX)).jami.find(q => q.yonalish === 'bizdan'); assert.deepEqual([Number(jq.talab_qqs_siz), jq.talab_qqs_bilan, jq.qabul_qqs_siz, Number(jq.qabul_qqs_bilan)], [1000, null, null, 1120]);
+  await db.exec('rollback to savepoint qqs');
   assert.equal((await holat(YUR, P, 'javob', 9, { natija: 'rad', sana: b.kecha })).code, 'SABAB_KERAK');
   assert.equal((await holat(YUR, P, 'javob', 9, { natija: 'rad', sana: b.kecha }, 'Noto‘g‘ri kiritilgan')).code, 'QABUL_SUMMA_BOR');
   assert.equal((await summa(BUX, P, 'qabul', null, 9, { sabab: 'Javob rad ekan' })).versiya, 10);
   assert.equal((await holat(YUR, P, 'javob', 10, { natija: 'rad', sana: b.kecha }, 'Noto‘g‘ri kiritilgan')).versiya, 11);
   assert.equal((await summa(BUX, P, 'qabul', 5, 11)).code, 'QABUL_JAVOBSIZ');
-  x = await ol(P); assert.deepEqual([x.pretenziya.javob_natija, x.pretenziya.qabul_summa, x.pretenziya.javob_fayl], ['rad', null, null]);
+  x = await ol(P); assert.deepEqual([x.pretenziya.javob_natija, x.pretenziya.qabul_summa, x.pretenziya.qabul_qqs, x.pretenziya.javob_fayl], ['rad', null, null, null]);
 
   // 9. Yopish / qayta ochish / bekor - sabab bilan; yopilgani o'zgarmaydi
   assert.equal((await holat(YUR, P, 'yop', 11)).code, 'SABAB_KERAK');
@@ -240,12 +280,20 @@ try {
   assert.deepEqual((await ol(P)).tarix.map(h => h.amal), ['qayta_ochildi', 'yopildi', 'javob', 'qabul_summa', 'qabul_summa', 'javob', 'dalil', 'talab_summa', 'tuzatildi', 'topshirildi', 'talab_summa', 'talab_summa', 'tuzatildi', 'yaratildi']);
   assert.deepEqual((await ol(P)).tarix.find(h => h.amal === 'tuzatildi').ozgarish.matn, { eski: 'Не передан фронт работ', yangi: 'Boshqa matn' });
 
-  // 10. Jami: faqat ma'lum summalar, noma'lumlar soni alohida; yo'nalish va holat aralashmaydi. Kelgan ochiqlar: 200 + 50.5 = 250.5, bittasi noma'lum
+  // 9a. Umumiy audit jurnalini document.read bor har kim o'qiydi (t2_audit_reestr, t2_hodisa_lenta): u yerda matn ham, sabab ham, summa ham yo'q; sabab - tarixda
+  const aud = (await q1(`select string_agg(matn, ' ') m from public.audit`)).m;
+  assert.doesNotMatch(aud, /Sudga|Yangi javob|Noto‘g‘ri|Takror kiritilgan|фронт|Boshqa matn|Imlo|sabab/); assert.match(aud, new RegExp(`pretenziya=${P} shartnoma=10 amal=yop javob_berildi->yopildi`));
+  assert.equal((await ol(P)).tarix.find(h => h.amal === 'yopildi').sabab, 'Sudga berildi');
+
+  // 10. Jami: faqat ma'lum summalar, noma'lumlar soni alohida; yo'nalish, holat va QQS belgisi aralashmaydi. Kelgan ochiqlar (QQS siz): 200 + 50.5 = 250.5, bittasi QQS bilan 112, bittasi noma'lum
   await summa(BUX, Y, 'talab', 200, 1); await summa(BUX, U, 'talab', 50.5, 1);
+  const K = await kel({ matn: 'QQS bilan kelgan talab' }); await summa(BUX, K, 'talab', 112, 1, { qqs: 'bilan' });
   l = await royxat(10, BUX); const j = (y, h) => l.jami.find(q => q.yonalish === y && q.holat === h);
-  assert.deepEqual([Number(j('bizga', 'ochiq').talab_summa), j('bizga', 'ochiq').talab_malum, j('bizga', 'ochiq').talab_nomalum, j('bizga', 'ochiq').qabul_summa, j('bizga', 'ochiq').qabul_nomalum], [250.5, 2, 1, null, 0]);
-  assert.deepEqual([Number(j('bizdan', 'javob_berildi').talab_summa), j('bizdan', 'javob_berildi').qabul_nomalum, j('bizga', 'bekor').soni], [1000, 0, 1]);
-  assert.deepEqual((await royxat(10, YUR)).jami.find(q => q.yonalish === 'bizga' && q.holat === 'ochiq'), { yonalish: 'bizga', holat: 'ochiq', soni: 3 });
+  assert.deepEqual([Number(j('bizga', 'ochiq').talab_qqs_siz), Number(j('bizga', 'ochiq').talab_qqs_bilan), j('bizga', 'ochiq').talab_malum, j('bizga', 'ochiq').talab_nomalum, j('bizga', 'ochiq').qabul_qqs_siz, j('bizga', 'ochiq').qabul_nomalum], [250.5, 112, 3, 1, null, 0]);
+  assert.equal(l.jami.some(q => 'talab_summa' in q || 'qabul_summa' in q), false);                  // aralash jami umuman yo'q
+  assert.deepEqual(l.qatorlar.filter(q => q.talab_summa != null && q.yonalish === 'bizga').map(q => [q.id, q.talab_qqs]), [[K, 'bilan'], [U, 'siz'], [Y, 'siz']]);
+  assert.deepEqual([Number(j('bizdan', 'javob_berildi').talab_qqs_siz), j('bizdan', 'javob_berildi').qabul_nomalum, j('bizga', 'bekor').soni], [1000, 0, 1]);
+  assert.deepEqual((await royxat(10, YUR)).jami.find(q => q.yonalish === 'bizga' && q.holat === 'ochiq'), { yonalish: 'bizga', holat: 'ochiq', soni: 4 });
 
   // 11. Manba: obyekt bo'yicha shartnomalar; ruxsat yo'q dalil turi NULL (bo'sh ro'yxat emas); pul yo'q
   x = await manba(null, 100, PTO);
@@ -253,8 +301,8 @@ try {
   x = await manba(10, null, PTO);
   assert.deepEqual([x.dalillar.prostoy.map(d => d.id), x.dalillar.akt.map(d => d.id), x.dalillar.sub_akt, x.dalillar.murojaat.map(d => d.id), x.dalillar.foto.length, x.dalillar.hujjat.map(d => d.id)], [[2, 1], [500], [], [1], 1, [901, 900]]);
   assert.doesNotMatch(JSON.stringify(x), /777123/); assert.deepEqual((await manba(11, null, PTO)).dalillar.sub_akt.map(d => d.id), [1]);
-  x = await manba(10, null, YUR); assert.deepEqual([x.dalillar.prostoy, x.dalillar.akt, x.dalillar.murojaat.length, x.azolar.length], [null, null, 1, 6]);
-  x = await manba(10, null, KUZ); assert.deepEqual([x.yozish, x.azolar, x.dalillar.murojaat], [false, [], null]);
+  x = await manba(10, null, YUR); assert.deepEqual([x.dalillar.prostoy, x.dalillar.akt, x.dalillar.murojaat.length, x.azolar.length], [null, null, 1, 4]);
+  x = await manba(10, null, BUX); assert.deepEqual([x.yozish, x.azolar, x.dalillar.murojaat], [false, [], null]);
   assert.equal((await manba(20, null)).code, 'SHARTNOMA_NOT_FOUND'); assert.equal((await manba(null, 200)).code, 'OBYEKT_NOT_FOUND');
 
   // 12. Manba yozuvi keyin bekor qilinsa - dalil qoladi, «amalda emas» deb belgilanadi
@@ -277,6 +325,9 @@ try {
     assert.equal(await kod(CHEK, M({ obyekt_id: 100 })), 'DOIRA_YOQ'); assert.equal((await manba(10, 100, CHEK)).code, 'DOIRA_YOQ'); assert.equal((await manba(null, 100, CHEK)).code, 'DOIRA_YOQ');
     // o'z obyekti va obyektsiz pretenziya - ishlaydi; ro'yxat va jami yopig'ini qo'shmaydi, sonini aytadi
     assert.equal((await ol(p101, CHEK)).ok, true); assert.equal((await saqla(CHEK, M({ obyekt_id: 101, matn: 'Aniqlangan matn' }), { id: p101, v: 1 })).versiya, 2); assert.equal((await summa(CHBUX, p101, 'talab', 700, 2)).ok, true);
+    // doirasi toraygan odam: eski operation_id ham javob bermaydi
+    { const op = OP(); assert.equal((await dalil(CHEK, p101, D('hujjat', 900), [], { op })).qoshildi, 1); await db.exec('savepoint tor; update public.t2_obyekt_foydalanuvchi_ruxsat set obyekt_id = 100 where foydalanuvchi_id = 7');
+      assert.deepEqual(await dalil(CHEK, p101, D('hujjat', 900), [], { op }), { ok: false, code: 'OPERATION_ID_BAND' }); await db.exec('rollback to savepoint tor'); assert.equal((await dalil(CHEK, p101, D('hujjat', 900), [], { op })).qoshildi, 1); }
     const hamma = await royxat(10), y = await royxat(10, CHEK);
     assert.deepEqual([hamma.yopiq_soni, y.yopiq_soni, hamma.soni - y.soni, y.qatorlar.some(q => q.id === p100), y.qatorlar.some(q => q.id === p101), y.qatorlar.some(q => q.id === umumiy)], [0, 1, 1, false, true, true]);
     assert.equal(y.jami.reduce((n, q) => n + q.soni, 0), y.soni); assert.doesNotMatch(JSON.stringify(y), /yuzinchi/);

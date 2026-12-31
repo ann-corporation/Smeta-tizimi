@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { toast } from '../../umumiy/ui/Toast';
 import { JAVOBGARLAR, JAVOBGAR_NOMI, type Javobgar, type MProstoy } from '../../lib/quruvchi/maydon';
 import { r3 } from '../../lib/quruvchi/umumiy';
@@ -25,6 +26,7 @@ export function PretenziyaQoralama({ kompaniyaId, obyektId, obyektNom, toxtash }
   const [band, setBand] = useState(false);
   const [tayyor, setTayyor] = useState<{ id: number; shartnomaId: number } | null>(null);
   const op = useAmalId();
+  const yozadi = useRuxsat('document.write'); // qoralama yozolmaydigan odamga tugma ham, so'rov ham yo'q
   const bor = useMemo(() => JAVOBGARLAR.filter((j) => toxtash.some((q) => q.javobgar === j)), [toxtash]);
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export function PretenziyaQoralama({ kompaniyaId, obyektId, obyektNom, toxtash }
     op.tozala(); setTayyor({ id: r.id, shartnomaId: shartnoma.id }); setOchiq(false); toast(t('Pretenziya qoralamasi saqlandi'), 'ok');
   };
 
+  if (!yozadi) return null;
   if (tayyor) return <p className="m-0" data-testid="qoralama-tayyor">{t('Pretenziya qoralamasi saqlandi, to‘xtalishlar biriktirildi. Hech narsa yuborilmadi.')} <Link className="fz-btn inline-flex min-h-[44px] items-center" to={`/admin/shartnoma-liniya?shartnoma=${tayyor.shartnomaId}&pretenziya=${tayyor.id}`}>{t('Pretenziyani ochish')}</Link></p>;
   if (!ochiq) return <button type="button" className={tugma} disabled={toxtash.length === 0} onClick={() => setOchiq(true)}>{t('Pretenziya qoralamasi')}</button>;
   return (
