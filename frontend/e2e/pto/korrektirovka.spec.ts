@@ -55,14 +55,14 @@ for (const [yol, en, boy] of [['/admin/holat', 1280, 800], ['/q/a/holat', 390, 8
     const quti = page.getByTestId('korrektirovka');
     await expect(quti.getByTestId('korr-nomzodlar')).toBeVisible();
     await quti.getByLabel('Sinov: qo‘shimcha tirgak devori').check();
-    await page.screenshot({ path: info.outputPath(`korr-1-${en}.png`) });
+    await quti.screenshot({ path: info.outputPath(`korr-1-${en}.png`) });
     await quti.getByRole('button', { name: /Yangi korrektirovkaga qo‘shish/ }).click();
     const p = quti.getByTestId('korr-paket');
     await expect(p.getByRole('button', { name: 'Kelishuvga berish' })).toBeDisabled();
     await p.getByLabel('Asos', { exact: true }).fill('Texnik nazorat, 12-xat'); await p.getByLabel('Asos', { exact: true }).blur();
     await expect(p.getByRole('button', { name: 'Kelishuvga berish' })).toBeEnabled();
     expect(await sigadi(page, 'korr-paket')).toBe(true);
-    await p.scrollIntoViewIfNeeded(); await page.screenshot({ path: info.outputPath(`korr-2-${en}.png`) });
+    await p.screenshot({ path: info.outputPath(`korr-2-${en}.png`) });
     // Hujjat bepul ko'rinadi, yuklab olish yopiq.
     await p.getByRole('button', { name: 'Qo‘shimcha kelishuv matni' }).click();
     const oyna = page.getByTestId('hujjat-oyna');
