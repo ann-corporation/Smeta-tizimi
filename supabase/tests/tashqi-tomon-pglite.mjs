@@ -462,6 +462,15 @@ await grant(1007, 1, 11, 102, 'obyekt_holat');
 const qor = (id, ob, yakun) => V(`select t2_nazorat_tekshiruv_yoz_v1(32,32,$1,$2,1007,$3,null,'Beton',null,$4::jsonb,null,$5,null)`, [U(), id, ob, BAND(906), yakun]);
 const q1 = await qor(null, 101, false);
 teng([q1.holat, (await qor(q1.id, 102, true)).code, await V('select holat from t2_tekshiruv where id = $1', [q1.id]), (await qor(q1.id, 101, true)).holat], ['qoralama', 'TOPILMADI', 'qoralama', 'yakunlandi'], 'qoralama faqat o‘z obyektida davom etadi');
+// Aloqa yopilgach nazoratchi eski qoralamani O'Z obyekti raqami bilan ham, o'sha operation_id bilan ham yakunlay olmaydi: predpisaniya pudratchiga ketmaydi.
+await db.exec(`insert into t2_loyiha(id,kompaniya_id,nom) values (932,32,'Nazoratchi loyihasi') on conflict do nothing; insert into t2_obyekt(id,kompaniya_id,loyiha_id,nom,holat) values (932,32,932,'Nazoratchi obyekti','faol')`);
+const opQ = U(); const yoz2 = (op, id, al, ob, yakun) => V(`select t2_nazorat_tekshiruv_yoz_v1(32,32,$1,$2,$3,$4,null,'Beton',null,$5::jsonb,null,$6,null)`, [op, id, al, ob, BAND(906), yakun]);
+const q2 = await yoz2(opQ, null, 1007, 101, false); const mSoni = async () => son(await V('select count(*) from t2_tomon_murojaat where beruvchi_kompaniya_id = 32')); const m0 = await mSoni();
+await db.exec(`update t2_tomon_aloqa set holat = 'yopilgan' where id = 1007`);
+teng([q2.holat, (await yoz2(U(), q2.id, null, 932, true)).code, (await yoz2(U(), q2.id, 1007, 932, true)).code, (await yoz2(opQ, null, null, 932, true)).code, (await yoz2(U(), q2.id, 1007, 101, true)).code, await V('select holat from t2_tekshiruv where id = $1', [q2.id]), await mSoni() - m0],
+  ['qoralama', 'TOPILMADI', 'TOPILMADI', 'TOPILMADI', 'ALOQA_YOQ', 'qoralama', 0], 'aloqa yopilgach eski qoralama o‘z obyekti raqami bilan ham yakunlanmaydi');
+await db.exec(`update t2_tomon_aloqa set holat = 'faol' where id = 1007`);
+teng((await yoz2(U(), q2.id, 1007, 101, true)).holat, 'yakunlandi', 'aloqa qayta ochilsa o‘sha qoralama yakunlanadi');
 // Pul huquqi yo'q a'zo: summalar hamma o'qishda yopiq, sanalar va sonlar qoladi.
 const pul = async (a) => ({ bugun: (await bugun(a, 11)).find((o) => o.obyekt_id === 101), obyekt: (await call('t2_zakazchik_obyektlar_v2', a, 11, 101, true)).find((o) => o.obyekt_id === 101), sverka: await call('t2_zakazchik_sverka_v1', a, 11, 1001, 101), grafik: await call('t2_tomon_grafik_v1', a, 11, 1, 101) });
 const pr = await pul(21), pk = await pul(25);
