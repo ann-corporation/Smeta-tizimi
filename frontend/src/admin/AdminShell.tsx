@@ -300,7 +300,7 @@ function AdminShellInner() {
       <HotkeyYordam />
       {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
       <IsmQadam />
-      <CommandPalette bandlar={palitraBandlari} permissions={k.joriy?.permissions} />
+      <CommandPalette bandlar={palitraBandlari} permissions={k.joriy?.permissions} rol={navK.rol} />
       <YordamchiSahifaYozuvchi bandlar={yordamchiRoyxati(palitraBandlari, navK)} />
 
       {/* Firuza YonPanel (2026-10-25): rels (60px, faqat ikonka) yoki mahkamlangan ochiq panel (264px).

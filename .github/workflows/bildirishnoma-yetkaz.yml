@@ -34,4 +34,5 @@ jobs:
             -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
             --data '{}' --max-time 60 || echo 000)
           echo "HTTP $code"; head -c 400 resp.json; echo
-          if [ "$code" != "200" ]; then echo "::warning::bildirishnoma-yetkaz muvaffaqiyatsiz (HTTP $code)"; fi
+          # Audit 2026-12-30: avval faqat ::warning edi - ish yashil tugardi, yetkazish to'xtaganini hech kim bilmasdi. Endi ish YIQILADI (GitHub egasiga xat).
+          if [ "$code" != "200" ]; then echo "::error::bildirishnoma-yetkaz muvaffaqiyatsiz (HTTP $code)"; exit 1; fi

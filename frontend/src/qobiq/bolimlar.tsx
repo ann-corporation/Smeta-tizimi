@@ -29,7 +29,7 @@ import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
 import { taxallusYoli } from './yangiYol';
 import { useKutilmoqda } from './useKutilmoqda';
-import { SUB_AMALLAR, subpudratchiIshJoyi, useSubObyektsiz } from './subpudratchi/aniqlash';
+import { SUB_AMALLAR, subpudratchiIshJoyi, useOzObyektSoni, useSubObyektsiz } from './subpudratchi/aniqlash';
 import { MeningIshlarim } from './subpudratchi/MeningIshlarim';
 import { SUB_ESLATMA_SAHIFALARI, SubEslatma, SubObyektsizKontekst } from './subpudratchi/SubEslatma';
 import { useIyerarxiya } from '../umumiy/ui/useIyerarxiya';
@@ -132,8 +132,9 @@ export function BoshBolim() {
   const { obyektlar, yuklanmoqda: ozYuklanmoqda } = useT2ObyektlarRoyxati(kid);
   const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
   /* «O'z obyekti bor» va sanoq: namuna (uydirma) obyekt hisoblanmaydi, ro'yxatda esa ko'rinadi. */
-  const ozSoni = useMemo(() => haqiqiyObyektlar(obyektlar).length, [obyektlar]);
+  const haqiqiy = useMemo(() => haqiqiyObyektlar(obyektlar), [obyektlar]);
   const ulashilgan = useUlashilgan(kid, ozIdlar);
+  const ozSoni = useOzObyektSoni(kid, haqiqiy, ulashilgan.aloqalar);
   const tomonTur = useTomonTuri();
   /* Turi belgilanmagan, o'z obyekti yo'q: ulashilgan roldan (Texnik nazorat / Buyurtmachi). */
   const tomonTez = tezAmallar(tomonTur.profil.length || ozYuklanmoqda || ozSoni ? tomonTur.profil : roldanProfil(ulashilgan.royxat));

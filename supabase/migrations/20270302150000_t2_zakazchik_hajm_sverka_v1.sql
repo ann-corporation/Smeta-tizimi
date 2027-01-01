@@ -123,7 +123,7 @@ begin
   end if;
 
   if cardinality(v_tol) > 0 then
-    select coalesce(jsonb_agg(jsonb_build_object('sana', t.sana, 'summa', case when t.tur = 'qaytarim' then -t.summa else t.summa end, 'tur', t.tur, 'raqam', t.hujjat_raqam)
+    select coalesce(jsonb_agg(jsonb_build_object('sana', t.sana, 'summa', case when t.tur = 'qaytarim' then -abs(t.summa) else t.summa end, 'tur', t.tur, 'raqam', t.hujjat_raqam)
              order by t.sana, t.id), '[]'::jsonb) into v_tl
       from public.t2_tolov t
      where t.kompaniya_id = v_eg and t.holat <> 'bekor' and (t.obyekt_id = any(v_tol) or (v_sh is not null and t.shartnoma_id = v_sh));

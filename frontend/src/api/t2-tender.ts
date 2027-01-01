@@ -6,6 +6,7 @@
  */
 import { yozAmali, yangiOperationId, type AktNatija } from './supabase';
 import { vaqtliOqish } from './vaqtli-fetch';
+import { royxatlar, shaklXatosi, type Shakl } from './javob-shakli';
 import type { TenderHolat } from '../lib/tender/holat';
 import type { Meyor, TQator, TTaklif } from '../lib/tender/taqqoslash';
 
@@ -69,12 +70,13 @@ export type TenderYetkazuvchi = { kompaniya_id: number; nom: string; reyting_bal
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-async function oqi<T>(soro: string, yuk: Record<string, unknown>): Promise<Javob<T>> {
+async function oqi<T>(soro: string, yuk: Record<string, unknown>, shakl: Shakl): Promise<Javob<T>> {
   try {
     const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, ...yuk }) });
     const j = await r.json() as { ok: boolean; natija?: Record<string, unknown>; error?: string };
     if (!j.ok || !j.natija || typeof j.natija !== 'object') return { ok: false, error: j.error || 'Tender ma’lumotini o‘qib bo‘lmadi.' };
     if (j.natija.ok !== true) return { ok: false, error: 'Tender ma’lumotini o‘qib bo‘lmadi.', code: typeof j.natija.code === 'string' ? j.natija.code : undefined };
+    if (shaklXatosi(j.natija, shakl)) return { ok: false, error: 'Tender ma’lumotini o‘qib bo‘lmadi.', code: 'JAVOB_SHAKLI' };
     return { ok: true, natija: j.natija as unknown as T };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
@@ -83,11 +85,12 @@ export type TenderYonalish = 'meniki' | 'menga' | 'ochiq';
 export const tenderRoyxatOl = (p: { kompaniyaId: number; yonalish: TenderYonalish; tur?: string | null; holat?: string | null; limit?: number; keyinId?: number | null }) =>
   oqi<{ qatorlar: TenderRoyxatQator[]; keyingi_id: number | null }>('tender_royxat_v1', {
     kompaniya_id: p.kompaniyaId, yonalish: p.yonalish, ...(p.tur ? { tur: p.tur } : {}), ...(p.holat ? { holat: p.holat } : {}),
-    ...(p.limit ? { limit: p.limit } : {}), ...(p.keyinId ? { keyin_id: p.keyinId } : {}) });
-export const tenderTafsilotOl = (kompaniyaId: number, rfqId: number) => oqi<TenderTafsilot & { ok: true }>('tender_tafsilot_v2', { kompaniya_id: kompaniyaId, rfq_id: rfqId });
-export const tenderYetkazuvchilarOl = (kompaniyaId: number) => oqi<{ qatorlar: TenderYetkazuvchi[] }>('tender_yetkazuvchilar_v1', { kompaniya_id: kompaniyaId });
+    ...(p.limit ? { limit: p.limit } : {}), ...(p.keyinId ? { keyin_id: p.keyinId } : {}) }, royxatlar('qatorlar'));
+export const tenderTafsilotOl = (kompaniyaId: number, rfqId: number) => oqi<TenderTafsilot & { ok: true }>('tender_tafsilot_v2', { kompaniya_id: kompaniyaId, rfq_id: rfqId },
+  { rfq: 'obyekt', ...royxatlar('qatorlar', 'takliflar', 'savollar', 'baholar', 'jurnal', 'buyurtmalar', 'fayllar') });
+export const tenderYetkazuvchilarOl = (kompaniyaId: number) => oqi<{ qatorlar: TenderYetkazuvchi[] }>('tender_yetkazuvchilar_v1', { kompaniya_id: kompaniyaId }, royxatlar('qatorlar'));
 export const tenderTahlilOl = (kompaniyaId: number, dan?: string | null, gacha?: string | null) =>
-  oqi<TenderTahlil>('tender_tahlil_v1', { kompaniya_id: kompaniyaId, ...(dan ? { dan } : {}), ...(gacha ? { gacha } : {}) });
+  oqi<TenderTahlil>('tender_tahlil_v1', { kompaniya_id: kompaniyaId, ...(dan ? { dan } : {}), ...(gacha ? { gacha } : {}) }, { jami: 'obyekt', holat_boyicha: 'obyekt', ...royxatlar('tenderlar', 'yetkazuvchilar') });
 
 /** Server tafsilotini taqqoslash/ball kutubxonasi turlariga o'tkazadi. Narxsiz qator taklifda yo'q (baza yozmaydi). */
 export function tafsilotTaqqoslashga(t: Pick<TenderTafsilot, 'qatorlar' | 'takliflar'>): { qatorlar: TQator[]; takliflar: TTaklif[] } {

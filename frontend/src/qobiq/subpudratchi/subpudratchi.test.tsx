@@ -1,11 +1,11 @@
 /** Subpudratchi ish joyi: holat, aniqlash, «Mening ishlarim», izohlar va ulashish sukuti. Ma'lumot sintetik. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ishHolati, tolanganJuftlar } from '../../lib/subpudratchi/ishHolati';
-import { subpudratchiIshJoyi } from './aniqlash';
+import { kozgusizSon, subpudratchiIshJoyi, useOzObyektSoni } from './aniqlash';
 import { profillar } from '../tomon/asbobProfil';
 import { MeningIshlarim } from './MeningIshlarim';
 import { SubEslatma, SubObyektsizKontekst } from './SubEslatma';
@@ -58,7 +58,47 @@ describe('subpudratchi ish joyi', () => {
   });
 });
 
+describe('ko‘zgu obyekt o‘z obyekti emas', () => {
+  const q = (oyna_obyekt_id: number | null, tomon: 'sp' | 'bp' = 'sp') => ({ tomon, oyna_obyekt_id });
+  it('kelishuvdan ochilgan obyektlar sanalmaydi, «Mening ishlarim» qoladi', () => {
+    expect(kozgusizSon([{ id: 5 }, { id: 6 }], [q(5), q(6), q(null)])).toBe(0);
+    expect(kozgusizSon([{ id: 5 }, { id: 8 }], [q(5), q(8, 'bp')])).toBe(1);
+    expect(subpudratchiIshJoyi([], [aloqa('subpudratchi')], kozgusizSon([{ id: 5 }], [q(5)]))).toBe(true);
+  });
+  function Son({ aloqalar }: { aloqalar: Aloqa[] }) { return <i data-testid="son">{useOzObyektSoni(9, [{ id: 5 }], aloqalar)}</i>; }
+  const royxat = { ok: true, qamrovlar: [{ id: 1, tomon: 'sp', usul: 'birlik', oyna_obyekt_id: 5 }] };
+  it('hook: subpudratchi aloqasida ro‘yxat o‘qiladi; aloqa bo‘lmasa so‘rov ketmaydi; xatoda avvalgidek sanaladi', async () => {
+    javoblar = { sub_qamrovlar: royxat };
+    qur(<Son aloqalar={[aloqa('subpudratchi')]} />);
+    await waitFor(() => expect(screen.getByTestId('son').textContent).toBe('0'));
+    cleanup(); vi.mocked(fetch).mockClear();
+    qur(<Son aloqalar={[aloqa('zakazchik')]} />);
+    expect(screen.getByTestId('son').textContent).toBe('1');
+    expect(vi.mocked(fetch).mock.calls.map((c) => String(c[0])).join()).not.toContain('sub_qamrovlar');
+    cleanup(); javoblar = { sub_qamrovlar: { ok: false, code: 'FUNKSIYA_YOQ' } };
+    qur(<Son aloqalar={[aloqa('subpudratchi')]} />);
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.map((c) => String(c[0])).join()).toContain('sub_qamrovlar'));
+    expect(screen.getByTestId('son').textContent).toBe('1');
+  });
+});
+
 describe('Mening ishlarim', () => {
+  it('kelishuv ishi: narxi yopiq xodimni bugungi ishga, rahbarni kelishuvga olib boradi; fakt ko‘rinadi; «kelishilmagan» deyilmaydi', async () => {
+    const asos = { aloqa_id: 1, obyekt_id: 7, obyekt_nom: 'Namuna obyekt', gc_nom: 'Namuna GC', nom: 'Suvoq', birlik: 'm2', hajm: 10, qabul_hajm: 0, kutilayotgan_hajm: 0, qoralama_hajm: 0 };
+    javoblar = {
+      sub_ishlarim: { ok: true, ishlar: [{ ...asos, id: 3, narx: null, narx_yopiq: true, qamrov_id: 21, oyna_obyekt_id: 40, oyna_qator_id: 400, fakt_hajm: 4, bugun_hajm: 1.5 },
+        { ...asos, id: 4, narx: 5, qamrov_id: 21, oyna_obyekt_id: 40, oyna_qator_id: 401 }] },
+      sub_aktlar: { ok: true, aktlar: [] }, sub_tolov: { ok: true, aktlar: [] },
+    };
+    qur(<MeningIshlarim kid={9} />);
+    const ish = await screen.findByTestId('mening-ish-3');
+    expect(ish.getAttribute('href')).toBe('/q/a/maydon?tab=bugun&obyekt=40');
+    expect(screen.getByTestId('mening-ish-4').getAttribute('href')).toBe('/q/a/subpudratchi?bolim=kelishuv&id=21');
+    expect(ish.textContent).toContain('narx sizga ochilmagan');
+    expect(ish.textContent).not.toContain('kelishilmagan');
+    expect(screen.getAllByTestId('mening-fakt')[0].textContent).toMatch(/4.*1,5/);
+    expect(screen.getAllByTestId('mening-holat').map((x) => x.textContent)).toEqual(['Bajarilmoqda', 'Topshirilgan']);
+  });
   it('obyekt, hajm, mening narxim, summa, holat va uch amal', async () => {
     javoblar = {
       sub_ishlarim: { ok: true, ishlar: [{ id: 3, aloqa_id: 1, obyekt_id: 7, obyekt_nom: 'Namuna obyekt', gc_nom: 'Namuna GC', nom: 'Suvoq', birlik: 'm2', hajm: 10, narx: 5, qabul_hajm: 0, kutilayotgan_hajm: 0, qoralama_hajm: 0 }] },
