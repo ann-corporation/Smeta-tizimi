@@ -1,6 +1,7 @@
 /** Imzolangan kelishuv: bitta rasm + bitta jumla, aktlar va to'lov muddatlari. Ikkala tomon bir xil raqamni ko'radi. */
 import { useEffect, useState } from 'react';
 import { DateText, Money, StatusBadge, sanaMatn, type HolatTusi } from '../../umumiy/ui/tizim';
+import { KafolatOgohi } from '../../components/shartnoma-liniya/KafolatOgohi';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { muddatSaqla, shartnomaBogla, type HisobKitob as Hk } from './api';
@@ -47,6 +48,7 @@ export default function HisobKitob({ kid, qamrovId, hk, jarayon, yangila }: { ki
       <JarayonChizigi j={jarayon} tomon={hk.tomon} />
       {sabab && <p className="m-0 text-[12.5px] text-text-mute">{sabab}</p>}
       <ShartlarXulosa s={hk.shartlar} />
+      {bp && hk.shartnoma && hk.shartlar?.retention_foiz !== 0 && <KafolatOgohi kompaniyaId={kid} shartnomaId={hk.shartnoma.id} />}
       <FoizTahrir kid={kid} hk={hk} yangila={yangila} />
       {bogKerak && boshqaradi && shartnomalar.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">

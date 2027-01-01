@@ -52,6 +52,25 @@ describe('uk-topshirish: yozuvlar', () => {
   });
 });
 
+describe('uk-topshirish: shartnoma boʻyicha kafolat nuqsoni', () => {
+  it('oʻqish: shartnoma yoki obyekt, ikkalasi birga emas', () => {
+    expect(ukOqishSorovi(q('kompaniya_id=7&kafolat_nuqson=1&shartnoma_id=12'))).toEqual({ rpc: 't2_bitim_nuqson_shartnoma_holat_v1', yuk: { p_kompaniya_id: 7, p_shartnoma_id: 12 } });
+    expect(ukOqishSorovi(q('kompaniya_id=7&kafolat_nuqson=1&obyekt_id=4'))).toEqual({ rpc: 't2_bitim_nuqson_shartnoma_obyekt_v1', yuk: { p_kompaniya_id: 7, p_obyekt_id: 4, p_limit: 200 } });
+    for (const s of ['kompaniya_id=7&kafolat_nuqson=1', 'kafolat_nuqson=1&obyekt_id=4', 'kompaniya_id=7&kafolat_nuqson=1&obyekt_id=4&shartnoma_id=12', 'kompaniya_id=7&kafolat_nuqson=1&shartnoma_id=x']) expect(typeof ukOqishSorovi(q(s))).toBe('string');
+  });
+  it('yozish: shartnoma, nom va muddat shart; actor va kompaniya tanadan olinmaydi', () => {
+    const y = { amal: 'kafolat_nuqson_yoz', operation_id: OP, shartnoma_id: 12, sarlavha: ' Tom oqadi ', muddat: '2027-06-01', p_actor_id: 1 };
+    expect(ukYozuvi(y)).toEqual({ rpc: 't2_bitim_nuqson_shartnoma_yoz_v1', yuk: { p_shartnoma_id: 12, p_obyekt_id: null, p_sarlavha: 'Tom oqadi', p_tavsif: null, p_joy: null, p_muddat: '2027-06-01', p_aniqlangan_sana: null, p_asos_ref: null, p_masul_nom: null, p_operation_id: OP } });
+    expect(ukYozuvi({ ...y, shartnoma_id: 0 })).toBe('shartnoma_id va operation_id kerak'); expect(ukYozuvi({ ...y, muddat: '' })).toBe('muddat kerak');
+    expect(ukYozuvi({ ...y, aniqlangan_sana: '01.06.2027' })).toBe('aniqlangan_sana notoʻgʻri'); expect(ukYozuvi({ ...y, obyekt_id: 'x' })).toBe('obyekt_id notoʻgʻri');
+  });
+  it('oʻtish: versiya shart', () => {
+    const o = { amal: 'kafolat_nuqson_otish', operation_id: OP, nuqson_id: 5, versiya: 2, holat: 'tasdiqlandi', hujjat_ref: 'Akt 7' };
+    expect(ukYozuvi(o)).toMatchObject({ rpc: 't2_bitim_nuqson_shartnoma_otish_v1', yuk: { p_nuqson_id: 5, p_kutilgan_versiya: 2, p_hujjat_ref: 'Akt 7', p_izoh: null } });
+    expect(ukYozuvi({ ...o, versiya: null })).toBe('nuqson_id, versiya va operation_id kerak'); expect(ukYozuvi({ ...o, holat: 'yopildi' })).toBe('holat notoʻgʻri');
+  });
+});
+
 describe('uk-topshirish: mehmon (taklif havolasi)', () => {
   const X = 'a'.repeat(64);
   it('begona amal — null; sessiya xeshi har soʻrovga qoʻshiladi, kompaniya/bitim ID mehmondan olinmaydi', () => {

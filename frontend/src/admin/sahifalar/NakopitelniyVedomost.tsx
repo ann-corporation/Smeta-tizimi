@@ -22,6 +22,7 @@ import type { Forma3Rekvizit } from '../../lib/forma3-export';
 import { ogohQatori } from '../zakazchik/bugun-yordam';
 import type { TolovOgohlantirish } from '../../api/t2-tomon';
 import { TolovDublikatEslatma } from '../buxgalteriya/TolovDublikatEslatma';
+import { KafolatOgohi } from '../../components/shartnoma-liniya/KafolatOgohi';
 import { eskirganYorliq, shartnomaSvodOl, sverkaXato, sverkaYozuvYoz, t2NakopitelniyToliq, tolovYoz, type NakopitelniyProgress, type NakopitelniyQator, type NakopitelniyDavr, type NakopitelniyJami, type SverkaYozuvTur } from '../../api/t2-nakopitelniy';
 import { shartnomaSvodi, somga, sverkaHisobla, sverkaMatniniOqi, tiyin, type F3Holat, type SvodShartnoma, type SverkaImportNatija, type TolovTur } from '../../lib/nakopitelniy-svod';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
@@ -839,6 +840,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
             </button>
           </div>
           {shakl.tur === 'tolov' && <TolovDublikatEslatma kid={companyId} shartnomaId={shartnomaId || null} summa={Math.abs(Number(shakl.summa))} sana={shakl.sana} tur={shakl.tolovTur} />}
+          {shakl.tur === 'tolov' && shakl.tolovTur === 'tolov' && !sh.asosiy && <KafolatOgohi kompaniyaId={companyId} shartnomaId={shartnomaId || null} />}
         </div>
 
         <div className="fz-panel">

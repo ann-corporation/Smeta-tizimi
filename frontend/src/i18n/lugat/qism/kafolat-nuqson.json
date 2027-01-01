@@ -1,0 +1,214 @@
+{
+ "Kafolat davrida {n} ta nuqson yopilmagan, {k} tasining muddati o‘tgan.": {
+  "ru": "В гарантийный период не закрыто дефектов: {n}, просрочено: {k}.",
+  "en": "{n} warranty defects are still open, {k} of them overdue."
+ },
+ "Kafolat davrida {n} ta nuqson yopilmagan.": {
+  "ru": "В гарантийный период не закрыто дефектов: {n}.",
+  "en": "{n} warranty defects are still open."
+ },
+ "Kafolat tugagandan keyin topilgan {n} ta nuqson ham ochiq.": {
+  "ru": "Ещё открыто дефектов, найденных после окончания гарантии: {n}.",
+  "en": "{n} defects found after the warranty ended are also open."
+ },
+ "Buyurtmachi va nazoratdan {n} ta yopilmagan zamechaniya bor.": {
+  "ru": "Незакрытых замечаний заказчика и надзора: {n}.",
+  "en": "{n} remarks from the client and supervisors are still open."
+ },
+ "Ba‘zi obyektlar sizga yopiq: bu son to‘liq emas.": {
+  "ru": "Часть объектов вам недоступна: число неполное.",
+  "en": "Some sites are closed to you, so this number is incomplete."
+ },
+ "Ushlanmani qaytarishdan oldin ko‘rib chiqing. To‘lov to‘silmaydi.": {
+  "ru": "Проверьте перед возвратом удержания. Оплата не блокируется.",
+  "en": "Review this before releasing the retention. The payment is not blocked."
+ },
+ "Buyurtmachi ushlanmani shu sabab ushlab turishi mumkin.": {
+  "ru": "Заказчик может задержать возврат удержания по этой причине.",
+  "en": "The client may hold back the retention because of this."
+ },
+ "Nuqsonlarni ochish": {
+  "ru": "Открыть дефекты",
+  "en": "Open defects"
+ },
+ "Kafolat nuqsonlari o‘qilmadi: ochiq nuqson bor-yo‘qligi noma‘lum.": {
+  "ru": "Гарантийные дефекты не прочитаны: есть ли открытые, неизвестно.",
+  "en": "Warranty defects could not be read, so it is unknown whether any are open."
+ },
+ "Tuzatilmoqda": {
+  "ru": "Устраняется",
+  "en": "Being fixed"
+ },
+ "Tuzatildi, tasdiq kutmoqda": {
+  "ru": "Устранено, ожидает подтверждения",
+  "en": "Fixed, awaiting confirmation"
+ },
+ "Tuzatishni boshlash": {
+  "ru": "Начать устранение",
+  "en": "Start fixing"
+ },
+ "Tuzatilganini tasdiqlash": {
+  "ru": "Подтвердить устранение",
+  "en": "Confirm the fix"
+ },
+ "Tuzatilganini o‘zingiz belgilagansiz. Tasdiqlay oladi: {kim}.": {
+  "ru": "Вы сами отметили устранение. Подтвердить могут: {kim}.",
+  "en": "You marked this as fixed yourself. It can be confirmed by: {kim}."
+ },
+ "Avval yakuniy qabul sanasini yozing. Qabulgacha topilgan kamchilik zamechaniya bo‘lib yoziladi.": {
+  "ru": "Сначала внесите дату окончательной приёмки. Недостатки до приёмки оформляются замечанием.",
+  "en": "Enter the final acceptance date first. Issues found before acceptance are recorded as remarks."
+ },
+ "Nuqson yakuniy qabuldan oldin topilgan: uni zamechaniya qilib yozing.": {
+  "ru": "Дефект найден до окончательной приёмки: оформите его замечанием.",
+  "en": "The defect was found before final acceptance: record it as a remark."
+ },
+ "Topilgan sana kelajakda bo‘lishi mumkin emas.": {
+  "ru": "Дата обнаружения не может быть в будущем.",
+  "en": "The date found cannot be in the future."
+ },
+ "Nuqsonni qisqa yozing (kamida 3 ta belgi).": {
+  "ru": "Кратко опишите дефект (не менее 3 знаков).",
+  "en": "Describe the defect briefly (at least 3 characters)."
+ },
+ "Tuzatish muddatini kiriting.": {
+  "ru": "Укажите срок устранения.",
+  "en": "Enter the deadline for the fix."
+ },
+ "Tuzatish muddati topilgan sanadan oldin bo‘lmaydi.": {
+  "ru": "Срок устранения не может быть раньше даты обнаружения.",
+  "en": "The deadline cannot be before the date found."
+ },
+ "Hujjat raqami va sanasini yozing (kamida 3 ta belgi).": {
+  "ru": "Укажите номер и дату документа (не менее 3 знаков).",
+  "en": "Enter the document number and date (at least 3 characters)."
+ },
+ "Sababini yozing (kamida 3 ta belgi).": {
+  "ru": "Укажите причину (не менее 3 знаков).",
+  "en": "Enter the reason (at least 3 characters)."
+ },
+ "Nuqson shu orada o‘zgargan. Ro‘yxat yangilandi, qayta tekshiring.": {
+  "ru": "Дефект за это время изменился. Список обновлён, проверьте ещё раз.",
+  "en": "The defect has changed meanwhile. The list is refreshed, please check again."
+ },
+ "Nuqson holati bunday o‘zgarmaydi. Ro‘yxat yangilandi.": {
+  "ru": "Так изменить статус дефекта нельзя. Список обновлён.",
+  "en": "The defect status cannot change this way. The list is refreshed."
+ },
+ "Shartnoma yoki nuqson topilmadi.": {
+  "ru": "Договор или дефект не найден.",
+  "en": "The contract or defect was not found."
+ },
+ "Kafolat tugagandan keyin topilgan": {
+  "ru": "Найден после окончания гарантии",
+  "en": "Found after the warranty ended"
+ },
+ "tuzatish muddati": {
+  "ru": "срок устранения",
+  "en": "fix by"
+ },
+ "Bildirilgan hujjat": {
+  "ru": "Документ с уведомлением",
+  "en": "Notice document"
+ },
+ "Yopilgan hujjat": {
+  "ru": "Документ о закрытии",
+  "en": "Closing document"
+ },
+ "Nuqson yozildi": {
+  "ru": "Дефект записан",
+  "en": "Defect recorded"
+ },
+ "Tuzatilgani qaysi hujjat bilan tasdiqlandi (dalolatnoma raqami va sanasi)?": {
+  "ru": "Каким документом подтверждено устранение (номер и дата акта)?",
+  "en": "Which document confirms the fix (act number and date)?"
+ },
+ "Nuqsonni yopish": {
+  "ru": "Закрыть дефект",
+  "en": "Close the defect"
+ },
+ "Nima tuzatilmagan?": {
+  "ru": "Что не устранено?",
+  "en": "What is not fixed?"
+ },
+ "Kafolat davri nuqsonlari": {
+  "ru": "Дефекты гарантийного периода",
+  "en": "Warranty period defects"
+ },
+ "Kafolat nuqsonlari o‘qilmadi": {
+  "ru": "Гарантийные дефекты не прочитаны",
+  "en": "Warranty defects could not be read"
+ },
+ "kafolat tugashi": {
+  "ru": "окончание гарантии",
+  "en": "warranty ends"
+ },
+ "hali qabul qilinmagan": {
+  "ru": "ещё не принят",
+  "en": "not accepted yet"
+ },
+ "Yakuniy qabul sanasi yozilmagan: kafolat davri boshlanmagan. Hozirgi kamchiliklar zamechaniya bo‘lib yoziladi.": {
+  "ru": "Дата окончательной приёмки не указана: гарантийный период не начался. Текущие недостатки оформляются замечаниями.",
+  "en": "The final acceptance date is not set, so the warranty has not started. Current issues are recorded as remarks."
+ },
+ "Nuqsonni buyurtmachi bildirgan, kompaniyamiz tuzatadi.": {
+  "ru": "О дефекте сообщил заказчик, устраняет наша компания.",
+  "en": "The client reported the defect and our company fixes it."
+ },
+ "Nuqsonni kompaniyamiz bildiradi, subpudratchi tuzatadi.": {
+  "ru": "О дефекте сообщает наша компания, устраняет субподрядчик.",
+  "en": "Our company reports the defect and the subcontractor fixes it."
+ },
+ "Joyi": {
+  "ru": "Место",
+  "en": "Location"
+ },
+ "Topilgan sana": {
+  "ru": "Дата обнаружения",
+  "en": "Date found"
+ },
+ "Xat yoki dalolatnoma (raqami, sanasi)": {
+  "ru": "Письмо или акт (номер, дата)",
+  "en": "Letter or act (number, date)"
+ },
+ "Tuzatadigan odam": {
+  "ru": "Кто устраняет",
+  "en": "Who fixes it"
+ },
+ "Nuqsonni saqlash": {
+  "ru": "Сохранить дефект",
+  "en": "Save defect"
+ },
+ "Ochiq nuqson yo‘q.": {
+  "ru": "Открытых дефектов нет.",
+  "en": "No open defects."
+ },
+ "Yopilganlarni yashirish": {
+  "ru": "Скрыть закрытые",
+  "en": "Hide closed"
+ },
+ "Yopilganlarni ko‘rsatish ({n})": {
+  "ru": "Показать закрытые ({n})",
+  "en": "Show closed ({n})"
+ },
+ "Shartnomaning {n} ta obyekti sizga yopiq, ularning nuqsonlari bu yerda ko‘rinmaydi.": {
+  "ru": "Объектов договора, недоступных вам: {n}. Их дефекты здесь не видны.",
+  "en": "{n} sites of this contract are closed to you, so their defects are not shown here."
+ },
+ "Kafolat nuqsoni": {
+  "ru": "Гарантийный дефект",
+  "en": "Warranty defect"
+ },
+ "Topshirish nuqsonlari": {
+  "ru": "Дефекты передачи",
+  "en": "Handover defects"
+ },
+ "Shartnoma bo‘yicha kafolat nuqsonlari": {
+  "ru": "Гарантийные дефекты по договору",
+  "en": "Contract warranty defects"
+ },
+ "Kafolat muddati tugayapti, yopilmagan nuqson bor": {
+  "ru": "Гарантия заканчивается, есть незакрытые дефекты",
+  "en": "The warranty is ending and defects are still open"
+ }
+}

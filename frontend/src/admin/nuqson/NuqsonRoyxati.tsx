@@ -16,9 +16,9 @@ import {
   type Kamchilik, type KamchilikHolat, type KamchilikManba, type KamchilikToplam,
 } from '../../lib/nuqson/royxat';
 
-const MANBA_NOMI: Record<KamchilikManba, string> = { remark: 'Zamechaniya', predpisaniya: 'Predpisaniya', lab: 'Laboratoriya', nuqson: 'Topshirish nuqsoni', hse: 'Mehnat muhofazasi' };
+const MANBA_NOMI: Record<KamchilikManba, string> = { remark: 'Zamechaniya', predpisaniya: 'Predpisaniya', lab: 'Laboratoriya', nuqson: 'Topshirish nuqsoni', kafolat: 'Kafolat nuqsoni', hse: 'Mehnat muhofazasi' };
 const HOLAT_NOMI: Record<KamchilikHolat, string> = { ochiq: 'Ochiq', tekshiruvda: 'Tuzatildi, tekshiruvda', yopilgan: 'Yopilgan', rad: 'Rad / bekor' };
-const MANBA_YETISHMAYDI = { eslatmalar: 'Zamechaniya va predpisaniyalar', nuqsonlar: 'Topshirish va kafolat nuqsonlari', hse: 'Mehnat muhofazasi choralari' } as const;
+const MANBA_YETISHMAYDI = { eslatmalar: 'Zamechaniya va predpisaniyalar', nuqsonlar: 'Topshirish nuqsonlari', kafolat: 'Shartnoma bo‘yicha kafolat nuqsonlari', hse: 'Mehnat muhofazasi choralari' } as const;
 
 function Qator({ k, bugun }: { k: Kamchilik; bugun: string }) {
   const kech = kechikkanmi(k, bugun);

@@ -208,6 +208,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'bitim') {
     if (method !== 'POST') return 'company.read';
     /* F7 yozish: yangi bitim / taklif — a'zolarni boshqarish huquqi (boss/admin); da'vo (talab) ham; kartalar — hujjat yozish. «Tomonmi» bazada. */
+    /* Kafolat davri nuqsoni: maydon, F-2 yoki sifat ishi (SQL egizagi: _t2_bitim_nuqson_shartnoma_yoza_v1). document.write laborant va yuristda ham bor. */
+    if (/^kafolat_nuqson_(yoz|otish)$/.test(String(b.amal))) return 'fakt.write|f2.prepare|quality.decide';
     return ['yangi', 'taklif', 'taklif_bekor', 'talab', 'mehmon_chiqar'].includes(String(b.amal)) ? 'company.member.manage' : 'document.write';
   }
   /* Hujjat aylanishi: qaror/qabul/o'qildi belgisi qatnashchi tomonda ham bo'ladi (inspektor, texnadzor) — rol bazada tekshiriladi. */

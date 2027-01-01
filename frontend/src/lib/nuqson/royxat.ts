@@ -2,19 +2,21 @@
  * kamchilik.ts - YAGONA KAMCHILIK RO'YXATI (punch list) uchun sof mantiq: tarmoq yo'q, DB yo'q, pul yo'q.
  * Yangi jadval yo'q: mavjud manbalar o'z o'qish funksiyalari bilan o'qiladi va bitta shaklga keltiriladi:
  *   - eslatmalar (t2_tomon_murojaat: remark / predpisaniya; texnadzor, buyurtmachi, muallif nazorati, laboratoriya avtomatik) -> 'remark' | 'predpisaniya' | 'lab'
- *   - UK topshirish / kafolat davridagi nuqsonlar (t2_bitim_nuqson) -> 'nuqson'
+ *   - UK topshirish / kafolat davridagi nuqsonlar (t2_bitim_nuqson, bitim qatori) -> 'nuqson'
+ *   - oddiy shartnoma bo'yicha yakuniy qabuldan keyingi nuqsonlar (o'sha jadval, shartnoma qatori) -> 'kafolat'
  * Nusxa ko'chirilmaydi, hech narsa yozilmaydi: yopish/javob berish asl modul orqali (havola `havola`).
  * Noma'lum maydon null (0 emas): foto soni noma'lum bo'lsa null.
  */
 import type { Eslatma } from '../../api/t2-nazorat';
 import type { Nuqson, Taraf } from '../bitim/uk-topshirish';
 import { tarafga } from '../bitim/uk-topshirish';
+import type { KafolatNuqson } from './kafolat';
 import type { TomonRol } from '../bitim/bitim';
 import { muddatHolati, type PredpisaniyaHolat } from '../nazorat/predpisaniya';
 import type { HseChora } from '../hse/kengaytma';
 
-export type KamchilikManba = 'remark' | 'predpisaniya' | 'lab' | 'nuqson' | 'hse';
-export const MANBALAR: readonly KamchilikManba[] = ['remark', 'predpisaniya', 'lab', 'nuqson', 'hse'];
+export type KamchilikManba = 'remark' | 'predpisaniya' | 'lab' | 'nuqson' | 'kafolat' | 'hse';
+export const MANBALAR: readonly KamchilikManba[] = ['remark', 'predpisaniya', 'lab', 'nuqson', 'kafolat', 'hse'];
 export type KamchilikHolat = 'ochiq' | 'tekshiruvda' | 'yopilgan' | 'rad';
 
 export type Kamchilik = {
@@ -43,7 +45,7 @@ export type Kamchilik = {
   havola: string;
 };
 
-export type ManbaNomi = 'eslatmalar' | 'nuqsonlar' | 'hse';
+export type ManbaNomi = 'eslatmalar' | 'nuqsonlar' | 'kafolat' | 'hse';
 export type YetishmaydiManba = { manba: ManbaNomi; sabab: string };
 export type KamchilikToplam = { royxat: Kamchilik[]; yetishmaydi: YetishmaydiManba[]; toliqEmas: boolean };
 
@@ -66,9 +68,11 @@ export function eslatmaDan(e: Eslatma, obyektId: number | null): Kamchilik {
   };
 }
 
+const nuqsonHolati = (h: Nuqson['holat']): KamchilikHolat => (h === 'bartaraf' ? 'tekshiruvda' : h === 'tasdiqlandi' ? 'yopilgan' : h === 'bekor' ? 'rad' : 'ochiq');
+
 /* ───── Bitim nuqsoni -> Kamchilik ───── */
 export function nuqsonDan(n: Nuqson, bitimRoli: TomonRol | null, obyektId: number | null): Kamchilik {
-  const holat: KamchilikHolat = n.holat === 'bartaraf' ? 'tekshiruvda' : n.holat === 'tasdiqlandi' ? 'yopilgan' : n.holat === 'bekor' ? 'rad' : 'ochiq';
+  const holat = nuqsonHolati(n.holat);
   const mening: Taraf | null = bitimRoli ? tarafga(bitimRoli) : null;
   return {
     kalit: `bitim_nuqson:${n.id}`, manba: 'nuqson', obyektId, joy: n.joy ?? null, qatorId: null, qatorMatn: null,
@@ -76,6 +80,17 @@ export function nuqsonDan(n: Nuqson, bitimRoli: TomonRol | null, obyektId: numbe
     masul: n.masul_nom ?? null,
     holat, menga: mening ? n.masul_tomon === mening : null, muhimlik: null,
     havola: `/admin/bitimlar?bitim=${n.bitim_id ?? ''}`,
+  };
+}
+
+/* ───── Shartnoma bo'yicha kafolat nuqsoni -> Kamchilik ───── */
+export function kafolatDan(n: KafolatNuqson): Kamchilik {
+  return {
+    kalit: `bitim_nuqson:${n.id}`, manba: 'kafolat', obyektId: n.obyekt_id, joy: n.joy, qatorId: null, qatorMatn: null,
+    sarlavha: n.sarlavha, matn: n.tavsif, fotoSoni: null, bildirgan: n.bildirgan_nom || null, sana: kun(n.aniqlangan_sana), muddat: kun(n.muddat), masul: n.masul_nom,
+    // Pudratchi biz bo'lgan shartnomada biz tuzatamiz; subpudrat shartnomasida subpudratchi.
+    holat: nuqsonHolati(n.holat), menga: n.yonalish === 'debitor', muhimlik: null,
+    havola: `/admin/shartnoma-liniya?shartnoma=${n.shartnoma_id}&kafolat=1`,
   };
 }
 

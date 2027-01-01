@@ -8,10 +8,10 @@ const boshqaBitimNuqson = { ...nuqson, id: 6, bitim_id: 99 };
 const bitim = { id: 4, mening_rolim: 'ijrochi', obyektlar: [{ id: 9, nom: 'A' }] };
 
 /** URL bo'yicha javob beruvchi soxta fetch. */
-function fetchOrnat(j: { tomon?: Javob; bitimlar?: Javob; nuqsonlar?: Javob }) {
+function fetchOrnat(j: { tomon?: Javob; bitimlar?: Javob; nuqsonlar?: Javob; kafolat?: Javob }) {
   const f = vi.fn(async (url: string) => {
     const u = String(url);
-    const d = u.startsWith('/api/tomon') ? j.tomon : u.includes('nuqsonlar=1') ? j.nuqsonlar : j.bitimlar;
+    const d = u.startsWith('/api/tomon') ? j.tomon : u.includes('kafolat_nuqson=1') ? j.kafolat ?? { ok: false, code: 'FUNKSIYA_YOQ', error: 'yoqilmagan' } : u.includes('nuqsonlar=1') ? j.nuqsonlar : j.bitimlar;
     return { status: 200, text: async () => JSON.stringify(d ?? { ok: false, error: 'yoq' }), json: async () => d ?? { ok: false, error: 'yoq' } } as unknown as Response;
   });
   vi.stubGlobal('fetch', f);
@@ -56,6 +56,16 @@ describe('kamchiliklarOl', () => {
     expect(r.royxat).toHaveLength(1);
   });
 
+  it('shartnoma kafolat nuqsoni yagona ro‘yxatga tushadi; o‘qilmasa aytiladi, serverda yoqilmagan bo‘lsa jim', async () => {
+    const asos = { tomon: { ok: true, natija: { eslatmalar: [eslatma] } }, bitimlar: { ok: true, bitimlar: [bitim] }, nuqsonlar: { ok: true, nuqsonlar: [nuqson] } };
+    const kaf = { id: 70, shartnoma_id: 12, yonalish: 'debitor', obyekt_id: 9, sarlavha: 'Tom oqadi', aniqlangan_sana: '2026-12-01', muddat: '2026-12-05', holat: 'jarayonda', versiya: 2, bildirgan_nom: 'DUK', kechikkan: true };
+    fetchOrnat({ ...asos, kafolat: { ok: true, nuqsonlar: [kaf] } });
+    expect((await kamchiliklarOl(3, 9)).royxat.find((k) => k.manba === 'kafolat')).toMatchObject({ kalit: 'bitim_nuqson:70', holat: 'ochiq', menga: true, havola: '/admin/shartnoma-liniya?shartnoma=12&kafolat=1' });
+    fetchOrnat({ ...asos, kafolat: { ok: true, nuqsonlar: [{ ...kaf, holat: 'boshqa' }] } });
+    expect((await kamchiliklarOl(3, 9)).yetishmaydi.map((y) => y.manba)).toEqual(['kafolat']); // buzuq qator jimgina tushib qolmaydi
+    fetchOrnat(asos); expect((await kamchiliklarOl(3, 9)).yetishmaydi).toEqual([]);
+  });
+
   it('hamma manba ruxsatsiz: HTTP_403 kodli xato', async () => {
     fetchOrnat({ tomon: { ok: false, error: 'ruxsat yo‘q' }, bitimlar: { ok: false, error: 'ruxsat yo‘q' }, nuqsonlar: { ok: false, error: 'ruxsat' } });
     await expect(kamchiliklarOl(3, 9)).rejects.toMatchObject({ code: 'HTTP_403' });
@@ -72,14 +82,14 @@ describe('kesh', () => {
     const f = fetchOrnat({ tomon: { ok: true, natija: { eslatmalar: [eslatma] } }, bitimlar: { ok: true, bitimlar: [bitim] }, nuqsonlar: { ok: true, nuqsonlar: [nuqson] } });
     await Promise.all([kamchiliklarKeshdan(3, 9, 1000), kamchiliklarKeshdan(3, 9, 2000)]);
     await kamchiliklarKeshdan(3, 9, 30_000);
-    expect(f).toHaveBeenCalledTimes(3);
+    expect(f).toHaveBeenCalledTimes(4); // eslatmalar, bitimlar, bitim nuqsonlari, kafolat nuqsonlari
     await kamchiliklarKeshdan(3, 9, 70_000);
-    expect(f).toHaveBeenCalledTimes(6);
+    expect(f).toHaveBeenCalledTimes(8);
     kamchilikKeshiniTozala();
     fetchOrnat({ tomon: { ok: true }, bitimlar: { ok: true }, nuqsonlar: { ok: true } });
     await expect(kamchiliklarKeshdan(3, 10, 1)).rejects.toThrow();
     const g = fetchOrnat({ tomon: { ok: true, natija: { eslatmalar: [] } }, bitimlar: { ok: true, bitimlar: [] }, nuqsonlar: { ok: true, nuqsonlar: [] } });
     await kamchiliklarKeshdan(3, 10, 2);
-    expect(g).toHaveBeenCalledTimes(3);
+    expect(g).toHaveBeenCalledTimes(4);
   });
 });

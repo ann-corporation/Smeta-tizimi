@@ -7,11 +7,13 @@ import { useEffect, useState } from 'react';
 import { eslatmalarOl } from './t2-nazorat';
 import { bitimlarOl } from './t2-bitim';
 import { nuqsonlarOl } from './t2-uk-topshirish';
+import { obyektKafolatNuqsonlari } from './t2-kafolat-nuqson';
 import { hseKengaytmaOl, hseQollanmagan } from './t2-hse';
-import { birlashtir, eslatmaDan, hseChoraDan, nuqsonDan, type Kamchilik, type KamchilikToplam, type YetishmaydiManba } from '../lib/nuqson/royxat';
+import { birlashtir, eslatmaDan, hseChoraDan, kafolatDan, nuqsonDan, type Kamchilik, type KamchilikToplam, type YetishmaydiManba } from '../lib/nuqson/royxat';
 
 const ESLATMA_LIMIT = 200; // t2_tomon_eslatmalar_v1 yuqori chegarasi (tomon.ts)
 const NUQSON_LIMIT = 100;  // t2_bitim_nuqsonlar_v1 chegarasi
+const KAFOLAT_LIMIT = 200; // t2_bitim_nuqson_shartnoma_obyekt_v1 (uk-topshirish.ts)
 
 const xatoMatni = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -20,10 +22,11 @@ export async function kamchiliklarOl(kompaniyaId: number, obyektId: number): Pro
   const qismlar: Kamchilik[][] = [];
   let toliqEmas = false;
 
-  const [esl, bit, nuq] = await Promise.all([
+  const [esl, bit, nuq, kaf] = await Promise.all([
     eslatmalarOl(kompaniyaId, { obyektId }).catch((e: unknown) => ({ ok: false as const, error: xatoMatni(e) })),
     bitimlarOl(kompaniyaId, obyektId).catch((e: unknown) => ({ ok: false as const, error: xatoMatni(e) })),
     nuqsonlarOl(kompaniyaId).catch((e: unknown) => ({ ok: false as const, error: xatoMatni(e) })),
+    obyektKafolatNuqsonlari(kompaniyaId, obyektId),
   ]);
 
   if (esl.ok && Array.isArray((esl.natija as { eslatmalar?: unknown } | null)?.eslatmalar)) {
@@ -39,7 +42,13 @@ export async function kamchiliklarOl(kompaniyaId: number, obyektId: number): Pro
     if (nuq.natija.length >= NUQSON_LIMIT) toliqEmas = true;
   } else yetishmaydi.push({ manba: 'nuqsonlar', sabab: !bit.ok ? bit.error : !nuq.ok ? nuq.error : '' });
 
-  if (yetishmaydi.length === 2) {
+  // Bazada hali yoqilmagan bo'lsa jim (bu manba hali yo'q); boshqa xato «yetishmaydi» bo'lib aytiladi.
+  if (kaf.ok) {
+    qismlar.push(kaf.natija.map(kafolatDan));
+    if (kaf.natija.length >= KAFOLAT_LIMIT) toliqEmas = true;
+  } else if (kaf.code !== 'FUNKSIYA_YOQ') yetishmaydi.push({ manba: 'kafolat', sabab: kaf.error });
+
+  if (qismlar.length === 0) {
     // Hech narsa o'qilmadi: xato sifatida ko'tariladi (bo'sh ro'yxat «kamchilik yo'q» bo'lib ko'rinmasin).
     throw Object.assign(new Error(yetishmaydi[0].sabab), { code: /403|ruxsat/i.test(yetishmaydi[0].sabab) ? 'HTTP_403' : undefined });
   }

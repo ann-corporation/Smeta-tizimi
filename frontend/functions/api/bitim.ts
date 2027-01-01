@@ -75,6 +75,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   let code = '';
   try { code = (JSON.parse(text) as { code?: string }).code ?? ''; } catch { /* matn emas */ }
   if (code === '42501') return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
+  if (code === 'PGRST202') return { status: 503, body: { ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu qism serverda hali yoqilmagan' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };
 }
@@ -84,7 +85,7 @@ const mtn = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max
 const objekt = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v).length <= 6000 ? v : null);
 /** Yaratish tomoni (yangi bitim, taklif) hozircha superadmin eshigi orqasida (egasi 08.12); BITIM_YOZISH_HAMMA=1 hammaga ochadi. */
 const YARATISH = new Set(['yangi', 'taklif', 'taklif_bekor', 'mehmon_chiqar']);
-const KOD_HOLAT: Record<string, number> = { TOPILMADI: 404, RUXSAT_YOQ: 403, SIZ_EMAS: 403, LIMIT: 429, ALLAQACHON: 409, TOMON_BAND: 409, O_ZI_TOMON: 409 };
+const KOD_HOLAT: Record<string, number> = { TOPILMADI: 404, RUXSAT_YOQ: 403, DOIRA_YOQ: 403, VERSIYA_ESKIRGAN: 409, OPERATION_ID_BAND: 409, OZI_TUZATGAN: 403, SIZ_EMAS: 403, LIMIT: 429, ALLAQACHON: 409, TOMON_BAND: 409, O_ZI_TOMON: 409 };
 
 /** Sof: POST amali -> RPC nomi va yuk (actor/kompaniya tashqarida qo'shiladi) yoki xato matni. `token` — taklif uchun oldindan hosil qilingan xesh. */
 export function bitimYozuvi(b: Yuk, tokenX: string | null, sessiyaX: string | null): { rpc: string; yuk: Yuk } | string {

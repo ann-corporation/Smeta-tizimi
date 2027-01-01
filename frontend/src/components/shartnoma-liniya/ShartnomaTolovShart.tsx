@@ -9,6 +9,7 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { pulMatni } from '../../lib/format-yagona';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { KafolatOgohi } from './KafolatOgohi';
 import { useAmalId } from './useAmalId';
 import { shartnomaHisobiOl, tolovParamOl, tolovParamYoz, yakuniyQabulOl, yakuniyQabulYoz, type ShartNatija, type ShartYozish } from '../../api/t2-tolov-shart';
 import {
@@ -64,13 +65,14 @@ function Qator({ nom, izoh, katak, kalit }: { nom: string; izoh?: string; katak:
   );
 }
 
-function Hisob({ h }: { h: ShartnomaHisob }) {
+function Hisob({ h, ogoh }: { h: ShartnomaHisob; ogoh: ReactNode }) {
   const daraja = DARAJA[h.baza]();
   return (
     <section aria-label={t('Ushlanma va avans hisobi')} data-testid="shart-hisob">
       <h5 className="m-0 mb-1 text-[12.5px] font-semibold">{t('Ushlanma va avans hisobi')} <span className="font-normal text-text-mute">({t('server hisobi')})</span></h5>
       <Qator kalit="ushlanma" nom={t('Ushlangan jami')} izoh={daraja} katak={ushlanmaJamiKatak(h)} />
       <Qator kalit="qaytarish" nom={t('Shundan qaytarish vaqti kelgan')} izoh={daraja} katak={qaytarishVaqtiKatak(h)} />
+      {h.retentionFoiz !== 0 && ogoh}
       <Qator kalit="avans" nom={t('Berilgan avans')} izoh={t('QQS bilan')} katak={avansKatak(h)} />
       <Qator kalit="zachet" nom={t('Zachot qilingan avans')} izoh={t('QQS bilan')} katak={zachetKatak(h)} />
       <Qator kalit="qoldiq" nom={t('Avans qoldig‘i')} izoh={t('QQS bilan')} katak={avansQoldiqKatak(h)} />
@@ -192,7 +194,7 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
           {!hisob && <div className="skel h-24 rounded-md" aria-busy="true" />}
           {hisob?.ok === false && <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Hisob ko‘rsatilmadi')}: {xatoMatni(hisob)}</p>}
           {hisob?.ok && hisob.data == null && <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Bu shartnoma to‘lov zanjirida yo‘q (faol emas yoki to‘lov yo‘nalishi belgilanmagan).')}</p>}
-          {hisob?.ok && hisob.data != null && <Hisob h={hisob.data} />}
+          {hisob?.ok && hisob.data != null && <Hisob h={hisob.data} ogoh={<KafolatOgohi kompaniyaId={kompaniyaId} shartnomaId={shartnomaId} />} />}
 
           <section aria-label={t('Yakuniy qabul')} data-testid="shart-qabul">
             <h5 className="m-0 mb-1 text-[12.5px] font-semibold">{t('Yakuniy qabul')}</h5>
