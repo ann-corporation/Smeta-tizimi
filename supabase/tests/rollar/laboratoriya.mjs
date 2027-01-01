@@ -82,6 +82,28 @@ await rolSinovi('laboratoriya', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
     taqiq("laboratoriya o'z protokolini o'zi qabul qila olmaydi", await lBoss.yubor(T, { amal: 'qaror', taqdim_id: p9.taqdim_id, qaror: 'qabul' })); mumkin('pudratchi rahbari protokolni qabul qiladi', await boss.yubor(T, { amal: 'qaror', taqdim_id: p9.taqdim_id, qaror: 'qabul' }));
   });
 
+  await qadam("so'ralmagan «mos emas» protokol aktni to'xtatmaydi", async () => {
+    const A2 = mumkin('PTO ikkinchi aktni tuzadi', await pto.yoz('aosr_yoz_v2', { obyekt_id: S.o, malumot: { raqam: 'A-2', ish_nomi: 'Gidroizolyatsiya', boshlanish_sana: '2026-12-01', tugash_sana: '2026-12-05' } })).id;
+    const yukla = async (raqam, natija = 'mos_emas', x = {}) => mumkin(`laboratoriya so'ralmagan protokol yuklaydi (${raqam}, ${natija})`, await lBoss.yubor(L, { amal: 'protokol_yukla', aloqa_id: al, hamkor_obyekt_id: S.o, aosr_id: A2, sinov_turi: 'boshqa', namuna: 'Kub', natija, protokol_raqam: raqam, protokol_sana: '2026-12-21', xulosa: 'Xulosa matni', maydon: { tavsif: 'Zichlik' }, document_ids: [await fayl('L', raqam + '.pdf')], operation_id: crypto.randomUUID(), ...x }));
+    const tosiq = async () => mumkin('akt sinov holati', await ol(pto, 'aosr_lab', { aosr_id: A2 })).bloklangan; const bog = async () => (await one('select count(*)::int n from t2_lab_protokol_bog where aosr_id = $1', [A2])).n;
+    const qaror = (q, b) => boss.yubor(T, { amal: 'qaror', taqdim_id: q.taqdim_id, qaror: b, izoh: b === 'qabul' ? undefined : 'Bu sinovni so‘ramaganmiz' });
+    const p1 = await yukla('S-1'); teng("qabul qilinmagan: akt to'silmagan, ilova yo'q", [await tosiq(), await bog()], [false, 0]); rost('predpisaniya bor, lekin aktga bog\'lanmagan', (await one('select aosr_id a from t2_tomon_murojaat where id = $1', [p1.predpisaniya_id])).a === null);
+    mumkin('pudratchi rad etadi', await qaror(p1, 'rad')); teng("rad etilgach ham to'siq yo'q", [await tosiq(), await bog(), (await sorovH(p1.id)).a], [false, 0, null]);
+    const p2 = await yukla('S-2'); mumkin('pudratchi qabul qiladi', await qaror(p2, 'qabul')); teng("qabul qilingan «mos emas» to'sadi, ilova bog'landi", [await tosiq(), await bog()], [true, 1]); radKod('akt yuborilmaydi', await uz(A2), 'LAB_MOS_EMAS');
+    const p3 = await yukla('S-3', 'mos', { asl_sorov_id: p2.id, sinov_turi: undefined }); teng("mos qayta sinov ochadi", await tosiq(), false); mumkin('pudratchi qayta sinovni rad etadi', await qaror(p3, 'rad')); teng("rad etilgan qayta sinov aslini yopmaydi", await tosiq(), true);
+    const p4 = await yukla('S-4', 'mos', { asl_sorov_id: p2.id, sinov_turi: undefined }); mumkin('ikkinchisini qabul qiladi', await qaror(p4, 'qabul')); teng("akt ochiq", await tosiq(), false);
+    const ozgartir = async (p, raqam, natija, xulosa = 'O‘zgardi') => { mumkin(`laboratoriya ${raqam} natijasini «${natija}» ga o'zgartiradi`, await lBoss.yubor(L, { amal: 'natija', murojaat_id: p.id, versiya: (await sorovH(p.id)).versiya, natija, protokol_raqam: raqam, protokol_sana: '2026-12-21', xulosa, maydon: { tavsif: 'Zichlik' }, document_ids: [] })); return { id: p.id, taqdim_id: (await one('select taqdim_id t from t2_lab_sinov_sorov where murojaat_id = $1', [p.id])).t }; };
+    const taqdimH = async (id) => (await one('select holat h from t2_tomon_taqdim where id = $1', [id])).h; const majburiy = async (id, n) => (await one('select public._t2_lab_aosr_majburiy_v1($1, $2) a', [id, n])).a;
+    const p5 = await ozgartir(p4, 'S-4', 'mos_emas'); teng("yangi natija qabul qilinmaguncha majburiy emas (asl S-2 esa yana to'sadi)", [await majburiy(p4.id, 'mos_emas'), await tosiq()], [null, true]);
+    teng('eski taqdim qaytarildi, yangisi pudratchida turibdi', [p5.taqdim_id !== p4.taqdim_id, await taqdimH(p4.taqdim_id), await taqdimH(p5.taqdim_id)], [true, 'qaytarilgan', 'yuborilgan']); radKod("eskisiga qaror yo'q", await qaror(p4, 'rad'), 'HOLAT');
+    mumkin("pudratchi o'zgargan natijani qabul qiladi", await qaror(p5, 'qabul')); teng("endi u ham majburiy", Number(await majburiy(p4.id, 'mos_emas')), Number(A2));
+    // Qabul qilingan yomon natija «noma'lum» ga aylantirilsa ham, o'sha o'zgarish rad etilsa ham to'saveradi.
+    const p6 = await ozgartir(p2, 'S-2', 'nomalum'); teng("«mos emas» -> «noma'lum»: to'siq qoladi", [await tosiq(), Number(await majburiy(p2.id, 'nomalum'))], [true, Number(A2)]); mumkin("pudratchi o'zgarishni rad etadi", await qaror(p6, 'rad')); teng("rad etilgan o'zgarish eski qabulni bekor qilmaydi", [await tosiq(), Number((await sorovH(p2.id)).a)], [true, Number(A2)]);
+    // Ko'rib chiqilmagan «mos» qayta sinovni laboratoriya qaytarib olsa asl to'siq qaytadi.
+    const oldS = await ozgartir(p5, 'S-4', 'mos'); mumkin('qabul', await qaror(oldS, 'qabul')); const p7 = await yukla('S-7', 'mos', { asl_sorov_id: p2.id, sinov_turi: undefined }); teng('zanjir ochiq', await tosiq(), false);
+    const p8 = await ozgartir(p7, 'S-7', 'mos', 'Xulosa aniqlandi'); teng("izohi o'zgarsa ham qayta topshiriladi", [await taqdimH(p7.taqdim_id), await taqdimH(p8.taqdim_id)], ['qaytarilgan', 'yuborilgan']); mumkin('laboratoriya qaytarib oladi', await lBoss.yubor(T, { amal: 'taqdim_qaytar', taqdim_id: p8.taqdim_id, sabab: 'Xato fayl' })); teng("qaytarilgan qayta sinov hisobga o'tmaydi", (await one('select aosr_id a from t2_lab_sinov_sorov where murojaat_id = $1', [p7.id])).a, null);
+  });
+
   // ── 7. laboratoriyaga yopiq narsalar
   const lb = [(await lBoss.ol(T, { bolim: 'obyektlar' })).j, (await lBoss.ol(T, { bolim: 'bugun' })).j]; rost("laboratoriya rahbariga ham shartnoma, F-2 va qarz summasi ko'rinmaydi", lb.every((x) => x.ok) && lb[0].natija?.every((x) => x.shartnoma == null && x.f2 == null) && lb[1].obyektlar?.every((x) => x.shartnoma_summa == null && x.qarz == null && x.f2 == null), lb);
   taqiq('pudratchi smetasi yopiq', await lBoss.jadval('t2_qator', `obyekt_id=eq.${S.o}`)); teng('filtr aylantirilsa ham kelmaydi', (await lBoss.jadval('t2_qator', `obyekt_id=in.(${S.o})`)).j.qatorlar ?? [], []); taqiq('obyekt moliyasi yopiq', await lBoss.ol('/api/object-financials', { obyektlar: S.o }));
@@ -89,5 +111,5 @@ await rolSinovi('laboratoriya', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
   taqiq("laboratoriya F-2 ni ko'ra olmaydi", await lBoss.ol(T, { bolim: 'f2_tekshiruv', akt_id: S.f2 })); taqiq('laborant pudratchi nomidan fakt yoza olmaydi', await men.yoz('fakt_yoz_v2', { obyekt_id: S.o, sana: '2026-12-10', qatorlar: [{ qator_id: S.ishA.id, hajm: 1 }] }));
   taqiq('aloqa to\'xtatilsa begona nomidan davom etolmaydi', await begona.yubor(T, { amal: 'holat', aloqa_id: al, harakat: 'davom' })); mumkin("pudratchi aloqani to'xtatadi", await boss.yubor(T, { amal: 'holat', aloqa_id: al, harakat: 'toxtatish', sabab: 'Sinov' }));
   radKod("to'xtatilgan aloqada yangi so'rov yo'q", await pto.yubor(L, sr), 'HOLAT'); teng("to'xtatilganda obyektlar yopiladi", (await ol(men, 'obyektlar')).j.obyektlar, []);
-  teng("sinovlar soni: 3 so'rov + 1 yuklangan", (await sql('select murojaat_id from t2_lab_sinov_sorov')).length, 4);
+  teng("sinovlar soni: 3 so'rov + 6 yuklangan", (await sql('select murojaat_id from t2_lab_sinov_sorov')).length, 9);
 });

@@ -390,7 +390,7 @@ private fun AcceptDialog(d: NaryadDetail, last: QabulUi?, vm: NaryadViewModel, o
                     Text(l.nom, style = MaterialTheme.typography.titleSmall)
                     Text(stringResource(R.string.dl_nar_accept_line, formatQty(l.hajm), formatQty(l.bajarilgan), l.birlik), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(values[l.id].orEmpty(), { values[l.id] = it; bad = false }, suffix = { Text(l.birlik) }, singleLine = true,
-                        isError = bad && acceptVolume(values[l.id].orEmpty()) == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                        isError = bad && acceptValue(l, values[l.id].orEmpty()) == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                 }
                 if (bad) Text(stringResource(R.string.dl_nar_e_volume), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 last?.code?.let { Text(acceptError(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
@@ -398,7 +398,7 @@ private fun AcceptDialog(d: NaryadDetail, last: QabulUi?, vm: NaryadViewModel, o
         },
         confirmButton = {
             TextButton(enabled = !busy, modifier = Modifier.heightIn(min = TouchTarget), onClick = {
-                val parsed = d.lines.associate { it.id to acceptVolume(values[it.id].orEmpty()) }
+                val parsed = d.lines.associate { it.id to acceptValue(it, values[it.id].orEmpty()) }
                 if (parsed.values.any { it == null }) bad = true
                 else scope.launch {
                     val a = context.fragmentActivity()

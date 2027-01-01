@@ -110,7 +110,7 @@ test.describe('maydon yo‘li telefonda', () => {
 
   test('5. imzosiz qabul yopiq; usta va brigadir imzolaydi', async ({ page, k, S }) => {
     await kir(k, 'K', 'prorab', '/admin/hr?tab=brigada'); await page.getByRole('link', { name: 'Qabul va hisoblash' }).first().click();
-    const h = page.getByTestId('naryad-imzo-holati'); await expect(h).toContainText('Usta: imzo kutilmoqda'); await expect(h).toContainText('Brigadir: imzo kutilmoqda');
+    const h = page.getByTestId('naryad-imzo-holati'); await expect(h).toContainText('Usta: imzo kutilmoqda'); await expect(h).toContainText(/Brigadir Sinov K brigadir: imzo kutilmoqda/);
     await expect(page.getByRole('button', { name: 'Qabul qilish (prorab)' })).toBeDisabled(); await h.scrollIntoViewIfNeeded(); await surat(page, 'prorab-imzo-kutadi'); await sigadi(page);
     for (const rol of ['usta', 'brigadir']) {
       await kir(k, 'K', rol, '/admin/bugun'); await page.getByRole('button', { name: 'Sinov obyekt' }).click();
