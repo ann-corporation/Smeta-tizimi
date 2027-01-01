@@ -23,5 +23,5 @@ export default defineConfig({
     viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
     baseURL: ASOS, timezoneId: 'Asia/Tashkent', trace: 'retain-on-failure', serviceWorkers: 'block',
   },
-  webServer: { command: `node e2e/tashqi/server.mjs ${PORT}`, cwd: '../..', url: `${ASOS}/__sinov/sahna.json`, reuseExistingServer: !process.env.CI, timeout: 240_000, stdout: 'pipe' },
+  webServer: { command: `node e2e/tashqi/server.mjs ${PORT}`, cwd: '../..', url: `${ASOS}/__sinov/kirish?komp=B&rol=tayyor`, reuseExistingServer: !process.env.CI, timeout: 240_000, stdout: 'pipe' },
 });

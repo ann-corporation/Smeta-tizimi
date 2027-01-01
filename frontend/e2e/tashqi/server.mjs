@@ -41,4 +41,5 @@ const pl = shart(await K('boss', T, { amal: 'planyorka_saqla', obyekt_id: S.o, s
 shart(await K('boss', T, { amal: 'planyorka_yakunla', id: pl.id, versiya: pl.versiya }), 'planyorka yakun');
 await sql('update t2_topshiriq set muddat = $1 where id in (select topshiriq_id from t2_planyorka_band where planyorka_id = $2)', [kun(-2), pl.id]);
 G.env.HAMKOR_YOZISH = process.env.HAMKOR_YOZISH ?? '0';
+S.B.u.tayyor = S.B.u.boss; // playwright.config.ts shu odam kira olishini kutadi: server sahna to'lmasdan oldin tinglay boshlaydi
 console.log('TASHQI SINOV SERVERI: ' + s.asos);

@@ -87,6 +87,10 @@ describe('NativOyna (A pane)', () => {
     await vi.waitFor(() => expect(screen.getByTestId('haqiqiy-yol').textContent).toBe('/q/a/fakt?obyekt=7'));
     expect(screen.queryByTestId('nativ-sarlavha')).toBeNull();
   });
+  it('tomonning o‘z nomi (ozNom) sahifa nomidan ustun: bankda «Buyurtmachi kabineti» yozilmaydi', () => {
+    render(<Q boshlash={qobiqYoliga('/admin/zakazchik')}><NativOyna sarlavha="Buyurtmachi kabineti" ozNom="Sizga ochilgan obyektlar" /></Q>);
+    expect(screen.getByTestId('nativ-nom').textContent).toBe('Sizga ochilgan obyektlar');
+  });
   it('ro‘yxatda yo‘q yo‘l — iframe zaxirasi (oyna ichida, o‘sha manzil bilan)', async () => {
     render(<Q boshlash={qobiqYoliga('/admin/tashkilot?obyekt=5')}><NativOyna sarlavha="Tashkilot" /></Q>);
     expect((await screen.findByTestId('zaxira-iframe')).getAttribute('src')).toBe('/admin/tashkilot?obyekt=5');

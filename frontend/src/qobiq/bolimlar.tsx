@@ -335,7 +335,7 @@ export function AsbobYoli() {
         <div className="min-h-0 flex-1">
           <SubObyektsizKontekst.Provider value={!!eslatma}>
             <Suspense fallback={<SahifaYuklanmoqda />}>
-              <NativOyna sarlavha={nomi} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} oldin={<YolBoshi />} keyin={sevimliSahifa && <SevimliTugma uid={uid} kid={kid} sahifa={sevimliSahifa} />} />
+              <NativOyna sarlavha={nomi} ozNom={sahifa ? asbobNomi(sahifa.kalit, tomonProfili) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} oldin={<YolBoshi />} keyin={sevimliSahifa && <SevimliTugma uid={uid} kid={kid} sahifa={sevimliSahifa} />} />
             </Suspense>
           </SubObyektsizKontekst.Provider>
         </div>
