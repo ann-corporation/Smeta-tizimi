@@ -207,10 +207,6 @@
   "ru": "Гарантийные дефекты по договору",
   "en": "Contract warranty defects"
  },
- "Kafolat muddati tugayapti, yopilmagan nuqson bor": {
-  "ru": "Гарантия заканчивается, есть незакрытые дефекты",
-  "en": "The warranty is ending and defects are still open"
- },
  "Obyekti ko‘rsatilmagan {n} ta ochiq zamechaniya ham bor: shu shartnomanikimi, tekshiring.": {
   "ru": "Есть ещё открытые замечания без привязки к объекту: {n}. Проверьте, относятся ли они к этому договору.",
   "en": "There are also {n} open remarks with no object set: check whether they belong to this contract."
