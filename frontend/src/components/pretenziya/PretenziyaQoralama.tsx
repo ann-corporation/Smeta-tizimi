@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
-import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { toast } from '../../umumiy/ui/Toast';
 import { JAVOBGARLAR, JAVOBGAR_NOMI, type Javobgar, type MProstoy } from '../../lib/quruvchi/maydon';
 import { r3 } from '../../lib/quruvchi/umumiy';
@@ -13,7 +12,7 @@ import { pretenziyaManbaOl, pretenziyaYarat, type PretenziyaNatija } from '../..
 import { qarshiTomonlar, sukutJavobgar, yagonaQarshi, type ManbaShartnoma, type PretenziyaManba } from '../../lib/pretenziya/model';
 import { toxtashMatni } from '../../lib/pretenziya/xat';
 import { useAmalId } from '../shartnoma-liniya/useAmalId';
-import { Maydon, kirish, tugma, xatoMatni } from './umumiy';
+import { Maydon, kirish, tugma, usePretenziyaYozadi, xatoMatni } from './umumiy';
 
 const CHEGARA = 200; // server bir amalda 200 tagacha dalil oladi
 
@@ -26,7 +25,7 @@ export function PretenziyaQoralama({ kompaniyaId, obyektId, obyektNom, toxtash }
   const [band, setBand] = useState(false);
   const [tayyor, setTayyor] = useState<{ id: number; shartnomaId: number } | null>(null);
   const op = useAmalId();
-  const yozadi = useRuxsat('document.write'); // qoralama yozolmaydigan odamga tugma ham, so'rov ham yo'q
+  const yozadi = usePretenziyaYozadi(); // qoralama yozolmaydigan odamga tugma ham, so'rov ham yo'q
   const bor = useMemo(() => JAVOBGARLAR.filter((j) => toxtash.some((q) => q.javobgar === j)), [toxtash]);
 
   useEffect(() => {
@@ -60,7 +59,7 @@ export function PretenziyaQoralama({ kompaniyaId, obyektId, obyektNom, toxtash }
     <section className="rounded-md border border-border p-2" aria-label={t('Pretenziya qoralamasi')} data-testid="pretenziya-qoralama">
       {!m && <div className="skel h-16 rounded-md" aria-busy="true" />}
       {m && !m.ok && <p role="alert" className="m-0">{xatoMatni(m)}</p>}
-      {m?.ok && !m.data.yozish && <p className="m-0">{t('Pretenziya yozish uchun hujjat yozish huquqi kerak.')}</p>}
+      {m?.ok && !m.data.yozish && <p className="m-0">{t('Pretenziya yozish uchun shartnomani yuritish huquqi kerak.')}</p>}
       {m?.ok && m.data.yozish && m.data.shartnomalar.length === 0 && <p className="m-0">{t('Obyekt shartnomaga bog‘lanmagan: pretenziya shartnoma bo‘yicha yoziladi.')} <Link className="text-accent underline" to="/admin/shartnoma-liniya">{t('Shartnomalarni ochish')}</Link></p>}
       {m?.ok && m.data.yozish && m.data.shartnomalar.length > 0 && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

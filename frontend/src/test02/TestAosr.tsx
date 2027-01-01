@@ -101,6 +101,7 @@ import { SorovlarRoyxati } from '../admin/laboratoriya/SorovlarRoyxati';
 import { aosrSinovHolatiOl, type AosrSinovHolati } from '../api/t2-lab-sorov';
 import { aosrSinovMatni } from '../lib/laboratoriya/sinov-maslahat';
 import { ZanjirChizigi } from '../admin/components/ZanjirChizigi';
+import { AktIshTanlash } from './AktIshTanlash';
 
 const ROL_NOMI: Record<string, string> = {
   smo: 'Qurilish-montaj tashkiloti (СМО)', subpudratchi: 'Subpudratchi', bosh_pudratchi: 'Bosh pudratchi',
@@ -164,7 +165,9 @@ export default function TestAosr() {
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [saqlashXato, setSaqlashXato] = useState<string | null>(null);
   /** Hozirgina saqlangan akt: ro'yxat yangilangach ko'rsatiladi va fokuslanadi. */
-  const [saqlandi, setSaqlandi] = useState<{ id: number; raqam: string } | null>(null);
+  const [saqlandi, setSaqlandi] = useState<{ id: number; raqam: string; bogsiz?: boolean } | null>(null);
+  /** «Saqlash» yangi aktga ish tanlanmagani uchun to'xtadi: forma ishni so'raydi. */
+  const [ishSorov, setIshSorov] = useState(false);
   /** Yangi yaratilgan akt id si — ro'yxatdan o'qilishi bilan ochiladi. */
   const ochiladi = useRef<number | null>(null);
   const [faqatAktsiz, setFaqatAktsiz] = useState(false);
@@ -236,7 +239,8 @@ export default function TestAosr() {
       void Promise.all([sbQatorMetaOl(obyektId), sbAosrBogOl(kompaniyaId, aq.map((x) => x.id)), sbAosrBogHajmOl(kompaniyaId, aq.map((x) => x.id))]).then(([m, b, h]) => { setQatorMeta(m); setBog(b); setBogHajm(h); });
       setProtokollar(yaxshi(p) ? p.qatorlar ?? [] : []);
       void aosrSinovHolatiOl(kompaniyaId, obyektId).then((s) => setSinovHolat(new Map((s.ok ? s.natija : []).map((x) => [x.aosr_id, x] as const))));
-      setBelgilangan(new Set());
+      /* Qayta o'qish (ierarxiya kech keldi, ilova yangilandi) belgini o'chirmaydi: aks holda akt ishsiz saqlanardi. Faqat ro'yxatdan chiqib ketgan ish olinadi. */
+      if (yaxshi(c)) setBelgilangan((s) => { const bor = new Set((c.qatorlar ?? []).map((x) => x.qator_id)); const n = [...s].filter((x) => bor.has(x)); return n.length === s.size ? s : new Set(n); });
       void taqdimlarOl(kompaniyaId, { yonalish: 'yuborilgan' }).then((q) => setYuborilgan(aosrTaqdimHolatlari(q.ok ? q.natija : [])));
     }).catch(() => {
       if (raqam !== oqishRaqam.current) return;
@@ -251,7 +255,7 @@ export default function TestAosr() {
     oqishRaqam.current++;
     ochiladi.current = null;
     setYuklandi(false); setForma(null); setPForma(null); setSaqlandi(null);setOqishXato({ akt: false, ish: false, lab: false });
-    setAktlar([]); setCoverage([]); setProtokollar([]); setQatorMeta([]);
+    setAktlar([]); setCoverage([]); setProtokollar([]); setQatorMeta([]); setBelgilangan(new Set()); setIshSorov(false);
   }, [obyektId, kompaniyaId]);
   useEffect(() => { if (!ierarxiyaYuklanmoqda) yukla(); }, [obyektId, kompaniyaId, ierarxiyaYuklanmoqda]);
 
@@ -382,7 +386,7 @@ export default function TestAosr() {
       loyiha_tashkiloti: oxirgi?.loyiha_tashkiloti ?? '', chetlanishlar: 'Нет', komissiya: oxirgiKomissiya(),
       ...(q.length ? qoralamaTanlangandan(q) : {}),
     };
-    setForma(asos); setAktToldi(null);
+    setForma(asos); setAktToldi(null); setIshSorov(false);
     if (!q.length || !kompaniyaId || !obyektId) return;
     try {
       const ids = q.map((c) => c.qator_id);
@@ -419,12 +423,17 @@ export default function TestAosr() {
   const formaOchiq = forma !== null;
   useEffect(() => { if (formaOchiq) document.getElementById('aosr-akt-forma')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); }, [formaOchiq]);
 
-  const saqla = async () => {
+  const almash = (id: number) => setBelgilangan((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  const saqla = async (ishsiz = false) => {
     if (!forma || !obyektId || !kompaniyaId) return;
     if (!String(forma.ish_nomi ?? '').trim()) { toast(t('Ish nomini kiriting'), 'warn'); return; }
     const sanaXato = aosrSanaXatosi({ sana: forma.sana, boshlanish_sana: forma.boshlanish_sana, tugash_sana: forma.tugash_sana });
     if (sanaXato) { toast(t(AOSR_SANA_XATO_MATNI[sanaXato]), 'warn'); return; }
-    /* Saqlashdan oldingi tekshiruvlar: to'smaydi, so'raydi. */
+    /* Yangi akt ishsiz jim saqlanmaydi: avval ish so'raladi. Eski aktlarga tegilmaydi (ro'yxatda belgisi bor). */
+    if (!forma.id && !belgilangan.size && !ishsiz) { setIshSorov(true); toast(t('Akt qaysi smeta ishiga yozilayotganini tanlang'), 'warn'); return; }
+    if (ishsiz && !(await tasdiqSora({ sarlavha: t('Ishga bog‘lamasdan saqlash'), matn: t('Akt reestrda «Smeta ishiga bog‘lanmagan» bo‘lib turadi va hech qaysi ishni yopmaydi. Keyin ulash mumkin.'), tasdiqMatni: t('Bog‘lamasdan saqlash') }))) return;
+    /* Saqlashdan oldingi tekshiruvlar: to'smaydi, so'raydi. Bog'lanadigan ishlar shu yerda qotiriladi. */
     const bogIdlar = forma.id ? bog.get(forma.id) ?? [] : Array.from(belgilangan);
     const smeta = await qatorSmetaHajmlariOl(bogIdlar);
     const ogoh = saqlashOgohlari({
@@ -443,16 +452,19 @@ export default function TestAosr() {
       setSaqlashXato(xato); toast(xato, 'danger'); return;
     }
     // Yangi akt belgilangan ishlardan yaratilgan bo'lsa — ularni darhol bog'laymiz.
-    if (!id && r.id && belgilangan.size) {
-      const b = await aktgaBogla(kompaniyaId, r.id, bogYozuvlari(malumot.ish_tavsifi, Array.from(belgilangan), coverage));
+    let bogsiz = !id && !bogIdlar.length;
+    if (!id && r.id && bogIdlar.length) {
+      const b = await aktgaBogla(kompaniyaId, r.id, bogYozuvlari(malumot.ish_tavsifi, bogIdlar, coverage));
       if (b.ok && b.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(b.hajmsizSabab) }), 'warn');
-      if (!b.ok) toast(t('Akt saqlandi, lekin ishlar bog‘lanmadi: {x}', { x: b.error || t('Xato') }), 'warn');
-      else await dalilniBiriktir(kompaniyaId, r.id, Array.from(belgilangan), await dalilManbaOl(kompaniyaId, obyektId));
+      if (!b.ok) { bogsiz = true; toast(t('Akt saqlandi, lekin ishlar bog‘lanmadi: {x}', { x: b.error || t('Xato') }), 'warn'); }
+      else await dalilniBiriktir(kompaniyaId, r.id, bogIdlar, await dalilManbaOl(kompaniyaId, obyektId));
     }
-    setSaqlanmoqda(false);
-    toast(t('✓ Akt saqlandi'), 'ok');
+    setSaqlanmoqda(false); setIshSorov(false);
+    if (!bogsiz) toast(t('✓ Akt saqlandi'), 'ok');
+    /* Bog'lash o'tmagan bo'lsa belgi qoladi: ochilgan aktga «Ochiq aktga ulash» bilan darrov ulanadi. */
+    if (!id && !bogsiz) setBelgilangan(new Set());
     const yangiId = id ?? r.id;
-    setSaqlandi(yangiId ? { id: yangiId, raqam: String(malumot.raqam ?? '') } : null);
+    setSaqlandi(yangiId ? { id: yangiId, raqam: String(malumot.raqam ?? ''), bogsiz } : null);
     ochiladi.current = !id && yangiId ? yangiId : null;
     setForma(null);
     yukla();
@@ -728,6 +740,7 @@ export default function TestAosr() {
     if (!r.ok) { toast(r.error || t('Xato'), 'danger'); return; }
     toast(t('✓ {n} ta ish ulandi', { n: yangi.length }), 'ok');
     if (r.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(r.hajmsizSabab) }), 'warn');
+    setBelgilangan(new Set()); setSaqlandi((x) => (x?.bogsiz ? null : x));
     yukla();
   };
 
@@ -913,7 +926,7 @@ export default function TestAosr() {
         )}
         {varaq === 'akt' && zanjirOchiq && kompaniyaId && obyektId && (
           <AosrZanjir kompaniyaId={kompaniyaId} obyektId={obyektId} coverage={coverage} qatorMeta={qatorMeta} tanlangan={belgilangan} aktlar={aktlar}
-            onYopish={() => setZanjirOchiq(false)} onTayyor={() => { setZanjirOchiq(false); yukla(); }} />
+            onYopish={() => setZanjirOchiq(false)} onTayyor={() => { setZanjirOchiq(false); setBelgilangan(new Set()); yukla(); }} />
         )}
         {varaq === 'akt' && kompaniyaId && <AosrSvodPanel kompaniyaId={kompaniyaId} />}
         {varaq === 'akt' && aktTayyor && kompaniyaId && obyektId && (
@@ -956,7 +969,7 @@ export default function TestAosr() {
                 {korinadiganIshlar.map((c) => (
                   <label key={c.qator_id} className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-surface-2"
                     style={c.yashirin && !c.akt_bor && !resursKatmi(c.kat) ? { boxShadow: 'inset 3px 0 0 var(--warn)' } : undefined}>
-                    <input type="checkbox" checked={belgilangan.has(c.qator_id)} onChange={() => setBelgilangan((s) => { const n = new Set(s); if (n.has(c.qator_id)) n.delete(c.qator_id); else n.add(c.qator_id); return n; })} className="h-4 w-4" />
+                    <input type="checkbox" checked={belgilangan.has(c.qator_id)} onChange={() => almash(c.qator_id)} className="h-4 w-4" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px] text-text" title={c.nom ?? ''}>{c.nom}</div>
                       <div className="text-[11.5px] text-text-mute">{c.kod} · {c.kat} · {c.fakt_hajm} {c.birlik}</div>
@@ -987,7 +1000,7 @@ export default function TestAosr() {
               </div>
               {kompaniyaId && obyektId ? <div className="px-4 pt-3"><AosrImzoPanel kompaniyaId={kompaniyaId} obyektId={obyektId} yangilanish={aktlar.length} onYangila={yukla} onAktOch={(id) => { const x = aktlar.find((q) => q.id === id); if (x) setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat }); }} /></div> : null}
               {saqlandi && (!forma || forma.id === saqlandi.id) && (
-                <div className="fz-note fz-note--info mx-4 mt-3" role="status" data-testid="aosr-saqlandi"><CheckCircle2 /><span>{t('✓ Akt № {r} saqlandi', { r: saqlandi.raqam })}{yuklanmoqda ? ' · ' + t('ro‘yxat yangilanmoqda…') : ''}</span>
+                <div className={`fz-note ${saqlandi.bogsiz ? 'fz-note--warn' : 'fz-note--info'} mx-4 mt-3`} role="status" data-testid="aosr-saqlandi">{saqlandi.bogsiz ? <AlertTriangle /> : <CheckCircle2 />}<span>{saqlandi.bogsiz ? t('Akt № {r} saqlandi, lekin smeta ishiga bog‘lanmagan. Ishni belgilab, «Ochiq aktga ulash»ni bosing.', { r: saqlandi.raqam }) : t('✓ Akt № {r} saqlandi', { r: saqlandi.raqam })}{yuklanmoqda ? ' · ' + t('ro‘yxat yangilanmoqda…') : ''}</span>
                   <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm ml-auto" aria-label={t('Xabarni yopish')} onClick={() => setSaqlandi(null)}><X /></button></div>
               )}
               {forma ? (
@@ -1002,6 +1015,7 @@ export default function TestAosr() {
                     </div>
                   </div>
                   <AosrTekshiruvPaneli topilmalar={forma.id ? tekshiruv.akt.get(forma.id) ?? [] : aosrTekshir({ ...forma, id: 0, boglangan_ish_soni: undefined, pdf_url: null, generator_akt_id: null }, { ...tekshiruvKontekst, bogQatorlar: undefined }).filter((x) => x.daraja !== 'malumot')} />
+                  {!forma.id && <AktIshTanlash ishlar={ishCoverage} nomlar={coverage} tanlangan={belgilangan} onAlmash={almash} soralgan={ishSorov && !belgilangan.size} oqilmadi={oqishXato.ish} band={saqlanmoqda} onIshsiz={() => void saqla(true)} />}
                   {(barqaror.current?.yet.size ?? 0) > 0 ? (
                     <div className="fz-note fz-note--warn flex-col items-stretch gap-1" role="status" data-testid="aosr-yetishmaydi-banner">
                       <span className="font-medium">{t('{n} ta maydon yetishmaydi', { n: yetKalit.size })}</span>
@@ -1133,7 +1147,9 @@ export default function TestAosr() {
                           </div>
                           <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11.5px] text-text-mute">
                             <span>{t(TUR_NOMI[a.tur])}</span><span>·</span><span>{a.sana ?? t('sana yo‘q')}</span>
-                            <span className="fz-chip">{t('{n} ish', { n: a.boglangan_ish_soni })}</span>
+                            {a.holat !== 'bekor' && a.boglangan_ish_soni === 0
+                              ? <span className="fz-chip fz-chip--warn" data-testid="aosr-bogsiz" title={t('Akt hech qaysi smeta ishini yopmaydi. Aktni oching, ishni belgilang va «Ochiq aktga ulash»ni bosing.')}>{t('Smeta ishiga bog‘lanmagan')}</span>
+                              : <span className="fz-chip">{t('{n} ish', { n: a.boglangan_ish_soni })}</span>}
                             <span className={`fz-chip ${a.protokol_soni ? 'fz-chip--accent' : ''}`}>{t('{n} protokol', { n: a.protokol_soni })}</span>
                             {tartibMeta.get(a.id)?.razdel.nom && <span className="min-w-0 break-words md:truncate" title={tartibMeta.get(a.id)?.razdel.nom}>{tartibMeta.get(a.id)?.razdel.nom}</span>}
                             {a.holat !== 'bekor' && (sifat.get(a.id) ?? []).length > 0 && (

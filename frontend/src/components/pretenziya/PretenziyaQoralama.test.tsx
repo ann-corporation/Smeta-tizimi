@@ -30,7 +30,7 @@ describe('kechikishdan pretenziya qoralamasi', () => {
   it('bir nechta shartnoma — oldindan tanlanmaydi; shartnomasiz, ruxsatsiz va yoqilmagan holatlar aytiladi', async () => {
     const s = manbaNamuna().shartnomalar[0]; m.manba.mockResolvedValue(ok(manbaNamuna({ shartnomalar: [s, { ...s, id: 10, raqam: 'T-10' }] }))); chiz(); expect((await screen.findByLabelText('Shartnoma') as HTMLSelectElement).value).toBe(''); cleanup();
     m.manba.mockResolvedValue(ok(manbaNamuna({ shartnomalar: [] }))); chiz(); expect(await screen.findByText(/Obyekt shartnomaga bog‘lanmagan/)).toBeTruthy(); cleanup();
-    m.manba.mockResolvedValue(ok(manbaNamuna({ yozish: false }))); chiz(); expect(await screen.findByText(/hujjat yozish huquqi kerak/)).toBeTruthy(); cleanup();
+    m.manba.mockResolvedValue(ok(manbaNamuna({ yozish: false }))); chiz(); expect(await screen.findByText(/shartnomani yuritish huquqi kerak/)).toBeTruthy(); cleanup();
     m.manba.mockResolvedValue({ ok: false, code: 'FUNKSIYA_YOQ', error: 'x' }); chiz(); expect((await screen.findByRole('alert')).textContent).toContain('hali yoqilmagan');
   });
   it('200 tadan ko‘p yozuv jimgina kesilmaydi', async () => {

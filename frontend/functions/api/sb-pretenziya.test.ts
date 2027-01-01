@@ -13,7 +13,7 @@ import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-
 /** Pretenziya shlyuzi: ruxsat (yurist yozadi, summa yozmaydi), oq ro'yxat, egalik, actor sessiyadan, FUNKSIYA_YOQ. */
 const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key', SESSIYA_KALIT: 'k'.repeat(32) };
 const OP = '33333333-3333-4333-8333-333333333333';
-type Rol = 'yurist' | 'bugalter' | 'kuzatuvchi' | 'haydovchi' | 'usta' | 'brigadir' | 'omborchi' | 'mexanik' | 'rahbar' | 'pto';
+type Rol = 'yurist' | 'bugalter' | 'kuzatuvchi' | 'haydovchi' | 'usta' | 'brigadir' | 'omborchi' | 'mexanik' | 'rahbar' | 'pto' | 'prorab' | 'boss' | 'laborant' | 'ekspert' | 'loyihachi' | 'mehnat_muhofaza';
 afterEach(() => { vi.unstubAllGlobals(); otaKeshTozala(); vakolatKeshTozala(); ilovaKeshTozala(); });
 
 async function chaqir(qaysi: 'sb' | 'sb-yoz', body: unknown, { rol = 'yurist' as Rol, status = 200, egasi = 17 } = {}) {
@@ -59,6 +59,18 @@ describe('ruxsat', () => {
       for (const b of soro) { const { res, rpc, json } = await chaqir('sb', { kompaniya_id: 17, ...b }, { rol }); expect(rpc).toHaveLength(0); expect(res.status).toBe(403); expect(json).toMatchObject({ ok: false, code: 'PERMISSION_DENIED' }); }
     }
     for (const rol of ['yurist', 'bugalter', 'rahbar', 'pto'] as const) for (const b of soro) expect((await chaqir('sb', { kompaniya_id: 17, ...b }, { rol })).rpc).toHaveLength(1);
+  });
+  it.each(['laborant', 'ekspert', 'loyihachi', 'mehnat_muhofaza'] as const)('%s: document.write bor, lekin pretenziyani o‘qimaydi ham, yozmaydi ham', async (rol) => {
+    expect(ROLE_PERMISSIONS[rol]).toContain('document.write');
+    for (const b of [{ soro: 'shartnoma_pretenziya_royxat_v1', shartnoma_id: 9 }, { soro: 'shartnoma_pretenziya_royxat_v1' }, { soro: 'shartnoma_pretenziya_ol_v1', id: 5 }, { soro: 'shartnoma_pretenziya_manba_v1', obyekt_id: 4 }]) {
+      const { res, rpc, json } = await chaqir('sb', { kompaniya_id: 17, ...b }, { rol }); expect(rpc).toHaveLength(0); expect(res.status).toBe(403); expect(json.code).toBe('PERMISSION_DENIED');
+    }
+    for (const b of [YANGI, { ...HOLAT, holat_amal: 'yop', sabab: 'x' }, { ...HOLAT, amal: 'shartnoma_pretenziya_dalil_v1', olish: [3], sabab: 'x' }, SUMMA]) {
+      const { res, rpc, json } = await chaqir('sb-yoz', b, { rol }); expect(rpc).toHaveLength(0); expect(res.status).toBe(403); expect(json.code).toBe('PERMISSION_DENIED');
+    }
+  });
+  it.each(['boss', 'pto', 'prorab', 'yurist'] as const)('%s: qayd, holat va dalil yozadi', async (rol) => {
+    for (const b of [YANGI, { ...HOLAT, holat_amal: 'yop', sabab: 'x' }, { ...HOLAT, amal: 'shartnoma_pretenziya_dalil_v1', olish: [3], sabab: 'x' }]) expect((await chaqir('sb-yoz', b, { rol })).rpc).toHaveLength(1);
   });
   it('pretenziya yoki shartnoma boshqa kompaniyaniki — RPC chaqirilmaydi', async () => {
     for (const b of [YANGI, { ...HOLAT, holat_amal: 'yop', sabab: 'x' }]) { const { res, rpc } = await chaqir('sb-yoz', b, { egasi: 18 }); expect(res.status).toBe(403); expect(rpc).toHaveLength(0); }

@@ -106,7 +106,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   /* Ushlanma/avans/kafolat parametrlari (20270208001300) va yakuniy qabul sanasi (20270303163000). */
   shartnoma_tolov_param_v1: 'financial.write',
   shartnoma_tolov_qabul_yoz_v1: 'financial.write',
-  /* Pretenziyalar (20270303164200): yuridik qayd — document.write (yurist); summa — faqat financial.write. RPC ham shuni tekshiradi. */
+  /* Pretenziyalar (20270303164200): yuridik qayd — document.write, USTIGA shartnomani yuritish huquqi yoki yurist (lib/pretenziya/ruxsat, sb-yoz.ts); summa — faqat financial.write. RPC ham shuni tekshiradi. */
   shartnoma_pretenziya_saqla_v1: 'document.write', shartnoma_pretenziya_holat_v1: 'document.write', shartnoma_pretenziya_dalil_v1: 'document.write',
   shartnoma_pretenziya_summa_v1: 'financial.write',
   /* Uy sotish (20261124000000): RPC ham aynan shu capability ni tekshiradi. */
