@@ -93,7 +93,10 @@ export async function eksportYigish(env: EksportEnv, kompaniyaId: number, chiqar
 
   const obyektIds: number[] = []; const aktIds: number[] = [];
   const k = kompaniyaId;
-  await oddiy(SPECLAR.obyektlar, SPECLAR.obyektlar.filtr(k), (q) => obyektIds.push(Number(q.id)));
+  // Namuna (uydirma) obyekt eksportga kirmaydi: smetasi va F-2 qoralamasi haqiqiy hujjatlar jadvalida jamlanib ketmasin.
+  const namunalar = (await b.oqi(`t2_obyekt?select=id&kompaniya_id=eq.${k}&namuna=is.true&limit=${ID_PARTIYA}`)).map((q) => Number(q.id)).filter(Number.isSafeInteger);
+  const namunasiz = namunalar.length ? `&obyekt_id=not.in.(${namunalar.join(',')})` : '';
+  await oddiy(SPECLAR.obyektlar, `${SPECLAR.obyektlar.filtr(k)}&namuna=is.false`, (q) => obyektIds.push(Number(q.id)));
   // Smeta: obyekt bo'yicha (t2_qator.obyekt_id indeksli), faqat faol versiya
   await faylYoz(SPECLAR.smeta.fayl, SPECLAR.smeta.varaq, SPECLAR.smeta.ustunlar, async (yoz) => {
     for (const o of obyektIds) {
@@ -101,7 +104,7 @@ export async function eksportYigish(env: EksportEnv, kompaniyaId: number, chiqar
       for await (const sah of sahifalar(b, SPECLAR.smeta.jadval, SPECLAR.smeta.ustunlar, `obyekt_id=eq.${o}&versiya_holat=eq.faol`)) for (const q of sah) await yoz(SPECLAR.smeta.ustunlar.map((u) => katak(q[u])));
     }
   });
-  await oddiy(SPECLAR.f2_aktlar, SPECLAR.f2_aktlar.filtr(k), (q) => aktIds.push(Number(q.id)));
+  await oddiy(SPECLAR.f2_aktlar, SPECLAR.f2_aktlar.filtr(k) + namunasiz, (q) => aktIds.push(Number(q.id)));
   await faylYoz(SPECLAR.f2_qatorlar.fayl, SPECLAR.f2_qatorlar.varaq, SPECLAR.f2_qatorlar.ustunlar, async (yoz) => {
     for (let i = 0; i < aktIds.length && !b.tugadi; i += AKT_PARTIYA) {
       const ids = aktIds.slice(i, i + AKT_PARTIYA).join(',');
@@ -132,7 +135,7 @@ export async function eksportYigish(env: EksportEnv, kompaniyaId: number, chiqar
   const eslatma = ['QURAI — kompaniya maʼlumotlari eksporti', `Kompaniya ID: ${k}`, `Vaqt (UTC): ${new Date().toISOString()}`, '',
     ...Object.entries(natija.fayllar).map(([n, s]) => `${n}: ${s} qator`), '',
     natija.qisqartirilgan ? `DIQQAT: eksport TOʻLIQ EMAS — ${natija.sabab}. Qolganini qoʻllab-quvvatlashdan soʼrang.` : 'Eksport toʼliq.',
-    'Smeta qatorlari: faqat faol versiya. Sirlar (parol, token, sessiya) eksportga kiritilmaydi.'].join('\n');
+    'Smeta qatorlari: faqat faol versiya. Namuna (uydirma) obyekt kiritilmagan. Sirlar (parol, token, sessiya) eksportga kiritilmaydi.'].join('\n');
   const e = new ZipDeflate('_ESLATMA.txt'); zip.add(e); e.push(new TextEncoder().encode(eslatma), true);
   zip.end();
   await kutish;

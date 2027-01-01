@@ -16,12 +16,12 @@ export function kamchilikOynasiniOch(matn: string): void {
 
 /** LRV daraxtidan bitta ham bo'lim/ish/resurs chiqmadi - import bloklanadi, sababi aniq ko'rsatiladi. */
 export function bosDaraxtXabari(): string {
-  return t('Fayldan bitta ham ish qatori o‘qilmadi, shuning uchun smeta yuklanmaydi. Fayl tuzilishi bizga ma’lum emas bo‘lishi mumkin — «Kamchilik ayting» tugmasi bilan faylni yuboring, tez orada tuzatamiz.');
+  return t('Fayldan bitta ham ish qatori o‘qilmadi, shuning uchun smeta yuklanmaydi. Ish va hajmlar jadvali bor faylni tanlang; fayl to‘g‘ri bo‘lsa, «Kamchilik ayting» tugmasi bilan xabar bering.');
 }
 
 /** Import yakunida 0 qator yozilgan - muvaffaqiyat emas. */
 export function nolQatorXabari(): string {
-  return t('Import 0 ta qator yozdi — smeta yuklanmadi, podval yozilmadi. «Kamchilik ayting» tugmasi bilan faylni yuboring.');
+  return t('Smeta yozilmadi: serverga bitta ham qator tushmadi. Yuklash tugmasini yana bosing; takrorlansa, «Kamchilik ayting» tugmasi bilan xabar bering.');
 }
 
 export function nolQatorMi(qatorSoni: number | null | undefined): boolean {

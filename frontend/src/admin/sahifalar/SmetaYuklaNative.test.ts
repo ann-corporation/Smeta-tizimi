@@ -566,7 +566,8 @@ describe('smeta paket fayl tanlovi', () => {
 
   it('ZIP/XLSX parser xatosini texnik kodsiz operator xabariga aylantiradi', () => {
     const error = spreadsheetReadError('smeta.xlsx', new Error('XLSX_NOT_A_ZIP: End-of-central-directory record not found'));
-    expect(error.message).toContain('haqiqiy Excel workbook emas');
+    expect(error.message).toContain('«smeta.xlsx»');
+    expect(error.message).toContain('haqiqiy Excel fayli emas');
     expect(error.message).not.toContain('XLSX_NOT_A_ZIP');
     expect(error.message).not.toContain('End-of-central-directory');
   });

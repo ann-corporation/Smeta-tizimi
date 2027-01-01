@@ -16,7 +16,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BEPUL, BONUS_TOKEN, HUJJAT_NARXLARI, TOKEN_SOM } from '../src/components/public-entry/narxlar.ts';
+import { BEPUL, BONUS_TOKEN, HUJJAT_NARXLARI, TOKEN_SOM, sonFormat } from '../src/components/public-entry/narxlar.ts';
 import { sotuvCopy } from '../src/components/public-entry/sotuv-copy.ts';
 
 const ILDIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -230,42 +230,42 @@ ${matn.trimEnd()}
 
 /* ───────── Narx sahifasi ───────── */
 const NARX = {
-  uz: { title: "QURAI narxlari: bepul 1000 token, ixtiyoriy reja", h1: "QURAI narxlari: bepul boshlang, keyin reja yoki token bilan", desc: "QURAI narxlari: ro'yxatdan o'tganda bepul 1000 token; xohlasangiz oylik yoki yillik reja (shaxsiy yoki kompaniya), qo'shimcha tokenlar alohida. Qaysi amal necha token turishi jadvali.", crumb: 'Narxlar',
-    lead: `Ro'yxatdan o'tganingizda ${BONUS_TOKEN} token bepul beriladi, karta kerak emas. Xohlasangiz keyin oylik yoki yillik reja olasiz.`,
+  uz: { title: "QURAI narxlari: bepul boshlash, hujjat va token narxi", h1: "QURAI narxlari: bepul boshlang, keyin reja yoki token bilan", desc: "QURAI narxlari: telefon tasdiqlangach bepul 1000 token; xohlasangiz oylik yoki yillik reja (shaxsiy yoki kompaniya), qo'shimcha tokenlar alohida. Qaysi amal necha token turishi jadvali.", crumb: 'Narxlar',
+    lead: `Ro'yxatdan o'tib, telefoningizni tasdiqlaganingizda ${BONUS_TOKEN} token bepul beriladi, karta kerak emas. Smeta yuklash va F-2 qoralamasi token olmaydi. Xohlasangiz keyin oylik yoki yillik reja olasiz.`,
     reja: "Reja shaxsiy yoki kompaniya uchun bo'ladi. Unda 5 soatlik va haftalik foydalanish chegarasi bor. Chegaradan oshganda, ruxsat bersangiz, token balansingizdan sarflanadi; qo'shimcha tokenlarni alohida sotib olasiz. Reja o'zi uzaytirilmaydi: tugash sanasida to'xtaydi. Reja narxlari ilovadagi «Obuna» bo'limida QQS bilan ko'rsatiladi. Sinov rejimida reja so'rov bilan beriladi: administrator tasdiqlagach yoqiladi.",
     rejaSarlavha: 'Oylik va yillik rejalar',
-    soon: `Narxlar tez orada e'lon qilinadi — bepul ${BONUS_TOKEN} token bilan boshlang`,
-    paket: 'Token paketlari', jadval: 'Qaysi amal necha token turadi', amal: 'Amal', tok: 'Token', bepul: 'bepul',
-    izoh: "Hujjat narxi hajmiga qarab o'zgaradi: yuqoridagi qiymat — o'rtacha hujjat (≈200 hisoblangan katak) uchun taxminiy. Aniq narx hujjat yaratishdan oldin ko'rsatiladi. Texnik xato bo'lsa, tokenlar qaytariladi; sarflangan tokenlar qaytarilmaydi (<a href=\"/oferta\">oferta</a>).",
-    cta: `Bepul boshlash: ${BONUS_TOKEN} token`, href: '/#entry-account', ikkinchi: 'Imkoniyatlarni ko‘rish', ikkinchiHref: '/smeta' },
-  ru: { title: 'QURAI: цены, 1000 бесплатных токенов, тариф по желанию', h1: 'Цены QURAI: начните бесплатно, дальше тариф или токены', desc: 'Цены QURAI: 1000 бесплатных токенов при регистрации; при желании месячный или годовой тариф (личный или для компании), дополнительные токены отдельно. Таблица: какое действие сколько токенов стоит.', crumb: 'Цены',
-    lead: `При регистрации вы получаете ${BONUS_TOKEN} токенов бесплатно, карта не нужна. Позже можно взять месячный или годовой тариф.`,
+    soon: `1 token = ${TOKEN_SOM} so'm. Paketlar <a href="/#entry-pricing">bosh sahifadagi «Narxlar» bo'limida</a>.`,
+    paket: 'Token paketlari', jadval: 'Qaysi amal necha token turadi', amal: 'Amal', tok: 'Narxi (QQS siz)', bepul: 'bepul', token: 'token', som: "so'm",
+    izoh: "Hujjat narxi hajmiga qarab o'zgaradi: yuqoridagi qiymat ≈200 hisoblangan katakli (43 qatorli) hujjat uchun. Ilovada eng kam narx tugma yonida, aniq sarf hujjat olingach ko'rinadi. Texnik xato bo'lsa, tokenlar qaytariladi; sarflangan tokenlar qaytarilmaydi (<a href=\"/oferta\">oferta</a>).",
+    cta: 'Bepul boshlash', href: '/#entry-account', ikkinchi: 'Imkoniyatlarni ko‘rish', ikkinchiHref: '/smeta' },
+  ru: { title: 'Цены QURAI: бесплатный старт, цена документов и токенов', h1: 'Цены QURAI: начните бесплатно, дальше тариф или токены', desc: 'Цены QURAI: 1000 бесплатных токенов после подтверждения телефона; при желании месячный или годовой тариф (личный или для компании), дополнительные токены отдельно. Таблица: какое действие сколько токенов стоит.', crumb: 'Цены',
+    lead: `Зарегистрируйтесь и подтвердите телефон: ${BONUS_TOKEN} токенов бесплатно, карта не нужна. Загрузка сметы и черновик Ф-2 токенов не требуют. Позже можно взять месячный или годовой тариф.`,
     reja: 'Тариф бывает личный или для компании. В нём есть лимит на 5 часов и на неделю. Если лимит исчерпан, с вашего разрешения токены списываются с баланса; дополнительные токены покупаются отдельно. Тариф не продлевается сам: он заканчивается в дату окончания. Цены тарифов с НДС показаны в приложении, в разделе «Подписка». В тестовом режиме тариф выдаётся по заявке: после подтверждения администратором.',
     rejaSarlavha: 'Месячные и годовые тарифы',
-    soon: `Цены скоро будут опубликованы — начните с ${BONUS_TOKEN} бесплатных токенов`,
-    paket: 'Пакеты токенов', jadval: 'Что сколько токенов стоит', amal: 'Действие', tok: 'Токены', bepul: 'бесплатно',
-    izoh: 'Стоимость документа зависит от объёма: значение выше — ориентировочное для среднего документа (≈200 расчётных ячеек). Точная цена показывается до создания документа. При технической ошибке токены возвращаются; потраченные токены не возвращаются (<a href="/ru/oferta">оферта</a>).',
-    cta: `Начать бесплатно: ${BONUS_TOKEN} токенов`, href: '/?til=ru#entry-account', ikkinchi: 'Посмотреть возможности', ikkinchiHref: '/ru/smeta' },
+    soon: `1 токен = ${TOKEN_SOM} сум. Пакеты — <a href="/?til=ru#entry-pricing">на главной, в разделе «Цены»</a>.`,
+    paket: 'Пакеты токенов', jadval: 'Что сколько токенов стоит', amal: 'Действие', tok: 'Цена (без НДС)', bepul: 'бесплатно', token: 'токенов', som: 'сум',
+    izoh: 'Стоимость документа зависит от объёма: значение выше — для документа на ≈200 расчётных ячеек (43 строки). В приложении минимальная цена указана у кнопки, точный расход виден после получения документа. При технической ошибке токены возвращаются; потраченные токены не возвращаются (<a href="/ru/oferta">оферта</a>).',
+    cta: 'Начать бесплатно', href: '/?til=ru#entry-account', ikkinchi: 'Посмотреть возможности', ikkinchiHref: '/ru/smeta' },
 };
 export function tokenQatorlari(lang) {
   const bepul = BEPUL.map((b) => ({ nom: L(lang, b), token: 0 }));
-  const pullik = HUJJAT_NARXLARI.map((h) => ({ nom: L(lang, h.nom), token: Math.ceil(h.som / TOKEN_SOM), izoh: L(lang, h.izoh) }));
+  const pullik = HUJJAT_NARXLARI.map((h) => ({ nom: L(lang, h.nom), token: Math.ceil(h.som / TOKEN_SOM), som: h.som, izoh: L(lang, h.izoh) }));
   return [...pullik, ...bepul];
 }
 function narxSahifa(lang) {
   const m = NARX[lang];
-  const qator = tokenQatorlari(lang).map((q) => `<tr><td>${ESC(q.nom)}${q.izoh ? `<br /><small>${ESC(q.izoh)}</small>` : ''}</td><td>${q.token === 0 ? ESC(m.bepul) : `≈ ${q.token}`}</td></tr>`).join('\n      ');
+  const qator = tokenQatorlari(lang).map((q) => `<tr><td>${ESC(q.nom)}${q.izoh ? `<br /><small>${ESC(q.izoh)}</small>` : ''}</td><td>${q.token === 0 ? ESC(m.bepul) : `≈ ${q.token} ${ESC(m.token)}<br /><small>${sonFormat(q.som)} ${ESC(m.som)}</small>`}</td></tr>`).join('\n      ');
   const body = `      <h1>${ESC(m.h1)}</h1>
       <p class="lead">${ESC(m.lead)}</p>
       <p class="note" data-rejim="sinov" data-testid="sinov-izoh">${lang === 'ru'
-    ? `В тестовом режиме: ${BONUS_TOKEN} бесплатных токенов; дополнительные токены — вручную через администратора (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Онлайн-оплата и банковские счета пока недоступны.`
-    : `Sinov rejimida: ${BONUS_TOKEN} bepul token; qo'shimcha token — administrator orqali qo'lda (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Onlayn to'lov va bank schet hozircha yo'q.`}</p>
+    ? `В тестовом режиме: ${BONUS_TOKEN} бесплатных токенов после подтверждения телефона; дополнительные токены вручную начисляет администратор (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Онлайн-оплата и банковские счета пока недоступны.`
+    : `Sinov rejimida: telefon tasdiqlangach ${BONUS_TOKEN} bepul token; qo'shimcha tokenni administrator qo'lda beradi (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Onlayn to'lov va bank schet hozircha yo'q.`}</p>
       <p><a class="cta" href="${m.href}">${ESC(m.cta)}</a><a class="cta ikkinchi" href="${m.ikkinchiHref}">${ESC(m.ikkinchi)}</a></p>
       <h2>${ESC(m.rejaSarlavha)}</h2>
       <p data-narx-reja>${ESC(m.reja)}</p>
       <h2>${ESC(m.paket)}</h2>
       <div id="narx-paketlar">
-        <p class="narx-tezda" data-narx-tezda>${ESC(m.soon)}</p>
+        <p class="narx-tezda" data-narx-tezda>${m.soon}</p>
         <ul class="narx-jadval" data-narx-jadval hidden></ul>
       </div>
       <h2>${ESC(m.jadval)}</h2>
@@ -283,10 +283,10 @@ function narxSahifa(lang) {
 function ruLanding() {
   const c = sotuvCopy; const lang = 'ru';
   const title = 'QURAI — цифровое рабочее место для строительства: смета, Ф-2, склад';
-  const desc = 'QURAI: загрузите смету из Excel за минуты, получайте Ф-2 в один клик, ведите факт, склад и документы в одном чате. 1000 бесплатных токенов при регистрации. Сайт, Android и Windows.';
-  const body = `      <h1>${ESC(L(lang, c.headline))}<br />Смета, факт, Ф-2 и склад — в одной системе.</h1>
+  const desc = 'QURAI: загрузите смету из Excel, введите объёмы и получите акт Ф-2. Загрузка и черновик бесплатны, 1000 токенов после подтверждения телефона. Сайт, Android и Windows.';
+  const body = `      <h1>${ESC(L(lang, c.headline))}<br />${ESC(L(lang, c.headlineIzoh))}</h1>
       <p class="lead">${ESC(desc)}</p>
-      <p><a class="cta" href="/?til=ru#entry-account">Начать бесплатно: ${BONUS_TOKEN} токенов</a><a class="cta ikkinchi" href="/ru/narx">Цены</a><a class="cta ikkinchi" data-demo href="https://t.me/${ESC(aloqa.telegram)}">${ESC(L(lang, c.footer.demo))}</a></p>
+      <p><a class="cta" href="/?til=ru#entry-account">Начать бесплатно</a><a class="cta ikkinchi" href="/ru/narx">Цены</a><a class="cta ikkinchi" data-demo href="https://t.me/${ESC(aloqa.telegram)}">${ESC(L(lang, c.footer.demo))}</a></p>
       <ul class="foyda">
 ${c.benefits.map((b) => `        <li><b>${ESC(L(lang, b.title))}</b>${ESC(L(lang, b.detail))}</li>`).join('\n')}
       </ul>

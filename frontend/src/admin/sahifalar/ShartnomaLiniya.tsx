@@ -26,6 +26,7 @@ import { ShartnomaKarta, type KartaMaydonKod } from '../../components/shartnoma-
 import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
 import { ShartnomaTuzish } from '../../components/shartnoma-liniya/ShartnomaTuzish';
 import { raqamTozala } from '../../lib/raqam-belgi';
+import { namunami } from '../../lib/namuna';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 
 const kirit = 'w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] text-text outline-none focus:border-accent';
@@ -72,11 +73,12 @@ export function ShartnomaLiniya() {
   const shaklQqsBilan = shaklUstamali != null ? shaklUst.ndsBilan : null;
   // Obyektlarning smeta summasi (nakrutkasiz) — shartnoma summasi bilan solishtirish uchun.
   const [smetalar, setSmetalar] = useState<ReadonlyMap<number, ObyektSmeta>>(new Map());
+  const [namunalar, setNamunalar] = useState<ReadonlySet<number>>(new Set());
   useEffect(() => {
     if (!kid) return;
     let faol = true;
     void (async () => {
-      try { const r = await sbT2ObyektlarOlKomp(kid); if (faol && r.ok) setSmetalar(new Map((r.qatorlar ?? []).map((o) => [o.id, { id: o.id, nom: o.nom, jami: o.jami }]))); }
+      try { const r = await sbT2ObyektlarOlKomp(kid); if (faol && r.ok) { setSmetalar(new Map((r.qatorlar ?? []).map((o) => [o.id, { id: o.id, nom: o.nom, jami: o.jami }]))); setNamunalar(new Set((r.qatorlar ?? []).filter(namunami).map((o) => o.id))); } }
       catch { /* smeta summasi ko'rsatilmaydi — tahrir ishlayveradi */ }
     })();
     return () => { faol = false; };
@@ -102,7 +104,8 @@ export function ShartnomaLiniya() {
   useEffect(() => { void yukla(); }, [yukla]);
 
   const daraxt = useMemo(() => (liniya ? liniyaDaraxt(liniya) : []), [liniya]);
-  const shartnomasiz = useMemo(() => (liniya ? shartnomasizObyektlar(liniya) : []), [liniya]);
+  /* Namuna (uydirma) obyekt shartnomasiz bo'lishi tabiiy — ogohlantirilmaydi. */
+  const shartnomasiz = useMemo(() => (liniya ? shartnomasizObyektlar(liniya).filter((o) => !namunalar.has(o.id)) : []), [liniya, namunalar]);
   const obNom = useMemo(() => new Map((liniya?.obyektlar ?? []).map((o) => [o.id, o.nom])), [liniya]);
   const rollar = useMemo(() => takliflar(ROL_TAKLIF, liniya?.rollar ?? []), [liniya]);
   const turlar = useMemo(() => takliflar(TUR_TAKLIF, liniya?.turlar ?? []), [liniya]);

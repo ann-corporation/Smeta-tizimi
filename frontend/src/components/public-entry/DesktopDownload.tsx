@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { tilLocale, useTil } from '../../i18n/til';
 import { desktopReleaseLinks, parseDesktopRelease } from './desktop-release';
+import { releaseManifest } from './release-manifest';
 
 type DesktopRelease = NonNullable<ReturnType<typeof parseDesktopRelease>>;
 
@@ -9,18 +10,11 @@ export function useDesktopRelease() {
   const [release, setRelease] = useState<ReturnType<typeof parseDesktopRelease>>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch(new URL('/desktop-release.json', window.location.origin), {
-      signal: controller.signal,
-      mode: 'same-origin',
-      redirect: 'error',
-      cache: 'no-cache',
-    }).then(async response => {
-      if (!response.ok) return;
-      const data = parseDesktopRelease(await response.json());
-      if (!controller.signal.aborted) setRelease(data);
+    let alive = true;
+    void releaseManifest('/desktop-release.json').then(json => {
+      if (json !== null && alive) setRelease(parseDesktopRelease(json));
     }).catch(() => { /* A missing or unreadable release keeps the block hidden. */ });
-    return () => controller.abort();
+    return () => { alive = false; };
   }, []);
 
   return release;

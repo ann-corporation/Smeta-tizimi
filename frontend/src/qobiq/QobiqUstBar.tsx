@@ -31,7 +31,7 @@ import { TILLAR, tilOl } from '../i18n/til';
 import { TilTugmalari } from './TilTugmalari';
 import { YORDAM_HODISA } from '../lib/hotkeys/useHotkeys';
 import { tilAlmashtir, tilSoroviMi } from './tilTanlov';
-import { KamchilikTugma } from '../umumiy/ui/AiHelper';
+import { KamchilikTugma } from '../umumiy/ui/AiTugmalar';
 import { useNavKontekst } from './useNavKontekst';
 import { qidiruvdaBor } from '../i18n/lotin-kirill';
 import { QOBIQ_REESTR, asboblarPanjarasi, qobiqYoliga, type QoshishKorinadi } from './reestr';

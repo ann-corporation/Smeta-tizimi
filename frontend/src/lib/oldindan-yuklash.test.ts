@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { oldindanReja } from './oldindan-yuklash';
+import { oldindanReja, qobiqReja } from './oldindan-yuklash';
 
 const m = vi.hoisted(() => ({ ol: vi.fn() }));
 vi.mock('../api/t2-obyekt-paket', () => ({ obyektPaketOl: m.ol }));
@@ -11,6 +11,17 @@ describe('oldindan yuklash rejasi', () => {
     expect(oldindanReja({ pathname: '/q/a/fakt', search: '' })).toBeNull();
     expect(oldindanReja({ pathname: '/q/a/moliya', search: '?obyekt=8' })).toBeNull();
     expect(oldindanReja({ pathname: '/admin/fakt', search: '?obyekt=-1' })).toBeNull();
+  });
+});
+
+describe('qobiq bo‘laklari rejasi', () => {
+  it('Bosh va Suhbat — suhbat bo‘lagi bilan; asbob — sahifaning o‘z yo‘li; boshqa manzil — hech narsa', () => {
+    expect(qobiqReja('/q')).toEqual({ bosh: true, asbob: null });
+    expect(qobiqReja('/q/bosh')).toEqual({ bosh: true, asbob: null });
+    expect(qobiqReja('/q/a/holat/12')).toEqual({ bosh: false, asbob: '/admin/holat/12' });
+    expect(qobiqReja('/q/tarmoq')).toEqual({ bosh: false, asbob: null });
+    expect(qobiqReja('/')).toBeNull();
+    expect(qobiqReja('/qoshil/abc')).toBeNull();
   });
 });
 

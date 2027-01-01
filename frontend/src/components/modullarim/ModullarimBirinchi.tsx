@@ -7,6 +7,7 @@ import { useModulTanlov, korildiOl, korildiYoz } from '../../api/modullarim';
 import { qobiqOynaMi } from '../../qobiq/reestr';
 import { t } from '../../i18n/til';
 import { ModullarimTanlagich } from './ModullarimTanlagich';
+import { useFaollikHolat } from '../../api/t2-faollik';
 import { useFaqatLab } from '../../qobiq/tomon/useFaqatLab';
 import { usePartiya } from '../../qobiq/tomon/tomonPartiya';
 
@@ -20,7 +21,9 @@ export function ModullarimBirinchi({ kompaniyaId, onOchiqOzgar }: { kompaniyaId:
   const mumkin = !yopiq && !chuqurHavola && !qobiqOynaMi() && !!q.data && q.data.tanlangan.length === 0 && q.data.versiya === 0 && !korildiOl(kompaniyaId);
   const lab = useFaqatLab(mumkin ? kompaniyaId : null);
   const partiya = usePartiya(kompaniyaId, mumkin);
-  const ochiq = mumkin && lab !== true && !partiya;
+  /* Modul tanlash birinchi F-2 dan keyin: yangi odam modul nimaligini hali bilmaydi, oyna esa birinchi qadamlarni to'sardi. */
+  const faollik = useFaollikHolat(mumkin ? kompaniyaId : null);
+  const ochiq = mumkin && lab !== true && !partiya && !faollik.isPending && faollik.data?.f2 !== false;
   useEffect(() => {
     if (!ochiq) return;
     const tugma = (e: KeyboardEvent) => { if (e.key === 'Escape') { korildiYoz(kompaniyaId); setYopiq(true); } };
