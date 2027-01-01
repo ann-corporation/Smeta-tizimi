@@ -7,6 +7,7 @@ import { muddatSaqla, shartnomaBogla, type HisobKitob as Hk } from './api';
 import type { Jarayon } from './jarayonHisob';
 import JarayonChizigi, { tolovSababMatni } from './JarayonChizigi';
 import { useSubBoshqaradi } from './FaqatBoshqaruv';
+import AktTuzatish from './AktTuzatish';
 import FoizTahrir from './FoizTahrir';
 import { xatoMatni } from './matn';
 import { subShartnomalar, type ShartnomaTanlov } from './shartnomaTanlov';
@@ -70,6 +71,7 @@ export default function HisobKitob({ kid, qamrovId, hk, jarayon, yangila }: { ki
                   : <span>{t('To‘lov muddati')}: <DateText value={a.muddat} /></span>)}
                 {taklif && <button type="button" className="fz-btn fz-btn--sm" onClick={() => void muddat(a.id, taklif)}>{t('Oldingidek qo‘yish: {d}', { d: sanaMatn(taklif) })}</button>}
                 <AktUshlanma a={a} s={hk.shartlar} />
+                <AktTuzatish kid={kid} a={a} tomon={hk.tomon} yangila={yangila} />
                 {a.holat === 'tuzatish' && a.qaror_izoh && <span className="w-full whitespace-pre-line text-danger">{a.qaror_izoh}</span>}
               </li>
             );

@@ -8,6 +8,7 @@ import { t } from '../../i18n/til';
 import { sanaMatn } from '../../umumiy/ui/tizim';
 import { hisobKitobOl, qamrovOl, qamrovlarOl, type HisobKitob, type Qamrov } from './api';
 import { jarayonHisobi, versiyaQqsBilan, type Jarayon } from './jarayonHisob';
+import AktTuzatish from './AktTuzatish';
 import JarayonChizigi, { tolovSababMatni } from './JarayonChizigi';
 import { tolovSorashYoli, xatoMatni } from './matn';
 import { AktUshlanma, ShartlarXulosa } from './UshlanmaAvans';
@@ -79,6 +80,7 @@ export default function SpHisoblar({ kid }: { kid: number }) {
             <span key={m.id} className="flex flex-col text-[12px] text-text-mute">
               <span>{(m.oy ?? '').slice(0, 7)} · {m.muddat ? t('To‘lov muddati: {sana}', { sana: sanaMatn(m.muddat) }) : t('To‘lov muddati belgilanmagan')}</span>
               <AktUshlanma a={m} s={h.shartlar} />
+              <AktTuzatish kid={kid} a={m} tomon="sp" yangila={() => setKalit((k) => k + 1)} />
             </span>
           ))}
           <Link className="fz-btn fz-btn--sm self-start" data-testid={`tolov-sorash-${q.id}`} to={tolovSorashYoli(q)}>{t('To‘lov holatini so‘rash')}</Link>

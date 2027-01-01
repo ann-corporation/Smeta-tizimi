@@ -52,6 +52,18 @@ export function xatoMatni(r: Pick<Rad, 'code' | 'error'>): string {
     case 'ZANJIR_CHUQUR': return t('Subpudrat zanjiri juda chuqurlashib ketdi — bu ishni yana pastga berib bo‘lmaydi.');
     case 'PUL_YOZISH_YOQ': case 'WRITE_ROLE_REQUIRED': return t('Foizlarni buxgalter yoki direktor yozadi.');
     case 'STALE_VERSION': return t('Shartnoma shu orada o‘zgargan. Yangilandi, foizlarni qayta tekshiring.');
+    case 'RUXSAT_YOQ': return t('Akt foizini rahbar, direktor yoki buxgalter tuzatadi.');
+    case 'TUZATISH_OCHIQ': return t('Bu aktga javob kutayotgan tuzatish bor. Avval unga javob berilsin.');
+    case 'TUZATISH_ESKIRGAN': return t('Tuzatish yuborilgandan keyin hisob o‘zgargan. U yopildi, yangi raqamlar bilan qayta yuboring.');
+    case 'TUZATISH_HOLAT': return t('Bu tuzatishga javob berib bo‘lingan. Sahifani yangilang.');
+    case 'FOIZ_YOZILMAGAN': return t('Bu foiz shartnomada hali yozilmagan. Uni shartnoma foizlarida yozing, aktga ham kuchga kiradi.');
+    case 'TASIR_YOQ': return t('Bu tuzatish hech qaysi summani o‘zgartirmaydi.');
+    case 'HISOB_NOMALUM': return t('Akt hisobining bir qismi noma‘lum. Avval foizlar, avans va qaytarilgan pul yozuvlarini to‘ldiring.');
+    case 'SHARTNOMA_UMUMIY': return t('Shartnoma bir nechta kelishuvga bog‘langan: tuzatishni bu yerda hisoblab bo‘lmaydi.');
+    case 'TOLOV_YOPIQ': return t('To‘lov holati sizga ochilmagan. Tuzatishni bosh pudratchi yuboradi.');
+    case 'AKT_QABUL_EMAS': return t('Faqat qabul qilingan akt tuzatiladi.');
+    case 'SABAB_KERAK': case 'IZOH_KERAK': return t('Sababini yozing.');
+    case 'OZ_TUZATISH_QABUL': return r.error || t('O‘zingiz yuborgan tuzatishni o‘zingiz tasdiqlay olmaysiz.');
     case 'PUL_YOPIQ': return t('Narx va summalarni ko‘rish sizga ochilmagan. Kompaniyangiz rahbaridan so‘rang.');
     case 'TARMOQ': return t('Internet aloqasi yo‘q. Qayta urinib ko‘ring.');
     case 'SHAKL': return t('Server javobi noto‘g‘ri. Qayta urinib ko‘ring.');
