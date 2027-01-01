@@ -78,7 +78,7 @@ class SuhbatNativOynaTest {
         SuhbatNavbat({ k }, { media }, papka.root, cipher, ega) { 100L }
 
     @Test fun qoralama_qurilmadan_odamga_otadi_va_qayta_kirganda_qoladi() {
-        val k = SuhbatXabarKlient { SuhbatNatija.Tarmoq }
+        val k = SuhbatXabarKlient({ SuhbatNatija.Tarmoq })
         navbat(k, { "d1" }).qoralamaYoz("dm-1-3", "tugallanmagan")
         fun odam(id: String, qurilma: String) = SuhbatNavbat({ k }, { SoxtaMedia() }, papka.root, cipher, { "kim:$id" }, avvalgiEga = { qurilma })
         assertEquals("tugallanmagan", odam("7", "d1").qoralama("dm-1-3"))   // yangilanishdan oldingi fayl
