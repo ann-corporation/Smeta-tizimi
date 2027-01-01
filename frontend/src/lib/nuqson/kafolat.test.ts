@@ -16,10 +16,12 @@ describe('kafolatTekshir', () => {
 });
 describe('ushlanmaOgohi', () => {
   it('ochiq nuqson, zamechaniya yoki kechki nuqson bo‘lsa aytadi; bo‘lmasa jim', () => {
-    expect(ushlanmaOgohi(k())).toEqual({ nuqson: 1, kechikkan: 1, eslatma: 0, keyin: 0, toliqEmas: false });
+    expect(ushlanmaOgohi(k())).toEqual({ nuqson: 1, kechikkan: 1, eslatma: 0, bogsiz: 0, keyin: 0, toliqEmas: false });
     const s = { ...J.sonlar, ochiq: 0, kechikkan: 0 };
     expect(ushlanmaOgohi(k({ sonlar: s }))).toBeNull(); expect(ushlanmaOgohi(k({ sonlar: { ...s, eslatma: 3 } }))?.eslatma).toBe(3);
     expect(ushlanmaOgohi(k({ sonlar: { ...s, kafolatdan_keyin: 2 }, yopiq_obyekt_soni: 1 }))).toMatchObject({ keyin: 2, toliqEmas: true });
+    expect(ushlanmaOgohi(k({ sonlar: s, yopiq_obyekt_soni: 1 }))).toMatchObject({ nuqson: 0, toliqEmas: true }); // ko'rinmagan obyekt: «yo'q» emas
+    expect(ushlanmaOgohi(k({ sonlar: { ...s, eslatma_bogsiz: 2 } }))?.bogsiz).toBe(2);
   });
 });
 describe('shaklXatosi', () => {

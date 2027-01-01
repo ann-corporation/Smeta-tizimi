@@ -31,7 +31,7 @@ end $pre$;
 alter table public.t2_bitim_nuqson alter column topshirish_id drop not null;
 alter table public.t2_bitim_nuqson alter column bitim_id drop not null;
 alter table public.t2_bitim_nuqson add column if not exists kompaniya_id bigint references public.t2_kompaniya(id) on delete cascade;
-alter table public.t2_bitim_nuqson add column if not exists shartnoma_id bigint references public.t2_shartnoma(id) on delete cascade;
+alter table public.t2_bitim_nuqson add column if not exists shartnoma_id bigint references public.t2_shartnoma(id); -- cascade emas: nuqson tarixi bor shartnoma butunlay o'chirilmaydi
 alter table public.t2_bitim_nuqson add column if not exists obyekt_id bigint references public.t2_obyekt(id);
 alter table public.t2_bitim_nuqson add column if not exists aniqlangan_sana date;
 alter table public.t2_bitim_nuqson add column if not exists asos_ref text;
@@ -193,7 +193,7 @@ end $$;
 -- Bitta shartnoma: kafolat asosi, nuqsonlar va ogohlantirish sonlari. Pul yo'q: ushlanma summasi mavjud t2_tolov_zanjir_v1 da (financial.read).
 create or replace function public.t2_bitim_nuqson_shartnoma_holat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_shartnoma_id bigint) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare s public.t2_shartnoma; v_d record; v_list jsonb; v_son jsonb; v_ob jsonb; v_esl integer; k record;
+declare s public.t2_shartnoma; v_d record; v_list jsonb; v_son jsonb; v_ob jsonb; v_esl integer; v_bogsiz integer; k record;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'company.read');
@@ -204,27 +204,30 @@ begin
   select * into k from public._t2_shartnoma_kafolat_v1(p_shartnoma_id, null);
   select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'nom', o.nom, 'qabul', x.qabul, 'tugash', x.tugash) order by o.id), '[]'::jsonb) into v_ob
     from public.t2_obyekt o cross join lateral public._t2_shartnoma_kafolat_v1(p_shartnoma_id, o.id) x where o.id = any (v_d.ochiq);
-  -- Sonlar hamma ko'rinadigan qator bo'yicha, ro'yxat oxirgi 300 tasi. Obyekti bog'dan chiqarilgan nuqson ham yo'qolmaydi (o'z doirasi bilan).
+  -- Sonlar hamma ko'rinadigan qator bo'yicha, ro'yxat 300 tagacha: avval yopilmaganlari, keyin yangilari. Obyekti bog'dan chiqarilgan nuqson ham yo'qolmaydi (o'z doirasi bilan).
   with n as materialized (
     select x.id, x.holat, public._t2_bitim_nuqson_shartnoma_json_v1(x) as j from public.t2_bitim_nuqson x
      where x.shartnoma_id = p_shartnoma_id and x.kompaniya_id = p_kompaniya_id
        and (x.obyekt_id is null or public._t2_topshiriq_doira(p_actor_id, p_kompaniya_id, x.obyekt_id)))
-  select coalesce((select jsonb_agg(y.j order by y.id desc) from (select * from n order by id desc limit 300) y), '[]'::jsonb),
+  select coalesce((select jsonb_agg(y.j order by y.yopiq, y.id desc) from (select n.*, n.holat in ('tasdiqlandi', 'bekor') as yopiq from n order by 4, n.id desc limit 300) y), '[]'::jsonb),
          jsonb_build_object('ochiq', count(*) filter (where o and not keyin), 'kechikkan', count(*) filter (where o and not keyin and (j->>'kechikkan')::boolean),
            'tekshiruvda', count(*) filter (where o and not keyin and holat = 'bartaraf'), 'kafolatdan_keyin', count(*) filter (where o and keyin), 'jami', count(*))
     into v_list, v_son
     from (select n.*, n.holat in ('ochiq', 'jarayonda', 'bartaraf') as o, coalesce((n.j->>'kafolatdan_keyin')::boolean, false) as keyin from n) z;
   -- Buyurtmachi, texnazor va boshqalarning bizga yozgan yopilmagan zamechaniya va predpisaniyasi: faqat biz pudratchi bo'lgan shartnomada.
   -- Ular obyektga yozilgan, subpudrat shartnomasiga bog'lanmagan: kreditorda NULL (noma'lum).
+  -- Obyektsiz yoki qarshi tomonning o'z obyektiga yozilgani qaysi shartnomaniki ekani noma'lum: alohida son, qo'shib yuborilmaydi.
   if s.asosiy then
-    select count(*) into v_esl from public.t2_tomon_murojaat m join public.t2_tomon_aloqa a on a.id = m.aloqa_id and a.holat = 'faol'
-     where m.ijrochi_kompaniya_id = p_kompaniya_id and m.obyekt_id = any (v_d.ochiq) and m.turi in ('remark', 'predpisaniya') and m.holat in ('ochiq', 'bajarildi');
+    select count(*) filter (where m.obyekt_id = any (v_d.ochiq)),
+           count(*) filter (where m.obyekt_id is null or not exists (select 1 from public.t2_obyekt o where o.id = m.obyekt_id and o.kompaniya_id = p_kompaniya_id))
+      into v_esl, v_bogsiz from public.t2_tomon_murojaat m join public.t2_tomon_aloqa a on a.id = m.aloqa_id and a.holat = 'faol'
+     where m.ijrochi_kompaniya_id = p_kompaniya_id and m.turi in ('remark', 'predpisaniya') and m.holat in ('ochiq', 'bajarildi');
   end if;
   return jsonb_build_object('ok', true, 'shartnoma_id', s.id, 'yonalish', case when s.asosiy then 'debitor' else 'kreditor' end,
     'qabul', k.qabul, 'kafolat_oy', s.kafolat_oy, 'kafolat_tugash', k.tugash, 'bugun', (now() at time zone 'Asia/Tashkent')::date,
     'obyektlar', v_ob, 'yopiq_obyekt_soni', v_d.jami - cardinality(v_d.ochiq),
     'yoza_oladi', public._t2_bitim_nuqson_shartnoma_yoza_v1(p_kompaniya_id, p_actor_id),
-    'sonlar', v_son || jsonb_build_object('eslatma', v_esl), 'nuqsonlar', v_list);
+    'sonlar', v_son || jsonb_build_object('eslatma', v_esl, 'eslatma_bogsiz', v_bogsiz), 'nuqsonlar', v_list);
 end $$;
 
 -- Obyekt bo'yicha yagona kamchilik ro'yxati (lib/nuqson/royxat.ts) uchun: shu obyektning shartnoma nuqsonlari.
@@ -238,6 +241,7 @@ begin
   select coalesce(jsonb_agg(public._t2_bitim_nuqson_shartnoma_json_v1(x) order by x.id desc), '[]'::jsonb) into v
     from public.t2_bitim_nuqson x where x.id in (
       select y.id from public.t2_bitim_nuqson y where y.kompaniya_id = p_kompaniya_id and y.obyekt_id = p_obyekt_id and y.shartnoma_id is not null
+         and exists (select 1 from public.t2_shartnoma s where s.id = y.shartnoma_id and s.holat <> 'bekor')
        order by y.id desc limit least(greatest(coalesce(p_limit, 200), 1), 300));
   return jsonb_build_object('ok', true, 'nuqsonlar', v);
 end $$;
@@ -269,18 +273,19 @@ begin
     v_n := v_n + 1;
   end loop;
   -- Shartnoma nuqsoni (kafolat davri): o'sha qoida, xabar o'z kompaniyamizga.
-  for n in select x.* from public.t2_bitim_nuqson x
+  for n in select x.* from public.t2_bitim_nuqson x join public.t2_shartnoma s on s.id = x.shartnoma_id and s.holat <> 'bekor'
             where x.shartnoma_id is not null and x.holat in ('ochiq', 'jarayonda') and x.muddat <= v_bugun + 3 and x.muddat >= v_bugun - 90 loop
     perform public._t2_bitim_nuqson_shartnoma_xabar_v1(n, case when n.muddat < v_bugun then 'nuqson.muddat_otdi' else 'nuqson.muddat_yaqin' end, null,
       md5('nuq:' || n.id || ':' || case when n.muddat < v_bugun then 'otdi:' || v_hafta else 'yaqin' end)::uuid);
     v_n := v_n + 1;
   end loop;
   -- Kafolat tugashiga 30/14/7/1 kun qoldi va shartnomada yopilmagan nuqson bor: ushlanma qaytishidan oldin bir eslatma (chelakda bitta).
+  -- Obyektlar har xil kuni qabul qilingan bo'lsa, har tugash sanasi alohida: erta tugaydigani kechkisining ortida qolib ketmaydi.
   for r in select z.shartnoma_id, z.kompaniya_id, z.tugash, z.soni from (
-             select x.shartnoma_id, x.kompaniya_id, max(kf.tugash) as tugash, count(*) as soni
-               from public.t2_bitim_nuqson x cross join lateral public._t2_shartnoma_kafolat_v1(x.shartnoma_id, x.obyekt_id) kf
+             select x.shartnoma_id, x.kompaniya_id, kf.tugash, count(*) as soni
+               from public.t2_bitim_nuqson x join public.t2_shartnoma s on s.id = x.shartnoma_id and s.holat <> 'bekor' cross join lateral public._t2_shartnoma_kafolat_v1(x.shartnoma_id, x.obyekt_id) kf
               where x.shartnoma_id is not null and x.holat in ('ochiq', 'jarayonda', 'bartaraf') and x.aniqlangan_sana < kf.tugash
-              group by x.shartnoma_id, x.kompaniya_id) z where z.tugash between v_bugun and v_bugun + v_oldin loop
+              group by x.shartnoma_id, x.kompaniya_id, kf.tugash) z where z.tugash between v_bugun and v_bugun + v_oldin loop
     v_chelak := case when r.tugash - v_bugun <= 1 then 1 when r.tugash - v_bugun <= 7 then 7 when r.tugash - v_bugun <= 14 then 14 else 30 end;
     perform public.t2_outbox_yoz(r.kompaniya_id, 'nuqson.kafolat_tugaydi', 't2_shartnoma', r.shartnoma_id,
       jsonb_build_object('shartnoma_id', r.shartnoma_id, 'muddat', r.tugash, 'soni', r.soni), null,

@@ -73,8 +73,10 @@ function Nuqson({ n, k, band, onOtish }: { n: KafolatNuqson; k: KafolatHolati; b
   );
 }
 
-export function ShartnomaKafolat({ kompaniyaId, shartnomaId, ochiq = false }: { kompaniyaId: number | null; shartnomaId: number; ochiq?: boolean }) {
-  const [ochildi, setOchildi] = useState(ochiq);
+export function ShartnomaKafolat({ kompaniyaId, shartnomaId, ochiq = 0 }: { kompaniyaId: number | null; shartnomaId: number; /** Tashqaridan «och» buyrug'i: har bosishda son oshadi. */ ochiq?: number }) {
+  const [ochildi, setOchildi] = useState(ochiq > 0);
+  const quti = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (ochiq > 0) { setOchildi(true); quti.current?.scrollIntoView?.({ block: 'start' }); } }, [ochiq]);
   const [r, setR] = useState<KafNatija<KafolatHolati> | null>(null);
   const [f, setF] = useState<NuqsonShakl | null>(null);
   const [yopiqlar, setYopiqlar] = useState(false);
@@ -136,7 +138,7 @@ export function ShartnomaKafolat({ kompaniyaId, shartnomaId, ochiq = false }: { 
   const yopiqSoni = k ? k.nuqsonlar.length - k.nuqsonlar.filter((n) => n.holat !== 'tasdiqlandi' && n.holat !== 'bekor').length : 0;
 
   return (
-    <details open={ochildi} onToggle={(e) => setOchildi((e.currentTarget as HTMLDetailsElement).open)} className="fz-panel text-[12.5px]" data-testid="shartnoma-kafolat">
+    <details ref={quti} open={ochildi} onToggle={(e) => setOchildi((e.currentTarget as HTMLDetailsElement).open)} className="fz-panel text-[12.5px]" data-testid="shartnoma-kafolat">
       <summary className="min-h-[44px] cursor-pointer py-2 text-[13px] font-semibold"><ShieldCheck size={14} className="mr-1.5 inline text-text-mute" aria-hidden />{t('Kafolat davri nuqsonlari')}</summary>
       {ochildi && !r && <div className="skel h-24 rounded-md" aria-busy="true" />}
       {ochildi && r && !r.ok && <p role="alert" className="m-0 text-text-mute" data-testid="kafolat-xato">{t('Kafolat nuqsonlari o‘qilmadi')}: {kafolatXatoMatni(r)}</p>}
@@ -174,6 +176,7 @@ export function ShartnomaKafolat({ kompaniyaId, shartnomaId, ochiq = false }: { 
           {korinadi.length > 0 && <ul className="m-0 flex list-none flex-col gap-2 p-0">{korinadi.map((n) => <Nuqson key={n.id} n={n} k={k} band={band} onOtish={(x, h) => void otish(x, h)} />)}</ul>}
           {boshmi && <p className="m-0 text-text-mute" data-testid="kafolat-bosh">{t('Ochiq nuqson yo‘q.')}</p>}
           {yopiqSoni > 0 && <button type="button" className={`${tugma} self-start`} onClick={() => setYopiqlar(!yopiqlar)}>{yopiqlar ? t('Yopilganlarni yashirish') : t('Yopilganlarni ko‘rsatish ({n})', { n: yopiqSoni })}</button>}
+          {k.sonlar.jami > k.nuqsonlar.length && <p className="m-0 text-text-mute" data-testid="kafolat-kesilgan">{t('Jami {n} ta nuqson, bu yerda {k} tasi: avval yopilmaganlari.', { n: k.sonlar.jami, k: k.nuqsonlar.length })}</p>}
           {k.yopiqObyektSoni > 0 && <p className="m-0 text-text-mute">{t('Shartnomaning {n} ta obyekti sizga yopiq, ularning nuqsonlari bu yerda ko‘rinmaydi.', { n: k.yopiqObyektSoni })}</p>}
         </div>)}
     </details>

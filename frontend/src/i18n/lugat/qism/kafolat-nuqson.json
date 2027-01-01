@@ -210,5 +210,17 @@
  "Kafolat muddati tugayapti, yopilmagan nuqson bor": {
   "ru": "Гарантия заканчивается, есть незакрытые дефекты",
   "en": "The warranty is ending and defects are still open"
+ },
+ "Obyekti ko‘rsatilmagan {n} ta ochiq zamechaniya ham bor: shu shartnomanikimi, tekshiring.": {
+  "ru": "Есть ещё открытые замечания без привязки к объекту: {n}. Проверьте, относятся ли они к этому договору.",
+  "en": "There are also {n} open remarks with no object set: check whether they belong to this contract."
+ },
+ "Shartnomaning ba‘zi obyektlari sizga yopiq: ularda ochiq nuqson bor-yo‘qligi noma‘lum.": {
+  "ru": "Часть объектов договора вам недоступна: есть ли по ним открытые дефекты, неизвестно.",
+  "en": "Some of the contract's objects are closed to you: whether they have open defects is unknown."
+ },
+ "Jami {n} ta nuqson, bu yerda {k} tasi: avval yopilmaganlari.": {
+  "ru": "Всего дефектов: {n}, здесь показано {k}, сначала незакрытые.",
+  "en": "{n} defects in total, {k} shown here, open ones first."
  }
 }

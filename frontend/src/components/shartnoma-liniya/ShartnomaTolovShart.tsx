@@ -95,10 +95,12 @@ function Hisob({ h, ogoh }: { h: ShartnomaHisob; ogoh: ReactNode }) {
   );
 }
 
-export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, onVersiya }: {
+export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, onVersiya, onKafolat }: {
   kompaniyaId: number | null; shartnomaId: number; ochiq?: boolean;
   /** Saqlangach shartnoma versiyasi oshadi: atrofdagi karta shakli eski versiya bilan qolib «eskirgan» xatosiga uchramasin. */
   onVersiya?: (eski: number, yangi: number) => void;
+  /** Ogohlantirishdagi «Nuqsonlarni ochish»: kafolat bo'limi shu sahifada bo'lsa o'sha ochiladi. */
+  onKafolat?: () => void;
 }) {
   const [ochildi, setOchildi] = useState(ochiq);
   const [param, setParam] = useState<ShartNatija<TolovParam> | null>(null);
@@ -194,7 +196,7 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
           {!hisob && <div className="skel h-24 rounded-md" aria-busy="true" />}
           {hisob?.ok === false && <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Hisob ko‘rsatilmadi')}: {xatoMatni(hisob)}</p>}
           {hisob?.ok && hisob.data == null && <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Bu shartnoma to‘lov zanjirida yo‘q (faol emas yoki to‘lov yo‘nalishi belgilanmagan).')}</p>}
-          {hisob?.ok && hisob.data != null && <Hisob h={hisob.data} ogoh={<KafolatOgohi kompaniyaId={kompaniyaId} shartnomaId={shartnomaId} />} />}
+          {hisob?.ok && hisob.data != null && <Hisob h={hisob.data} ogoh={<KafolatOgohi kompaniyaId={kompaniyaId} shartnomaId={shartnomaId} onOch={onKafolat} />} />}
 
           <section aria-label={t('Yakuniy qabul')} data-testid="shart-qabul">
             <h5 className="m-0 mb-1 text-[12.5px] font-semibold">{t('Yakuniy qabul')}</h5>

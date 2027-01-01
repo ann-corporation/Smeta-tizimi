@@ -11,7 +11,7 @@ export type KafolatNuqson = {
   asos_ref: string | null; yopish_ref: string | null; izoh: string | null; holat: NuqsonHolat; versiya: number; kechikkan: boolean;
   /** Kafolat tugagandan keyin topilgan. null - kafolat muddati noma'lum. */ kafolatdan_keyin: boolean | null;
 };
-export type KafolatSonlar = { ochiq: number; kechikkan: number; tekshiruvda: number; kafolatdan_keyin: number; jami: number; /** null - bu yo'nalishda bilib bo'lmaydi. */ eslatma: number | null };
+export type KafolatSonlar = { ochiq: number; kechikkan: number; tekshiruvda: number; kafolatdan_keyin: number; jami: number; /** null - bu yo'nalishda bilib bo'lmaydi. */ eslatma: number | null; eslatmaBogsiz: number | null };
 export type KafolatObyekt = { id: number; nom: string; qabul: string | null; tugash: string | null };
 export type KafolatHolati = {
   shartnomaId: number; yonalish: Yonalish; qabul: string | null; kafolatOy: number | null; tugash: string | null; bugun: string;
@@ -50,7 +50,7 @@ export function kafolatTekshir(x: unknown): KafolatHolati | null {
     shartnomaId: id, yonalish: q.yonalish, qabul: sana(q.qabul), kafolatOy: son(q.kafolat_oy), tugash: sana(q.kafolat_tugash), bugun,
     obyektlar: q.obyektlar.flatMap((o): KafolatObyekt[] => { const z = obj(o); const oid = son(z?.id); return z && oid != null ? [{ id: oid, nom: matn(z.nom) ?? String(oid), qabul: sana(z.qabul), tugash: sana(z.tugash) }] : []; }),
     yopiqObyektSoni: son(q.yopiq_obyekt_soni) ?? 0, yozaOladi: q.yoza_oladi === true,
-    sonlar: { ochiq, kechikkan, tekshiruvda, kafolatdan_keyin, jami, eslatma: son(s?.eslatma) }, nuqsonlar,
+    sonlar: { ochiq, kechikkan, tekshiruvda, kafolatdan_keyin, jami, eslatma: son(s?.eslatma), eslatmaBogsiz: son(s?.eslatma_bogsiz) }, nuqsonlar,
   };
 }
 
@@ -81,10 +81,11 @@ export function shaklXatosi(f: NuqsonShakl, k: Pick<KafolatHolati, 'qabul' | 'ob
 
 /**
  * Ushlanmani qaytarishdan oldingi ogohlantirish. Hech narsani to'smaydi, faqat aytadi. Yakuniy qabul sanasi yo'q shartnomada nuqson bo'lishi mumkin emas,
- * lekin ochiq zamechaniya bo'lishi mumkin. `toliqEmas`: ba'zi obyektlar odamga yopiq, son to'liq emas.
+ * lekin ochiq zamechaniya bo'lishi mumkin. `toliqEmas`: ba'zi obyektlar odamga yopiq, son to'liq emas (ko'ringani 0 bo'lsa ham jim qolmaydi).
+ * `bogsiz`: qaysi obyekt va shartnomaga tegishliligi yozilmagan zamechaniyalar.
  */
-export type Ogoh = { nuqson: number; kechikkan: number; eslatma: number; keyin: number; toliqEmas: boolean };
+export type Ogoh = { nuqson: number; kechikkan: number; eslatma: number; bogsiz: number; keyin: number; toliqEmas: boolean };
 export function ushlanmaOgohi(k: KafolatHolati): Ogoh | null {
-  const o = { nuqson: k.sonlar.ochiq, kechikkan: k.sonlar.kechikkan, eslatma: k.sonlar.eslatma ?? 0, keyin: k.sonlar.kafolatdan_keyin, toliqEmas: k.yopiqObyektSoni > 0 };
-  return o.nuqson + o.eslatma + o.keyin > 0 ? o : null;
+  const o = { nuqson: k.sonlar.ochiq, kechikkan: k.sonlar.kechikkan, eslatma: k.sonlar.eslatma ?? 0, bogsiz: k.sonlar.eslatmaBogsiz ?? 0, keyin: k.sonlar.kafolatdan_keyin, toliqEmas: k.yopiqObyektSoni > 0 };
+  return o.toliqEmas || o.nuqson + o.eslatma + o.bogsiz + o.keyin > 0 ? o : null;
 }

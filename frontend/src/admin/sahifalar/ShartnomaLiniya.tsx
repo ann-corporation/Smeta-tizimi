@@ -72,7 +72,8 @@ export function ShartnomaLiniya() {
   const [pretenziyaYangila, setPretenziyaYangila] = useState(0);
   const pretenziyaHavola = useRef(false);
   /** Nuqson xabari va yagona kamchilik ro'yxati havolasi (?shartnoma=ID&kafolat=1): kafolat bo'limi ochiq turadi. */
-  const [ochiqKafolat, setOchiqKafolat] = useState<number | null>(null);
+  const [ochiqKafolat, setOchiqKafolat] = useState<{ id: number; n: number } | null>(null);
+  const kafolatOch = (id: number) => setOchiqKafolat((e) => ({ id, n: (e?.n ?? 0) + 1 }));
   const pretenziyaOch = (p: { shartnomaId: number; id: number }) => {
     const s = liniya?.shartnomalar.find((q) => q.id === p.shartnomaId);
     if (!s) { toast(tr('Shartnoma topilmadi yoki bekor qilingan.'), 'danger'); return; }
@@ -87,7 +88,8 @@ export function ShartnomaLiniya() {
     if (Number.isSafeInteger(id) && id > 0) pretenziyaOch({ shartnomaId, id });
     else if (q.get('kafolat') === '1') {
       const s = liniya.shartnomalar.find((x) => x.id === shartnomaId);
-      if (s) { setShakl(shaklQur(s, null)); setOchiqKafolat(shartnomaId); } else toast(tr('Shartnoma topilmadi yoki bekor qilingan.'), 'danger');
+      if (!s) { toast(tr('Shartnoma topilmadi yoki bekor qilingan.'), 'danger'); return; }
+      setShakl(shaklQur(s, null)); kafolatOch(shartnomaId);
     }
   // faqat birinchi yuklanishda: havola bir marta qo'llanadi
   }, [liniya]);
@@ -229,9 +231,9 @@ export function ShartnomaLiniya() {
           {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}-${xat?.shartnomaId === s.id ? xat.n : 0}`} pretenziya={xat?.shartnomaId === s.id ? xat.x : null} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
           {s.id != null && <ShartnomaHujjatlar key={`huj-${s.id}-${hujjatKalit}`} kompaniyaId={kid} shartnomaId={s.id} />}
           {s.id != null && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
-          {s.id != null && moliyaOqish && <ShartnomaTolovShart key={`tsh-${s.id}`} kompaniyaId={kid} shartnomaId={s.id}
+          {s.id != null && moliyaOqish && <ShartnomaTolovShart key={`tsh-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onKafolat={() => kafolatOch(s.id!)}
             onVersiya={(eski, yangi) => setShakl((x) => (x && x.id === s.id && x.versiya === eski ? { ...x, versiya: yangi } : x))} />}
-          {s.id != null && kid != null && <ShartnomaKafolat key={`kaf-${s.id}-${ochiqKafolat === s.id}`} kompaniyaId={kid} shartnomaId={s.id} ochiq={ochiqKafolat === s.id} />}
+          {s.id != null && kid != null && <ShartnomaKafolat key={`kaf-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} ochiq={ochiqKafolat?.id === s.id ? ochiqKafolat.n : 0} />}
           {s.id != null && kid != null && <ShartnomaPretenziya key={`pre-${s.id}-${ochiqPretenziya?.shartnomaId === s.id ? ochiqPretenziya.n : 0}`} onOzgardi={() => setPretenziyaYangila((n) => n + 1)} kompaniyaId={kid} shartnomaId={s.id} bugun={bugunToshkent()} ochiqId={ochiqPretenziya?.shartnomaId === s.id ? ochiqPretenziya.id : null}
             onXat={(x) => { setXat((e) => ({ shartnomaId: s.id as number, x, n: (e?.n ?? 0) + 1 })); requestAnimationFrame(() => document.querySelector('[data-testid="shartnoma-tuzish"]')?.scrollIntoView?.({ block: 'start' })); }} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
