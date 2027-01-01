@@ -17,7 +17,7 @@ await rolSinovi('haydovchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost,
   // ── 1. Yuk egasi: zayavkadan yuk, qoralama -> e'lon
   const z = (await prorab.yoz('zayavka_sorov_v1', { obyekt_id: S.o, nomi: 'Sement', miqdor: 10, birligi: 't' })).j.id;
   const yuk = { nom: 'Sement 10 t', yuk_turi: 'qoplangan', a_nom: 'Zavod', a_lat: 40.1, a_lng: 65.4, b_nom: 'Sinov obyekt', b_lat: 40.2, b_lng: 65.5, b_obyekt_id: S.o, masofa_km: 20, tonna: 10,
-    sana_dan: '2026-12-31', sana_gacha: '2999-01-05', tolov_shakli: 'otkazma', narx_taklif_qqs_siz: 1000000 };
+    sana_dan: '2026-12-31', sana_gacha: '2030-01-05', tolov_shakli: 'otkazma', narx_taklif_qqs_siz: 1000000 };
   const y1 = mumkin("prorab yuk ochadi", await prorab.yoz('yb_yuk_saqla_v1', { data: yuk })); const id = y1.id;
   mumkin("narx kelishiladi, zayavkaga bog'landi", await Y(prorab, 'yuk_qosh', { yuk_id: id, narx_rejim: 'taklif', zayavka_id: z }));
   teng("qoralama birjada ko'rinmaydi", (await Y(firma, 'yaqin', { lat: 40.1, lng: 65.4 })).j.code, 'YB_TASHUVCHI_YOQ');
