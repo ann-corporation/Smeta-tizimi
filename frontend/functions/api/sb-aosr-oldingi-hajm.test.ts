@@ -14,7 +14,7 @@ async function chaqir(body: unknown) {
   const rpc: Array<{ yol: string; q: URLSearchParams; body: Record<string, unknown>; metod: string }> = [];
   vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
     const url = new URL(String(raw));
-    if (url.pathname.endsWith('/rpc/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, azoliklar: [{ kompaniya_id: 17, rol: 'pto', faol: true }], context_kompaniyalar: [{ kompaniya_id: 17, effective_role: 'pto', permissions: ['company.read', 'object.read', 'document.read', 'document.write', 'fakt.read'] }] });
+    if (url.pathname.endsWith('/rpc/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, azoliklar: [{ kompaniya_id: 17, rol: 'pto', faol: true }], context_kompaniyalar: [{ kompaniya_id: 17, effective_role: 'pto', permissions: ['company.read', 'object.read', 'document.read', 'document.write', 'fakt.read', 'fakt.write'] }] });
     if (url.pathname.endsWith('/rpc/t2_modul_holat_v1')) return Response.json({ ok: true, modullar: [] });
     if (url.pathname === '/rest/v1/t2_obyekt') return Response.json([{ id: 7, kompaniya_id: 17 }]);
     if (url.pathname === '/rest/v1/t2_qator') return Response.json([3, 4, 9].map((id) => ({ id, obyekt_id: 7, kompaniya_id: 17 })));

@@ -42,9 +42,9 @@ const HOLAT = { amal: 'shartnoma_pretenziya_holat_v1', kompaniya_id: 17, id: 5, 
 const SUMMA = { amal: 'shartnoma_pretenziya_summa_v1', kompaniya_id: 17, id: 5, kutilgan_versiya: 1, operation_id: OP, tur: 'talab', summa: 100.5, qqs: 'siz', asos: 'п. 7.2' };
 
 describe('ruxsat', () => {
-  it('reyestr RPC bilan bir xil: qayd — document.write, summa — financial.write, o‘qish — document.read', () => {
+  it('reyestr RPC bilan bir xil: qayd — document.write, summa — financial.write, o‘qish — document.write yoki financial.read', () => {
     for (const [a, p] of Object.entries(PRETENZIYA_AMALLAR)) expect(writeCommandPermission(a)).toBe(p);
-    for (const s of ['royxat', 'ol', 'manba']) expect(dataPermission(`shartnoma_pretenziya_${s}_v1`, false, {})).toBe('document.read');
+    for (const s of ['royxat', 'ol', 'manba']) expect(dataPermission(`shartnoma_pretenziya_${s}_v1`, false, {})).toBe('document.write|financial.read');
   });
   it('yurist qayd qiladi, summa yozolmaydi; buxgalter aksincha; haydovchi o‘qiy olmaydi', async () => {
     expect((await chaqir('sb-yoz', YANGI)).rpc).toHaveLength(1); expect((await chaqir('sb-yoz', SUMMA)).res.status).toBe(403);
