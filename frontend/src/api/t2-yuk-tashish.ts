@@ -22,9 +22,10 @@ export type YaqinYuk = {
   narx_taklif_qqs_siz: number | null; qqs_foiz: number; holat: string; joydan_km: number;
 };
 export type MenikiBron = {
-  id: number; yuk_id: number; holat: string; qadam: YtQadam; narx_qqs_siz: number; yuk: string; a_nom: string | null; b_nom: string | null;
+  id: number; yuk_id: number; holat: string; qadam: YtQadam; /** null va pul_korinadi=false: firma tayinlagan haydovchiga narx berilmaydi. */ narx_qqs_siz: number | null; pul_korinadi?: boolean; yuk: string; a_nom: string | null; b_nom: string | null;
   a_lat: number | null; a_lng: number | null; b_lat: number | null; b_lng: number | null; yetkazildi_vaqt: string | null; baholangan: boolean;
   haydovchi_id: number | null; haydovchi: string | null; mening: boolean; buyurtma_id: number | null;
+  /** Akkauntsiz haydovchi (kartochka, 20270303130000): qadamlarni dispetcher uning nomidan belgilaydi. */ haydovchi_karta_id?: number | null;
 };
 export type EgaKuzat = {
   yuk_holat: string; buyurtma_id: number | null; qabul_so_rov: boolean;
@@ -132,17 +133,4 @@ export const ytBahoBer = (bronId: number, ball: number, sabablar: readonly strin
 export const ytBahoNazorat = async () => tekshirib(await chaqir<unknown>('baho_nazorat', {}), bahoNazoratTekshir);
 export const ytBahoBekor = (bahoId: number, sabab: string) => yoz<{ baho_id: number }>('baho_bekor', { baho_id: bahoId, sabab });
 
-export const YT_XATO: Readonly<Record<string, string>> = {
-  YETKAZILMAGAN: 'Reys hali yetkazilmagan.', NARX_YOQ: 'Reys narxi kiritilmagan.', OBYEKT_YOQ: 'Buyurtma obyektga bog‘lanmagan.', YETKAZISH_NARXI_BOR: 'Buyurtmada yetkazish narxi bor.',
-  NAVBAT_BOSHQADA: 'Bu yuk hozir boshqa haydovchiga taklif qilingan.', MUDDAT_OTDI: 'Javob vaqti tugadi.', TAKLIF_SIZGA_EMAS: 'Bu taklif sizga emas.', NAVBAT_YOQ: 'Taklif topilmadi.', RAD_ETILGAN: 'Siz bu taklifni rad etgansiz.',
-  OBYEKT_SCOPE_MISMATCH: 'Obyekt topilmadi.', BUYURTMA_SCOPE_MISMATCH: 'Buyurtma topilmadi.', ZAYAVKA_SCOPE_MISMATCH: 'So‘rov topilmadi.', OBYEKT_KERAK: 'Obyekt aniqlanmadi.', BOR: 'Nuqta allaqachon saqlangan.', VERSION_CONFLICT: 'Nuqtani boshqa odam o‘zgartirgan. Sahifani yangilang.', KOORDINATA_NOTOGRI: 'Nuqta noto‘g‘ri.',
-  NETWORK: 'Tarmoq xatosi. Qayta urining.', JAVOB_NOTOGRI: 'Server javobi kutilgandek emas. Keyinroq urining.', AUTH_REQUIRED: 'Tizimga qayta kiring.', PERMISSION_DENIED: 'Ruxsat yo‘q.', SERVER_YANGILANMAGAN: 'Server hali yangilanmagan.',
-  YB_TASHUVCHI_YOQ: 'Avval haydovchi profilini yarating.', JOY_KERAK: 'Joylashuvni yoqing.', REJIM_TAKLIF: 'Bu yuk uchun narx taklif qilinadi.', REJIM_QATIY: 'Bu yuk qat‘iy narxda.',
-  HOLAT: 'Yuk endi band yoki holati o‘zgargan.', QADAM_TARTIB: 'Qadam tartibi buzildi.', DALIL_KERAK: 'Avval foto qo‘shing.', QABUL_NOM_KERAK: 'Qabul qiluvchi nomini kiriting.',
-  BRON_TOPILMADI: 'Reys topilmadi.', REYS_FAOL_EMAS: 'Reys faol emas.', DARAJA_YETARLI_EMAS: 'Mashina va sig‘imni kiriting.', MASHINA_KERAK: 'Avval mashina qo‘shing.', KOD_NOTOGRI: 'Kod noto‘g‘ri.', OZ_YUKI: 'O‘z yukingizni qabul qila olmaysiz: yukni boshqa kompaniya yoki boshqa haydovchi qabul qiladi.',
-  SIGIM_YETMAYDI: 'Bu yuk mashinangizga sig‘maydi.', NARX_KERAK: 'Narxni kiriting.', QATIY_NARX_YOQ: 'Yuk egasi narx yozmagan.', YUK_TOPILMADI: 'Yuk topilmadi.', TAKLIF_TOPILMADI: 'Taklif endi amalda emas.', ISM_KERAK: 'Ismingizni yozing.', TASHUVCHI_BLOKLANGAN: 'Profilingiz vaqtincha to‘xtatilgan.',
-  BALL_NOTOGRI: 'Yulduzni tanlang.', SABAB_KERAK: 'Sababini tanlang.', SABAB_NOTOGRI: 'Sababini ro‘yxatdan tanlang.', BAHO_BERILGAN: 'Bu reysni baholab bo‘lgansiz.', BAHO_QOTGAN: 'Bahoni endi o‘zgartirib bo‘lmaydi.',
-  BAHO_MUDDATI: 'Baholash muddati (14 kun) tugagan.', BAHO_AYBDOR: 'Reysni bekor qilgan tomon baho bermaydi.', OZ_BAHO: 'O‘z kompaniyangiz reysini baholab bo‘lmaydi.', BAHO_TOPILMADI: 'Baho topilmadi yoki allaqachon bekor qilingan.',
-  FAQAT_FIRMA: 'Haydovchi qo‘shish faqat firma profili uchun.', FIRMA_AZOSI_EMAS: 'Bu foydalanuvchi firma a‘zosi emas. Avval uni kompaniyaga a‘zo qiling.', FOYDALANUVCHI_TOPILMADI: 'Bunday loginli foydalanuvchi topilmadi. Login to‘g‘ri yozilganini tekshiring.', HAYDOVCHI_FIRMANIKI_EMAS: 'Bu haydovchi firmangizda emas.',
-  LOGIN_KERAK: 'Haydovchi loginini yozing.', MASHINA_FIRMANIKI_EMAS: 'Bu mashina firmangizda emas.',
-};
+export { YT_XATO } from '../lib/yuk-tashish/xato-matn';
