@@ -166,5 +166,53 @@
   "Texnadzor stoli": {
     "ru": "Стол технадзора",
     "en": "Technical supervision desk"
+  },
+  "Akt yoziladigan smeta ishlari": {
+    "ru": "Работы сметы, на которые составляется акт",
+    "en": "Estimate works this act covers"
+  },
+  "{x} ishini olib tashlash": {
+    "ru": "Убрать работу {x}",
+    "en": "Remove work {x}"
+  },
+  "Akt saqlanmadi: qaysi smeta ishiga yozilayotganini tanlang. Bog‘lanmagan akt ishni yopmaydi.": {
+    "ru": "Акт не сохранён: выберите работу сметы, на которую он составляется. Непривязанный акт работу не закрывает.",
+    "en": "Act not saved: choose the estimate work it is for. An unlinked act does not close any work."
+  },
+  "Akt qaysi ishni yopishini tanlang.": {
+    "ru": "Выберите, какую работу закрывает акт.",
+    "en": "Choose which work the act closes."
+  },
+  "Ish nomi yoki kodi": {
+    "ru": "Название или код работы",
+    "en": "Work name or code"
+  },
+  "Yana {n} ta ish bor, nomi bo‘yicha qidiring": {
+    "ru": "Есть ещё {n} работ, ищите по названию",
+    "en": "{n} more works, search by name"
+  },
+  "Ishga bog‘lamasdan saqlash": {
+    "ru": "Сохранить без привязки к работе",
+    "en": "Save without linking to a work"
+  },
+  "Bog‘lamasdan saqlash": {
+    "ru": "Сохранить без привязки",
+    "en": "Save unlinked"
+  },
+  "Akt qaysi smeta ishiga yozilayotganini tanlang": {
+    "ru": "Выберите работу сметы, на которую составляется акт",
+    "en": "Choose the estimate work the act is for"
+  },
+  "Akt reestrda «Smeta ishiga bog‘lanmagan» bo‘lib turadi va hech qaysi ishni yopmaydi. Keyin ulash mumkin.": {
+    "ru": "В реестре акт будет отмечен «Не привязан к работе сметы» и не закроет ни одной работы. Привязать можно позже.",
+    "en": "The register will mark the act as not linked to an estimate work and it will not close any work. You can link it later."
+  },
+  "Akt № {r} saqlandi, lekin smeta ishiga bog‘lanmagan. Ishni belgilab, «Ochiq aktga ulash»ni bosing.": {
+    "ru": "Акт № {r} сохранён, но не привязан к работе сметы. Отметьте работу и нажмите «Привязать к открытому акту».",
+    "en": "Act No. {r} is saved but not linked to an estimate work. Tick the work and press “Link to open act”."
+  },
+  "Akt hech qaysi smeta ishini yopmaydi. Aktni oching, ishni belgilang va «Ochiq aktga ulash»ni bosing.": {
+    "ru": "Акт не закрывает ни одной работы сметы. Откройте акт, отметьте работу и нажмите «Привязать к открытому акту».",
+    "en": "The act closes no estimate work. Open it, tick the work and press “Link to open act”."
   }
 }

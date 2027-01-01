@@ -78,7 +78,7 @@ describe('guruhlar haqiqiy mavzulardan', () => {
       return m![1].split("','");
     };
     const asos = oqi('20270212010600_t2_bildirishnoma_sozlama_v1.sql');
-    const amaldagi = oqi('20270220100000_t2_darvoza_v1.sql');
+    const amaldagi = oqi('20270303132000_t2_yetkazuvchi_qaytarish_v1.sql');
     expect([...new Set([...asos, ...amaldagi])].sort()).toEqual([...GURUH_KODLARI].sort());
     // Amaldagi (eng oxirgi) ta'rifning o'zi ham to'liq ro'yxat bo'lishi shart. Egasi tasdig'i 23.12.2026.
     expect([...amaldagi].sort()).toEqual([...GURUH_KODLARI].sort());

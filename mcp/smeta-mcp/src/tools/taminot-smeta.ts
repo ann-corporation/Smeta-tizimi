@@ -181,6 +181,8 @@ export const taminotBoshqar = tool({
           return { amal: a.amal, obyekt_id: a.obyekt_id, natija: res };
         }
         if (!a.zayavka_id || !a.holat) throw new Error('zayavka_holat: `zayavka_id` va `holat` majburiy.');
+        // Tasdiqlash saytdagi bilan bir xil ruxsat talab qiladi (Xarid sahifasi: procurement.approve).
+        if (a.holat === 'approved') await ruxsatTekshir(m, a.kompaniya_id, aktor, 'procurement.approve');
         const res = await rpcOk(m, 't2_erp_amal', {
           p_kompaniya_id: a.kompaniya_id,
           p_operatsiya: a.holat === 'cancelled' || a.holat === 'bekor' ? 'zayavka_ochir' : 'zayavka_holat',

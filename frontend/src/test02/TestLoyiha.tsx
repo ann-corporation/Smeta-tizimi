@@ -1,3 +1,4 @@
+import { useYolOchiq } from '../umumiy/kontekst/yolOchiq';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderKanban, Plus, Search, MapPin, Network, Building2, FileSignature, Users } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function TestLoyiha() {
   const { joriy } = useKompaniya();
   const aktKomp = joriy?.id ?? 0;
   const loyihaYozadi = useRuxsat('project.write');
-  const navigate = useNavigate();
+  const navigate = useNavigate(); const yolOchiq = useYolOchiq();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [loyihalar, setLoyihalar] = useState<T2Loyiha[]>([]);
@@ -70,7 +71,7 @@ export default function TestLoyiha() {
     const sv = loyihaSvod.get(l.id) ?? [];
     const c = sv.length ? loyihaChizigi(sv) : null;
     if (!c || c.shartnoma == null) return [];
-    return [{ kalit: String(l.id), nom: l.nom, tolov: c.tolov, qarz: Math.max(0, c.f3 - c.tolov), qolgan: Math.max(0, c.shartnoma - c.f3) }];
+    return [{ kalit: String(l.id), nom: l.nom, tolov: c.tolov, qarz: Math.max(0, c.f3 - (c.tolov ?? 0)), qolgan: Math.max(0, c.shartnoma - c.f3) }];
   }), [filtered, loyihaSvod]);
   const jami = useMemo(() => ({
     loyiha: loyihalar.length,
@@ -142,9 +143,9 @@ export default function TestLoyiha() {
                   return (
                     <tr key={l.id}>
                       <td>
-                        <button type="button" className="flex items-center gap-2 text-left font-semibold text-text hover:text-accent" onClick={() => navigate(`/admin/obyektlar?loyiha=${l.id}`)}>
+                        {yolOchiq('/admin/obyektlar') ? <button type="button" className="flex items-center gap-2 text-left font-semibold text-text hover:text-accent" onClick={() => navigate(`/admin/obyektlar?loyiha=${l.id}`)}>
                           <FolderKanban size={15} className="shrink-0 text-accent" />{l.nom}
-                        </button>
+                        </button> : <span className="flex items-center gap-2 font-semibold text-text"><FolderKanban size={15} className="shrink-0 text-accent" />{l.nom}</span>}
                         <div className="mt-0.5 flex items-center gap-1 text-[12px] text-text-mute"><MapPin size={12} />{l.hudud || '—'}<span className="fz-c-shifr ml-2">#{l.id}</span></div>
                       </td>
                       <td>
@@ -159,7 +160,7 @@ export default function TestLoyiha() {
                       <td>
                         {!c ? <span className="text-[12px] text-text-mute">{svod ? t('shartnoma yo‘q') : '—'}</span>
                           : c.foiz == null ? <span className="text-[12px] text-text-mute">{t('F3: {s} · shartnoma summasi yo‘q', { s: fmt(c.f3) })}</span>
-                          : <div className="flex flex-col gap-1" title={t('Shartnoma {sh} · F3 {f3} · to‘lov {tl}', { sh: fmt(c.shartnoma), f3: fmt(c.f3), tl: fmt(c.tolov) })}>
+                          : <div className="flex flex-col gap-1" title={t('Shartnoma {sh} · F3 {f3} · to‘lov {tl}', { sh: fmt(c.shartnoma), f3: fmt(c.f3), tl: c.tolov == null ? t('sizga yopiq') : fmt(c.tolov) })}>
                             <span className={`fz-meter ${c.oshdi ? 'fz-meter--over' : ''}`}>
                               <span className="fz-meter__t"><i style={{ width: `${c.tolovUlush * 100}%`, background: 'var(--ok)' }} /><i className="fz-meter__shu" style={{ width: `${c.qarzUlush * 100}%` }} /></span>
                               <span className="fz-meter__f">{Math.round(c.foiz)}%</span>
@@ -169,7 +170,7 @@ export default function TestLoyiha() {
                       </td>
                       <td><span className={`fz-stamp ${h.cls}`}>{t(h.nom)}</span></td>
                       <td className="fz-c-num">
-                        <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=loyiha:${l.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network size={14} />{t('Mindmapda ko‘rish')}</button>
+                        {yolOchiq('/admin/mindmap') && <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=loyiha:${l.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network size={14} />{t('Mindmapda ko‘rish')}</button>}
                         <ArxivTugma tur="loyiha" id={l.id} nom={l.nom} onDone={() => void yukla()} />
                       </td>
                     </tr>

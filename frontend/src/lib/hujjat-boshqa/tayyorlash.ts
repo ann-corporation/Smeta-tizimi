@@ -14,6 +14,8 @@ import { profildanRekvizit, type HujjatNatija } from './umumiy';
 import { tomonlarYukla } from './yuklash';
 import { tolovTopshiriqHujjat } from './tolov-topshiriq';
 import { dopKelishuvHujjat } from './dop-kelishuv';
+import { korrektirovkaKelishuvHujjat, korrektirovkaVedomostHujjat } from './korrektirovka';
+import type { Korrektirovka, ShartnomaQismlar } from '../../api/t2-korrektirovka';
 import { zamenaAktiHujjat } from './zamena-akti';
 import { bajarilmadiAktiHujjat } from './bajarilmadi-akti';
 import { esm7Hujjat } from './esm7';
@@ -25,11 +27,16 @@ export async function tolovHujjatTayyorla(kid: number, x: BuxTolov, obyektNom?: 
   const [tomon, kontekst] = await Promise.all([tomonlarYukla(kid, x.kontragent_id, x.kontragent), kontekstOl(kid, x.obyekt_id)]);
   return tolovTopshiriqHujjat({
     tolov: { id: x.id, sana: x.sana, summa: x.summa, tur: x.tur, yonalish: x.yonalish, hujjat_raqam: x.hujjat_raqam, izoh: x.izoh, shartnoma_raqam: x.shartnoma_raqam, kontragent: x.kontragent },
-    tolovchi: tomon.tolovchi, oluvchi: tomon.oluvchi, qqsTolovchi: tomon.qqsTolovchi, shartnomaSana: kontekst.shartnoma?.sana ?? null, kontekst, obyektNom: obyektNom ?? kontekst.obyektNom ?? null,
+    tolovchi: tomon.tolovchi, oluvchi: tomon.oluvchi, qqsTolovchi: tomon.qqsTolovchi, shartnomaSana: kontekst.shartnoma?.sana ?? null, obyektNom: obyektNom ?? kontekst.obyektNom ?? null,
   });
 }
 export async function dopKelishuvTayyorla(kid: number, obyektId: number, qator: QoshimchaGuruh, obyektNom?: string | null): Promise<HujjatNatija> {
   return dopKelishuvHujjat({ qator, kontekst: await kontekstOl(kid, obyektId), obyektNom: obyektNom ?? null });
+}
+/** Korrektirovka paketi: ro'yxat (`vedomost`) yoki bir nechta ishli qo'shimcha kelishuv (`kelishuv`, ilovasi bilan). */
+export async function korrektirovkaHujjatTayyorla(tur: 'vedomost' | 'kelishuv', kid: number, obyektId: number, paket: Korrektirovka, shartnoma: ShartnomaQismlar | null): Promise<HujjatNatija> {
+  const k = { paket, shartnoma, kontekst: await kontekstOl(kid, obyektId) };
+  return tur === 'vedomost' ? korrektirovkaVedomostHujjat(k) : korrektirovkaKelishuvHujjat(k);
 }
 export async function zamenaHujjatTayyorla(kid: number, obyektId: number, qator: ZamenaGuruh, obyektNom?: string | null): Promise<HujjatNatija> {
   return zamenaAktiHujjat({ qator, kontekst: await kontekstOl(kid, obyektId), obyektNom: obyektNom ?? null });

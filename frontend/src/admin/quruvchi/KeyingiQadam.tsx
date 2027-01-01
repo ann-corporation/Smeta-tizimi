@@ -1,5 +1,5 @@
 /**
- * Prorab «keyingi qadam»: bugun beton quyilgan bo'lsa — laboratoriyaga sinov so'rovi taklifi (ish, konstruksiya, tur oldindan to'lgan).
+ * Prorab «keyingi qadam»: yashirin ishga akt (AktKeyingiQadam) va bugun beton quyilgan bo'lsa — laboratoriyaga sinov so'rovi taklifi (ish, konstruksiya, tur oldindan to'lgan).
  * Mavjud SinovSorovYubor oqimi; shu ish uchun bugun so'rov bo'lsa qayta taklif qilinmaydi (takrorni oldindan ushlash).
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -7,6 +7,7 @@ import { FlaskConical } from 'lucide-react';
 import { sorovlarOl } from '../../api/t2-lab-sorov';
 import { betonQuyishmi } from '../../lib/laboratoriya/beton-fakt';
 import { SinovSorovYubor } from '../laboratoriya/SinovSorovYubor';
+import { AktKeyingiQadam } from './AktKeyingiQadam';
 import { t } from '../../i18n/til';
 
 export type FaktIsh = { qatorId: number; nom: string; birlik: string | null };
@@ -28,8 +29,12 @@ export function KeyingiQadam({ kompaniyaId, obyektId, bugun, fakt }: { kompaniya
     return () => { tirik = false; };
   }, [kompaniyaId, obyektId, bugun, bor]);
   const qolgan = sorovli ? ishlar.filter((x) => !sorovli.has(x.qatorId)) : [];
-  if (!qolgan.length) return null;
+  const idlar = useMemo(() => fakt.map((x) => x.qatorId), [fakt]);
+  const akt = <AktKeyingiQadam kompaniyaId={kompaniyaId} obyektId={obyektId} oy={bugun.slice(0, 7)} qatorIds={idlar} />;
+  if (!qolgan.length) return akt;
   return (
+    <>
+    {akt}
     <section className="rounded-md border border-accent p-3" aria-label={t('Keyingi qadam')} data-testid="keyingi-qadam">
       <h3 className="m-0 mb-2 text-[16px] font-semibold">{t('Keyingi qadam: beton sinovi')}</h3>
       <ul className="flex flex-col gap-2">
@@ -46,5 +51,6 @@ export function KeyingiQadam({ kompaniyaId, obyektId, bugun, fakt }: { kompaniya
         ))}
       </ul>
     </section>
+    </>
   );
 }

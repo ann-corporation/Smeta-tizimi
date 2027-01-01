@@ -26,6 +26,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   qator_ish_abc_tahrir_v2: 'smeta.write',
   qator_resurs_ish_zamena_v1: 'smeta.write',
   smeta_bolim_yarat_v1: 'smeta.write',
+  korrektirovka_yoz_v1: 'smeta.write',
   ish_kartasi_saqla_v1: 'smeta.write',
   ish_kartasi_arxiv_v1: 'smeta.write',
   ish_kartasi_ulush_saqla_v1: 'smeta.write',
@@ -55,6 +56,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   hse_hodisa_yoz_v1: 'document.write',
   hse_chora_yoz_v1: 'document.write',
   hse_bekor_v1: 'document.write',
+  hse_xabar_yoz_v1: 'quality.inspect|control.company.write', // xavf xabariga javob (20270303204000); hodisa ochish RPC ichida document.write ni ham talab qiladi
+  hse_hodisa_foto_v1: 'document.write',
   bux_boshlash_v1: 'financial.write',
   bux_hisob_saqla_v1: 'financial.write',
   bux_moslik_saqla_v1: 'financial.write',
@@ -76,7 +79,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_bank_qabul_v1: 'financial.write',
   bux_qayta_otkazish_v1: 'accounting.approve',
   bux_tolov_dublikat_inkor_v1: 'financial.write',
-  bux_kassa_yoz_v1: 'financial.write',
+  bux_kassa_yoz_v1: 'financial.write|cash.write',
   bux_kassa_bekor_v1: 'financial.write',
   /* To'lov muddati va «Tizim topdi» yopishlari (20270301180000); accounting.write RPC ichida. */
   bux_tolov_muddat_yoz_v1: 'financial.write',
@@ -100,6 +103,12 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   shartnoma_narx_shart_saqla_v1: 'financial.write',
   /* WP-17 (20270212012100): shartnoma kartasi — RPC ham aynan shu capability ni tekshiradi. */
   shartnoma_karta_saqla_v1: 'financial.write',
+  /* Ushlanma/avans/kafolat parametrlari (20270208001300) va yakuniy qabul sanasi (20270303163000). */
+  shartnoma_tolov_param_v1: 'financial.write',
+  shartnoma_tolov_qabul_yoz_v1: 'financial.write',
+  /* Pretenziyalar (20270303164200): yuridik qayd — document.write, USTIGA shartnomani yuritish huquqi yoki yurist (lib/pretenziya/ruxsat, sb-yoz.ts); summa — faqat financial.write. RPC ham shuni tekshiradi. */
+  shartnoma_pretenziya_saqla_v1: 'document.write', shartnoma_pretenziya_holat_v1: 'document.write', shartnoma_pretenziya_dalil_v1: 'document.write',
+  shartnoma_pretenziya_summa_v1: 'financial.write',
   /* Uy sotish (20261124000000): RPC ham aynan shu capability ni tekshiradi. */
   sotuv_loyiha_saqla_v1: 'sales.price', sotuv_ochiq_sozla_v1: 'sales.price', sotuv_narx_ozgartir_v1: 'sales.price', sotuv_birlik_holat_v1: 'sales.price',
   sotuv_birlik_saqla_v1: 'sales.write', sotuv_bitim_saqla_v1: 'sales.write', sotuv_bron_v1: 'sales.write', sotuv_bron_bekor_v1: 'sales.write',
@@ -203,6 +212,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   buyurtma_qabul_yakunla_v1: 'procurement.write',
   buyurtma_royxat_v1: 'procurement.read',
   buyurtma_tafsilot_v1: 'procurement.read', buyurtma_tolov_holati_v1: 'procurement.read',
+  buyurtma_prays_saqla_v1: 'supply.offer',
   viborka_smetadan_toldir: 'smeta.write',
   viborka_qabul_yoz: 'document.write',
   shartnoma_saqla: 'document.write',
@@ -242,11 +252,16 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   lab_protokol_bekor: 'document.write',
   lab_protokol_bog_saqla: 'document.write',
   /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjat, bekor — RPC ham document.write ni tekshiradi. */
-  sklad_kirish_nazorat_yoz_v1: 'document.write',
-  sklad_kirish_nazorat_yop_v1: 'document.write',
-  aosr_ijro_sxema_yoz_v1: 'document.write',
-  aosr_ijro_geodez_yoz_v1: 'document.write',
-  aosr_ijro_bekor_v1: 'document.write',
+  /* Rad qarori va yetkazuvchiga qaytarish (20270303132000): sifat qarori egasi (inspektor, sifat) document.write siz ham yozadi; RPC ham shunday. */
+  sklad_kirish_nazorat_yoz_v1: 'document.write|quality.decide',
+  sklad_kirish_nazorat_yop_v1: 'document.write|quality.decide',
+  yetkazuvchiga_qaytar_v1: 'document.write|quality.decide',
+  /* Geodezist (20270303202000): survey.write - faqat biriktirilgan obyektda, faqat o'z yozuvini bekor qiladi (RPC tekshiradi). */
+  aosr_ijro_sxema_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_geodez_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_bekor_v1: 'document.write|survey.write',
+  aosr_ijro_ppr_yoz_v1: 'document.write',
+  aosr_ijro_nuqta_yoz_v1: 'document.write',
   kompaniya_logo_saqla: 'company.profile.update',
   nakrutka_podval_saqla: 'narx.write',
   nakrutka_podval_ochir: 'narx.write',
@@ -299,6 +314,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   transport_mashina_saqla_v1: 'machinery.write',
   transport_haydovchi_saqla_v1: 'machinery.write',
   transport_hujjat_saqla_v1: 'machinery.write',
+  transport_mashina_holat_v1: 'machinery.write',
+  transport_varaq_v1: 'machinery.write',
   transport_yoqilgi_narx_saqla_v1: 'logistics.dispatch',
   transport_tarif_saqla_v1: 'logistics.dispatch',
   transport_reys_saqla_v1: 'logistics.dispatch',
@@ -306,6 +323,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   transport_reys_yop_v1: 'logistics.dispatch',
   transport_reys_bekor_v1: 'logistics.dispatch',
   transport_xarajat_otkaz_v1: 'financial.write',
+  tr_tamir_yoz_v1: 'machinery.write',
   /* YUK BIRJASI v1: e'lon/bekor/baho/nizo — procurement.write; taklifga javob (qabul/qarshi) va yetkazishni tasdiqlash — procurement.approve (RPC ham shuni tekshiradi). */
   yb_yuk_saqla_v1: 'procurement.write', yb_yuk_elon_v1: 'procurement.write', yb_yuk_bekor_v1: 'procurement.write', yb_yuk_baho_v1: 'procurement.write', yb_yuk_nizo_v1: 'procurement.write',
   yb_yuk_javob_v1: 'procurement.approve', yb_yuk_tasdiq_v1: 'procurement.approve',
@@ -328,7 +346,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   maydon_prostoy_bekor_v1: 'self.work.write|fakt.write',
   maydon_material_sorov_v1: 'self.work.write|procurement.write',
   maydon_naryad_imzo_v1: 'self.work.write|smeta.write',
+  maydon_naryad_taqsim_v1: 'hr.tabel.write',
   maydon_kunlik_hisobot_v1: 'fakt.write',
+  maydon_hisobot_yubor_v1: 'fakt.write',
+  maydon_odam_biriktir_v1: 'fakt.write', // faqat prorab, o'z obyekti va dala odami: chegarani RPC tekshiradi (20270303205300)
   /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
   zayavka_sorov_v1: 'procurement.write',
   zayavka_tasdiq_v1: 'procurement.approve',
@@ -336,6 +357,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   zayavka_xarid_keldi_v1: 'warehouse.receive',
   zayavka_xarid_tolandi_v1: 'accounting.write',
   zayavka_xarid_bekor_v1: 'procurement.write',
+  zayavka_xarid_storno_v1: 'warehouse.receive',
+  zayavka_xarid_tolov_bekor_v1: 'accounting.write',
+  zayavka_qator_bogla_v1: 'procurement.write',
   usta_fakt_qaror_v1: 'fakt.write',
   fakt_belgila_v2: 'fakt.write',
   fakt_belgila: 'fakt.write',
@@ -352,9 +376,61 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   mindmap_masul: 'company.member.manage',
 };
 
+/** Reyestrdagi aniq ruxsat (dinamik amallar bundan mustasno). dataPermission yozishda avval shuni oladi: sb-yoz ichki tekshiruvi va middleware bitta manbada. */
+export function reyestrRuxsati(amal: string): string | undefined {
+  return !DINAMIK_BUYRUQLAR.has(amal) && Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : undefined;
+}
 export function writeCommandPermission(amal: string, body: Record<string, unknown> = {}): string {
   if (DINAMIK_BUYRUQLAR.has(amal)) return dataPermission(amal, true, body);
   return Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : RUXSATSIZ_BUYRUQ;
+}
+
+/* ═══ YOZUV SOHASI (20270303210800): document.write keng ruxsat — uni geodezist ijro sxemasi, smetachi o'z hujjati uchun ham oladi. Shu sohalarda
+ * yuqoridagi reyestr ruxsati USTIGA quyidagilardan biri ham kerak («a|b» — bittasi yetarli). SQL egizagi: _t2_yozuv_soha_v1 (aktori bor RPC lar);
+ * aktori yo'q eski RPC larda (AOSR bog'i, kontragent, korzinka, resurs) yagona to'siq — shu jadval. Yangi shartnoma/AOSR/ombor buyrug'ini shu yerga ham qo'shing. */
+export type YozuvSoha = 'shartnoma' | 'aosr' | 'ombor' | 'kirish_nazorati' | 'savdo' | 'f2_hajm' | 'obyekt' | 'xodim' | 'texnika';
+export const YOZUV_SOHA_RUXSATI: Readonly<Record<YozuvSoha, string>> = {
+  shartnoma: 'financial.write|project.write',
+  aosr: 'fakt.write|f2.prepare|quality.decide',
+  ombor: 'warehouse.write|fakt.write',
+  kirish_nazorati: 'fakt.write|quality.inspect|quality.decide',
+  savdo: 'procurement.write|supply.offer',
+  f2_hajm: 'fakt.write|f2.prepare',
+  obyekt: 'object.write',
+  xodim: 'object.write|hr.write', // oylik maosh ham shu yozuvda
+  texnika: 'object.write|machinery.write',
+};
+/** Capability ajratmaydigan yagona hol: yurist (rolida document.write dan boshqa yozish ruxsati yo'q), shartnoma esa uning ishi. */
+const YOZUV_SOHA_ROLI: Readonly<Partial<Record<YozuvSoha, readonly string[]>>> = { shartnoma: ['yurist'] };
+export const BUYRUQ_SOHASI: Readonly<Record<string, YozuvSoha>> = {
+  shartnoma_saqla: 'shartnoma', shartnoma_saqla_v2: 'shartnoma', shartnoma_ochir: 'shartnoma', shartnoma_bog_saqla: 'shartnoma', shartnoma_qamrov_saqla: 'shartnoma',
+  shartnoma_oylik_paket_saqla_v1: 'shartnoma', shartnoma_hujjat_bogla_v1: 'shartnoma', shartnoma_hujjat_ajrat_v1: 'shartnoma',
+  kontragent_saqla: 'shartnoma', kontragent_ochir: 'shartnoma',
+  aosr_yoz: 'aosr', aosr_yoz_v2: 'aosr', aosr_bekor: 'aosr', aosr_bog_saqla: 'aosr', aosr_bog_ochir: 'aosr', aosr_bog_hajm_v1: 'aosr', aosr_bog_ommaviy_v1: 'aosr',
+  aosr_asos_qoralama_v1: 'aosr', aosr_avto_qoralama_v1: 'aosr', aosr_komissiya_toldir_v1: 'aosr', aosr_fayl_biriktir_v1: 'aosr', aosr_tasdiqla_v1: 'aosr',
+  aosr_kochir_v1: 'aosr', aosr_nusxa_v1: 'aosr', aosr_tahrir_v1: 'aosr', aosr_reestr_sinx_v1: 'aosr',
+  shartnoma_pretenziya_saqla_v1: 'shartnoma', shartnoma_pretenziya_holat_v1: 'shartnoma', shartnoma_pretenziya_dalil_v1: 'shartnoma',
+  aosr_ijro_ppr_yoz_v1: 'aosr', aosr_ijro_nuqta_yoz_v1: 'aosr',
+  sklad_kirim_import_v1: 'ombor', sklad_kirim_storno_v1: 'ombor', sklad_berdim_v1: 'ombor', skladga_yozish: 'ombor', sklad_mustaqil_yarat: 'ombor',
+  sklad_kirish_nazorat_yoz_v1: 'kirish_nazorati', sklad_kirish_nazorat_yop_v1: 'kirish_nazorati',
+  birja_rfq_yarat: 'savdo', birja_taklif_ber: 'savdo', viborka_qabul_yoz: 'f2_hajm',
+  kadr_mustaqil_yarat: 'xodim', texnika_mustaqil_yarat: 'texnika',
+};
+const KORZINKA_SOHASI: Readonly<Record<string, YozuvSoha>> = { t2_obyekt: 'obyekt', t2_sklad_harakat: 'ombor' };
+const RESURS_SOHASI: Readonly<Record<string, YozuvSoha>> = { sklad: 'ombor', kadr: 'xodim', texnika: 'texnika' };
+const olish = <T>(m: Readonly<Record<string, T>>, k: string): T | null => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null);
+/** Buyruq qaysi sohaga tegadi; null — qo'shimcha talab yo'q. `yuk` — RPC ga ketadigan YAKUNIY argumentlar (so'rovdagi tur/jadval emas). */
+export function buyruqSohasi(amal: string, yuk: Record<string, unknown>): YozuvSoha | null {
+  if (amal === 'korzinkaga_tashlash' || amal === 'korzinkadan_tiklash' || amal === 'butunlay_ochirish') return olish(KORZINKA_SOHASI, String(yuk.p_jadval ?? ''));
+  if (/^resurs_(yarat_v2|yangila_v2|bekor_v2|bog_saqla|bog_ochir)$/.test(amal)) return olish(RESURS_SOHASI, String(yuk.p_tur ?? ''));
+  return olish(BUYRUQ_SOHASI, amal);
+}
+/** Soha ruxsati yetadimi (bitta kompaniyadagi JORIY ruxsatlar va lavozim bo'yicha). */
+export function sohaYetadimi(soha: YozuvSoha | null, ruxsatlar: readonly string[] | undefined, rol: string | undefined): boolean {
+  if (!soha) return true;
+  if (!ruxsatlar) return false;
+  return YOZUV_SOHA_RUXSATI[soha].split('|').some((p) => ruxsatlar.includes(p))
+    || (!!rol && !!YOZUV_SOHA_ROLI[soha]?.includes(rol) && ruxsatlar.includes('document.write'));
 }
 
 /* ═══ QULF/TASDIQ (step-up), 2026-11-15: pul/imzo/tasdiq buyruqlari yangi PIN/biometrik tasdiqni talab qiladi ═══

@@ -108,9 +108,9 @@ function VaraqKorinishi({ nom, rows, cols }: { nom: string; rows: SheetGrid; col
   );
 }
 
-function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectId?: number }) {
+function Sessiya({ companyId, fixedObjectId, boshObyekt }: { companyId: number; fixedObjectId?: number; boshObyekt?: number }) {
   const [objects, setObjects] = useState<T2Obyekt[]>([]);
-  const [objectId, setObjectId] = useState(fixedObjectId ? String(fixedObjectId) : '');
+  const [objectId, setObjectId] = useState(fixedObjectId ?? boshObyekt ? String(fixedObjectId ?? boshObyekt) : '');
   const [qatorlar, setQatorlar] = useState<T2Qator[]>([]);
   const [book, setBook] = useState<XlsxWorkbook | null>(null);
   const [tanlanganVaraqlar, setTanlanganVaraqlar] = useState<string[]>([]);
@@ -145,7 +145,7 @@ function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectI
     setQatorlar((r.qatorlar || []) as T2Qator[]);
   }
 
-  useEffect(() => { if (fixedObjectId) void obyektniYukla(String(fixedObjectId)); }, [fixedObjectId]);
+  useEffect(() => { const id = fixedObjectId ?? boshObyekt; if (id) void obyektniYukla(String(id)); }, [fixedObjectId, boshObyekt]);
 
   function qaytaHisobla(workbook: XlsxWorkbook, varaqlar: string[], tree: T2Qator[]) {
     const topilgan = resVaraqlariniTop(workbook);
@@ -308,11 +308,14 @@ function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectI
 
 export default function SmetaNarxlashResNative({ obyektId }: { obyektId?: number } = {}) {
   const { joriy, yuklanmoqda } = useKompaniya();
+  /* Mustaqil sahifa: havoladagi `?obyekt=` obyekti darhol ochiladi (masalan smetachining «Bugun» ekranidan); begona obyektni server bermaydi. */
+  const havolaObyekt = Number(new URLSearchParams(window.location.search).get('obyekt'));
+  const boshObyekt = obyektId == null && Number.isSafeInteger(havolaObyekt) && havolaObyekt > 0 ? havolaObyekt : undefined;
   const ichki = yuklanmoqda
     ? <p className="text-[13px] text-text-dim">{t('Kompaniya yuklanmoqda…')}</p>
     : !joriy?.id
       ? <p className="fz-note fz-note--info">{t('Kompaniyani tanlang.')}</p>
-      : <Sessiya key={`${joriy.id}:${obyektId ?? 'all'}`} companyId={joriy.id} fixedObjectId={obyektId} />;
+      : <Sessiya key={`${joriy.id}:${obyektId ?? boshObyekt ?? 'all'}`} companyId={joriy.id} fixedObjectId={obyektId} boshObyekt={boshObyekt} />;
   /* `obyektId` berilgan bo'lsa — bu boshqa sahifa ichiga qo'yilgan panel,
      o'z sarlavhasi kerak emas. Mustaqil marshrut sifatida ochilganda esa
      qolgan PTO ekranlari bilan bir xil `Sahifa` karkasida bo'ladi. */

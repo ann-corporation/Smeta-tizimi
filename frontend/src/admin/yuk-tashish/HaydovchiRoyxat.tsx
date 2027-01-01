@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
+import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { t } from '../../i18n/til';
 import { UchQadam } from './UchQadam';
 import { MashinaRasm } from './MashinaRasm';
@@ -71,8 +72,9 @@ export function MashinaMaydonlari({ q, onQ, raqamQotgan = false }: { q: MashinaQ
   );
 }
 
-export function HaydovchiRoyxat({ onTayyor }: { onTayyor: Yangilash }) {
-  const [ism, setIsm] = useState('');
+/** `firma` — logistika firmasi profili (kompaniya bilan): nomi kompaniyadan, birinchi mashina shu yerda. Berilmasa — yakka haydovchi. */
+export function HaydovchiRoyxat({ onTayyor, firma, yakkaBor = false }: { onTayyor: Yangilash; firma?: { id: number; nom: string }; /** Shu odamda yakka haydovchi profili bor: firma ochilsa u firmaga aylanadi — so‘ralmasdan qilinmaydi. */ yakkaBor?: boolean }) {
+  const [ism, setIsm] = useState(firma?.nom ?? '');
   const [telefon, setTelefon] = useState('');
   const [kimOchiq, setKimOchiq] = useState<boolean | null>(null);
   const [q, setQ] = useState<MashinaQiymat>({ turi: null, yuk_t: '', davlat_raqami: '' });
@@ -91,8 +93,9 @@ export function HaydovchiRoyxat({ onTayyor }: { onTayyor: Yangilash }) {
   const yetmaydi = ism.trim().length < 2 ? t('Ismingizni yozing.') : !tel ? t('Telefon raqamingizni yozing.') : !q.turi ? t('Mashina turini tanlang.') : tonnaOl(q.yuk_t) == null ? t('Sig‘imni tanlang.') : raqamSababi(q, false) ? t(raqamSababi(q, false)!) : null;
   const yubor = async () => {
     if (yetmaydi || !q.turi || !tel) return;
+    if (firma && yakkaBor && !(await tasdiqSora({ matn: t('Sizning yakka haydovchi profilingiz «{n}» firmasining profiliga aylanadi, mashinalaringiz firmaniki bo‘ladi. Davom etamizmi?', { n: firma.nom }) }))) return;
     setBand(true);
-    const r = await ytSaqla({ ism: ism.trim(), telefon: tel, davlat_raqami: raqamTozala(q.davlat_raqami), turi: q.turi, yuk_t: tonnaOl(q.yuk_t) as number });
+    const r = await ytSaqla({ ism: ism.trim(), telefon: tel, davlat_raqami: raqamTozala(q.davlat_raqami), turi: q.turi, yuk_t: tonnaOl(q.yuk_t) as number, ...(firma ? { kompaniya_id: firma.id } : {}) });
     setBand(false);
     if (!r.ok) { toast(xabar(r.code), 'danger'); return; }
     toast(t('Mashina saqlandi.'), 'ok');
@@ -100,18 +103,19 @@ export function HaydovchiRoyxat({ onTayyor }: { onTayyor: Yangilash }) {
   };
   return (
     <form className="dz-ustun !gap-7" onSubmit={(e) => { e.preventDefault(); void yubor(); }}>
+      {firma ? <p className="dz-matn text-text-dim">{t('«{n}» tashuvchi firma bo‘lib ochiladi: birinchi mashinani kiriting. Haydovchilarni keyin qo‘shasiz, ularga akkaunt shart emas.', { n: firma.nom })}</p> : <>
       <UchQadam joriy={1} />
-      <p className="dz-matn text-text-dim">{t('Kompaniya, taklif kodi yoki hujjat kerak emas. Bir daqiqa — va yuklar ro‘yxati ochiladi.')}</p>
+      <p className="dz-matn text-text-dim">{t('Kompaniya, taklif kodi yoki hujjat kerak emas. Bir daqiqa — va yuklar ro‘yxati ochiladi.')}</p></>}
       {kimOchiq === false
         ? <div className="dz-karta flex items-center gap-3 !py-3" data-testid="haydovchi-kim"><Avatar nom={ism} /><span className="min-w-0 flex-1"><b className="block break-words text-[16px] font-semibold leading-[22px]">{ism}</b><span className="dz-izoh">{telefon}</span></span><button type="button" className="dz-havola shrink-0" onClick={() => setKimOchiq(true)}>{t('O‘zgartirish')}</button></div>
         : kimOchiq === true && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="dz-yorliq">{t('Ismingiz')}<input className={MAYDON} autoComplete="name" maxLength={80} value={ism} onChange={(e) => setIsm(e.target.value)} /></label>
+            <label className="dz-yorliq">{firma ? t('Firma nomi') : t('Ismingiz')}<input className={MAYDON} autoComplete="name" maxLength={80} value={ism} onChange={(e) => setIsm(e.target.value)} /></label>
             <label className="dz-yorliq">{t('Telefon')}<input className={MAYDON} inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={telefon} onChange={(e) => setTelefon(telefonNiqob(e.target.value))} /></label>
           </div>)}
       <MashinaMaydonlari q={q} onQ={setQ} />
       <div className="dz-pastki">
-        <button type="submit" disabled={band || !!yetmaydi} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{band ? t('Saqlanmoqda…') : t('Yuklarni ko‘rish')}</button>
+        <button type="submit" disabled={band || !!yetmaydi} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{band ? t('Saqlanmoqda…') : firma ? t('Firmani ochish') : t('Yuklarni ko‘rish')}</button>
         {yetmaydi && <p className="dz-izoh text-center" aria-live="polite">{yetmaydi}</p>}
       </div>
     </form>

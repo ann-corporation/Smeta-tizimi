@@ -78,6 +78,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('loyiha_bosh_reja', 'loyiha', 'Bosh reja va obodonlashtirish bo‘limi', 'Раздел ГП (генплан и благоустройство)', 'Site plan and landscaping section'),
   y('loyiha_tashkil', 'loyiha', 'Qurilishni tashkil etish loyihasi (QTL / POS)', 'Проект организации строительства (ПОС)', 'Construction organisation design'),
   y('loyiha_ish_ishlab_chiqarish', 'loyiha', 'Ishlarni bajarish loyihasi (PPR)', 'Проект производства работ (ППР)', 'Work execution design'),
+  y('texnologik_karta', 'loyiha', 'Texnologik karta', 'Технологическая карта', 'Process method card'),
   y('chizma', 'loyiha', 'Chizma (varaq)', 'Чертёж (лист)', 'Drawing sheet'),
   y('chizma_reviziya', 'loyiha', 'Chizma reviziyasi / almashtirish varag‘i', 'Ревизия чертежа / замена листа', 'Drawing revision'),
   y('loyiha_ozgartirish', 'loyiha', 'Loyiha o‘zgartirish xabarnomasi', 'Извещение об изменении проекта', 'Design change notice'),
@@ -242,6 +243,8 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('spisaniya_akti', 'taminot', 'Spisaniya (hisobdan chiqarish) akti', 'Акт списания', 'Write-off act'),
   y('inventarizatsiya_royxat', 'taminot', 'Inventarizatsiya ro‘yxati', 'Инвентаризационная опись', 'Stocktaking list'),
   y('inventarizatsiya_solishtirma', 'taminot', 'Inventarizatsiya solishtirma vedomosti', 'Сличительная ведомость инвентаризации', 'Stocktaking reconciliation'),
+  y('asbob_qabul_akti', 'taminot', 'Asbob qabul-topshirish akti', 'Акт приёма-передачи инструмента', 'Tool handover act'),
+  y('asbob_kartochka', 'taminot', 'Berilgan asboblar hisobi kartochkasi', 'Карточка учёта выданного инструмента', 'Issued tools record card'),
   y('ombor_qoralama', 'taminot', 'Ombor kirim qoralamasi', 'Черновик прихода на склад', 'Warehouse receipt draft'),
   y('gtd', 'taminot', 'Yuk bojxona deklaratsiyasi (GTD)', 'Грузовая таможенная декларация (ГТД)', 'Customs declaration'),
   y('taminot_sertifikat_toplam', 'taminot', 'Partiya hujjatlari to‘plami (sertifikat + nakladnoy)', 'Комплект документов партии', 'Batch document set'),
@@ -318,6 +321,8 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('texnika_pasport', 'texnika', 'Texnika pasporti / ro‘yxatdan o‘tish', 'Паспорт / регистрация техники', 'Machinery passport / registration'),
   y('texnika_ijara_akti', 'texnika', 'Texnika ijarasi bajarilish dalolatnomasi', 'Акт оказанных услуг по аренде техники', 'Machinery rental act'),
   y('texnika_tamir', 'texnika', 'Texnik xizmat / ta’mir dalolatnomasi', 'Акт ТО / ремонта техники', 'Maintenance / repair act'),
+  y('texnika_defekt_vedomost', 'texnika', 'Ta’mir uchun nuqsonlar vedomosti', 'Дефектная ведомость на ремонт', 'Repair defects statement'),
+  y('texnika_to_grafik', 'texnika', 'Texnik xizmat (TO) grafigi', 'График технического обслуживания', 'Maintenance schedule'),
   y('texnika_korik', 'texnika', 'Texnik ko‘rik / diagnostika dalolatnomasi', 'Акт техосмотра / диагностики', 'Inspection / diagnostics act'),
 
   /* ---- Boshqa ---- */

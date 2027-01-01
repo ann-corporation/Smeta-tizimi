@@ -2,7 +2,7 @@
  * Yagona yordamchi (Jarvis): hujjat o'qishlari (qarz, F2 ro'yxati, АОСР «nima yetishmayapti») va QORALAMA yaratish
  * (F2 oylik qoralama, АОСР qoralama). Yangi hisob/RPC yo'q — sahifalar ishlatadigan MAVJUD yo'llar:
  *   F2:   f2Qur -> f2MumkinHajmlarniOl -> f2Qatorlar -> f2ZamenaQolla -> f2Yuk -> sbT2AktYaratV2 (tokenBilan 'f2_qoralama', operation_id)
- *   АОСР: yetishmayotganlar -> qoralamaGuruhdan -> sbAosrYozV2 (holat 'yangi') + sbAosrBogSaqla
+ *   АОСР: yetishmayotganlar -> qoralamaGuruhdan -> sbAosrYozV2 (holat 'yangi') + aktgaBogla (akt hajmi bilan)
  *   Qarz: qarzSvodOl (qarz_svod_v1) -> debitorJami
  * Hech qachon tasdiqlamaydi: faqat QORALAMA (F2 «qoralama», АОСР «yangi»); tasdiqlash — sahifada, qo'lda. Yozish `bajar()` ichida,
  * UI esa faqat foydalanuvchi «Bajarish»/«Tasdiqlayman» bosgach chaqiradi.
@@ -22,6 +22,8 @@ import { f2YozishXatoMatni } from '../f2-tayyor-sabab';
 import { qarzSvodOl } from '../../api/t2-qarzdorlik';
 import { debitorJami, debitorOgoh, debitorQatorlar } from '../qarzdorlik/debitor';
 import { sbAosrBogSaqla, sbAosrCoverageOl, sbFaktSanalarOl, sbQatorMetaOl } from '../../api/t2-aosr';
+import { aktgaBogla, bogYozuvlari } from '../../api/t2-aosr-hajm';
+import { nazoratRoyxatOl } from '../../api/t2-sifat';
 import { sbAosrV2Ol, sbAosrYozV2, type AosrV2 } from '../../api/t2-ijro';
 import { obyektImzochilarOl } from '../../api/obyekt-imzochi';
 import { qoralamaGuruhdan, sanaOraligi, yetishmayotganlar, type YetishmaydiGuruh } from '../ijro-tayyorla';
@@ -51,6 +53,10 @@ export type HujjatDeps = {
   imzochilar: typeof obyektImzochilarOl;
   aosrYoz: typeof sbAosrYozV2;
   aosrBog: typeof sbAosrBogSaqla;
+  /** Akt hajmi bilan bog'lash; berilmasa — hajmsiz `aosrBog`. */
+  aosrBogla?: typeof aktgaBogla;
+  /** Material sifat hujjatlari raqami uchun kirish nazorati. */
+  nazorat?: typeof nazoratRoyxatOl;
   opId: () => string;
 };
 
@@ -70,7 +76,7 @@ export const haqiqiyHujjatDeps = (kompaniyaId: number): HujjatDeps => ({
   kompaniyaId, aktReestr: sbT2AktReestrOl, daraxtHolat: daraxtHolatOl, protokol: narxProtokolQatorlariOl, qoralamaHajm: sbF2QoralamaHajmlar,
   bajarilmadi: bajarilmadiRoyxatOl, zamena: zamenaToliqOqi, aktYarat: sbT2AktYaratV2, token: tokenBilan, qarz: qarzSvodOl,
   aosrCoverage: sbAosrCoverageOl, qatorMeta: sbQatorMetaOl, aosrReestr: sbAosrV2Ol, faktSanalar: sbFaktSanalarOl, imzochilar: obyektImzochilarOl,
-  aosrYoz: sbAosrYozV2, aosrBog: sbAosrBogSaqla, opId: yangiOperationId,
+  aosrYoz: sbAosrYozV2, aosrBog: sbAosrBogSaqla, aosrBogla: aktgaBogla, nazorat: nazoratRoyxatOl, opId: yangiOperationId,
 });
 
 const pul = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? 'noma’lum' : `${n.toLocaleString('ru-RU', { maximumFractionDigits: 0 })} so‘m`);
@@ -138,7 +144,7 @@ export async function aosrQoralamaReja(d: HujjatDeps, obyektId: number, filtr: s
     const aktlar: AosrV2[] = aktlarR.ok ? aktlarR.qatorlar || [] : [];
     if (!aktlarR.ok) return ['✗ АОСР reestri o‘qilmadi — raqam berib bo‘lmaydi'];
     const barchaIds = ishli.flatMap((x) => [...x.ishlar.map((c) => c.qator_id), ...x.g.resurslar.filter((r) => x.ishlar.some((c) => c.qator_id === r.ishId)).map((r) => r.c.qator_id)]);
-    const fakt = await d.faktSanalar(obyektId, barchaIds);
+    const [fakt, nazorat] = await Promise.all([d.faktSanalar(obyektId, barchaIds), d.nazorat?.(d.kompaniyaId, obyektId) ?? null]);
     const oxirgi = namunaAkt(aktlar);
     const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
     let raqam = Math.max(0, ...aktlar.map((a) => Number(String(a.raqam ?? '').replace(/\D+/g, ''))).filter((n) => Number.isFinite(n) && n > 0));
@@ -147,14 +153,17 @@ export async function aosrQoralamaReja(d: HujjatDeps, obyektId: number, filtr: s
       const resurslar = g.resurslar.filter((r) => ishlar.some((c) => c.qator_id === r.ishId));
       const imzo = await d.imzochilar(d.kompaniyaId, obyektId, g.razdelId).catch(() => null);
       const sanalar = sanaOraligi([...ishlar, ...resurslar.map((r) => r.c)].map((c) => c.qator_id), fakt.links, fakt.aktlar);
-      const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut, bugun: bugunToshkent(), keyingiIshlar: g.keyingiIshlar });
+      const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut, bugun: bugunToshkent(), keyingiIshlar: g.keyingiIshlar, nazorat: nazorat?.ok ? nazorat.data.yozuvlar : null });
       const r = await d.aosrYoz({ kompaniyaId: d.kompaniyaId, obyektId, malumot, operationId: d.opId() });
       if (!r.ok || !r.id) { out.push(`✗ ${g.nom || 'Bo‘limsiz'}: ${r.error || 'АОСР yozilmadi'}`); break; }
       raqam++;
-      const bog = await d.aosrBog([r.id], [...ishlar.map((c) => c.qator_id), ...resurslar.map((x) => x.c.qator_id)]);
+      const boglanadi = [...ishlar, ...resurslar.map((x) => x.c)]; const ids = boglanadi.map((c) => c.qator_id);
+      const bog = d.aosrBogla ? await d.aosrBogla(d.kompaniyaId, r.id, bogYozuvlari(malumot.ish_tavsifi, ids, boglanadi)) : await d.aosrBog([r.id], ids);
       if (!bog.ok) { out.push(`✗ ${g.nom || 'Bo‘limsiz'}: bog‘lanmadi — ${bog.error || ''}`); break; }
+      if ('hajmsizSabab' in bog && bog.hajmsizSabab) out.push(`⚠ ${g.nom || 'Bo‘limsiz'}: akt hajmi yozilmadi — ${bog.hajmsizSabab}`);
       tayyor++;
     }
+    if (nazorat && !nazorat.ok) out.push('⚠ Kirim nazorati o‘qilmadi — material sifat hujjatlari raqami qo‘shilmadi');
     if (tayyor) out.unshift(`✓ ${tayyor} ta АОСР qoralamasi tayyor (holat «yangi») — tekshirib, АОСР sahifasida o‘zingiz tasdiqlang`);
     return out;
   };

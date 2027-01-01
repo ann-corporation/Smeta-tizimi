@@ -17,6 +17,7 @@ import { SmetaTree } from '../../umumiy/daraxt/SmetaTree';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useYolOchiq } from '../../umumiy/kontekst/yolOchiq';
 import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
@@ -47,6 +48,7 @@ import ResursVedomostNative from './ResursVedomostNative';
 import NarxNazoratNative from './NarxNazoratNative';
 import { OstatkaIstisnoPanel, useOstatkaIstisnolari } from './OstatkaIstisnoPanel';
 import { BajarilmadiPanel } from './BajarilmadiPanel';
+import { Korrektirovka } from '../../components/korrektirovka/Korrektirovka';
 import { SmetaAnatomiya } from '../../components/smeta-hujjat/SmetaAnatomiya';
 import { yaxlitQatorIdlari } from '../../lib/svod-yaxlit';
 import { MuhrFarqXulosa, useMuhrFarq } from '../../umumiy/daraxt/MuhrFarqXulosa';
@@ -98,11 +100,12 @@ export function HolatNative() {
   const smetaYozadi = useRuxsat('smeta.write');
   const f2Tayyorlaydi = useRuxsat('f2.prepare');
   const f2Import = useRuxsat('f2.import');
+  const f2Koradi = useRuxsat('f2.read'); const yolOchiq = useYolOchiq();
   /* Obyektlar ro'yxati — umumiy keshdan; uning xatosi faqat obyekt tanlagichga tegishli, daraxtni yashirmaydi. */
   const { obyektlar, xato: obyektXato, yuklanmoqda: obyektYuklanmoqda } = useT2ObyektlarRoyxati(joriy?.id ?? null);
   /* Eksport xatosi — faqat xabar; daraxtni ham, keyingi eksportni ham bloklamaydi. Daraxt xatosi hook'dan. */
   const [eksportXato, setError] = useState('');
-  const [ochiqPanel, setOchiqPanel] = useState<string | null>(null);
+  const [ochiqPanel, setOchiqPanel] = useState<string | null>(requestedPanel === 'istisno' ? 'istisno' : null); // ?panel=istisno: bekor qilingan ish tasdig'iga to'g'ri havola
   const [eksportBolmoqda, setEksportBolmoqda] = useState(false);
   const [slichFaqatFarq, setSlichFaqatFarq] = useState(false);
   /* Egasi: hujjatni saytda aynan hujjatdagiday ko'rish — yuklab olinadigan faylning o'zidan. */
@@ -210,8 +213,8 @@ export function HolatNative() {
     READ_MODEL_NOT_COMPLETE: 'smeta ma’lumoti hali to‘liq yuklanmadi — yangilab qayta urinib ko‘ring',
   };
   /* Eksport (va token yechish, f2HujjatKonteksti) faqat joriy kompaniyada TASDIQLANGAN obyekt uchun. */
-  const eksportOk = Boolean(selected && obyektNom) && exportGate.ok;
-  const eksportSababi = t(!selected || !obyektNom ? 'obyekt joriy kompaniya ro‘yxatida hali tasdiqlanmadi'
+  const eksportOk = Boolean(selected && obyektNom) && exportGate.ok && f2Koradi;
+  const eksportSababi = t(!f2Koradi ? 'bu hujjatlarda F-2 hajmi va summasi bor, F-2 esa lavozimingizga yopiq' : !selected || !obyektNom ? 'obyekt joriy kompaniya ro‘yxatida hali tasdiqlanmadi'
     : qoshimchaHolat === 'xato' ? 'qo‘shimcha/zamena belgilari o‘qilmadi — sahifani yangilang'
     : yangilanmoqda || !serverTasdiq || qoshimchaHolat === 'yuklanmoqda' ? 'smeta server bilan tekshirilmoqda — biroz kuting'
     : exportBlockReason ? (SABAB_UZ[exportBlockReason] ?? 'ma’lumot yetarli emas') : 'ma’lumot yetarli emas');
@@ -529,12 +532,14 @@ export function HolatNative() {
           <span className="ml-auto flex flex-wrap items-center gap-1.5">
             <Suspense fallback={null}><VersiyaAlmashtirilganBelgi obyektId={obyektId} onOch={() => setActiveTab('versiya')} /></Suspense>
             {f2Import && <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/f2${obyektSorov(obyektId)}`)}>{t('F2 import')}</button>}
-            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy${obyektSorov(obyektId)}`)}>{t('Nakopitelniy va F3')}</button>
+            {yolOchiq('/admin/nakopitelniy') && <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy${obyektSorov(obyektId)}`)}>{t('Nakopitelniy va F3')}</button>}
           </span>
         </nav>}
 
         {/* Firuza (egasi 2026-10-25): smeta anatomiyasi — daraxt ustida bir qarashda holat (smeta / fakt / F2 / qoldiq — yagona jami). */}
         {daraxtKorinadi && tree.length > 0 && activeTab === 'smeta' && panellar && <SmetaAnatomiya tree={tree} obyektId={obyektId} />}
+        {/* Smetasi umuman yo'q obyektda ham ko'rinadi: qurilgan ish shu yerdan yoziladi. */}
+        {validId && !loading && !error && activeTab === 'smeta' && panellar && <Korrektirovka obyektId={obyektId} />}
         {daraxtKorinadi && tree.length > 0 && activeTab === 'smeta' && panellar && <MuhrFarqXulosa royxat={muhr.royxat} />}
         {daraxtKorinadi && !loading && !error && activeTab === 'smeta' && panellar && joriy?.id != null && (
           <details className="fz-card" open={ochiqPanel === 'tayyorlik'} onToggle={(e) => setOchiqPanel(e.currentTarget.open ? 'tayyorlik' : null)}>

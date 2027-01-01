@@ -38,11 +38,20 @@ export type QoralamaNatija = YozNatija & {
   natija?: unknown;
   /** `yetishmaydi*` — 20270212009800 dan: qoralama o'zi to'ldirilgach hali noma'lum maydonlar (eski versiyada yo'q). */
   yaratildi?: Array<{ qator_id: number; aosr_id: number; raqam: string; hajm: number; yetishmaydi?: string[]; yetishmaydi_soni?: number }>;
-  otkazildi?: Array<{ qator_id: number; sabab: string }>;
+  otkazildi?: QoralamaOtkaz[];
 };
+/** Qoralama ochilmagan qator. `oldingi_hajm_nomalum` da (20270303162000 dan) nima so'ralishi ham keladi: maydon, birlik, jami, aktlar. */
+export type QoralamaOtkaz = {
+  qator_id: number; sabab: string; maydon?: 'oldingi_hajm' | 'oldingi_natural'; birlik?: string | null; jami?: number;
+  aktlar?: Array<{ id: number; raqam: string | null; holat: string; hajm?: number | null }>; /** Akt ulushidan taxminiy qiymat — faqat ko'rsatiladi. */ taklif?: number;
+};
+/** Operator tasdiqlagan oldingi hajm (qator bo'yicha): smeta birligida yoki natural pozitsiya birligida. */
+export type OldingiHajm = { oldingi_hajm?: number; oldingi_natural?: number };
+/** Shu qatorda operator oldingi hajmni kiritib davom etishi mumkinmi (eski server maydonni qaytarmaydi). */
+export const oldingiHajmSoraladi = (o: QoralamaOtkaz | undefined): o is QoralamaOtkaz & { maydon: 'oldingi_hajm' | 'oldingi_natural' } => o?.sabab === 'oldingi_hajm_nomalum' && !!o.maydon;
 /** Tanlangan ish qatorlari uchun АОСР qoralamalari (hajm = fakt − allaqachon asoslangan). Qayta chaqirish bir xil operation_id bilan takror yaratmaydi. */
-export const aosrQoralamalarYarat = (kompaniyaId: number, obyektId: number, qatorIds: number[], operationId: string): Promise<QoralamaNatija> =>
-  yoz({ amal: 'aosr_asos_qoralama_v1', kompaniya_id: kompaniyaId, obyekt_id: obyektId, qator_ids: qatorIds, operation_id: operationId }) as Promise<QoralamaNatija>;
+export const aosrQoralamalarYarat = (kompaniyaId: number, obyektId: number, qatorIds: number[], operationId: string, hajm?: Record<number, OldingiHajm>): Promise<QoralamaNatija> =>
+  yoz({ amal: 'aosr_asos_qoralama_v1', kompaniya_id: kompaniyaId, obyekt_id: obyektId, qator_ids: qatorIds, operation_id: operationId, ...(hajm ? { hajm } : {}) }) as Promise<QoralamaNatija>;
 
 /** Qoralama АОСР larni mavjud taqdim oqimi bilan texnadzorga yuboradi (har biri alohida; natija — muvaffaqiyat/rad ro'yxati). */
 export async function aosrlarniYubor(kompaniyaId: number, aloqaId: number, aosrIdlar: number[]): Promise<{ yuborildi: number[]; rad: Array<{ id: number; sabab: string }> }> {

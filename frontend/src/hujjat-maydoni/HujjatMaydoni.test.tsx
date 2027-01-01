@@ -232,3 +232,71 @@ describe('Disk A3: eski /admin/documents?document_id= havolasi', () => {
     expect(await screen.findByText('Bu hujjatga ruxsatingiz yo‘q.')).toBeTruthy();
   });
 });
+
+describe('Disk darvozasi: rol bo‘yicha', () => {
+  const kompJavob = (javob: unknown, savat: unknown = javob) => m.royxat.mockImplementation(async (p: { kompaniyaId?: number | null; savat?: boolean }) =>
+    (p.kompaniyaId ? (p.savat ? savat : javob) : royxat({ shaxsiy: true, kompaniya_id: null, daraja: 4 })));
+  const kompDisk = async () => { korsat(); fireEvent.click(await screen.findByRole('tab', { name: 'Kompaniya diski' })); };
+
+  it('ruxsat yo‘q: sababi va kim berishi aytiladi; bo‘sh disk ham, «Qayta urinish» ham ko‘rsatilmaydi', async () => {
+    kompJavob({ ok: false, code: 'RUXSAT_YOQ', xato: 'Bu amal uchun ruxsat yo‘q.' });
+    await kompDisk();
+    const blok = await screen.findByTestId('disk-yopiq');
+    expect(blok.textContent).toContain('hujjatlarni ko‘rish ruxsati kerak');
+    expect(blok.textContent).toContain('kompaniya rahbari');
+    expect(screen.queryByText('Qayta urinish')).toBeNull();
+    expect(screen.queryByText(/hali bo‘sh/)).toBeNull();
+    fireEvent.click(within(blok).getByRole('button', { name: 'Mening diskim' }));
+    await waitFor(() => expect(screen.queryByTestId('disk-yopiq')).toBeNull());
+    expect(await screen.findByRole('button', { name: 'Yuklash' })).toBeTruthy();
+  });
+  it('aloqa xatosi ruxsat rad javobi bilan aralashmaydi: «Qayta urinish» qoladi', async () => {
+    kompJavob({ ok: false, code: 'TARMOQ' });
+    await kompDisk();
+    expect(await screen.findByText('Qayta urinish')).toBeTruthy();
+    expect(screen.queryByTestId('disk-yopiq')).toBeNull();
+  });
+  it('usta: fayl qo‘shadi, faqat o‘z faylini savatga oladi, papka yaratmaydi', async () => {
+    kompJavob(royxat({ daraja: 1, yuklay_oladi: true, cheklangan: true, papkalar: [{ id: 7, nom: 'Chizmalar' }], fayllar: [fayl({ id: 1, nom: 'begona.pdf', daraja: 1 }), fayl({ id: 2, nom: 'meniki.pdf', daraja: 3 })] }));
+    await kompDisk();
+    const meniki = (await screen.findByText('meniki.pdf')).closest('tr')!; const begona = screen.getByText('begona.pdf').closest('tr')!;
+    expect(screen.getByRole('button', { name: 'Fayl qo‘shish' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Yangi papka' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Papkani o‘chirish' })).toBeNull();
+    expect(within(meniki).getByRole('button', { name: 'Savatga' })).toBeTruthy();
+    expect(within(begona).queryByRole('button', { name: 'Savatga' })).toBeNull();
+    expect(within(begona).getByRole('link', { name: 'Yuklab olish' })).toBeTruthy();
+    expect(screen.getByTestId('disk-cheklangan').textContent).toContain('alohida ruxsat bilan ochiladi');
+    fireEvent.click(screen.getByText('meniki.pdf'));
+    expect(await screen.findByRole('button', { name: 'Nomlash' })).toBeTruthy();
+    expect(screen.queryByLabelText('Ko‘chirish')).toBeNull();
+    fireEvent.click(screen.getByText('begona.pdf'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Nomlash' })).toBeNull());
+  });
+  it('eski server javobi (yangi maydonlarsiz): daraja 3 avvalgidek ishlaydi', async () => {
+    kompJavob(royxat({ daraja: 3, fayllar: [fayl({ nom: 'x.pdf' })] }));
+    await kompDisk();
+    await screen.findByText('x.pdf');
+    expect(screen.getByRole('button', { name: 'Yangi papka' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Fayl qo‘shish' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Savatga' })).toBeTruthy();
+    expect(screen.queryByTestId('disk-cheklangan')).toBeNull();
+  });
+  it('savat: kompaniya savati yopiq bo‘lsa «bo‘sh» deb emas, yopiq deb aytiladi; begona faylda tugma yo‘q', async () => {
+    kompJavob({ ok: false, code: 'RUXSAT_YOQ' });
+    korsat(); fireEvent.click(await screen.findByRole('tab', { name: 'Savat' }));
+    expect((await screen.findByTestId('savat-yopiq')).textContent).toContain('ochilmagan');
+    expect(screen.getByText('Mening savatim')).toBeTruthy();
+    cleanup();
+    kompJavob(royxat(), royxat({ daraja: 1, fayllar: [fayl({ id: 3, nom: 'meniki.pdf', daraja: 3 }), fayl({ id: 4, nom: 'begona.pdf', daraja: 1 })] }));
+    korsat(); fireEvent.click(await screen.findByRole('tab', { name: 'Savat' }));
+    expect(within((await screen.findByText('meniki.pdf')).closest('tr')!).getByRole('button', { name: 'Tiklash' })).toBeTruthy();
+    expect(within(screen.getByText('begona.pdf').closest('tr')!).queryByRole('button', { name: 'Tiklash' })).toBeNull();
+  });
+  it('faoliyat: rad javobi «Faoliyat yo‘q» deb ko‘rsatilmaydi', async () => {
+    m.faoliyat.mockResolvedValue({ ok: false, code: 'RUXSAT_YOQ' });
+    korsat(); fireEvent.click(await screen.findByRole('button', { name: 'Disk sozlamalari' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Faoliyat' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('ochilmagan');
+    expect(screen.queryByText('Faoliyat yo‘q.')).toBeNull();
+  });
+});

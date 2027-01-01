@@ -5,9 +5,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { bugunManbaOl, brigadaManbaOl, haftalikManbaOl, ijroManbaOl, kirimlarOl, kuzatuvManbaOl } from '../../api/t2-quruvchi';
 import { texnikaMalumotOl } from '../../api/t2-texnika-hujjat';
+import { TexnikaTamirBelgisi } from '../texnika/TexnikaTamirBelgisi';
 import { bugunTaxta, type BugunTaxta } from '../../lib/quruvchi/bugun-taxta';
 import { brigadaHisoboti, type BrigadaHisobot, type BrigadaIsh } from '../../lib/quruvchi/brigada-hisobot';
 import { texnikaKunlik, type TexnikaKunlik } from '../../lib/quruvchi/texnika-kunlik';
@@ -15,6 +17,12 @@ import { kirishJurnali, KIRISH_OGOH_NOMI, type KirishJurnal } from '../../lib/qu
 import { ijroToliqlik, type AosrHolati, type IjroQator, type IjroToliqlik } from '../../lib/quruvchi/ijro-toliqlik';
 import { ijroXaritasi, type IjroRoyxat, type NazoratRoyxat } from '../../lib/quruvchi/sifat';
 import { ijroRoyxatOl, nazoratRoyxatOl, SIFAT_YOQ_SABAB, type SifatOqish } from '../../api/t2-sifat';
+import { qaytarishlarOl } from '../../api/t2-qaytarish';
+import { QaytarishRoyxati } from './Qaytarish';
+import { rejaRoyxatOl } from '../../api/t2-sifat-reja';
+import { PPR_ISH_NOMI, pprIshHolatlari, type RejaRoyxat } from '../../lib/quruvchi/sifat-reja';
+import { bugunToshkent } from '../../lib/aosr-sana';
+import { AktHajmQator } from './AktHajmQator';
 import { ishNomlari, KirishNatijaChip, KirishNazoratXulosa, NazoratForma, NazoratYopish, SertifikatChip, SifatYoqOgoh, SxemaForma, SxemaKarta } from './sifat-korinish';
 import { kuzatuv, KUZATUV_MANBA_NOMI, type Kuzatuv } from '../../lib/quruvchi/eslatma-kuzatuv';
 import { haftalikOl, keshKaliti, type Haftalik, type HaftalikManba } from '../../lib/quruvchi/haftalik';
@@ -161,7 +169,8 @@ export function TexnikaKorinish({ kompaniyaId, obyektId, dan, gacha, tayyor }: {
   if (r.yuk || !r.data) return <Yuklanmoqda />;
   if (!r.data.ok) return <Yoq sabab={r.data.error} />;
   if (!k) return null;
-  return (
+  return (<>
+    <TexnikaTamirBelgisi kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} jurnal={k.qatorlar} />
     <Bolim sarlavha="Texnika kunlik jurnali" soni={k.qatorlar.length} manba="Transport reyslari (bekatida shu obyekt bo‘lgan, bajarilgan reyslar)" havola="/admin/haydovchi" testId="maydon-texnika">
       <div className="mb-2 text-[13px]">{t('Mashinalar')}: <b>{k.mashinaSoni}</b> · {t('Reyslar')}: <b>{k.reysSoni}</b></div>
       {k.boglanmagan > 0 && <div className="mb-2 text-[12px] text-warn">{t('{n} ta reys hech bir obyektga bog‘lanmagan — bu ro‘yxatga kirmadi', { n: k.boglanmagan })}</div>}
@@ -175,7 +184,7 @@ export function TexnikaKorinish({ kompaniyaId, obyektId, dan, gacha, tayyor }: {
         ))}</ul>
       )}
     </Bolim>
-  );
+  </>);
 }
 
 /* ───── 4. Kirish nazorati ───── */
@@ -184,9 +193,12 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
 }) {
   const r = useYukla(() => kirimlarOl({ kompaniyaId, obyektId, obyektNom, dan, gacha }), [kompaniyaId, obyektId, obyektNom, dan, gacha], tayyor);
   const nz = useYukla(() => nazoratRoyxatOl(kompaniyaId, obyektId), [kompaniyaId, obyektId], tayyorNazorat);
+  const qt = useYukla(() => qaytarishlarOl(kompaniyaId, obyektId), [kompaniyaId, obyektId]);
   const [ochiq, setOchiq] = useState<number | null>(null);
   const faqatOqish = useFaqatOqish();
+  const omborKoradi = useRuxsat('warehouse.read');
   const nazorat = nz.data;
+  const qaytarishlar = qt.data?.ok ? qt.data.qaytarishlar : [];
   const xarita = useMemo(() => (nazorat?.ok ? new Map(nazorat.data.yozuvlar.map((y) => [y.harakatId, y] as const)) : null), [nazorat]);
   const j: KirishJurnal | null = useMemo(() => (r.data && r.data.ok ? kirishJurnali(r.data.qatorlar, dan, gacha, xarita) : null), [r.data, dan, gacha, xarita]);
   if (r.xato) return <Xato x={r.xato} qayta={r.qayta} />;
@@ -194,12 +206,14 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
   if (!r.data.ok) return <Yoq sabab={r.data.sabab} />;
   if (!j) return null;
   const yoqilgan = !!nazorat?.ok;
-  const yangila = () => { setOchiq(null); nz.qayta(); };
+  /* Qaytarish kirimning o'zini ham o'zgartiradi (qolgani yangi qator): uchalasi birga o'qiladi. */
+  const yangila = () => { setOchiq(null); nz.qayta(); r.qayta(); qt.qayta(); };
   return (
-    <Bolim sarlavha="Materiallarni kirish nazorati jurnali" soni={j.qatorlar.length} manba="Ombor kirimlari (prixod) — qayta kiritilmaydi; ko‘rik natijasi va sifat hujjati — kirish nazorati yozuvidan" havola="/admin/logistika" testId="maydon-kirish">
+    <Bolim sarlavha="Materiallarni kirish nazorati jurnali" soni={j.qatorlar.length} manba="Ombor kirimlari (prixod) — qayta kiritilmaydi; ko‘rik natijasi va sifat hujjati — kirish nazorati yozuvidan" havola={omborKoradi ? '/admin/logistika' : undefined} testId="maydon-kirish">
       {nazorat ? <KirishNazoratXulosa nazorat={nazorat} obyektNom={obyektNom} son={j.nazoratSon} /> : <SifatYoqOgoh sabab={nz.xato ?? SIFAT_YOQ_SABAB} />}
       {!yoqilgan && <div className="mb-2 text-[12px] text-text-mute">{t('Sertifikat (pasport) raqami va ko‘rik natijasi hali o‘qilmadi — «noma’lum» deb ko‘rsatiladi, «mos» deb emas.')}</div>}
       <div className="mb-2 text-[13px]">{t('Jami')}: <b>{jamiMatn(j.jami)}</b>{j.ogohSoni > 0 && <> · <Chip rang="warn">{t('{n} ta yozuvda kamchilik', { n: j.ogohSoni })}</Chip></>}</div>
+      <QaytarishRoyxati qaytarishlar={qaytarishlar} obyektNom={obyektNom} />
       {j.qatorlar.some((q) => q.ombor) && <div className="fz-note fz-note--info mb-2" data-testid="kirish-omborda">{t('Ombor nomi yozilgan qatorlar omborga kelgan (obyekti ko‘rsatilmagan) — ularni ham shu yerda tekshirish mumkin.')}</div>}
       {j.qatorlar.length === 0 ? <Bosh matn="Bu davrda obyektga material kirimi yozilmagan" /> : (
         <ul className="flex flex-col gap-1">{j.qatorlar.map((q) => (
@@ -211,7 +225,7 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
             {q.nazorat?.tekshirdi && <div className="text-[12px] text-text-mute">{t('Tekshirdi')}: {q.nazorat.tekshirdi} · {q.nazorat.tekshiruvSana}{q.nazorat.labRaqam ? ` · ${t('lab. protokol')} № ${q.nazorat.labRaqam}` : q.nazorat.labNamuna ? ` · ${t('laboratoriyaga namuna olingan')}` : ''}</div>}
             {q.izoh && <div className="text-[12px]">{t('Izoh (omborda)')}: {q.izoh}</div>}
             {!faqatOqish && yoqilgan && q.hajm > 0 && !q.nazorat && ochiq !== q.id && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary mt-1 min-h-[40px]" onClick={() => setOchiq(q.id)} data-testid="kirish-tekshir">{t('Tekshirish')}</button>}
-            {!faqatOqish && yoqilgan && q.nazorat && <NazoratYopish kompaniyaId={kompaniyaId} n={q.nazorat} yoqilgan={yoqilgan} onYopildi={yangila} />}
+            {!faqatOqish && yoqilgan && q.nazorat && <NazoratYopish kompaniyaId={kompaniyaId} n={q.nazorat} yoqilgan={yoqilgan} aktBor={qaytarishlar.some((x) => x.nazoratId === q.nazorat?.id)} onYopildi={yangila} />}
             {ochiq === q.id && <NazoratForma kompaniyaId={kompaniyaId} obyektId={obyektId} q={q} yoqilgan={yoqilgan} onSaqlandi={yangila} onYop={() => setOchiq(null)} />}
           </Karta>
         ))}</ul>
@@ -231,19 +245,22 @@ const SXEMA_CHIP: Record<IjroQator['sxema'], { nom: string; rang: 'ok' | 'warn' 
 };
 const SERT_CHIP: Record<IjroQator['sertifikat'], { nom: string; rang: 'ok' | 'warn' | 'danger' | 'dim' }> = {
   bor: { nom: 'Material: sifat hujjati bor', rang: 'ok' }, izohli: { nom: 'Material izoh bilan qabul qilingan', rang: 'warn' }, rad: { nom: 'Material rad etilgan', rang: 'danger' },
-  hujjatsiz: { nom: 'Material sifat hujjatisiz', rang: 'warn' }, bogsiz: { nom: 'Kirish nazorati bu ishga bog‘lanmagan', rang: 'dim' }, nomalum: { nom: 'Sertifikat: noma’lum', rang: 'dim' },
+  hujjatsiz: { nom: 'Material sifat hujjatisiz', rang: 'warn' }, bogsiz: { nom: 'Kirish nazorati bu ishga bog‘lanmagan', rang: 'warn' }, nomalum: { nom: 'Sertifikat: noma’lum', rang: 'dim' },
 };
-export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorSifat }: {
+export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorSifat, tayyorReja }: {
   kompaniyaId: number; obyektId: number; obyektNom?: string; tayyor?: Awaited<ReturnType<typeof ijroManbaOl>>;
-  tayyorSifat?: { ijro: SifatOqish<IjroRoyxat>; nazorat: SifatOqish<NazoratRoyxat> };
+  tayyorSifat?: { ijro: SifatOqish<IjroRoyxat>; nazorat: SifatOqish<NazoratRoyxat> }; tayyorReja?: SifatOqish<RejaRoyxat>;
 }) {
   const r = useYukla(() => ijroManbaOl({ kompaniyaId, obyektId }), [kompaniyaId, obyektId], tayyor);
   const s = useYukla(async () => { const [ijro, nazorat] = await Promise.all([ijroRoyxatOl(kompaniyaId, obyektId), nazoratRoyxatOl(kompaniyaId, obyektId)]); return { ijro, nazorat }; }, [kompaniyaId, obyektId], tayyorSifat);
+  /* PPR holati alohida o'qiladi: o'qilmasa yoki bazada hali yo'q bo'lsa qolgan ekran avvalgidek ishlaydi. */
+  const pr = useYukla(() => rejaRoyxatOl(kompaniyaId, obyektId), [kompaniyaId, obyektId], tayyorReja);
+  const [faqatPprsiz, setFaqatPprsiz] = useState(false);
   const [faqatKam, setFaqatKam] = useState(true);
   const [sxemaOchiq, setSxemaOchiq] = useState<number | null>(null);
   const faqatOqish = useFaqatOqish();
   const xarita = useMemo(() => (r.data?.ok && s.data?.ijro.ok
-    ? ijroXaritasi({ ijro: s.data.ijro.data, nazorat: s.data.nazorat.ok ? s.data.nazorat.data.yozuvlar : null, aosrBog: r.data.aosrBog }) : null), [r.data, s.data]);
+    ? ijroXaritasi({ ijro: s.data.ijro.data, nazorat: s.data.nazorat.ok ? s.data.nazorat.data.yozuvlar : null, aosrBog: r.data.aosrBog, meta: r.data.meta }) : null), [r.data, s.data]);
   const m: IjroToliqlik | null = useMemo(() => (r.data && r.data.ok ? ijroToliqlik({ ...r.data, xarita }) : null), [r.data, xarita]);
   if (r.xato) return <Xato x={r.xato} qayta={r.qayta} />;
   if (r.yuk || !r.data || s.yuk) return <Yuklanmoqda />;
@@ -254,16 +271,25 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
   const bog = r.data.aosrBog;
   const ishNomi = ishNomlari(r.data);
   const qatorAosr = (qid: number): number | null => { for (const [aid, qs] of bog) if (qs.includes(qid)) return aid; return null; };
+  const aktQisqa = new Map(r.data.aosrlar.map((a) => [a.id, { raqam: a.raqam, holat: a.holat }] as const));
   const aosrRaqam = new Map(r.data.aosrlar.map((a) => [a.id, a.raqam] as const));
   const yangila = () => { setSxemaOchiq(null); s.qayta(); };
-  const royxat = faqatKam ? m.qatorlar.filter((q) => q.kamchilik.length > 0) : m.qatorlar;
+  const ppr = pr.data?.ok ? pprIshHolatlari(pr.data.data.pprlar, bugunToshkent()) : null;
+  const pprsiz = (id: number) => !!ppr && ppr.get(id) !== 'amalda';
+  const pprsizSoni = ppr ? m.qatorlar.filter((q) => q.faktHajm !== 0 && pprsiz(q.qatorId)).length : null;
+  const royxat = faqatPprsiz && ppr ? m.qatorlar.filter((q) => q.faktHajm !== 0 && pprsiz(q.qatorId)) : faqatKam ? m.qatorlar.filter((q) => q.kamchilik.length > 0) : m.qatorlar;
   return (
     <Bolim sarlavha="Ijro hujjatlari to‘liqligi (har ish bo‘yicha)" soni={m.son.jami} manba="Fakt hajmi bor ishlar, АОСР reestri va bog‘lari, laboratoriya protokollari" havola="/admin/aosr" testId="maydon-ijro">
       <div className="mb-2 grid grid-cols-2 gap-1 text-[13px] sm:grid-cols-3">
         <div>{t('Yashirin ishlar')}: <b>{m.son.yashirin}</b></div><div>{t('АОСР yo‘q')}: <b className={m.son.aosrYoq ? 'text-danger' : ''}>{m.son.aosrYoq}</b></div>
         <div>{t('АОСР imzolanmagan')}: <b>{m.son.aosrImzosiz}</b></div><div>{t('Laboratoriya: mos emas')}: <b className={m.son.labMosEmas ? 'text-danger' : ''}>{m.son.labMosEmas}</b></div>
         <div>{t('Ma’lum qismi to‘liq')}: <b>{m.son.malumToliq}</b></div>
+        {m.hajmSon && <><div data-testid="hajm-kam">{t('Fakt akt hajmidan ko‘p')}: <b className={m.hajmSon.kam ? 'text-warn' : ''}>{m.hajmSon.kam}</b></div>
+          <div data-testid="hajm-ortiq">{t('Fakt akt hajmidan kam')}: <b className={m.hajmSon.ortiq ? 'text-danger' : ''}>{m.hajmSon.ortiq}</b></div>
+          <div data-testid="hajm-nomalum">{t('Akt hajmi noma’lum')}: <b>{m.hajmSon.nomalum}</b></div></>}
+        {m.sertifikatBogsiz != null && m.sertifikatBogsiz > 0 && <div data-testid="sertifikat-bogsiz">{t('Material hujjati ishga bog‘lanmagan')}: <b className="text-warn">{m.sertifikatBogsiz}</b></div>}
       </div>
+      {!m.hajmSon && <p className="mb-2 text-[12px] text-text-mute">{t('Akt hajmlari o‘qilmadi — faktga mosligi noma’lum.')}</p>}
       <p className="mb-2 text-[11px] text-text-mute" data-testid="ijro-sanoq-izoh">{t('Bu yerda faqat fakti bor ishlar sanaladi; chala qoralama АОСР hisobga olinmaydi.')}</p>
       {m.ijroSon && <div className="mb-2 grid grid-cols-2 gap-1 text-[13px] sm:grid-cols-3">
         <div>{t('Ijro sxemasi yo‘q')}: <b className={m.ijroSon.sxemaYoq ? 'text-danger' : ''}>{m.ijroSon.sxemaYoq}</b></div>
@@ -273,6 +299,12 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
       {r.data.labYoq && <div className="mb-1"><Yoq sabab={r.data.labYoq} /></div>}
       {sifatYoq && <div className="mb-2"><SifatYoqOgoh sabab={sifatYoq} /></div>}
       {sifatYoq && <div className="mb-2 text-[12px] text-text-mute">{t('Ijro sxemasi va material sertifikati holati o‘qilmadi — «noma’lum».')}</div>}
+      {pprsizSoni != null && <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px]" data-testid="ijro-pprsiz">
+        <span>{t('Tasdiqlangan PPR yoki texnologik kartasi yo‘q')}: <b className={pprsizSoni ? 'text-warn' : ''}>{pprsizSoni}</b></span>
+        {pprsizSoni > 0 && <button type="button" className="fz-btn fz-btn--sm min-h-[44px]" aria-pressed={faqatPprsiz} onClick={() => setFaqatPprsiz((x) => !x)}>{faqatPprsiz ? t('Hammasini ko‘rsatish') : t('Faqat shularni ko‘rsatish')}</button>}
+        <Link className="underline" to={`/admin/maydon?tab=reja&obyekt=${obyektId}`}>{t('Sifat rejasi')}</Link>
+      </div>}
+      {pr.data?.ok === false && !pr.data.yoq && <div className="mb-2 text-[12px] text-text-mute">{t('PPR holati o‘qilmadi — noma’lum.')}</div>}
       {xarita && xarita.aosrSxema.size > 0 && (
         <details className="mb-2 rounded border border-border px-2 py-1 text-[13px]" data-testid="aosr-sxema">
           <summary className="min-h-[36px] cursor-pointer py-1">{t('АОСР ga biriktirilgan ijro sxemalari')} ({[...xarita.aosrSxema.values()].reduce((a, l) => a + l.length, 0)})</summary>
@@ -292,8 +324,11 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
               <Chip rang={q.lab.mosEmas ? 'danger' : q.lab.kutilmoqda ? 'warn' : q.lab.soni ? 'ok' : 'dim'}>{q.lab.soni ? t('Laboratoriya: {n} ta protokol', { n: q.lab.soni }) : t('Laboratoriya protokoli bog‘lanmagan')}</Chip>
               <Chip rang={SXEMA_CHIP[q.sxema].rang}>{t(SXEMA_CHIP[q.sxema].nom)}</Chip>
               <Chip rang={SERT_CHIP[q.sertifikat].rang}>{q.sertifikat === 'nomalum' && q.materiallarYozilgan ? t('Materiallar АОСР da yozilgan; sertifikat: noma’lum') : t(SERT_CHIP[q.sertifikat].nom)}</Chip>
+              {ppr && q.faktHajm !== 0 && <Chip rang={ppr.get(q.qatorId) === 'amalda' ? 'ok' : (ppr.get(q.qatorId) ?? 'yoq') === 'yoq' ? 'dim' : 'warn'}>{t(PPR_ISH_NOMI[ppr.get(q.qatorId) ?? 'yoq'])}</Chip>}
+              {q.oraliq.soni > 0 && <Chip rang={q.oraliq.imzolangan ? 'ok' : 'warn'}>{t('Oraliq qabul akti: {n} ta, imzoli {i}', { n: q.oraliq.soni, i: q.oraliq.imzolangan })}</Chip>}
             </div>
-            {!faqatOqish && yoqilgan && q.sxema !== 'kerak_emas' && sxemaOchiq !== q.qatorId && (
+            {q.hajm && q.hajm.holat !== 'yetarli' && <AktHajmQator kompaniyaId={kompaniyaId} obyektId={obyektId} qatorId={q.qatorId} birlik={q.birlik} hajm={q.hajm} aktlar={aktQisqa} yozish={!faqatOqish} onTayyor={r.qayta} />}
+            {!faqatOqish && yoqilgan && q.sxema !== 'kerak_emas' && q.faktHajm !== 0 && sxemaOchiq !== q.qatorId && (
               <button type="button" className="fz-btn fz-btn--sm mt-1 min-h-[40px]" onClick={() => setSxemaOchiq(q.qatorId)} data-testid="ijro-sxema-qosh">
                 {qatorAosr(q.qatorId) ? t('Ijro sxemasini АОСР ga biriktirish') : t('Ijro sxemasini qo‘shish')}
               </button>

@@ -42,6 +42,25 @@ describe('o‘z narx tarixi', () => {
     expect(amalKuni('2026-01-11', '2026-01-01')).toBe(10);
     expect(amalKuni('2026-01-01', '2026-01-01')).toBeNull();
   });
+  it('narx QQS bilan yozilsa aynan o‘sha narx yuboriladi, taklif ko‘rinishida ham o‘sha jami; server bilmasa tanlov chiqmaydi', async () => {
+    const yangi = tender(5, 'Yangi', []); yangi.rfq.qqs_bilan_narx = true; yangi.qatorlar[0].miqdor = 25;
+    m.tafsilot.mockImplementation(async (_k: number, id: number) => ({ ok: true, natija: id === 5 ? yangi : tender(1, 'Eski tender', [taklif(7, 900, 10)]) }));
+    m.taklif.mockResolvedValue({ ok: true });
+    const r = render(<SorovTaklif kompaniyaId={7} kompaniyaNom="Biz" egasiNom="X" rfqId={5} tarixIdlar={[1]} yuborildi={() => {}} />);
+    await screen.findByDisplayValue('900');
+    fireEvent.click(screen.getByRole('radio', { name: 'QQS bilan' }));
+    const kirit = screen.getByLabelText('Narx (QQS bilan): Sement M400') as HTMLInputElement;
+    expect(kirit.value.replace(/\D/g, '')).toBe('1008');
+    fireEvent.change(kirit, { target: { value: '1150000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tijorat taklifi ko‘rinishi' }));
+    expect(screen.getByTestId('hujjat-jami').textContent!.replace(/\s/g, '')).toContain('28750000');
+    fireEvent.click(screen.getByRole('button', { name: 'Taklif yuborish' }));
+    await waitFor(() => expect(m.taklif).toHaveBeenCalled());
+    expect(m.taklif.mock.calls[0][1].qatorlar[0]).toMatchObject({ narx: 1026785.71, narx_qqs_bilan: 1150000 });
+    r.unmount(); m.tafsilot.mockImplementation(async (_k: number, id: number) => ({ ok: true, natija: tender(id, 'Eski server', []) }));
+    render(<SorovTaklif kompaniyaId={7} kompaniyaNom="Biz" egasiNom="X" rfqId={5} tarixIdlar={[]} yuborildi={() => {}} />);
+    await screen.findByLabelText('Narx (QQS siz): Sement M400'); expect(screen.queryByTestId('narx-usuli')).toBeNull();
+  });
   it('forma oxirgi narxdan to‘ladi va yuboriladi', async () => {
     m.tafsilot.mockImplementation(async (_k: number, id: number) => ({ ok: true, natija: id === 5 ? tender(5, 'Yangi', []) : tender(1, 'Eski tender', [taklif(7, 900, 10)]) }));
     m.taklif.mockResolvedValue({ ok: true });

@@ -7,7 +7,7 @@
 import { imzoKontragentlarOl, imzoProfilOl } from './hujjat-imzo-manba';
 import type { KompaniyaProfil } from './kompaniya-profil-yuklovchi';
 import type { Kontragent } from './t2-kontragent';
-import { liniyaXato, shartnomaLiniyaOl, shartnomaSaqlaV2, type LiniyaShartnoma, type LiniyaTomon } from './t2-shartnoma-liniya';
+import { SUMMA_YOPIQ_XATO, liniyaXato, shartnomaLiniyaOl, shartnomaSaqlaV2, type LiniyaShartnoma, type LiniyaTomon } from './t2-shartnoma-liniya';
 import { shartnomaHujjatlarOl, type ShartnomaDs } from './t2-shartnoma-hujjat';
 import { yangiOperationId } from './supabase';
 import { shaklQur, shaklYuk } from '../lib/shartnoma-liniya';
@@ -53,6 +53,7 @@ export function tomonSaqlashMumkin(holat: string | null | undefined): boolean {
 /** Bir marta so'ralgan rekvizitlarni shartnoma tomonlariga yozadi (mavjud saqlash funksiyasi; boshqa maydonlar o'sha holicha). */
 export async function tomonRekvizitSaqla(kompaniyaId: number, sh: LiniyaShartnoma, tomonlar: LiniyaTomon[]): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!tomonSaqlashMumkin(sh.holat)) return { ok: false, error: 'Shartnoma imzolangan yoki yopilgan — uning yozuvi o‘zgartirilmaydi.' };
+  if (sh.summa_yashirin) return { ok: false, error: SUMMA_YOPIQ_XATO };
   if (sh.loyiha_id == null) return { ok: false, error: 'Shartnomada loyiha yo‘q — avval kartada loyihani tanlang.' };
   const y = shaklYuk({ ...shaklQur(sh), tomonlar });
   const r = await shartnomaSaqlaV2({ kompaniyaId, id: sh.id, kutilganVersiya: sh.versiya, malumot: y.malumot, tomonlar: y.tomonlar, obyektlar: y.obyektlar, operationId: yangiOperationId() });

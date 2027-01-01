@@ -1,0 +1,446 @@
+{
+  "Almashtirilgan ish": {
+    "ru": "Заменённая работа",
+    "en": "Replaced work"
+  },
+  "Asos: kim aytgan, qaysi hujjat": {
+    "ru": "Основание: кто указал, какой документ",
+    "en": "Grounds: who said it, which document"
+  },
+  "Avval {n} ta ishni smetaga kiriting: F-2 faqat smetada bor ishni oladi.": {
+    "ru": "Сначала внесите в смету {n} работ: Ф-2 берёт только работы из сметы.",
+    "en": "First add {n} works to the estimate: F-2 only takes works that are in it."
+  },
+  "Bajarilgan ish nomi": {
+    "ru": "Наименование выполненной работы",
+    "en": "Name of the completed work"
+  },
+  "Bajarilgan sana": {
+    "ru": "Дата выполнения",
+    "en": "Date completed"
+  },
+  "Bajarilmagan ish": {
+    "ru": "Невыполненная работа",
+    "en": "Work not done"
+  },
+  "Birinchi {n} tasi ko‘rsatildi, qolganini qidiruvdan toping. «Hammasini tanlash» ko‘rinmaganlarini ham oladi (500 tagacha).": {
+    "ru": "Показаны первые {n}, остальные найдите поиском. «Выбрать все» берёт и скрытые (до 500).",
+    "en": "The first {n} are shown; use search for the rest. “Select all” also takes the hidden ones (up to 500)."
+  },
+  "Birligi": {
+    "ru": "Единица",
+    "en": "Unit"
+  },
+  "Bog‘langan kelishuv bekor qilingan: bu ishlar F-2 da yana kelishuvsiz deb chiqadi. Uni uzib, amaldagi kelishuvga bog‘lang.": {
+    "ru": "Привязанное соглашение отменено: эти работы в Ф-2 снова считаются без соглашения. Отвяжите его и привяжите действующее.",
+    "en": "The linked agreement is cancelled, so F-2 shows these works as not covered again. Unlink it and link a valid agreement."
+  },
+  "Bo‘lim qoldig‘ini imzolangan F-2 qog‘ozlari bilan solishtiring.": {
+    "ru": "Сверьте остаток раздела с подписанными Ф-2.",
+    "en": "Compare the section balance with the signed F-2 papers."
+  },
+  "Bu bo‘lim ustamasiz deb belgilangan.": {
+    "ru": "Этот раздел отмечен как без начислений.",
+    "en": "This section is marked as having no markup."
+  },
+  "Bu ishlar kelishuv bilan qoplangan, F-2 da ogohlantirish chiqmaydi.": {
+    "ru": "Эти работы покрыты соглашением, предупреждения в Ф-2 не будет.",
+    "en": "These works are covered by the agreement, so F-2 shows no warning."
+  },
+  "Bu turda korrektirovkaga kirmagan ish yo‘q": {
+    "ru": "Все работы этого вида уже в корректировке",
+    "en": "Every work of this kind is already in a correction"
+  },
+  "Buyurtmachi talabi": {
+    "ru": "Требование заказчика",
+    "en": "Customer request"
+  },
+  "Buyurtmachidan kim kelishdi": {
+    "ru": "Кто согласовал со стороны заказчика",
+    "en": "Who agreed on the customer side"
+  },
+  "Dalil hujjati": {
+    "ru": "Документ-основание",
+    "en": "Supporting document"
+  },
+  "Ekspertiza svodida bu bo‘lim summasi yakuniy, ustama qo‘shilmaydi.": {
+    "ru": "В своде экспертизы сумма этого раздела окончательная, начисления не добавляются.",
+    "en": "In the expertise summary this section’s sum is final and takes no markup."
+  },
+  "F-2 jami QURAI ga kiritilgan shartnoma summasidan ko‘p": {
+    "ru": "Итог Ф-2 больше суммы договора, внесённой в QURAI",
+    "en": "The F-2 total is above the contract sum entered in QURAI"
+  },
+  "F-2 № {r}. Ular tasdiqlanganda bo‘lim hali ustamasiz deb belgilanmagan edi, imzolangan qog‘ozdagi summa QURAI hisobidan farq qilishi mumkin.": {
+    "ru": "Ф-2 № {r}. Когда их утверждали, раздел ещё не был отмечен как без начислений, поэтому сумма на подписанной бумаге может отличаться от расчёта QURAI.",
+    "en": "F-2 No. {r}. When they were approved the section was not yet marked as having no markup, so the signed sum may differ from QURAI’s figure."
+  },
+  "Farq hajmi": {
+    "ru": "Объём разницы",
+    "en": "Quantity difference"
+  },
+  "Hajmi oshgan ish": {
+    "ru": "Работа с превышением объёма",
+    "en": "Work over the quantity"
+  },
+  "Hali smetaga kiritilmagan": {
+    "ru": "Ещё не внесено в смету",
+    "en": "Not in the estimate yet"
+  },
+  "Hech qayerda yo‘q ishni yozish": {
+    "ru": "Записать работу, которой нигде нет",
+    "en": "Record a work that is nowhere yet"
+  },
+  "Hisoblangan qismlar": {
+    "ru": "Учтённые части",
+    "en": "Parts counted"
+  },
+  "Hozir kiritilgan shartnoma summasi {a} so‘m, korrektirovka bilan {b} so‘m bo‘ladi (QQS bilan).": {
+    "ru": "Сейчас внесена сумма договора {a} сум, с корректировкой будет {b} сум (с НДС).",
+    "en": "The contract sum entered now is {a} soum; with the correction it becomes {b} soum (VAT included)."
+  },
+  "Hujjatlar ro‘yxati o‘qilmadi": {
+    "ru": "Список документов не прочитан",
+    "en": "Could not read the document list"
+  },
+  "Imzolangan qo‘shimcha kelishuvga bog‘lang, shundan keyin F-2 bu ishlarni kelishilgan deb oladi.": {
+    "ru": "Привяжите к подписанному дополнительному соглашению, после этого Ф-2 примет эти работы как согласованные.",
+    "en": "Link it to the signed additional agreement; F-2 then treats these works as agreed."
+  },
+  "Imzolashdan oldin bo‘lim summasini ekspertiza xulosasi bilan solishtiring.": {
+    "ru": "Перед подписанием сверьте сумму раздела с заключением экспертизы.",
+    "en": "Before signing, compare the section sum with the expertise conclusion."
+  },
+  "Ishlar korrektirovkaga qo‘shildi": {
+    "ru": "Работы добавлены в корректировку",
+    "en": "Works added to the correction"
+  },
+  "Izohda": {
+    "ru": "В примечании",
+    "en": "In the note"
+  },
+  "Joydagi sharoit": {
+    "ru": "Условия на площадке",
+    "en": "Site conditions"
+  },
+  "Joyi (o‘q, qavat, uchastka)": {
+    "ru": "Место (ось, этаж, участок)",
+    "en": "Place (axis, floor, section)"
+  },
+  "Kelishgan": {
+    "ru": "Согласовал(а)",
+    "en": "Agreed by"
+  },
+  "Kelishildi deb belgilash": {
+    "ru": "Отметить как согласованное",
+    "en": "Mark as agreed"
+  },
+  "Kelishilgan paytdagi summa, keyingi narx o‘zgarishi unga ta’sir qilmaydi": {
+    "ru": "Сумма на момент согласования, дальнейшее изменение цен на неё не влияет",
+    "en": "The sum as agreed; later price changes do not affect it"
+  },
+  "Kelishilgan sana": {
+    "ru": "Дата согласования",
+    "en": "Date agreed"
+  },
+  "Kelishuvda": {
+    "ru": "На согласовании",
+    "en": "Being agreed"
+  },
+  "Kelishuvdan uzish": {
+    "ru": "Отвязать от соглашения",
+    "en": "Unlink from the agreement"
+  },
+  "Kelishuvga berish": {
+    "ru": "Передать на согласование",
+    "en": "Send for agreement"
+  },
+  "Kelishuvni kiritish": {
+    "ru": "Внести соглашение",
+    "en": "Enter the agreement"
+  },
+  "Korrektirovka: smetadan farq qilgan ishlar": {
+    "ru": "Корректировка: работы, отличающиеся от сметы",
+    "en": "Correction: works that differ from the estimate"
+  },
+  "Korrektirovkaga kirmagan farqlar": {
+    "ru": "Отличия, не вошедшие в корректировку",
+    "en": "Differences not in a correction yet"
+  },
+  "Korrektirovkalar": {
+    "ru": "Корректировки",
+    "en": "Corrections"
+  },
+  "Korrektirovkani ochish": {
+    "ru": "Открыть корректировку",
+    "en": "Open the correction"
+  },
+  "Loyihada bor, smetada yo‘q": {
+    "ru": "Есть в проекте, нет в смете",
+    "en": "In the project, not in the estimate"
+  },
+  "Loyihada ham, smetada ham yo‘q": {
+    "ru": "Нет ни в проекте, ни в смете",
+    "en": "In neither the project nor the estimate"
+  },
+  "Nomi yoki shifri": {
+    "ru": "Наименование или шифр",
+    "en": "Name or code"
+  },
+  "Obyekt shartnomaga bog‘lanmagan.": {
+    "ru": "Объект не привязан к договору.",
+    "en": "The object is not linked to a contract."
+  },
+  "Obyektning boshqa shartnomalari ({s} so‘m) shu ish uchun bo‘lsa, birgalikda yetadi. Buni shartnomalar bo‘yicha tekshiring.": {
+    "ru": "Если другие договоры объекта ({s} сум) относятся к этим работам, вместе суммы хватает. Проверьте это по договорам.",
+    "en": "If the object’s other contracts ({s} soum) are for this work, together they cover it. Check this against the contracts."
+  },
+  "Ortgan qismi uchun korrektirovka va yangi ekspertiza xulosasi kerakligini tekshiring.": {
+    "ru": "Проверьте, нужны ли на превышение корректировка и новое заключение экспертизы.",
+    "en": "Check whether the excess needs a correction and a new expertise conclusion."
+  },
+  "O‘zgarishlar ro‘yxati": {
+    "ru": "Ведомость изменений",
+    "en": "List of changes"
+  },
+  "Qo‘shimcha kelishuv matni": {
+    "ru": "Текст дополнительного соглашения",
+    "en": "Additional agreement text"
+  },
+  "Qo‘shimcha kelishuvga bog‘lanmagan ishlar bor": {
+    "ru": "Есть работы без дополнительного соглашения",
+    "en": "Some works are not linked to an additional agreement"
+  },
+  "Ro‘yxat bo‘sh: pastdagi ishlardan tanlab qo‘shing": {
+    "ru": "Список пуст: выберите работы ниже",
+    "en": "The list is empty: pick works below"
+  },
+  "Ro‘yxatdan olish": {
+    "ru": "Убрать из списка",
+    "en": "Remove from the list"
+  },
+  "Shartnoma summasi kelishilgandan keyin o‘zgargan. Shu ishlar uchun yangi kelishuv kiritilgan bo‘lsa, uni pastdan tanlab bog‘lang.": {
+    "ru": "Сумма договора изменилась после согласования. Если для этих работ внесено новое соглашение, выберите и привяжите его ниже.",
+    "en": "The contract sum has changed since the approval. If a new agreement was entered for these works, pick it below and link it."
+  },
+  "Shartnoma summasi tekshirilmadi.": {
+    "ru": "Сумма договора не проверена.",
+    "en": "The contract sum was not checked."
+  },
+  "Shartnoma summasi tekshirilmadi: obyekt shartnomaga bog‘lanmagan.": {
+    "ru": "Сумма договора не проверена: объект не привязан к договору.",
+    "en": "The contract sum was not checked: the object is not linked to a contract."
+  },
+  "Shartnoma summasi tekshirilmadi: shartnomaga summa kiritilmagan.": {
+    "ru": "Сумма договора не проверена: в договоре нет суммы.",
+    "en": "The contract sum was not checked: the contract has no sum entered."
+  },
+  "Shartnoma summasiga ta’siri": {
+    "ru": "Влияние на сумму договора",
+    "en": "Effect on the contract sum"
+  },
+  "Shartnoma va ekspertiza chegarasi tekshirilmadi: {x}": {
+    "ru": "Пределы договора и экспертизы не проверены: {x}",
+    "en": "Contract and expertise limits were not checked: {x}"
+  },
+  "Shartnoma va ekspertiza chegarasi tekshirilmoqda…": {
+    "ru": "Проверяются сумма договора и лимиты экспертизы…",
+    "en": "Checking the contract sum and expert review limits…"
+  },
+  "Shartnoma va ekspertiza summalari sizga ochiq emas, shu qismi ko‘rsatilmadi.": {
+    "ru": "Суммы договора и экспертизы вам недоступны, эта часть не показана.",
+    "en": "Contract and expertise sums are closed to you, so this part is not shown."
+  },
+  "Shartnomalarni ochish": {
+    "ru": "Открыть договоры",
+    "en": "Open contracts"
+  },
+  "Shartnomaning boshqa qismi (oldingi yil shartnomasi yoki kelishuvi) QURAI ga kiritilmagan bo‘lishi mumkin. Bo‘lsa, uni kiriting.": {
+    "ru": "Возможно, другая часть договора (договор или соглашение прошлого года) не внесена в QURAI. Если она есть, внесите её.",
+    "en": "Another part of the contract (last year’s contract or agreement) may not be in QURAI. If there is one, enter it."
+  },
+  "Shartnomaning {n} ta obyekti birga hisoblandi.": {
+    "ru": "Учтены вместе {n} объектов договора.",
+    "en": "{n} objects of the contract were counted together."
+  },
+  "Shu F-2 bilan bo‘lim jami {f} so‘m, ekspertiza svodida {k} so‘m, farq {d} so‘m (QQS bilan).": {
+    "ru": "С этой Ф-2 итог раздела {f} сум, в своде экспертизы {k} сум, разница {d} сум (с НДС).",
+    "en": "With this F-2 the section total is {f} soum, the expertise summary has {k} soum, the difference is {d} soum (VAT included)."
+  },
+  "Shu F-2 bilan jami {f} so‘m, kiritilgan summa {k} so‘m, farq {d} so‘m (QQS bilan).": {
+    "ru": "С этой Ф-2 итого {f} сум, внесённая сумма {k} сум, разница {d} сум (с НДС).",
+    "en": "With this F-2 the total is {f} soum, the sum entered is {k} soum, the difference is {d} soum (VAT included)."
+  },
+  "Shu F-2 da esa {u} so‘m ustama bor (QQS siz): {a} so‘m o‘rniga {b} so‘m.": {
+    "ru": "В этой Ф-2 есть начисления {u} сум (без НДС): {b} сум вместо {a} сум.",
+    "en": "This F-2 has a markup of {u} soum (excluding VAT): {b} soum instead of {a} soum."
+  },
+  "Smeta hajmida xato": {
+    "ru": "Ошибка объёма в смете",
+    "en": "Quantity error in the estimate"
+  },
+  "Smeta, fakt va F-2 solishtirilmoqda…": {
+    "ru": "Сравниваем смету, факт и Ф-2…",
+    "en": "Comparing the estimate, actuals and F-2…"
+  },
+  "Smetada yo‘q, hajmi oshgan va bajarilmagan ishlar ro‘yxati, ularning asosi va qo‘shimcha kelishuvi": {
+    "ru": "Список работ вне сметы, с превышением и невыполненных, их основания и дополнительное соглашение",
+    "en": "Works outside the estimate, over quantity or not done, with their grounds and additional agreement"
+  },
+  "Smetada yo‘q: {a}, hajmi oshgan: {b}, almashtirilgan: {c}, bajarilmagan: {d}": {
+    "ru": "Нет в смете: {a}, превышен объём: {b}, заменено: {c}, не выполнено: {d}",
+    "en": "Not in the estimate: {a}, over quantity: {b}, replaced: {c}, not done: {d}"
+  },
+  "Smetaga kiritish": {
+    "ru": "Внести в смету",
+    "en": "Add to the estimate"
+  },
+  "Smetaga kirmagan ishlar": {
+    "ru": "Работы, не вошедшие в смету",
+    "en": "Works not in the estimate"
+  },
+  "Smetaning «Smetadan tashqari ishlar» bo‘limiga qo‘shiladi, hajmi shu sana bilan faktga yoziladi:": {
+    "ru": "Работа добавится в раздел «Работы вне сметы», объём запишется в факт этой датой:",
+    "en": "It goes to the “Works outside the estimate” section and the quantity is recorded as actual on this date:"
+  },
+  "Summa hali to‘liq emas.": {
+    "ru": "Сумма пока неполная.",
+    "en": "The sum is not complete yet."
+  },
+  "Tahrirga qaytarish": {
+    "ru": "Вернуть на редактирование",
+    "en": "Return to editing"
+  },
+  "Tekshirib ko‘ring: {x}.": {
+    "ru": "Проверьте: {x}.",
+    "en": "Please check: {x}."
+  },
+  "Tuzilmoqda": {
+    "ru": "Составляется",
+    "en": "Being prepared"
+  },
+  "Ulardan {n} tasi korrektirovkada kelishuvni kutmoqda.": {
+    "ru": "Из них {n} ждут согласования в корректировке.",
+    "en": "{n} of them are waiting for agreement in a correction."
+  },
+  "Ularni korrektirovkaga qo‘shing va qo‘shimcha kelishuvga bog‘lang.": {
+    "ru": "Добавьте их в корректировку и привяжите к дополнительному соглашению.",
+    "en": "Add them to a correction and link it to an additional agreement."
+  },
+  "Yangi fayl": {
+    "ru": "Новый файл",
+    "en": "New file"
+  },
+  "Yangi kelishuv summasini moliya yozish huquqi bor xodim kiritadi.": {
+    "ru": "Сумму нового соглашения вносит сотрудник с правом записи финансов.",
+    "en": "Someone with finance write access enters the new agreement sum."
+  },
+  "Yangi kelishuvni kiritish": {
+    "ru": "Внести новое соглашение",
+    "en": "Enter a new agreement"
+  },
+  "Yangi korrektirovkaga qo‘shish": {
+    "ru": "Добавить в новую корректировку",
+    "en": "Add to a new correction"
+  },
+  "boshqa shartnoma, qo‘shilmadi": {
+    "ru": "другой договор, не прибавлен",
+    "en": "another contract, not added"
+  },
+  "buyurtmachi shartnomasi emas, qo‘shilmadi": {
+    "ru": "не договор с заказчиком, не прибавлен",
+    "en": "not a customer contract, not added"
+  },
+  "hisobga olindi": {
+    "ru": "учтено",
+    "en": "counted"
+  },
+  "hujjatni tanlang": {
+    "ru": "выберите документ",
+    "en": "choose a document"
+  },
+  "kelishuv kiritilmagan": {
+    "ru": "соглашение не внесено",
+    "en": "no agreement entered"
+  },
+  "kelishuvni tanlang": {
+    "ru": "выберите соглашение",
+    "en": "choose an agreement"
+  },
+  "keyingi kelishuv summasi bilan almashgan": {
+    "ru": "заменено суммой следующего соглашения",
+    "en": "replaced by a later agreement’s sum"
+  },
+  "kim aytgan, qaysi xat": {
+    "ru": "кто указал, какое письмо",
+    "en": "who said it, which letter"
+  },
+  "narxi yo‘q": {
+    "ru": "нет цены",
+    "en": "no price"
+  },
+  "o‘rniga": {
+    "ru": "вместо",
+    "en": "instead of"
+  },
+  "summa sizga yopiq": {
+    "ru": "сумма вам недоступна",
+    "en": "the sum is closed to you"
+  },
+  "summasi yo‘q": {
+    "ru": "нет суммы",
+    "en": "no sum"
+  },
+  "yashirin ish akti: {n}": {
+    "ru": "актов скрытых работ: {n}",
+    "en": "hidden-work acts: {n}"
+  },
+  "{n} ta ish smetada yo‘q": {
+    "ru": "{n} работ нет в смете",
+    "en": "{n} works are not in the estimate"
+  },
+  "{n} ta ish smetaga kiritilmagan.": {
+    "ru": "{n} работ не внесено в смету.",
+    "en": "{n} works are not in the estimate yet."
+  },
+  "{n} ta ishda asos yo‘q. Kelishuvga berish uchun har biriga asos matni yoki dalil hujjati kerak.": {
+    "ru": "У {n} работ нет основания. Для согласования каждой нужен текст основания или документ.",
+    "en": "{n} works have no grounds. Each needs a text or a supporting document before it goes for agreement."
+  },
+  "{n} ta ishda narx yo‘q.": {
+    "ru": "У {n} работ нет цены.",
+    "en": "{n} works have no price."
+  },
+  "{n} ta ishning hajmi smeta va kelishuvdagidan ko‘p": {
+    "ru": "объём {n} работ больше, чем в смете и соглашении",
+    "en": "the volume of {n} works is above the estimate and the agreement"
+  },
+  "{n} ta ishning smeta hajmi yozilmagan, oshgan-oshmagani tekshirilmadi.": {
+    "ru": "У {n} работ в смете не указан объём, превышение не проверено.",
+    "en": "{n} works have no estimate volume, so an overrun was not checked."
+  },
+  "{r} bekor qilinsinmi? Undagi ishlar yana ro‘yxatga qaytadi.": {
+    "ru": "Отменить {r}? Работы вернутся в список.",
+    "en": "Cancel {r}? Its works go back to the list."
+  },
+  "{r} ga qo‘shish": {
+    "ru": "Добавить в {r}",
+    "en": "Add to {r}"
+  },
+  "{s} so‘m, QQS bilan": {
+    "ru": "{s} сум с НДС",
+    "en": "{s} soum, VAT included"
+  },
+  "«{b}» bo‘limi belgilanishidan oldin tasdiqlangan F-2 bor": {
+    "ru": "Есть Ф-2, утверждённые до отметки раздела «{b}»",
+    "en": "Some F-2 were approved before section “{b}” was marked"
+  },
+  "«{b}» bo‘limi ekspertiza summasidan ko‘p": {
+    "ru": "Раздел «{b}» больше суммы экспертизы",
+    "en": "Section “{b}” is above the expertise sum"
+  },
+  "«{b}» bo‘limida ustama hisoblangan": {
+    "ru": "В разделе «{b}» посчитаны начисления",
+    "en": "Markup was counted in section “{b}”"
+  }
+}

@@ -9,7 +9,7 @@
  * Faqat O'QISH uchun. Pul qiymatlariga tegmaydi: funksiya natijani o'zgartirmay uzatadi.
  */
 import { ogirYuklashKut } from '../api/ogir-sorov-navbat';
-import { yozishniKuzat } from '../api/tarmoq-qatlam';
+import { yozishniKuzat, type YozishBelgisi } from '../api/tarmoq-qatlam';
 
 export const OGIR_MAKS_PARALLEL = 2;
 export const OGIR_KESH_MS = 45_000;
@@ -41,16 +41,25 @@ const uchmoqda = new Map<string, Promise<unknown>>();
 const kesh = new Map<string, { t: number; v: unknown }>();
 const stat = { chaqiruv: 0, boshlandi: 0, maksParallel: 0, jamiFaol: 0 };
 let seq = 0;
-/** Yozish davri: har yozishda oshadi; yozishdan OLDIN boshlangan o'qish natijasi keshga yozilmaydi (eskirgan javob qolmasin). */
-let yozishDavri = 0;
-
 /** Yozishdan keyin darhol to'g'ri bo'lishi shart kalitlar (avval keshsiz edi). Qolgan og'ir o'qishlar tegilmaydi: ularning TTL i avvalgidek. */
-const YOZISHGA_SEZGIR = 'akt-reestr:';
+type Tegadimi = (kalit: string, y?: YozishBelgisi) => boolean;
+const YOZISHGA_SEZGIR = new Map<string, Tegadimi>([['akt-reestr:', () => true]]);
+const sezgirmi = (kalit: string) => [...YOZISHGA_SEZGIR.keys()].some((x) => kalit.startsWith(x));
+const eskirishTinglovchilar = new Map<string, Set<(y?: YozishBelgisi) => void>>();
+/** Boshqa modul o'z kalitlarini yozishga sezgir qiladi. `tegadimi` — shu yozish shu kalitga ta'sir qiladimi (belgisiz yozish — ha deb qaralsin). */
+export function ogirSezgirQil(prefiks: string, tegadimi: Tegadimi): void { YOZISHGA_SEZGIR.set(prefiks, tegadimi); }
+/** Ekran: shu kalitlarga tegishi mumkin bo'lgan yozishdan keyin xabar oladi (ko'rsatib turgan nusxasi eskiradi). Qaytaradi: obunani bekor qilish. */
+export function ogirEskirganda(prefiks: string, fn: (y?: YozishBelgisi) => void): () => void {
+  const s = eskirishTinglovchilar.get(prefiks) ?? new Set(); s.add(fn); eskirishTinglovchilar.set(prefiks, s);
+  return () => { s.delete(fn); };
+}
 
 /** Har qanday yozishdan keyin (tarmoq qatlami signali yoki yozAmali): faqat YOZISHGA_SEZGIR kesh va uchib turgan o'qishlar unutiladi. */
-export function ogirYozildi(): void {
-  yozishDavri++;
-  for (const m of [kesh, uchmoqda]) for (const k of [...m.keys()]) if (k.startsWith(YOZISHGA_SEZGIR)) m.delete(k);
+export function ogirYozildi(y?: YozishBelgisi): void {
+  for (const [prefiks, tegadimi] of YOZISHGA_SEZGIR) {
+    for (const m of [kesh, uchmoqda]) for (const k of [...m.keys()]) if (k.startsWith(prefiks) && tegadimi(k, y)) m.delete(k);
+    for (const fn of eskirishTinglovchilar.get(prefiks) ?? []) fn(y);
+  }
 }
 yozishniKuzat(ogirYozildi);
 
@@ -126,6 +135,7 @@ function keyingi(g: Guruh): void {
 export function ogirRpc<T>(kalit: string, fn: () => Promise<T>, opt: OgirOpt<T> = {}): Promise<T> {
   stat.chaqiruv++;
   const ttl = opt.ttlMs ?? sozlama.ttl;
+  if (opt.yangi && sezgirmi(kalit)) kesh.delete(kalit); // yangilash yiqilsa, keyingi so'rov eski nusxani «yangi» deb olmasin
   if (!opt.yangi && ttl > 0) {
     const k = kesh.get(kalit);
     if (k && Date.now() - k.t < ttl) return Promise.resolve(k.v as T);
@@ -136,7 +146,7 @@ export function ogirRpc<T>(kalit: string, fn: () => Promise<T>, opt: OgirOpt<T> 
   }
   const g = guruhOl(opt.guruh ?? 'sahifa');
   const yaxshi = opt.yaxshi ?? yaxshiSukut;
-  const davr0 = yozishDavri;
+  const oz: { p?: Promise<T> } = {};
   const p: Promise<T> = (async () => {
     await ogirYuklashKut(); // Nakopitelniy to'liq yuklanayotgan bo'lsa — avval u (mavjud qoida)
     await new Promise<void>((boshla) => {
@@ -145,17 +155,24 @@ export function ogirRpc<T>(kalit: string, fn: () => Promise<T>, opt: OgirOpt<T> 
     });
     try {
       const v = await fn();
-      if (ttl > 0 && yaxshi(v) && (davr0 === yozishDavri || !kalit.startsWith(YOZISHGA_SEZGIR))) kesh.set(kalit, { t: Date.now(), v });
+      // Sezgir kalit: yozish unutgan yoki `yangi` bilan almashtirilgan so'rov (uchmoqda da endi u emas) keshga yozilmaydi. Qolgan kalitlar — avvalgidek.
+      if (ttl > 0 && yaxshi(v) && (uchmoqda.get(kalit) === oz.p || !sezgirmi(kalit))) kesh.set(kalit, { t: Date.now(), v });
       return v;
     } finally {
       g.faol--; stat.jamiFaol--;
       keyingi(g);
     }
   })();
-  uchmoqda.set(kalit, p);
+  oz.p = p; uchmoqda.set(kalit, p);
   const unut = () => { if (uchmoqda.get(kalit) === p) uchmoqda.delete(kalit); };
   p.then(unut, unut);
   return p;
+}
+
+/** Keshda turgan (muddati o'tmagan) natija — hech narsa so'ralmaydi. Yo'q — undefined. */
+export function ogirKeshdagi<T>(kalit: string, ttlMs: number): T | undefined {
+  const k = kesh.get(kalit);
+  return k && Date.now() - k.t < ttlMs ? k.v as T : undefined;
 }
 
 /** Tahrirdan keyin: kalit boshlanishi bo'yicha keshni tozalaydi (bo'sh — hammasi). */

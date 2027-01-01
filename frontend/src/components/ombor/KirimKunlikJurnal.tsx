@@ -30,6 +30,8 @@ export type KunlikHarakat = {
 };
 
 const faolmi = (r: KunlikHarakat) => r.holat == null || r.holat === 'faol';
+/** Minus kirim yetkazuvchiga qaytarish: hujjati М-4 emas, dalolatnoma. */
+function qaytarishmi(r: KunlikHarakat): boolean { return Number(r.obyomi) < 0; }
 const bir = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim() === (b ?? '').trim();
 const yozuvga = (r: KunlikHarakat): OmborHarakatYozuvi => ({
   id: r.id, sana: r.sana, nomi: r.nomi, birligi: r.birligi, obyomi: r.obyomi, postavshik: r.postavshik, qabul_qiluvchi: r.qabul_qiluvchi,
@@ -37,12 +39,12 @@ const yozuvga = (r: KunlikHarakat): OmborHarakatYozuvi => ({
 });
 
 /** Bitta hujjatga kiradigan harakatlar (SQL `_t2_nashr_manba_holat_v2` dagi guruh bilan bir xil). */
-const hujjatGuruhi = (row: KunlikHarakat, hammasi: readonly KunlikHarakat[]) => hammasi.filter((r) => faolmi(r) && r.operatsiya === row.operatsiya && bir(r.sana, row.sana)
+const hujjatGuruhi = (row: KunlikHarakat, hammasi: readonly KunlikHarakat[]) => hammasi.filter((r) => faolmi(r) && !qaytarishmi(r) && r.operatsiya === row.operatsiya && bir(r.sana, row.sana)
   && (row.operatsiya === 'prixod' ? bir(r.postavshik, row.postavshik) : bir(r.qabul_qiluvchi, row.qabul_qiluvchi) && bir(r.qabul_turi, row.qabul_turi)));
 
 /** Hodisaning o'z hujjati: kirim → М-4 (bir sana + yetkazuvchi); chiqim → М-11 (ishga) yoki М-15 (uchinchi shaxsga). Bekor/teskari yozuvga hujjat yo'q. */
 export function harakatHujjatiQuruvchi(row: KunlikHarakat, hammasi: readonly KunlikHarakat[], k: OmborHujjatKontekst): (() => OmborHujjatModeli) | null {
-  if (!faolmi(row) || (row.operatsiya !== 'prixod' && row.operatsiya !== 'rasxod')) return null;
+  if (!faolmi(row) || (row.operatsiya !== 'prixod' && row.operatsiya !== 'rasxod') || qaytarishmi(row)) return null;
   const guruh = hujjatGuruhi(row, hammasi).map(yozuvga);
   if (row.operatsiya === 'prixod') return () => m4Modeli(guruh, k);
   const tur = chiqimHujjatTuri(row.qabul_turi) ?? 'm11';
@@ -109,7 +111,7 @@ export function KirimKunlikJurnal({ kompaniyaId, obyektId, obyektNomi, yangilash
             <td>{row.sana || t('Noma’lum')}</td>
             <td>{row.yaratildi || t('Noma’lum')}</td>
             <td>{nomaLum(row.holat)}</td>
-            <td>{row.operatsiya === 'prixod' ? t('KELDI') : row.operatsiya === 'rasxod' ? t('BERDIM') : nomaLum(row.operatsiya)}</td>
+            <td>{qaytarishmi(row) ? t('Yetkazuvchiga qaytarish') : row.operatsiya === 'prixod' ? t('KELDI') : row.operatsiya === 'rasxod' ? t('BERDIM') : nomaLum(row.operatsiya)}</td>
             <td><span className="font-medium">{nomaLum(row.nomi)}</span><span className="ml-1 text-[11px] text-text-mute">{nomaLum(row.turi)}</span></td>
             <td className="fz-c-num">{row.obyomi == null ? t('Noma’lum') : `${row.obyomi} ${row.birligi || t('Noma’lum')}`}</td>
             <td>{nomaLum(row.postavshik)}</td><td>{nomaLum(row.qabul_qiluvchi)}</td>

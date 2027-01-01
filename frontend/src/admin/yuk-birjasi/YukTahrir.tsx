@@ -24,6 +24,7 @@ import { xaritaQamrov } from '../../lib/logistika/xarita';
 import TileMap from '../../components/yuk/TileMap';
 import { masofaManbasi, type MasofaManba } from '../../lib/transport/yol-masofa';
 import { vaqtMatni } from '../yuk-tashish/vaqt-matni';
+import { sanaYaroqli } from '../../lib/yuk-tashish/sana-tekshir';
 
 const son = (v: string): number | null => { const n = Number(v.replace(',', '.')); return v.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 const bugunISO = () => bugunToshkent();
@@ -120,7 +121,10 @@ export function YukTahrir({ ochiq, kompaniyaId, onYop, onSaqlandi, boshlang, yuk
     if (!nom.trim()) { toast(ybXato({ code: 'NOM_REQUIRED' }), 'warn'); return; }
     const foiz = Number(qqs.replace(',', '.'));
     if (!Number.isFinite(foiz) || foiz < 0 || foiz >= 100) { toast(ybXato({ code: 'QQS_NOTOGRI' }), 'warn'); return; }
+    if ([sanaDan, sanaGacha].some((x) => x !== '' && !sanaYaroqli(x))) { toast(t('Sana noto‘g‘ri. Yilni to‘liq yozing.'), 'warn'); return; }
     const a = aJoy.p, b = bJoy.p;
+    /* Eski to'g'ri chiziqli masofa qayta yozilmaydi: noma'lum bo'lib qoladi, yo'l bo'yicha hisoblangach yoziladi. */
+    const km = masofaManba === 'taxminiy' ? null : son(masofa);
     if (elon && !narxKm) { toast(t('Yo‘l masofasi hisoblanmadi — qayta urinish'), 'warn'); return; }
     setBand(true);
     const data: Record<string, unknown> = {
@@ -128,9 +132,9 @@ export function YukTahrir({ ochiq, kompaniyaId, onYop, onSaqlandi, boshlang, yuk
       nom: nom.trim(), yuk_turi: yukTuri, a_nom: aJoy.nom.trim() || null, a_lat: a?.lat ?? null, a_lng: a?.lng ?? null, b_nom: bJoy.nom.trim() || null, b_lat: b?.lat ?? null, b_lng: b?.lng ?? null,
       ...(aJoy.obyekt_id ? { a_obyekt_id: aJoy.obyekt_id } : {}), ...(bJoy.obyekt_id ? { b_obyekt_id: bJoy.obyekt_id } : {}),
       /* Platforma orqali to‘lov (escrow) provayderi yo‘q — va‘da qilinmaydi. */
-      masofa_km: son(masofa), tonna: son(tonna), sana_dan: sanaDan || null, sana_gacha: sanaGacha || null, tolov_shakli: tolov, escrow: false,
+      masofa_km: km, tonna: son(tonna), sana_dan: sanaDan || null, sana_gacha: sanaGacha || null, tolov_shakli: tolov, escrow: false,
       narx_taklif_qqs_siz: son(qatiyNarx), narx_tavsiya_qqs_siz: eskiServer ? tavsiya.qqsSiz : tizimNarxi, qqs_foiz: foiz, izoh: izoh.trim() || null,
-      narx_hisob: !eskiServer || tavsiya.qqsSiz == null ? (masofaManba && son(masofa) ? { masofa_km: son(masofa), manba: masofaManba } : null) : { masofa_km: son(masofa), tonna: son(tonna), stavka_tkm: param.stavkaTkm, k_yuk: tavsiya.tarkib.kYuk, k_qaytish: tavsiya.tarkib.kQaytish,
+      narx_hisob: !eskiServer || tavsiya.qqsSiz == null ? (masofaManba && km ? { masofa_km: km, manba: masofaManba } : null) : { masofa_km: son(masofa), tonna: son(tonna), stavka_tkm: param.stavkaTkm, k_yuk: tavsiya.tarkib.kYuk, k_qaytish: tavsiya.tarkib.kQaytish,
         k_shoshilinch: tavsiya.tarkib.kShoshilinch, k_mashina: tavsiya.tarkib.kMashina, min_tarif: param.minTarif, tavsiya_qqs_siz: tavsiya.qqsSiz, pastki_qqs_siz: tavsiya.pastki, yuqori_qqs_siz: tavsiya.yuqori, manba: masofaManba },
     };
     const r = await ybYoz(kompaniyaId, 'saqla', data, op.current);
@@ -162,7 +166,7 @@ export function YukTahrir({ ochiq, kompaniyaId, onYop, onSaqlandi, boshlang, yuk
         <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerdan')} qiymat={aJoy} onNom={(n) => setAJoy((x) => ({ ...x, nom: n, obyekt_id: undefined }))} onTanla={(j) => { setAJoy(j); void masofaHisobla(j.p, bJoy.p); }} onOyna={setJoyOyna} />
         <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerga')} qiymat={bJoy} onNom={(n) => setBJoy((x) => ({ ...x, nom: n, obyekt_id: undefined }))} onTanla={(j) => { setBJoy(j); void masofaHisobla(aJoy.p, j.p); }} onOyna={setJoyOyna} />
         <OpsMaydon nom={t('Masofa, km')} izoh={masofaBand ? t('Yo‘l hisoblanmoqda…') : masofaManba === 'taxminiy' ? t('Masofa taxminiy (yo‘l emas): qayta hisoblang')
-          : masofaManba === 'qolda' ? t('Masofa qo‘lda kiritilgan') : masofaManba === 'yol' ? [t('Yo‘l bo‘yicha'), yol && vaqtMatni(yol.daqiqa)].filter(Boolean).join(' · ') : undefined}>
+          : masofaManba === 'qolda' ? t('Masofa qo‘lda kiritilgan') : masofaManba == null && son(masofa) ? t('Masofa manbasi yozilmagan (eski qoralama): «Hisoblash» yo‘l bo‘yicha oladi') : masofaManba === 'yol' ? [t('Yo‘l bo‘yicha'), yol && vaqtMatni(yol.daqiqa)].filter(Boolean).join(' · ') : undefined}>
           <div className="flex gap-2"><input type="text" inputMode="decimal" value={masofa} onChange={(e) => masofaYoz(e.target.value)} />
             <button type="button" className="fz-btn fz-btn--ghost" disabled={masofaBand || !aJoy.p || !bJoy.p} onClick={() => void masofaHisobla(aJoy.p, bJoy.p)}><Route /> {yolXato || masofaManba === 'taxminiy' ? t('Qayta urinish') : t('Hisoblash')}</button></div>
         </OpsMaydon>

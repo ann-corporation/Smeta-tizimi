@@ -4,6 +4,7 @@
  * yagona kamchilik ro'yxati, mehnat muhofazasi). Har javob chegarada tekshiriladi (qoida 16): kutilgan ro'yxat massiv bo'lmasa —
  * `{ ok: false, sabab }`, sahifa yiqilmaydi. Pul ustunlari so'ralmaydi / ishlatilmaydi.
  */
+import { faolIshQatorlari, type EskiHajm } from '../lib/akt-hajm';
 import { sbOqi } from './supabase';
 import { omborHisobot, omborKontekst } from './t2-ombor';
 import { faktOl, odamOl, ishJurnaliManbalari } from './t2-ish-jurnali';
@@ -14,11 +15,13 @@ import { sbZayavkalarOl, type ProcurementRequest } from './t2-zayavka';
 import { hrOyOl, hrXodimlarOl } from './t2-hr';
 import { sbAosrV2Ol, sbLabProtokollarOl } from './t2-ijro';
 import { haqiqiyAkt } from '../lib/aosr-hayot';
-import { sbAosrCoverageOl, sbQatorMetaOl } from './t2-aosr';
+import { sbAosrCoverageOl, sbQatorMetaOl, type QatorMetaYozuv } from './t2-aosr';
+import { aosrBogHajmQatiy, eskiHajmOl } from './t2-aosr-hajm';
 import { ishQamrovi } from '../lib/aosr-resurs';
 import { kamchiliklarKeshdan } from './t2-nuqson-royxat';
 import { hseRoyxatOl } from './t2-hse';
-import { grafikHisobla, type GrafikQator as RejaQator } from '../lib/grafik/reja';
+import { grafikHisobla, grafikMalumot, type GrafikQator as RejaQator } from '../lib/grafik/reja';
+import { sbOqish } from './t2-sifat';
 import { ogirRpc } from '../lib/og-ir-rpc-navbat';
 import type { KirimYozuv } from '../lib/quruvchi/kirish-jurnal';
 import type { NaryadKirish } from '../lib/quruvchi/brigada-hisobot';
@@ -154,7 +157,9 @@ async function aosrBog(kompaniyaId: number, ids: readonly number[]): Promise<{ o
   return { ok: true, xarita };
 }
 export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }): Promise<
-  { ok: true; qamrov: QamrovKirish[]; aosrlar: AosrKirish[]; aosrBog: Map<number, number[]>; lab: LabKirish[]; labYoq: string | null } | { ok: false; sabab: string }
+  { ok: true; qamrov: QamrovKirish[]; aosrlar: AosrKirish[]; aosrBog: Map<number, number[]>; lab: LabKirish[]; labYoq: string | null;
+    /** akt → qator → hajm; null — o'qilmadi (hajm holati ko'rsatilmaydi). */ aosrHajm?: Map<number, Map<number, number | null>> | null; eskiHajm?: EskiHajm;
+    meta?: QatorMetaYozuv[]; faolIshlar?: Map<number, { nom: string | null }> } | { ok: false; sabab: string }
 > {
   try {
     const [cov, a, l] = await Promise.all([sbAosrCoverageOl(p.obyektId), aosrlar(p.kompaniyaId, p.obyektId), labProtokollar(p.kompaniyaId, p.obyektId).catch(() => yoq('Laboratoriya o‘qilmadi'))]);
@@ -162,16 +167,18 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
     if (!a.ok) return a;
     const meta = await sbQatorMetaOl(p.obyektId).catch(() => []);
     const ids = a.qatorlar.filter((x) => x && x.holat !== 'bekor').map((x) => x.id);
-    const bog = ids.length ? await aosrBog(p.kompaniyaId, ids) : { ok: true as const, xarita: new Map<number, number[]>() };
+    const [bog, aosrHajm] = ids.length ? await Promise.all([aosrBog(p.kompaniyaId, ids), aosrBogHajmQatiy(p.kompaniyaId, ids)]) : [{ ok: true as const, xarita: new Map<number, number[]>() }, new Map<number, Map<number, number | null>>()];
     if (!bog.ok) return bog;
+    const eskiHajm = ids.length ? await eskiHajmOl(p.kompaniyaId, ids) : undefined;
     return {
       ok: true,
       // AOSR sahifasi bilan bir xil qoida (ishQamrovi): material/uskuna qatorlari yashirin ISH sanalmaydi.
       qamrov: ishQamrovi(cov.qatorlar.filter(Boolean), meta).map((c) => ({ qator_id: c.qator_id, kod: c.kod, nom: c.nom, birlik: c.birlik, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor, akt_holat: c.akt_holat ?? null })),
-      aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, qoralama: x.holat !== 'bekor' && !haqiqiyAkt(x), materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
+      aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, tur: x.tur ?? null, qoralama: x.holat !== 'bekor' && !haqiqiyAkt(x), materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
       aosrBog: bog.xarita,
       lab: l.ok ? l.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, natija: x.natija, holat: x.holat, aosr_ids: massiv(x.aosr_ids) ? x.aosr_ids : [], qator_ids: massiv(x.qator_ids) ? x.qator_ids : [] })) : [],
       labYoq: l.ok ? null : l.sabab,
+      aosrHajm, eskiHajm, meta, faolIshlar: faolIshQatorlari(meta),
     };
   } catch { return yoq('Ijro hujjatlari o‘qilmadi'); }
 }
@@ -204,10 +211,16 @@ export async function geodezistManbaOl(p: { kompaniyaId: number; obyektId: numbe
     ijroManbaOl(p),
     grafikQatorlar(p.kompaniyaId, p.obyektId).catch(() => yoq('Grafik o‘qilmadi')),
   ]);
-  const grafik: Manba<NavbatGrafik> = g.ok
-    ? { ok: true, qatorlar: g.qatorlar.filter((q) => q.oz).map((q) => ({ id: q.id, kod: q.kod, nom: q.nom, bosh: q.oz!.bosh, tugash: q.oz!.tugash, holat: q.holat, qatorId: q.id })) }
-    : g;
-  return { ijro, grafik };
+  return { ijro, grafik: g.ok ? { ok: true, qatorlar: navbatGrafigi(g.qatorlar) } : g };
+}
+/** Kalendar reja qatorlari -> navbat (faqat o'z jadvali bor ishlar). */
+const navbatGrafigi = (r: readonly RejaQator[]): NavbatGrafik[] => r.filter((q) => q.oz).map((q) => ({ id: q.id, kod: q.kod, nom: q.nom, bosh: q.oz!.bosh, tugash: q.oz!.tugash, holat: q.holat, qatorId: q.id }));
+
+/** Geodezistning o'z ekrani uchun reja (20270303202000): /api/grafik summalar ham beradi va hujjat o'qish huquqini talab qiladi, bu esa faqat sanalar. */
+export async function geodezistRejaOl(kompaniyaId: number, obyektId: number): Promise<Manba<NavbatGrafik>> {
+  const r = await sbOqish('aosr_ijro_geodezist_reja_v1', kompaniyaId, obyektId);
+  const m = r.ok ? grafikMalumot(r.natija) : null;
+  return m ? { ok: true, qatorlar: navbatGrafigi(grafikHisobla(m).qatorlar) } : yoq('Kalendar reja o‘qilmadi');
 }
 
 /** Kirish nazorati formasi uchun tanlovlar: fakt hajmi bor ishlar (material qaysi ishga) va faol laboratoriya protokollari. Xato — bo'sh ro'yxat + sabab. */

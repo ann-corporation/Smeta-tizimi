@@ -18,12 +18,13 @@ describe('subpudrat amallari: server rad etadigan rolga ochiq emas', () => {
   const sub = AMALLAR.filter((a) => a.kalit.startsWith('sub.') && a.turi === 'yozish');
   const prorab = { permissions: ['f2.prepare', 'narx.read'], superadmin: false, rol: 'prorab' };
 
-  it('ro‘yxat SQL dagi ikkala ro‘yxatni to‘liq qamraydi', () => {
-    for (const [fn, amal] of [['_t2_sub_rol_ok', 'boshqarish'], ['_t2_tomon_rol_ok', 'taqdim']] as const) {
-      const sql = sqlRollari(fn, amal);
-      expect(sql.length, fn).toBeGreaterThan(3);
-      expect(sql, fn).toEqual([...SUB_BOSHQARUV_ROLLARI].sort());
-    }
+  it('ekran ro‘yxati = server IKKALA ro‘yxatda ham ruxsat bergan rollar', () => {
+    const boshqarish = sqlRollari('_t2_sub_rol_ok', 'boshqarish'), taqdim = sqlRollari('_t2_tomon_rol_ok', 'taqdim');
+    expect(boshqarish.length).toBeGreaterThan(3); expect(taqdim.length).toBeGreaterThan(3);
+    expect(boshqarish).toEqual([...SUB_BOSHQARUV_ROLLARI].sort());
+    // Bosh muhandis texnik hujjatni tomonga taqdim etadi, subpudratni boshqarmaydi: tugma unga chiqmaydi.
+    expect(taqdim.filter((r) => !boshqarish.includes(r))).toEqual(['bosh_muhandis']);
+    expect(boshqarish.filter((r) => !taqdim.includes(r))).toEqual([]);
   });
   it('prorab, brigadir, usta — yo‘q; PTO va rahbar — ha; noma‘lum rol va superadmin yashirilmaydi', () => {
     for (const r of ['prorab', 'brigadir', 'usta', 'bugalter', 'kuzatuvchi']) expect(subBoshqaraOladi(r), r).toBe(false);

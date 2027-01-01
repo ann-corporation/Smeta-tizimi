@@ -29,7 +29,7 @@ import {
   RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sumFormula, ustunHarfi, yaxlit2,
   type ImzoNomlar, type Qiymat, type RasmiyUstun,
 } from './hujjat-yozuvchi';
-import { shartnomaSvodi, somga, svodJami, sverkaHisobla, tiyin, type SvodShartnoma } from './nakopitelniy-svod';
+import { shartnomaSvodi, somga, somgaYoki, svodJami, sverkaHisobla, tiyin, type SvodShartnoma } from './nakopitelniy-svod';
 import type { NakrutkaKoeffitsientlar } from '../api/t2-nakrutka';
 import type { F3DavrAkt } from './forma3-export';
 import { diqqatGuruh, zamechaniyaVaraq } from './hujjat-yozuvchi/zamechaniya';
@@ -37,7 +37,7 @@ import {
   NAKRUTKA_KATLAR, NOMALUM_KAT, kategoriyaKf, nakrutkaKat, nakrutkaPodvaliYoz, podvalNdsFoiz, podvalQatorRaqami,
   type KatSummalar, type NakrutkaHisobJS,
 } from './nakrutka-podval';
-import { aktPodvaliPodval, f2YaxlitdanChiqadi, serverMerosKoefQoy, yaxlitKOplate, yaxlitQatorlarga, type AktPodvalNk, type Podval } from './hisob-yadro';
+import { aktPodvaliPodval, f2Yaxlitmi, serverMerosKoefQoy, yaxlitKOplate, yaxlitQatorlarga, type AktPodvalNk, type Podval } from './hisob-yadro';
 import { narxBildirishnomaKerak, narxsizSoni } from './narx-bildirishnoma';
 import { bargUslubi } from './qator-uslubi';
 import { bajarilmadiSababRu } from './bajarilmadi-export';
@@ -88,6 +88,8 @@ export interface NakopitelniyAktMeta {
   podvalQatorlar?: ReadonlyArray<{ kod: string; nom: string; foiz: number | null; summa: number | null }> | null;
   /** Akt bir necha podval birligidan iborat (storno bloklari) — nazorat qatorida izohlanadi. */
   birlikSoni?: number;
+  /** Imzolangan jami amalda (yadro bahosi `f2AktBaho` shuni qaytargan): ustun ВСЕГО va barcha jamilar shundan, podval hisobidan farqi ochiq satrda. */
+  imzo?: { itogo4: number | null; nds: number | null; vsego: number } | null;
 }
 
 /** Tasdiqlangan F2 qatorlari ustunlar bo'yicha: `oylar` — ustun kalitlari (oy 'YYYY-MM' yoki akt kaliti) o'sish tartibida. */
@@ -119,6 +121,11 @@ export function davrMatni(davr: string): string {
 }
 
 const BARG = new Set(['rs', 'mat', 'ob']);
+
+/** Imzolangan jami satrlari — Ф-2 hujjatidagi (`f2-hujjat.ts`) bilan bir xil matn. */
+const IMZO_FARQ_NOM = 'Корректировка до суммы подписанного документа, с НДС';
+const IMZO_VSEGO_NOM = 'ВСЕГО ПО ПОДПИСАННОМУ ДОКУМЕНТУ, с НДС';
+const IMZO_FARQ_JAMI_NOM = 'Корректировка до сумм подписанных документов, с НДС (сумма по актам)';
 
 /** Smetadagi o'zgarish belgisi (yashirin ustun «Изм.»): Свод изменений varag'i SUMIFS shu bo'yicha yig'adi. */
 export const IZM_ASL = 'ASL';
@@ -385,9 +392,9 @@ export function nakopitelniyVedomostHujjat(
   const ndsFoiz = podvalNdsFoiz(podval, nk);
   const yaxIds = yaxlitQatorIdlari(qatorlar.map((q) => ({ id: q.qator_id, ota_id: q.ota_id })), o.svodYaxlit);
   /* Svod yaxlit bo'limi: SMETA ustunida (G va остаток) bo'limning BARCHA avlodlari yaxlit; F2/fakt ustunlarida ЧЕЛ/МАШ
-   * oddiy kategoriya — server `_t2_summa_agg_v1` va F3 bilan aynan (`f2YaxlitdanChiqadi`). */
+   * oddiy kategoriya — server `_t2_summa_agg_v1` va F3 bilan aynan (`f2Yaxlitmi`). */
   const yaxlitmiG = (q: NakopitelniyQator) => yaxIds.has(q.qator_id);
-  const yaxlitmi = (q: NakopitelniyQator) => yaxIds.has(q.qator_id) && !f2YaxlitdanChiqadi(q.kat);
+  const yaxlitmi = (q: NakopitelniyQator) => f2Yaxlitmi(yaxIds, q.qator_id, q.kat);
   /* Aralash bo'lim (yaxlit bo'lim ichida ЧЕЛ/МАШ bor): kategoriya belgisi smeta va F2 ustunlari uchun har xil bo'la olmaydi —
    * podval kategoriya yig'indilari SUMIF o'rniga qiymat bilan yoziladi (F3 podvali kabi). */
   const aralash = qatorlar.some((q) => (BARG.has(q.tur) || q.qator_id < 0) && yaxlitmiG(q) && !yaxlitmi(q));
@@ -531,6 +538,31 @@ export function nakopitelniyVedomostHujjat(
     const natijalar: Record<string, { vsego: number | null; qiymat: Record<string, number | null> }> = {};
     const blokInfo = new Map<string, { bosh: number; vsegoQator: number; yaxlitBor: boolean; nomalumBor: boolean; podval: Podval | null; nk: Partial<NakrutkaKoeffitsientlar>; yaxlitQator: number | null; qatorMap?: Record<string, number> }>();
     const colQiymat = (q: NakopitelniyQator, c: string): number => (pulOf(q, c) ?? 0);
+    /** Akt ustuni → imzolangan jamigacha farq satri (podval hisobi noma'lum bo'lsa farq ham noma'lum: null). */
+    const imzoFarqlar = new Map<string, { qator: number; farq: number | null }>();
+    /**
+     * Imzolangan jami podval hisobidan boshqa bo'lsa: ikki ochiq satr (farq va imzolangan ВСЕГО), Ф-2 hujjatidagi bilan bir xil;
+     * shundan keyin ustunning ВСЕГО si shu satr («с начала» va oy jamisi ham). Teng yoki imzosiz akt: false, hujjat o'zgarmaydi.
+     */
+    const imzoYoz = (a: NakopitelniyAktMeta, c: string): boolean => {
+      const imzo = a.imzo;
+      const hisob = natijalar[c].vsego;
+      const farq = !imzo || hisob == null ? null : yaxlit2(ayirA(imzo.vsego, hisob));
+      if (!imzo || (farq != null && Math.abs(farq) < 0.005)) return false;
+      const bi = blokInfo.get(c)!;
+      const satr = (nom: string, x: Qiymat): Qiymat[] => { const cc: Qiymat[] = Array(U.ustunlar.length).fill(null); cc[2] = nom; cc[col(c)] = x; return cc; };
+      const fq = v.qator('oddiy', () => satr(IMZO_FARQ_NOM, farq));
+      const vsegoQator = v.qator('vsego', () => satr(IMZO_VSEGO_NOM, farq == null ? imzo.vsego : { f: `ROUND(${c}${bi.vsegoQator}+${c}${fq},2)`, v: imzo.vsego }));
+      imzoFarqlar.set(c, { qator: fq, farq });
+      natijalar[c] = { vsego: imzo.vsego, qiymat: { ...natijalar[c].qiymat, vsego: imzo.vsego } };
+      blokInfo.set(c, { ...bi, vsegoQator, ...(bi.qatorMap ? { qatorMap: { ...bi.qatorMap, vsego: vsegoQator } } : {}) });
+      const k = kaskad![c];
+      kaskad![c] = k && imzo.itogo4 != null && imzo.nds != null ? { ...k, itogo4: imzo.itogo4, nds: imzo.nds, vsego: imzo.vsego } : null;
+      diqqat.push({ nom: `Ф-2${a.raqam ? ` № ${a.raqam}` : ''}`, sabab: farq == null
+        ? `проценты подвала акта не заданы; принята сумма подписанного документа (${fmt2(imzo.vsego)})`
+        : `расчет по подвалу (${fmt2(hisob!)}) отличается от суммы подписанного документа (${fmt2(imzo.vsego)}) на ${fmt2(farq)}; принята сумма подписанного документа, разница показана отдельной строкой` });
+      return true;
+    };
 
     /** Bitta podval bloki: har pul ustuni uchun kaskad (foiz × asos — tirik formulalar). */
     const blokYoz = (b: Blok) => {
@@ -618,12 +650,19 @@ export function nakopitelniyVedomostHujjat(
           natijalar[c] = { vsego: qv.vsego ?? null, qiymat: qv };
           blokInfo.set(c, { bosh: rowsMap.pryamye ?? rowsMap.vsego, vsegoQator: rowsMap.vsego, yaxlitBor: false, nomalumBor: false, podval: null, nk: {}, yaxlitQator: null, qatorMap: rowsMap });
           kaskad![c] = qv.pryamye != null && qv.itogo4 != null && qv.nds != null && qv.vsego != null ? ({ pryamye: qv.pryamye, itogo4: qv.itogo4, nds: qv.nds, vsego: qv.vsego } as NakrutkaHisobJS) : null;
-          if (a.oy.slice(0, 7) === oyD) davrJami = davrJami == null || qv.vsego == null ? null : davrJami + qv.vsego;
+          imzoYoz(a, c);
+          const aktVsego = natijalar[c].vsego;
+          if (a.oy.slice(0, 7) === oyD) davrJami = davrJami == null || aktVsego == null ? null : davrJami + aktVsego;
           return;
         }
         const bl = blokYoz(oz
           ? { sarlavha: `ПОДВАЛ АКТА Ф-2${a.raqam ? ` № ${a.raqam}` : ''} (${davrMatni(a.oy)}) — собственный подвал акта`, cols: [c], nk: {}, podval: aktPodvaliPodval(a.nk!), akt: a, smetaTuri: false }
           : { sarlavha: `ПОДВАЛ АКТА Ф-2${a.raqam ? ` № ${a.raqam}` : ''} (${davrMatni(a.oy)}) — у акта нет своего подвала: подвал сметы`, cols: [c], nk, podval, akt: a, smetaTuri: false });
+        // Imzolangan jami amalda: farq satri nazorat satrlari o'rnida, jamilar imzolangan summadan.
+        if (imzoYoz(a, c)) {
+          if (a.oy.slice(0, 7) === oyD) davrJami = davrJami == null ? null : davrJami + a.imzo!.vsego;
+          return;
+        }
         // Nazorat: hisoblangan ВСЕГО ↔ imzolangan akt ВСЕGO (tiyingacha; farq — qo'lda ko'rinadi).
         const hisob = natijalar[c].vsego;
         const imz = a.imzolangan ?? a.qqsBilan;
@@ -682,8 +721,24 @@ export function nakopitelniyVedomostHujjat(
       const nd = satr('НДС — сумма по актам', 'nds');
       const ys = yaxSum();
       if (ys) v.qator('oddiy', () => { const cc: Qiymat[] = Array(U.ustunlar.length).fill(null); cc[2] = YAXLIT_PODVAL_NOM; cc[col(U.jamiS)] = ys.f ? { f: ys.f, v: ys.v } : ys.v; return cc; });
+      // Imzolangan aktlar farqi: yuqoridagi satrlar podval hisobidan, ВСЕГО esa imzolangan summalardan — orasi ochiq satr bilan yopiladi.
+      if (imzoFarqlar.size) {
+        const xs = [...imzoFarqlar];
+        const f = xs.some(([, x]) => x.farq == null) ? null : yaxlit2(xs.reduce((t, [, x]) => qoshA(t, x.farq!), 0));
+        v.qator('oddiy', () => {
+          const cc: Qiymat[] = Array(U.ustunlar.length).fill(null);
+          cc[2] = IMZO_FARQ_JAMI_NOM;
+          cc[col(U.jamiS)] = f == null ? null : { f: `ROUND(${xs.map(([c, x]) => `${c}${x.qator}`).join('+')},2)`, v: f };
+          return cc;
+        });
+      }
       const vs = satr('ВСЕГО С НДС ПО АКТАМ Ф-2 (с начала строительства)', 'vsego', 'vsego');
-      kaskad[U.jamiS] = pr != null && i4 != null && nd != null && vs != null ? ({ pryamye: pr, itogo4: i4, nds: nd, vsego: vs } as NakrutkaHisobJS) : null;
+      const aktKaskad = aktCols.map((c) => kaskad![c]);
+      const imzoliJami = (kod: 'itogo4' | 'nds'): number | null => (aktKaskad.some((x) => x == null) ? null : yaxlit2(aktKaskad.reduce((t, x) => qoshA(t, x![kod]), 0)));
+      if (imzoFarqlar.size) {
+        const i4i = imzoliJami('itogo4'), ndi = imzoliJami('nds');
+        kaskad[U.jamiS] = pr != null && i4i != null && ndi != null && vs != null ? ({ pryamye: pr, itogo4: i4i, nds: ndi, vsego: vs } as NakrutkaHisobJS) : null;
+      } else kaskad[U.jamiS] = pr != null && i4 != null && nd != null && vs != null ? ({ pryamye: pr, itogo4: i4, nds: nd, vsego: vs } as NakrutkaHisobJS) : null;
       kOplataJami = { davr: davrJami == null ? null : yaxlit2(davrJami), jami: vs };
       // Ostatok podvali — smeta podvali bilan (svod − с начала).
       blokYoz(smetaBlok('ПОДВАЛ: ОСТАТОК ПО СМЕТЕ (смета − принято с начала строительства) — по подвалу сметы', [U.ostS]));
@@ -854,17 +909,18 @@ export function shartnomaSvodXlsx(shartnomalar: readonly SvodShartnoma[], o: Sha
       i + 1, shNomi(s.shartnoma), s.shartnoma.obyektlar.map((x) => x.nom).join(', ') || null,
       pulT(shT), s.f2Soni, somga(s.f2), somga(s.f3),
       shT ? { f: `IF(${h(3)}${r}=0,"",${h(6)}${r}/${h(3)}${r})`, v: s.f3 / shT, uslub: 'foiz' } : null,
-      somga(s.tolov),
-      { f: `${h(6)}${r}-${h(8)}${r}`, v: somga(s.qoldiq) },
+      somgaYoki(s.tolov),
+      s.qoldiq == null ? null : { f: `${h(6)}${r}-${h(8)}${r}`, v: somga(s.qoldiq) },
       s.f3Oshish != null && s.f3Oshish > 0 ? somga(s.f3Oshish) : null,
       s.f3Imzolangan,
     ]));
   });
   const j = svodJami(svodlar);
-  const jf = (c: number, val: number) => { const f = sumFormula(h(c), qatorlar); return f ? { f, v: yaxlit2(somga(val)) } : null; };
+  const jf = (c: number, val: number | null) => { if (val == null) return null; const f = sumFormula(h(c), qatorlar); return f ? { f, v: yaxlit2(somga(val)) } : null; };
   v.qator('jami', ['', 'ИТОГО', '', jf(3, j.shartnomaSumma), null, jf(5, j.f2), jf(6, j.f3), null, jf(8, j.tolov), jf(9, j.qoldiq), null, null]);
   v.bosh();
-  v.izoh('Сальдо = реализация (Ф-3) − оплата; «+» — задолженность заказчика, «−» — неотработанный аванс. Ф-2 — прямые затраты по утверждённым актам системы (без накруток и НДС), с реализацией не сравниваются.');
+  if (svodlar.some((s) => s.tolov == null)) v.izoh('Оплата и сальдо не показаны: у составителя нет доступа к финансам.');
+  else v.izoh('Сальдо = реализация (Ф-3) − оплата; «+» — задолженность заказчика, «−» — неотработанный аванс. Ф-2 — прямые затраты по утверждённым актам системы (без накруток и НДС), с реализацией не сравниваются.');
   const diqqat = svodlar.flatMap((s) => s.ogohlantirishlar.map((g) => ({ nom: `№ ${s.shartnoma.raqam}`, sabab: g.matn })));
   if (diqqat.length) v.diqqat(diqqat);
   v.imzo(imzoTomonlari(['ПОДРЯДЧИК', 'СОСТАВИЛ'], o.imzo));

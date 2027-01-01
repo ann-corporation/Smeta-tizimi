@@ -22,8 +22,15 @@ export const bosKatSummalar = (): KatSummalar => Object.fromEntries(KATLAR.map((
  * F2 (tasdiqlangan hujjat) da svod bo'limi ichidagi pudratchining O'Z MEHNATI qatorlari (ЧЕЛ / МАШ) yaxlit (ustamasiz)
  * hisoblanmaydi: ular oddiy kategoriya sifatida smeta podvalidagi ustama bilan hisoblanadi (egasi qarori:
  * ustama faqat obyektning o'z smeta podvalidan). Yaxlit bo'lim tarkibidagi boshqa kat (ОБ / МАТ …) — yaxlit qoladi.
- * Server `_t2_summa_agg_v1` (f2 / f2_qoralama / aktlar o'lchovi) bilan aynan.
+ * FAQAT «svod» belgisida: subpudrat va «ustamasiz» bo'limda mehnat ham ustamasiz qoladi (`YaxlitIdlar.toliq`).
+ * Server `_t2_summa_agg_v1` (f2 / f2_qoralama / aktlar o'lchovi, `b.turi = 'svod'`) bilan aynan.
  */
+/** Belgili bo'lim qatorlari; `toliq` - subpudrat yoki «ustamasiz» belgisidagilari (mehnat istisnosi ularga tegmaydi). */
+export type YaxlitIdlar = ReadonlySet<number> & { readonly toliq?: ReadonlySet<number> };
+/** F-2 da qator ustamasiz (yaxlit) hisoblanadimi. */
+export const f2Yaxlitmi = (ids: YaxlitIdlar | null | undefined, id: number, kat: string | null | undefined): boolean =>
+  !!ids?.has(id) && (!f2YaxlitdanChiqadi(kat) || !!ids.toliq?.has(id));
+
 export function f2YaxlitdanChiqadi(kat: string | null | undefined): boolean {
   const k = katAniqla(kat);
   return k === 'ЧЕЛ' || k === 'МАШ';

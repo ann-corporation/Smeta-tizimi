@@ -50,7 +50,7 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
     const KUTILGAN = ['t2_akt_bekor_v1', 't2_akt_rekvizit_yoz_v1', 't2_akt_tasdiqlash_v1', 't2_akt_yarat',
                       't2_faktura_yoz', 't2_grafik_sozlama_saqla', 't2_grafik_yangilash', 't2_ish_turi_yoz', 't2_narx_belgila', 't2_narx_sana_qosh',
                       't2_qator_qosh', 't2_qator_tahrir', 't2_shaxsiy_smeta_yarat', 't2_skladga_yozish', 't2_erp_amal', 't2_boss_tahlil_boshla', 't2_sozlama_saqla', 't2_tizim_amal', 't2_xato_yoz', 't2_kirish_amal', 't2_taklif_yubor', 't2_taklif_qabul', 't2_birja_rfq_yarat', 't2_birja_taklif_ber', 't2_viborka_smetadan_toldir', 't2_viborka_qabul_yoz',
-                      't2_shartnoma_saqla', 't2_shartnoma_ochir', 't2_shartnoma_bog_saqla', 't2_nakrutka_saqla',
+                      't2_shartnoma_saqla_v3', 't2_shartnoma_ochir', 't2_shartnoma_bog_saqla', 't2_nakrutka_saqla',
                       't2_tolov_yoz_v2', 't2_tolov_tahrir', 't2_tolov_ochir', 't2_xarajat_yoz', 't2_xarajat_tahrir', 't2_xarajat_ochir',
                       't2_korzinkaga_tashlash', 't2_korzinkadan_tiklash', 't2_butunlay_ochirish', 't2_arxivla_v1', 't2_arxivdan_tiklash_v1', 't2_arxiv_butunlay_v1', 't2_obyekt_yangila',
                       't2_aosr_yoz', 't2_aosr_bekor', 't2_aosr_bog_saqla', 't2_aosr_bog_ochir', 't2_aosr_bog_hajm_v1', 't2_aosr_asos_qoralama_v1', 't2_aosr_komissiya_toldir_v1', 't2_aosr_fayl_biriktir_v1', 't2_aosr_bog_ommaviy_v1', 't2_aosr_avto_qoralama_v1', 't2_audit_yoz',
@@ -216,7 +216,22 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', 't2_aosr_ijro_sxema_yoz_v1', 't2_aosr_ijro_geodez_yoz_v1', 't2_aosr_ijro_bekor_v1',
                       /* 2026-12-23 (egasi tasdiqladi, #1189): AOSR akt hayoti (tasdiqlash, obyektga o'tkazish, nusxa). */
                       't2_aosr_tasdiqla_v1', 't2_aosr_kochir_v1', 't2_aosr_nusxa_v1',
-                      't2_aosr_jurnal_import_v1', 't2_aosr_jurnal_kun_yoz_v1', 't2_aosr_jurnal_yozuv_bekor_v1', 't2_aosr_jurnal_yozuv_yoz_v1'].sort();
+                      't2_aosr_jurnal_import_v1', 't2_aosr_jurnal_kun_yoz_v1', 't2_aosr_jurnal_yozuv_bekor_v1', 't2_aosr_jurnal_yozuv_yoz_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, 3-to'plam, #1360): mashina holati va yo'l varag'i, odamni obyektga biriktirish, xavf xabariga javob,
+                         hodisaga surat, naryad pulini brigadaga bo'lish, kunlik hisobotni buyurtmachiga yuborish; shartnoma_saqla o'rniga v3. */
+                      't2_tr_mashina_holat_v1', 't2_tr_varaq_v1', 't2_obyekt_odam_biriktir_v1', 't2_hse_xabar_yoz_v1', 't2_hse_hodisa_foto_v1',
+                      't2_maydon_naryad_taqsim_v1', 't2_maydon_hisobot_yubor_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1349): yetkazib beruvchining o'z narx ro'yxati. */
+                      't2_yet_prays_saqla_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1358): xato xarid kirimini va «to'landi» belgisini bekor qilish, so'rovni smeta
+                         qatoriga bog'lash, yaroqsiz molni yetkazuvchiga dalolatnoma bilan qaytarish. */
+                      't2_zayavka_xarid_storno_v1', 't2_zayavka_xarid_tolov_bekor_v1', 't2_zayavka_qator_bogla_v1', 't2_yetkazuvchiga_qaytar_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1361): nazorat nuqtasi va PPR (boss, PTO, prorab), pretenziya (ular va yurist; summasi faqat boss, buxgalter),
+                         ushlanma/avans/kafolat va yakuniy qabul sanasi (boss, buxgalter), mashina ta'miri (boss, mexanik). Pul o'tkazmaydi. */
+                      't2_aosr_ijro_nuqta_yoz_v1', 't2_aosr_ijro_ppr_yoz_v1', 't2_shartnoma_pretenziya_saqla_v1', 't2_shartnoma_pretenziya_holat_v1', 't2_shartnoma_pretenziya_dalil_v1',
+                      't2_shartnoma_pretenziya_summa_v1', 't2_shartnoma_tolov_param_v1', 't2_shartnoma_tolov_qabul_yoz_v1', 't2_tr_tamir_yoz_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1362): korrektirovka paketi (smeta.write); asl smeta o'zgarmaydi. */
+                      't2_korrektirovka_yoz_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));

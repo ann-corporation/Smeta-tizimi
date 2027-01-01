@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { aloqalarOl, zakazchikObyektlarOl, type Aloqa, type ZakazchikObyekt } from '../../api/t2-tomon';
 import { umumiyObyektlarOl, type UmumiyObyekt } from '../../api/t2-ekotizim';
+import { moliyachiRolimi } from '../../api/t2-moliyachi';
 import { profillar, type TomonProfili } from './asbobProfil';
 
 export type UlashilganObyekt = {
@@ -19,7 +20,7 @@ const ROL: Record<string, string> = {
 /** Rol kaliti -> ko'rinadigan nom (t() ga kalit); noma'lum erkin matn o'zicha qoladi. */
 export const rolNomi = (r: string): string => ROL[r.trim().toLowerCase()] ?? r;
 export const egaYorligi = (r: string | null): string => (!r ? 'Obyekt egasi' : ['pudratchi', 'bosh_pudratchi'].includes(r.trim().toLowerCase()) ? 'Bosh pudratchi' : rolNomi(r));
-export const buyurtmachiRolimi = (r: string | null): boolean => !!r && ['zakazchik', 'buyurtmachi', 'investor'].includes(r.trim().toLowerCase());
+export const buyurtmachiRolimi = (r: string | null): boolean => !!r && ['zakazchik', 'buyurtmachi'].includes(r.trim().toLowerCase());
 export const nazoratRolimi = (r: string | null): boolean => !!r && ['texnadzor', 'inspeksiya', 'nazoratchi'].includes(r.trim().toLowerCase());
 
 /**
@@ -27,7 +28,7 @@ export const nazoratRolimi = (r: string | null): boolean => !!r && ['texnadzor',
  * Rollarning HAMMASI ikkinchi tomon (buyurtmachi, nazorat, laboratoriya, loyihachi, yetkazuvchi) bo'lsagina; aks holda bo'sh (odatdagi tartib).
  */
 export function roldanProfil(royxat: readonly UlashilganObyekt[]): TomonProfili[] {
-  const boshqa = (r: string | null) => { const m = r?.trim().toLowerCase(); return m === 'laboratoriya' || m === 'loyihachi' ? m : m === 'taminotchi' ? 'yetkazuvchi' : null; };
+  const boshqa = (r: string | null) => { const m = r?.trim().toLowerCase(); return m === 'laboratoriya' || m === 'loyihachi' ? m : m === 'taminotchi' ? 'yetkazuvchi' : moliyachiRolimi(r) ? 'bank' : null; };
   const kodlar = royxat.map((x) => (nazoratRolimi(x.menRol) ? 'texnadzor' : buyurtmachiRolimi(x.menRol) ? 'buyurtmachi' : boshqa(x.menRol)));
   return kodlar.length === 0 || kodlar.includes(null) ? [] : profillar(kodlar as string[]);
 }

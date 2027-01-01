@@ -36,7 +36,7 @@ export function AosrQamrovPaneli({ kompaniyaId, taqdimId, aktId }: { kompaniyaId
           <thead><tr><th>{t('Kod')}</th><th>{t('Nomi')}</th><th className="fz-c-num">{t('F-2 hajm')}</th><th className="fz-c-num">{t('Tasdiqlangan hajm')}</th>{x.fakt_korinadi && <th className="fz-c-num">{t('Fakt')}</th>}<th>{t('Holat')}</th></tr></thead>
           <tbody>{muammo.map((q) => (
             <tr key={q.akt_qator_id}><td className="fz-c-shifr">{q.kod ?? '—'}</td><td>{q.nom ?? '—'}</td><td className="fz-c-num">{son(q.f2_hajm)}</td><td className="fz-c-num">{son(q.tasdiq_hajm)}</td>
-              {x.fakt_korinadi && <td className="fz-c-num">{son(q.fakt_hajm)}</td>}<td><span className="fz-chip fz-chip--warn">{t(NOMI[q.holat])}</span></td></tr>))}</tbody>
+              {x.fakt_korinadi && <td className="fz-c-num">{son(q.fakt_hajm)}</td>}<td><span className="fz-chip fz-chip--warn">{t(NOMI[q.holat])}</span>{q.oldingi_tasdiq_hajm != null && <span className="block text-[12px] text-text-mute">{t('Eski aktlar bo‘yicha pudratchi tasdig‘i: {x}', { x: son(q.oldingi_tasdiq_hajm) })}</span>}</td></tr>))}</tbody>
         </table></div>)}
       {d.qisqartirilgan && <p className="fz-note">{t('Birinchi 1000 qator ko‘rsatildi')}</p>}
     </section>

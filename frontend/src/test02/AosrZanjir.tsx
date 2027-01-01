@@ -2,14 +2,17 @@
  * AosrZanjir — ZANJIRLI АОСР QORALAMA: tanlangan smeta ishi(lari) uchun yashiriladigan bosqichlar
  * (zamin → podgotovka → armatura → opalubka → beton → gidroizolyatsiya → qoplama asosi) bo'yicha alohida qoralamalar.
  * Bosqich/material aniqlash — lib/aosr-zanjir (shifr prefiksi + nom); hamma qoralama holati «Qoralama».
- * Yozish mavjud yo'llar bilan: `sbAosrYozV2` + `sbAosrBogSaqla`. Raqam obyekt bo'yicha davomli (tahrirlanadi).
+ * Yozish mavjud yo'llar bilan: `sbAosrYozV2` + `aktgaBogla` (akt hajmi bilan). Raqam obyekt bo'yicha davomli (tahrirlanadi).
  * Sanalar fakt jurnalidan o'zi to'ldiriladi (akt sanasi — oxirgi fakt sanasi yoki bugun); xohlansa o'chiriladi.
  * Komissiya razdel → obyekt → loyiha reestridan, oxirgi akt faqat zaxira.
  */
 import { useMemo, useState } from 'react';
 import { Layers, X, FilePlus2 } from 'lucide-react';
-import { sbAosrBogSaqla, sbFaktSanalarOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
+import { sbFaktSanalarOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
 import { sbAosrYozV2, type AosrMalumot, type AosrV2 } from '../api/t2-ijro';
+import { aktgaBogla, bogYozuvlari } from '../api/t2-aosr-hajm';
+import { nazoratRoyxatOl } from '../api/t2-sifat';
+import { materiallarMatni } from '../lib/aosr-sertifikat';
 import { obyektImzochilarOl } from '../api/obyekt-imzochi';
 import { yangiOperationId } from '../api/supabase';
 import { komissiyaToldir, razdelXaritasi, sanaOraligi } from '../lib/ijro-tayyorla';
@@ -71,12 +74,15 @@ export function AosrZanjir({ kompaniyaId, obyektId, coverage, qatorMeta, tanlang
       const komissiya = komissiyaToldir(imzochilar, sukut);
       const loyihachi = imzochilar?.find((x) => x.rol === 'loyihachi')?.effektiv;
       const bugun = bugunToshkent();
-      const fakt = faktSana ? await sbFaktSanalarOl(obyektId, tanlanganlar.flatMap((q) => q.qatorIds)) : null;
+      const [fakt, nazorat] = await Promise.all([faktSana ? sbFaktSanalarOl(obyektId, tanlanganlar.flatMap((q) => q.qatorIds)) : null, nazoratRoyxatOl(kompaniyaId, obyektId)]);
+      if (!nazorat.ok) toast(t('Kirim nazorati o‘qilmadi — material pasportlari qo‘shilmadi.'), 'warn');
+      const ota = new Map(qatorMeta.map((m) => [m.id, m.ota_id] as const));
       let tayyor = 0; let xato = '';
       for (const [i, q] of tanlanganlar.entries()) {
         const sanalar = fakt ? sanaOraligi(q.qatorIds, fakt.links, fakt.aktlar) : null;
         const malumot: AosrMalumot = {
           tur: 'aosr', holat: 'yangi', raqam: String(bosh + i), ...q.malumot,
+          ...(nazorat.ok && q.resurslar.length && q.malumot.materiallar ? { materiallar: materiallarMatni(q.resurslar, nazorat.data.yozuvlar, (id) => ota.get(id)).matn } : {}),
           sana: sanalar?.tugash && sanalar.tugash <= bugun ? sanalar.tugash : bugun,
           ...(sanalar?.boshlanish ? { boshlanish_sana: sanalar.boshlanish <= bugun ? sanalar.boshlanish : bugun } : {}),
           ...(sanalar?.tugash ? { tugash_sana: sanalar.tugash <= bugun ? sanalar.tugash : bugun } : {}),
@@ -87,8 +93,9 @@ export function AosrZanjir({ kompaniyaId, obyektId, coverage, qatorMeta, tanlang
         };
         const r = await sbAosrYozV2({ kompaniyaId, obyektId, malumot, operationId: yangiOperationId() });
         if (!r.ok || !r.id) { xato = r.error || t('Xato'); break; }
-        const bog = await sbAosrBogSaqla([r.id], q.qatorIds);
+        const bog = await aktgaBogla(kompaniyaId, r.id, bogYozuvlari(malumot.ish_tavsifi, q.qatorIds, coverage));
         if (!bog.ok) { xato = bog.error || t('Xato'); break; }
+        if (bog.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(bog.hajmsizSabab) }), 'warn');
         tayyor++;
       }
       if (tayyor) toast(t('✓ {n} ta АОСР qoralamasi tayyor — tekshirib, o‘zingiz tasdiqlang', { n: tayyor }), 'ok');

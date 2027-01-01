@@ -54,6 +54,15 @@ describe('Obyekt portali', () => {
     expect(screen.getAllByText('Sinov obyekt').length).toBeGreaterThan(0);
   });
 
+  it('ustama tarkibi (podval) berilmagan akt: sahifa yiqilmaydi, «Hujjatdagi podval» chiqmaydi', async () => {
+    const akt = { akt_id: 11, raqam: '77', oy: '2026-08-01', jami: 1000, ustama: { ustamali: 1200, narxsiz_qator: 0 } };
+    m.zakazchikObyektlarOl.mockResolvedValue({ ok: true, natija: [obyekt({ f2: { soni: 1, jami: 1000, oxirgi_oy: '2026-08-01', royxat: [akt], ustama_jami: { ustamali: 1200, narxsiz_qator: 0 } } })] });
+    m.taqdimlarOl.mockResolvedValue({ ok: true, natija: [] });
+    korsat();
+    expect(await screen.findByText('77')).toBeTruthy();
+    expect(screen.queryByText('Hujjatdagi podval')).toBeNull();
+  });
+
   it('F2 ruxsati yo‘q bo‘lsa “ochilmagan” va foiz “—” (0 emas)', async () => {
     m.zakazchikObyektlarOl.mockResolvedValue({ ok: true, natija: [obyekt({ f2: null, shartnoma: null })] });
     m.taqdimlarOl.mockResolvedValue({ ok: true, natija: [] });

@@ -19,6 +19,7 @@ import {
   pulMatn, rollarniMosla, sukutVariant, tomonRekvizit, tomonlargaQosh, turTaxmin, variantQiymati,
   type HujjatModeli, type HujjatTur, type Maydon, type RekvizitKalit, type RolKalit, type ShartnomaTurKalit, type TomonBog, type TomonRekvizit, type VariantTanlov,
 } from '../../lib/shartnoma-shablon';
+import { xatRollari, type PretenziyaXat } from '../../lib/pretenziya/xat';
 
 const HUJJATLAR: readonly HujjatTur[] = ['shartnoma', 'ds', 'bekor', 'qabul', 'pretenziya'];
 const QADAMLAR = ['Hujjat va tur', 'Tomonlar', 'Shartlar', 'Ko‘rish va hujjat'] as const;
@@ -52,16 +53,20 @@ export async function shartnomaHujjatBer(p: {
   return { ok: true, xabar: r.xabar };
 }
 
-export function ShartnomaTuzish({ kompaniyaId, shartnomaId, onBiriktirildi }: { kompaniyaId: number | null; shartnomaId: number; onBiriktirildi?: () => void }) {
-  const [ochiq, setOchiq] = useState(false);
+export function ShartnomaTuzish({ kompaniyaId, shartnomaId, onBiriktirildi, pretenziya = null }: {
+  kompaniyaId: number | null; shartnomaId: number; onBiriktirildi?: () => void;
+  /** Pretenziyalar reestridan: xat maydonlari qayddan to'ladi (o'zgartirish mumkin), qaydning o'zi o'zgarmaydi, hech narsa yuborilmaydi. */
+  pretenziya?: PretenziyaXat | null;
+}) {
+  const [ochiq, setOchiq] = useState(pretenziya != null);
   const [manba, setManba] = useState<TuzishManba | null>(null);
   const [xato, setXato] = useState<string | null>(null);
-  const [qadam, setQadam] = useState(0);
-  const [hujjat, setHujjat] = useState<HujjatTur>('shartnoma');
+  const [qadam, setQadam] = useState(pretenziya ? 2 : 0);
+  const [hujjat, setHujjat] = useState<HujjatTur>(pretenziya ? 'pretenziya' : 'shartnoma');
   const [tur, setTur] = useState<ShartnomaTurKalit>('bosh_pudrat');
   const [sxemaKalit, setSxemaKalit] = useState('2');
   const [variant, setVariant] = useState<VariantTanlov>(() => sukutVariant('bosh_pudrat'));
-  const [qolda, setQolda] = useState<Record<string, string>>({});
+  const [qolda, setQolda] = useState<Record<string, string>>(pretenziya?.maydon ?? {});
   const [bog, setBog] = useState<Record<string, TomonBog>>({});
   const [rekQolda, setRekQolda] = useState<Record<string, Partial<Record<RekvizitKalit, string>>>>({});
   const [ozgartir, setOzgartir] = useState<Set<string>>(new Set());
@@ -97,6 +102,15 @@ export function ShartnomaTuzish({ kompaniyaId, shartnomaId, onBiriktirildi }: { 
     }
     return o;
   }, [sxema, avtoBog, bog, tomonlar, kompaniyaId, manba, rekQolda]);
+
+  /* Pretenziya qaydidagi qarshi tomon — xatning «Кому» si. Bir marta qo'yiladi; keyin foydalanuvchi tanlovi ustun. */
+  const [xatRol, setXatRol] = useState<'kutilmoqda' | 'qoyildi' | 'topilmadi'>('kutilmoqda');
+  useEffect(() => {
+    if (!pretenziya || !manba || xatRol !== 'kutilmoqda') return;
+    const x = xatRollari({ sxema, bog: (r) => avtoBog[r] ?? { tur: 'yoq' }, tomonlar, tomonNom: pretenziya.tomonNom, kompaniyaId });
+    setBog((o) => ({ ...o, ...Object.fromEntries(Object.entries(x.bog).map(([r, b]) => [`${sxema.kalit}:${r}`, b])) }));
+    setKimdan(x.kimdan); setKimga(x.kimga); setXatRol(x.kimga ? 'qoyildi' : 'topilmadi');
+  }, [pretenziya, manba, xatRol, sxema, avtoBog, tomonlar, kompaniyaId]);
 
   const ds = manba?.ds.find((d) => d.id === dsId) ?? null;
   const avto = useMemo(() => {
@@ -171,6 +185,8 @@ export function ShartnomaTuzish({ kompaniyaId, shartnomaId, onBiriktirildi }: { 
             className={`fz-chip ${qadam === i ? 'fz-chip--accent' : ''}`}>{i + 1}. {t(q)}</button></li>
         ))}
       </ol>
+      {pretenziya && <p className="fz-note mb-2" data-testid="xat-pretenziyadan">{t('Maydonlar pretenziya qaydidan to‘ldirildi. Bu loyiha matn: tekshiring, imzolang va o‘zingiz topshiring. Tizim xatni yubormaydi.')}</p>}
+      {pretenziya && xatRol === 'topilmadi' && <p role="alert" className="mb-2 text-warn">{t('Qarshi tomon shartnoma tomonlari orasida topilmadi: «Kimga» ni o‘zingiz tanlang.')}</p>}
       {xato && <p role="alert" className="text-danger">{xato}</p>}
       {!manba && !xato && <div className="skel h-16 rounded-md" />}
       {manba && qadam === 0 && (
@@ -287,7 +303,7 @@ export function ShartnomaTuzish({ kompaniyaId, shartnomaId, onBiriktirildi }: { 
             {maydonlar.map((m: Maydon) => {
               const v = qiymat(m.kalit);
               const a = avto[m.kalit];
-              const bosh = !v.trim() && !m.ixtiyoriy;
+              const bosh = !v.trim() && !m.ixtiyoriy && !(m.kalit === 'javobKun' && qiymat('javobSana'));
               const xususiyat = { className: kirit, 'aria-label': t(m.nom), value: v, onChange: (e: { target: { value: string } }) => setQolda((o) => ({ ...o, [m.kalit]: e.target.value })) };
               return (
                 <label key={m.kalit} className={m.tur === 'kop' ? 'sm:col-span-2' : ''}>

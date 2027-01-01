@@ -1,0 +1,714 @@
+{
+  "Dizel": {
+    "ru": "Дизель",
+    "en": "Diesel"
+  },
+  "Benzin": {
+    "ru": "Бензин",
+    "en": "Petrol"
+  },
+  "Metan": {
+    "ru": "Метан",
+    "en": "CNG"
+  },
+  "Propan": {
+    "ru": "Пропан",
+    "en": "LPG"
+  },
+  "Elektr": {
+    "ru": "Электричество",
+    "en": "Electric"
+  },
+  "TO va ta’mir": {
+    "ru": "ТО и ремонт",
+    "en": "Maintenance and repair"
+  },
+  "Nosozlik yozish": {
+    "ru": "Записать неисправность",
+    "en": "Report a breakdown"
+  },
+  "TO grafigi": {
+    "ru": "График ТО",
+    "en": "Maintenance schedule"
+  },
+  "Hozir ta’mirda: {n}": {
+    "ru": "Сейчас в ремонте: {n}",
+    "en": "Under repair now: {n}"
+  },
+  "ishlamayapti: {n} kun": {
+    "ru": "не работает: {n} дн.",
+    "en": "out of service: {n} days"
+  },
+  "nosozlik bor, ishlayapti": {
+    "ru": "есть неисправность, работает",
+    "en": "faulty but working"
+  },
+  "TO navbati": {
+    "ru": "Очередь ТО",
+    "en": "Maintenance queue"
+  },
+  "Bu holatda TO yo‘q.": {
+    "ru": "В этом состоянии ТО нет.",
+    "en": "No maintenance in this state."
+  },
+  "Muddati o‘tgan yoki yaqin TO yo‘q.": {
+    "ru": "Просроченных и близких ТО нет.",
+    "en": "No overdue or upcoming maintenance."
+  },
+  "Hali TO qoidasi kiritilmagan. Mashinani ochib, qoida qo‘shing.": {
+    "ru": "Правила ТО ещё не заведены. Откройте машину и добавьте правило.",
+    "en": "No maintenance rules yet. Open a machine and add a rule."
+  },
+  "Mashinalar: {n}": {
+    "ru": "Машины: {n}",
+    "en": "Machines: {n}"
+  },
+  "{n} ta mashinada TO qoidasi yo‘q — ularning muddati noma’lum.": {
+    "ru": "У {n} машин нет правил ТО — их срок неизвестен.",
+    "en": "{n} machines have no maintenance rule, so their due date is unknown."
+  },
+  "Mashina nomi yoki raqami…": {
+    "ru": "Название или номер машины…",
+    "en": "Machine name or plate…"
+  },
+  "Parkda mashina yo‘q.": {
+    "ru": "В парке нет машин.",
+    "en": "No machines in the fleet."
+  },
+  "TO qoidasi: {n}": {
+    "ru": "Правил ТО: {n}",
+    "en": "Maintenance rules: {n}"
+  },
+  "TO qoidasi yo‘q": {
+    "ru": "Правил ТО нет",
+    "en": "No maintenance rules"
+  },
+  "«Texnika parki» ro‘yxatida bor, TO hisobiga olinmagan: {n}": {
+    "ru": "Есть в списке «Парк техники», но не на учёте ТО: {n}",
+    "en": "In the “Fleet” list but not tracked for maintenance: {n}"
+  },
+  "TO grafigi (namuna)": {
+    "ru": "График ТО (образец)",
+    "en": "Maintenance schedule (sample)"
+  },
+  "ta’mirlanmoqda": {
+    "ru": "ремонтируется",
+    "en": "being repaired"
+  },
+  "xabar berilgan": {
+    "ru": "сообщено",
+    "en": "reported"
+  },
+  "Qismni ajratish": {
+    "ru": "Отвязать запчасть",
+    "en": "Unlink the part"
+  },
+  "Qism bu ta’mirdan ajratiladi. Ombor yozuvi o‘zgarmaydi.": {
+    "ru": "Запчасть будет отвязана от этого ремонта. Складская запись не изменится.",
+    "en": "The part will be unlinked from this repair. The warehouse record stays the same."
+  },
+  "Ajratish": {
+    "ru": "Отвязать",
+    "en": "Unlink"
+  },
+  "Hamma mashinalar": {
+    "ru": "Все машины",
+    "en": "All machines"
+  },
+  "ijara": {
+    "ru": "аренда",
+    "en": "rented"
+  },
+  "oxirgi reysdan": {
+    "ru": "по последнему рейсу",
+    "en": "from the last trip"
+  },
+  "TO bajarildi": {
+    "ru": "ТО выполнено",
+    "en": "Maintenance done"
+  },
+  "Ko‘rsatkichni yangilash": {
+    "ru": "Обновить показания",
+    "en": "Update the reading"
+  },
+  "TO qoidalari": {
+    "ru": "Правила ТО",
+    "en": "Maintenance rules"
+  },
+  "Qoida qo‘shish": {
+    "ru": "Добавить правило",
+    "en": "Add a rule"
+  },
+  "TO qoidasi kiritilmagan: bu mashinaning TO muddati noma’lum.": {
+    "ru": "Правила ТО не заведены: срок ТО этой машины неизвестен.",
+    "en": "No maintenance rules: the due date for this machine is unknown."
+  },
+  "har {o}": {
+    "ru": "каждые {o}",
+    "en": "every {o}"
+  },
+  "oxirgisi {s}": {
+    "ru": "последнее {s}",
+    "en": "last on {s}"
+  },
+  "oxirgisi yozilmagan": {
+    "ru": "последнее не записано",
+    "en": "last service not recorded"
+  },
+  "ogohlantirish chegarasi qo‘yilmagan": {
+    "ru": "порог предупреждения не задан",
+    "en": "no warning threshold set"
+  },
+  "{nom}: qoidani olib tashlash": {
+    "ru": "{nom}: убрать правило",
+    "en": "{nom}: remove the rule"
+  },
+  "Qoidani olib tashlash": {
+    "ru": "Убрать правило",
+    "en": "Remove the rule"
+  },
+  "«{nom}» qoidasi olib tashlanadi. Bajarilgan TO tarixi qoladi.": {
+    "ru": "Правило «{nom}» будет убрано. История выполненных ТО останется.",
+    "en": "The rule “{nom}” will be removed. The service history stays."
+  },
+  "Ta’mirlar": {
+    "ru": "Ремонты",
+    "en": "Repairs"
+  },
+  "Ta’mir yozuvi yo‘q.": {
+    "ru": "Записей о ремонте нет.",
+    "en": "No repair records."
+  },
+  "Qilindi: {q}": {
+    "ru": "Сделано: {q}",
+    "en": "Done: {q}"
+  },
+  "ishlamagan: {n} kun": {
+    "ru": "не работала: {n} дн.",
+    "en": "out of service: {n} days"
+  },
+  "mashina to‘xtamagan": {
+    "ru": "машина не останавливалась",
+    "en": "the machine was not stopped"
+  },
+  "xabar bergan: {k}": {
+    "ru": "сообщил: {k}",
+    "en": "reported by: {k}"
+  },
+  "tashqi usta": {
+    "ru": "сторонний мастер",
+    "en": "external contractor"
+  },
+  "to‘xtalish yozuvi: {s}, {n} soat": {
+    "ru": "запись о простое: {s}, {n} ч",
+    "en": "stoppage record: {s}, {n} h"
+  },
+  "bekor sababi: {s}": {
+    "ru": "причина отмены: {s}",
+    "en": "cancellation reason: {s}"
+  },
+  "Ehtiyot qismlar": {
+    "ru": "Запчасти",
+    "en": "Spare parts"
+  },
+  "ombor yozuvi o‘chirilgan": {
+    "ru": "складская запись удалена",
+    "en": "warehouse record deleted"
+  },
+  "ombor chiqimni bekor qilgan": {
+    "ru": "склад отменил расход",
+    "en": "the warehouse reversed this issue"
+  },
+  "Ta’mir tugadi": {
+    "ru": "Ремонт закончен",
+    "en": "Repair finished"
+  },
+  "Ta’mirni tahrirlash": {
+    "ru": "Изменить ремонт",
+    "en": "Edit the repair"
+  },
+  "Ehtiyot qism": {
+    "ru": "Запчасть",
+    "en": "Spare part"
+  },
+  "Nuqsonlar vedomosti": {
+    "ru": "Дефектная ведомость",
+    "en": "Defects statement"
+  },
+  "Ta’mir yozuvini bekor qilish": {
+    "ru": "Отменить запись о ремонте",
+    "en": "Cancel the repair record"
+  },
+  "Yozuv tarixda qoladi, lekin hisobga kirmaydi. Bog‘langan ombor chiqimlari bo‘shaydi.": {
+    "ru": "Запись останется в истории, но не будет учитываться. Привязанный расход склада освободится.",
+    "en": "The record stays in the history but is not counted. Linked warehouse issues are released."
+  },
+  "Oxirgi {s} tasi ko‘rsatildi, jami {j} ta.": {
+    "ru": "Показаны последние {s}, всего {j}.",
+    "en": "Showing the latest {s} of {j}."
+  },
+  "Bajarilgan TO": {
+    "ru": "Выполненные ТО",
+    "en": "Completed maintenance"
+  },
+  "TO yozuvi yo‘q.": {
+    "ru": "Записей о ТО нет.",
+    "en": "No maintenance records."
+  },
+  "{n} km": {
+    "ru": "{n} км",
+    "en": "{n} km"
+  },
+  "{n} moto-soat": {
+    "ru": "{n} мч",
+    "en": "{n} engine hours"
+  },
+  "ko‘rsatkich yozilmagan": {
+    "ru": "показания не записаны",
+    "en": "reading not recorded"
+  },
+  "tizimdan oldin qilingan": {
+    "ru": "сделано до ввода в систему",
+    "en": "done before the system"
+  },
+  "{nom}, {s}: bekor qilish": {
+    "ru": "{nom}, {s}: отменить",
+    "en": "{nom}, {s}: cancel"
+  },
+  "TO yozuvini bekor qilish": {
+    "ru": "Отменить запись о ТО",
+    "en": "Cancel the maintenance record"
+  },
+  "Muddat avvalgi TO dan qayta hisoblanadi.": {
+    "ru": "Срок будет пересчитан от предыдущего ТО.",
+    "en": "The due date will be recalculated from the previous service."
+  },
+  "Ko‘rsatkich qo‘lda o‘zgartirilgan: {n}": {
+    "ru": "Показания изменены вручную: {n}",
+    "en": "Reading changed by hand: {n}"
+  },
+  "Ta’mir uchun nuqsonlar vedomosti (namuna)": {
+    "ru": "Дефектная ведомость на ремонт (образец)",
+    "en": "Repair defects statement (sample)"
+  },
+  "{nom}: kartada {h}, farq {f}": {
+    "ru": "{nom}: в карточке {h}, разница {f}",
+    "en": "{nom}: card shows {h}, difference {f}"
+  },
+  "moto-soat": {
+    "ru": "моточасы",
+    "en": "engine hours"
+  },
+  "TO qoidasini tahrirlash": {
+    "ru": "Изменить правило ТО",
+    "en": "Edit the maintenance rule"
+  },
+  "Yangi TO qoidasi": {
+    "ru": "Новое правило ТО",
+    "en": "New maintenance rule"
+  },
+  "Xizmat turi": {
+    "ru": "Вид обслуживания",
+    "en": "Type of service"
+  },
+  "Masalan: TO-1, moy almashtirish": {
+    "ru": "Например: ТО-1, замена масла",
+    "en": "For example: service 1, oil change"
+  },
+  "Oraliqni mashina pasporti yoki o‘z tartibingiz bo‘yicha yozing. Bir nechtasi yozilsa, qaysi biri oldin yetsa o‘shanda TO kerak bo‘ladi.": {
+    "ru": "Укажите интервал по паспорту машины или своему порядку. Если указано несколько, ТО нужно по тому, который наступит раньше.",
+    "en": "Enter the interval from the machine manual or your own practice. If you enter several, service is due at whichever comes first."
+  },
+  "Har necha moto-soatda": {
+    "ru": "Каждые сколько моточасов",
+    "en": "Every how many engine hours"
+  },
+  "Necha soat qolganda ogohlantirsin": {
+    "ru": "За сколько часов предупредить",
+    "en": "Warn when this many hours are left"
+  },
+  "Har necha km da": {
+    "ru": "Каждые сколько км",
+    "en": "Every how many km"
+  },
+  "Necha km qolganda ogohlantirsin": {
+    "ru": "За сколько км предупредить",
+    "en": "Warn when this many km are left"
+  },
+  "Har necha kunda": {
+    "ru": "Каждые сколько дней",
+    "en": "Every how many days"
+  },
+  "Necha kun qolganda ogohlantirsin": {
+    "ru": "За сколько дней предупредить",
+    "en": "Warn when this many days are left"
+  },
+  "Oxirgi marta qachon qilingan (bilsangiz)": {
+    "ru": "Когда делали в последний раз (если знаете)",
+    "en": "When it was last done (if you know)"
+  },
+  "Kuni": {
+    "ru": "Дата",
+    "en": "Date"
+  },
+  "O‘shandagi km": {
+    "ru": "Километраж тогда",
+    "en": "Km at that time"
+  },
+  "O‘shandagi moto-soat": {
+    "ru": "Моточасы тогда",
+    "en": "Engine hours at that time"
+  },
+  "Qaysi xizmat qilindi": {
+    "ru": "Что было сделано",
+    "en": "Which service was done"
+  },
+  "Qilingan kun": {
+    "ru": "Дата выполнения",
+    "en": "Date done"
+  },
+  "Ko‘rsatkich yozilmasa, keyingi TO muddati noma’lum bo‘lib qoladi.": {
+    "ru": "Без показаний срок следующего ТО останется неизвестным.",
+    "en": "Without a reading the next due date stays unknown."
+  },
+  "Kim qildi": {
+    "ru": "Кто сделал",
+    "en": "Done by"
+  },
+  "Odometr, km": {
+    "ru": "Одометр, км",
+    "en": "Odometer, km"
+  },
+  "Moto-soat": {
+    "ru": "Моточасы",
+    "en": "Engine hours"
+  },
+  "Ko‘rilgan kun": {
+    "ru": "Дата осмотра",
+    "en": "Date read"
+  },
+  "Yangi qiymat kartadagidan kichik. Hisoblagich almashganmi yoki avvalgisi xatomi — sababini yozing.": {
+    "ru": "Новое значение меньше, чем в карточке. Напишите причину: заменён счётчик или прежнее значение ошибочно.",
+    "en": "The new value is lower than on the card. Give the reason: the meter was replaced or the old value was wrong."
+  },
+  "Kim ta’mirlaydi": {
+    "ru": "Кто ремонтирует",
+    "en": "Who repairs it"
+  },
+  "O‘zimiz": {
+    "ru": "Сами",
+    "en": "Our own staff"
+  },
+  "Tashqi usta yoki servis": {
+    "ru": "Сторонний мастер или сервис",
+    "en": "External contractor or service"
+  },
+  "Ismi yoki nomi": {
+    "ru": "Имя или название",
+    "en": "Name"
+  },
+  "Mashinani tanlang": {
+    "ru": "Выберите машину",
+    "en": "Choose a machine"
+  },
+  "Nima buzildi": {
+    "ru": "Что сломалось",
+    "en": "What broke"
+  },
+  "Buzilgan kun": {
+    "ru": "Дата поломки",
+    "en": "Breakdown date"
+  },
+  "Kim xabar berdi": {
+    "ru": "Кто сообщил",
+    "en": "Reported by"
+  },
+  "Xabar berildi": {
+    "ru": "Сообщено",
+    "en": "Reported"
+  },
+  "Ta’mirlanmoqda": {
+    "ru": "Ремонтируется",
+    "en": "Being repaired"
+  },
+  "Mashina ishlamayapti": {
+    "ru": "Машина не работает",
+    "en": "The machine is out of service"
+  },
+  "Qaysi kundan ishlamayapti": {
+    "ru": "С какого дня не работает",
+    "en": "Out of service since"
+  },
+  "Mashina kartasi «ta’mirda» bo‘ladi: unga yangi reys rejalashtirilmaydi.": {
+    "ru": "Карточка машины перейдёт в «в ремонте»: новые рейсы на неё не планируются.",
+    "en": "The machine card changes to “under repair”: no new trips can be planned for it."
+  },
+  "Hozircha nima qilindi": {
+    "ru": "Что сделано на данный момент",
+    "en": "Work done so far"
+  },
+  "Obyektdagi to‘xtalish yozuvi (ixtiyoriy)": {
+    "ru": "Запись о простое на объекте (необязательно)",
+    "en": "Site stoppage record (optional)"
+  },
+  "Ta’mirni yopish": {
+    "ru": "Закрыть ремонт",
+    "en": "Close the repair"
+  },
+  "Nima qilindi": {
+    "ru": "Что сделано",
+    "en": "What was done"
+  },
+  "Tugagan kun": {
+    "ru": "Дата окончания",
+    "en": "Finish date"
+  },
+  "Ishlamagan oxirgi kun": {
+    "ru": "Последний день простоя",
+    "en": "Last day out of service"
+  },
+  "{s} dan ishlamayapti. Shu kun ham hisobga kiradi.": {
+    "ru": "Не работает с {s}. Этот день тоже считается.",
+    "en": "Out of service since {s}. This day is counted too."
+  },
+  "Ishlamagan kunlar: {n}": {
+    "ru": "Дней простоя: {n}",
+    "en": "Days out of service: {n}"
+  },
+  "Ombordan olingan ehtiyot qismlar": {
+    "ru": "Запчасти со склада",
+    "en": "Spare parts from the warehouse"
+  },
+  "Ro‘yxat — omborning chiqim yozuvlari. Kerakli qism yo‘q bo‘lsa, avval omborchi uni chiqim qilib yozadi.": {
+    "ru": "Список — записи расхода склада. Если нужной запчасти нет, сначала кладовщик оформляет расход.",
+    "en": "The list shows warehouse issue records. If a part is missing, the storekeeper records the issue first."
+  },
+  "Qism nomi…": {
+    "ru": "Название запчасти…",
+    "en": "Part name…"
+  },
+  "Ombor chiqimlari": {
+    "ru": "Расход склада",
+    "en": "Warehouse issues"
+  },
+  "qaytgan: {n}": {
+    "ru": "возвращено: {n}",
+    "en": "returned: {n}"
+  },
+  "Bog‘lanmagan ombor chiqimi topilmadi.": {
+    "ru": "Непривязанный расход склада не найден.",
+    "en": "No unlinked warehouse issues found."
+  },
+  "{j} tadan {s} tasi ko‘rsatildi. Qolganini nomi bilan qidiring.": {
+    "ru": "Показано {s} из {j}. Остальное ищите по названию.",
+    "en": "Showing {s} of {j}. Search by name for the rest."
+  },
+  "Parkka qo‘shish": {
+    "ru": "Добавить в парк",
+    "en": "Add to the fleet"
+  },
+  "Yangi mashina": {
+    "ru": "Новая машина",
+    "en": "New machine"
+  },
+  "Mashina turini qidiring…": {
+    "ru": "Найдите тип машины…",
+    "en": "Search for the machine type…"
+  },
+  "Yoqilg‘i turi": {
+    "ru": "Вид топлива",
+    "en": "Fuel type"
+  },
+  "Qaysi mashina ta’mirda ekani noma’lum: {x}": {
+    "ru": "Неизвестно, какие машины в ремонте: {x}",
+    "en": "It is unknown which machines are under repair: {x}"
+  },
+  "{s} holatiga ta’mirda, ishlamaydi": {
+    "ru": "На {s} в ремонте, не работают",
+    "en": "Under repair on {s}, not available"
+  },
+  "{s} dan": {
+    "ru": "с {s}",
+    "en": "since {s}"
+  },
+  "Ta’mirda deb yozilgan kunda reys ham bor, sanani tekshiring": {
+    "ru": "На день ремонта записан рейс, проверьте дату",
+    "en": "A trip is recorded on a repair day, check the date"
+  },
+  "TO va ta’mir jurnali serverda hali yoqilmagan.": {
+    "ru": "Журнал ТО и ремонта на сервере ещё не включён.",
+    "en": "The maintenance and repair log is not enabled on the server yet."
+  },
+  "Buni boshqa odam o‘zgartirgan. Oynani yopib, qaytadan oching.": {
+    "ru": "Это изменил другой человек. Закройте окно и откройте заново.",
+    "en": "Someone else changed this. Close the window and open it again."
+  },
+  "Ko‘rsatkich kartadagidan kichik ({km} km, {soat} moto-soat). Hisoblagich almashgan bo‘lsa, avval mashina kartasida ko‘rsatkichni yangilang.": {
+    "ru": "Показание меньше, чем в карточке ({km} км, {soat} мч). Если счётчик заменён, сначала обновите показания в карточке машины.",
+    "en": "The reading is lower than on the card ({km} km, {soat} engine hours). If the meter was replaced, update the reading on the machine card first."
+  },
+  "Kamida bitta oraliqni yozing: km, moto-soat yoki kun.": {
+    "ru": "Укажите хотя бы один интервал: км, моточасы или дни.",
+    "en": "Enter at least one interval: km, engine hours or days."
+  },
+  "Ogohlantirish chegarasi oraliqdan katta bo‘lmasin va faqat yozilgan oraliqqa qo‘yiladi.": {
+    "ru": "Порог предупреждения не может быть больше интервала и задаётся только для указанного интервала.",
+    "en": "The warning threshold cannot exceed the interval and applies only to an interval you entered."
+  },
+  "Bu mashinada shu nomli TO qoidasi bor.": {
+    "ru": "У этой машины уже есть правило ТО с таким названием.",
+    "en": "This machine already has a maintenance rule with this name."
+  },
+  "Shu kunga bu TO allaqachon yozilgan.": {
+    "ru": "На этот день такое ТО уже записано.",
+    "en": "This service is already recorded for that day."
+  },
+  "Sanani yozing.": {
+    "ru": "Укажите дату.",
+    "en": "Enter the date."
+  },
+  "Sanalar tartibi noto‘g‘ri: buzilgan kun, to‘xtagan kunlar va tugagan kunni tekshiring.": {
+    "ru": "Неверный порядок дат: проверьте день поломки, дни простоя и день окончания.",
+    "en": "Wrong order of dates: check the breakdown day, the days out of service and the finish day."
+  },
+  "Mashina ishlamagan oxirgi kunni yozing.": {
+    "ru": "Укажите последний день простоя машины.",
+    "en": "Enter the last day the machine was out of service."
+  },
+  "Nima qilinganini yozing.": {
+    "ru": "Напишите, что сделано.",
+    "en": "Write what was done."
+  },
+  "Bu ta’mir yopilgan yoki bekor qilingan. Ro‘yxatni yangilang.": {
+    "ru": "Этот ремонт закрыт или отменён. Обновите список.",
+    "en": "This repair is closed or cancelled. Refresh the list."
+  },
+  "Bu yozuv allaqachon bekor qilingan.": {
+    "ru": "Эта запись уже отменена.",
+    "en": "This record is already cancelled."
+  },
+  "Bu ombor chiqimi boshqa ta’mirga bog‘langan.": {
+    "ru": "Этот расход склада привязан к другому ремонту.",
+    "en": "This warehouse issue is linked to another repair."
+  },
+  "Ombor chiqimi topilmadi yoki ombor uni bekor qilgan. Ro‘yxatni yangilang.": {
+    "ru": "Расход склада не найден или отменён складом. Обновите список.",
+    "en": "The warehouse issue was not found or was reversed. Refresh the list."
+  },
+  "Ombor yozuvlarini ko‘rishga ruxsatingiz yo‘q.": {
+    "ru": "У вас нет доступа к складским записям.",
+    "en": "You do not have access to warehouse records."
+  },
+  "To‘xtalish yozuvi topilmadi yoki bekor qilingan.": {
+    "ru": "Запись о простое не найдена или отменена.",
+    "en": "The stoppage record was not found or was cancelled."
+  },
+  "Yozuv topilmadi. Ro‘yxatni yangilang.": {
+    "ru": "Запись не найдена. Обновите список.",
+    "en": "Record not found. Refresh the list."
+  },
+  "Ma’lumot noto‘g‘ri: matn, son yoki sanani tekshiring.": {
+    "ru": "Неверные данные: проверьте текст, число или дату.",
+    "en": "Invalid data: check the text, number or date."
+  },
+  "yaqin": {
+    "ru": "скоро",
+    "en": "due soon"
+  },
+  "vaqtida": {
+    "ru": "в срок",
+    "en": "on time"
+  },
+  "oxirgi TO kuni yozilmagan": {
+    "ru": "дата последнего ТО не записана",
+    "en": "date of the last service not recorded"
+  },
+  "oxirgi TO dagi ko‘rsatkich yozilmagan": {
+    "ru": "показание при последнем ТО не записано",
+    "en": "reading at the last service not recorded"
+  },
+  "hozirgi km noma’lum": {
+    "ru": "текущий километраж неизвестен",
+    "en": "current km unknown"
+  },
+  "hozirgi moto-soat noma’lum": {
+    "ru": "текущие моточасы неизвестны",
+    "en": "current engine hours unknown"
+  },
+  "hozirgi ko‘rsatkich oxirgi TO dagidan kichik — hisoblagich almashgan ko‘rinadi": {
+    "ru": "текущее показание меньше, чем при последнем ТО — похоже, счётчик заменён",
+    "en": "current reading is lower than at the last service; the meter seems to have been replaced"
+  },
+  "{q} o‘tib ketdi": {
+    "ru": "просрочено на {q}",
+    "en": "overdue by {q}"
+  },
+  "aynan yetdi": {
+    "ru": "срок наступил",
+    "en": "due now"
+  },
+  "{q} qoldi": {
+    "ru": "осталось {q}",
+    "en": "{q} left"
+  },
+  "{q} ({s})": {
+    "ru": "{q} ({s})",
+    "en": "{q} ({s})"
+  },
+  "{q} (qachongi ekani noma’lum)": {
+    "ru": "{q} (дата неизвестна)",
+    "en": "{q} (date unknown)"
+  },
+  "ko‘rsatkich noma’lum": {
+    "ru": "показания неизвестны",
+    "en": "reading unknown"
+  },
+  "Boshqa obyektdagi ta’mir, tafsiloti sizga ochiq emas": {
+    "ru": "Ремонт на другом объекте, подробности вам недоступны",
+    "en": "Repair at another site; you do not have access to the details"
+  },
+  "Texnika: TO qoidasi saqlandi": {
+    "ru": "Техника: правило ТО сохранено",
+    "en": "Machinery: maintenance rule saved"
+  },
+  "Texnika: TO qoidasi olib tashlandi": {
+    "ru": "Техника: правило ТО удалено",
+    "en": "Machinery: maintenance rule removed"
+  },
+  "Texnika: TO bajarildi": {
+    "ru": "Техника: ТО выполнено",
+    "en": "Machinery: maintenance done"
+  },
+  "Texnika: TO yozuvi bekor qilindi": {
+    "ru": "Техника: запись о ТО отменена",
+    "en": "Machinery: maintenance entry cancelled"
+  },
+  "Texnika: ko‘rsatkich yangilandi": {
+    "ru": "Техника: показания обновлены",
+    "en": "Machinery: meter reading updated"
+  },
+  "Texnika: nosozlik yozildi": {
+    "ru": "Техника: неисправность записана",
+    "en": "Machinery: breakdown reported"
+  },
+  "Texnika: ta’mir yozuvi o‘zgartirildi": {
+    "ru": "Техника: запись о ремонте изменена",
+    "en": "Machinery: repair entry changed"
+  },
+  "Texnika: ta’mir tugadi": {
+    "ru": "Техника: ремонт завершён",
+    "en": "Machinery: repair finished"
+  },
+  "Texnika: ta’mir yozuvi bekor qilindi": {
+    "ru": "Техника: запись о ремонте отменена",
+    "en": "Machinery: repair entry cancelled"
+  },
+  "Texnika: ta’mirga ombor chiqimi bog‘landi": {
+    "ru": "Техника: расход со склада привязан к ремонту",
+    "en": "Machinery: warehouse issue linked to the repair"
+  },
+  "Texnika: ombor chiqimi ta’mirdan ajratildi": {
+    "ru": "Техника: расход со склада отвязан от ремонта",
+    "en": "Machinery: warehouse issue unlinked from the repair"
+  }
+}

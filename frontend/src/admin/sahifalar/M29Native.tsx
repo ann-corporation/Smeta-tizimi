@@ -7,7 +7,7 @@ import { m29HujjatQur, m29KirishOl, m29Oylari, pudratchiNomiOl } from '../../lib
 import { t, tilLocale } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
-import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
+import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { EmptyState, ErrorState, LoadingState } from '../../umumiy/ui/tizim';
@@ -20,11 +20,15 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
+import { M29Ombor } from './M29Ombor';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { M29Solishtiruv } from '../../components/m29/M29Solishtiruv';
+import { M29Kompaniya } from '../../components/m29/M29Kompaniya';
 import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /**
  * М-29 — материалы: расход по норме ↔ фактически (egasi 2026-09-28; Firuza ko'rinishi 2026-10-25).
@@ -34,12 +38,13 @@ import { AiSon } from '../../umumiy/ui/AiKorsatkich';
  */
 function Sessiya({ companyId }: { companyId: number }) {
   const workspace = usePTOWorkspace();
-  const korinish = useHujjatKorinish();
   const [objects, setObjects] = useState<T2Obyekt[]>([]);
   const [objectId, setObjectId] = useState('');
   const [tomonlar, setTomonlar, imzoTafsilot] = useHujjatTomonlari(companyId, Number(objectId) || null);
   const [kirish, setKirish] = useState<M29Kirish | null>(null);
   const [davr, setDavr] = useState('');
+  const [korinishTuri, setKorinishTuri] = useState<'obyekt' | 'kompaniya'>('obyekt');
+  const [kompaniyaOchildi, setKompaniyaOchildi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [xato, setXato] = useState('');
   const [ogoh, setOgoh] = useState('');
@@ -64,7 +69,7 @@ function Sessiya({ companyId }: { companyId: number }) {
   async function yukla(oid: number) {
     setBusy(true); setXato(''); setOgoh(''); setKirish(null);
     try {
-      const y = await m29KirishOl(oid);
+      const y = await m29KirishOl(oid, { kompaniyaId: companyId });
       if (y.ogoh) setOgoh(y.ogoh);
       setKirish(y.kirish);
       setDavr((old) => (old && y.oylar.includes(old) ? old : y.oylar[y.oylar.length - 1] ?? ''));
@@ -80,15 +85,18 @@ function Sessiya({ companyId }: { companyId: number }) {
   }, [kirish]);
   const natija: M29Natija | null = useMemo(() => (kirish && davr ? m29Hisobla(kirish, davr) : null), [kirish, davr]);
   const obyektNom = objects.find((o) => String(o.id) === objectId)?.nom ?? '';
+  const [bepul, setBepul] = useState<Uint8Array | null>(null);
   async function eksport(korish: boolean) {
     if (!natija) return;
     try {
       // Egasi 2026-09-30: hisobot oyidan oldingi har oy — alohida ustun (lib/oylik-hujjat/m29: paket bilan bir xil quruvchi).
       if (!kirish) return;
       const h = m29HujjatQur({ kirish, davr, obyektNom, pudratchi, imzo: tomonlar });
+      // Ekranda ko'rish bepul (egasi 2026-12-25): xuddi shu baytlar, yuklab olishsiz. Token faqat faylga.
+      if (korish) { setBepul(h.bytes); return; }
       const tk = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'M-29', sabab: `М-29 · ${obyektNom} · ${davr}`, obyekt: objectId,
           disk: { turi: 'm29', obyektId: Number(objectId), faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: obyektHujjatManba({ tur: 'm29', obyektId: Number(objectId), obyekt: obyektNom, oy: davr }) } },
-        () => { const qr = { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }; if (korish) korinish.ochish(h.bytes, h.faylNomi, qr); else downloadBlob(h.bytes, h.faylNomi, undefined, qr); });
+        () => { const qr = { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }; downloadBlob(h.bytes, h.faylNomi, undefined, qr); });
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) { setXato(e instanceof Error ? t('M-29 tuzilmadi: {x}', { x: e.message }) : t('M-29 tuzilmadi.')); }
   }
@@ -99,25 +107,37 @@ function Sessiya({ companyId }: { companyId: number }) {
   useSahifaKontekst(sahifaHolati({ kalit: 'm29', kompaniyaId: companyId, davr: davr || null, belgilar: { m29_qoralama: zanjir.ochiqSpisaniya } }));
 
   return (
-    <>{korinish.oyna}<Sahifa
+    <>{bepul && <BepulKorish bytes={bepul} sarlavha={`М-29 · ${obyektNom} · ${davr}`} onClose={() => setBepul(null)} />}<Sahifa
       sarlavha="М-29 · Materiallar: norma ↔ fakt"
       tavsif="Norma — tasdiqlangan F2 bo‘yicha (ish hajmi × norma) · haqiqiy — obyekt skladidan chiqim"
-      amallar={<>
-        <button type="button" className="fz-btn" disabled={!natija || busy} onClick={() => eksport(true)} title={t('Hujjatni saytda ko‘rish')}><Eye /> {t('Ko‘rish')}</button>
+      amallar={korinishTuri === 'obyekt' && <>
+        <button type="button" className="fz-btn" disabled={!natija || busy} onClick={() => eksport(true)} title={t('Bepul — faqat ekranda')}><Eye /> {t('Ko‘rish')}</button>
         <button type="button" className="fz-btn fz-btn--primary" disabled={!natija || busy} onClick={() => eksport(false)}><Download /> {t('Excel М-29')}<TokenNarx kompaniyaId={companyId} amal="hujjat" /></button>
       </>}
     >
       <div className="flex flex-col gap-3">
+        <div role="tablist" aria-label={t('M-29 ko‘rinishi')} className="flex flex-wrap gap-2">
+          {([['obyekt', t('Obyekt bo‘yicha')], ['kompaniya', t('Kompaniya bo‘yicha (oy)')]] as const).map(([k, nom]) => (
+            <button key={k} type="button" role="tab" aria-selected={korinishTuri === k} onClick={() => { setKorinishTuri(k); if (k === 'kompaniya') setKompaniyaOchildi(true); }} className={`fz-btn min-h-[44px] sm:min-h-0 ${korinishTuri === k ? 'fz-btn--primary' : ''}`}>{nom}</button>
+          ))}
+        </div>
+        {/* Yashiriladi, olib tashlanmaydi: obyektga kirib qaytganda hisoblangan qatorlar yo'qolmaydi. */}
+        {kompaniyaOchildi && <div hidden={korinishTuri !== 'kompaniya'}>
+          <M29Kompaniya key={companyId} kompaniyaId={companyId} kompaniyaNomi={pudratchi} obyektlar={objects} boshOy={davr || bugunToshkent().slice(0, 7)} onOch={(o, d) => {
+            setObjectId(String(o)); workspace.setObjectId(o); setDavr(d); setKorinishTuri('obyekt');
+          }} />
+        </div>}
+        <div className={korinishTuri === 'obyekt' ? 'flex flex-col gap-3' : 'hidden'}>
         <section className="fz-card grid gap-3 p-3 sm:grid-cols-[minmax(220px,2fr)_minmax(160px,1fr)_auto]">
           <label className="text-[12px] font-medium text-text-dim">{t('Obyekt')}
             <select aria-label={t('Obyekt')} value={objectId} onChange={(e) => { setObjectId(e.target.value); workspace.setObjectId(e.target.value ? Number(e.target.value) : null); }}
-              className="mt-1 block h-8 w-full px-2 text-[13px]">
+              className="mt-1 block h-11 w-full px-2 text-[13px] sm:h-8">
               <option value="">{t('Tanlang')}</option><ObyektOptionlari obyektlar={objects} />
             </select>
           </label>
           <label className="text-[12px] font-medium text-text-dim">{t('Oy')}
             <select aria-label={t('Oy')} value={davr} onChange={(e) => setDavr(e.target.value)} disabled={!oylar.length}
-              className="mt-1 block h-8 w-full px-2 text-[13px]">
+              className="mt-1 block h-11 w-full px-2 text-[13px] sm:h-8">
               {!oylar.length && <option value="">—</option>}
               {oylar.map((o) => <option key={o} value={o}>{oyNomi(o)}</option>)}
             </select>
@@ -154,7 +174,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             onYangilandi={() => { setZKalit((k) => k + 1); void yukla(oid); }} />
         )}
 
-        {natija && <M29Korinish natija={natija} obyektId={oid} />}
+        {natija && <M29Korinish natija={natija} obyektId={oid} kompaniyaId={companyId} sinonimlar={kirish?.sinonimlar} yangilash={zKalit} />}
 
         {objectId && (
           <section className="fz-panel" aria-label={t('Hujjat imzolari')}>
@@ -162,6 +182,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             <HujjatTomonlariPanel qiymat={tomonlar} onChange={setTomonlar} tafsilot={imzoTafsilot} />
           </section>
         )}
+        </div>
       </div>
     </Sahifa></>
   );
@@ -169,7 +190,11 @@ function Sessiya({ companyId }: { companyId: number }) {
 
 export default function M29Native() {
   const { joriy, yuklanmoqda } = useKompaniya();
+  const smetaOqiydi = useRuxsat('smeta.read');
+  const f2Oqiydi = useRuxsat('f2.read');
   if (yuklanmoqda) return <p className="p-6 text-text-dim">{t('Kompaniya yuklanmoqda…')}</p>;
   if (!joriy?.id) return <p className="p-6 text-text-dim">{t('Kompaniyani tanlang.')}</p>;
+  /* Rasmiy M-29 smeta va F-2 dan tuziladi. Ular ochiq bo'lmagan odam (omborchi) o'z qismini ko'radi: me'yor va chiqim, kirim tasdig'i, spisaniya imzosi. */
+  if (!smetaOqiydi || !f2Oqiydi) return <M29Ombor key={joriy.id} kompaniyaId={joriy.id} />;
   return <Sessiya key={joriy.id} companyId={joriy.id} />;
 }

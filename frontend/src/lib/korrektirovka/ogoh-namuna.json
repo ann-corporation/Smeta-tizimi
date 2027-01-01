@@ -1,0 +1,255 @@
+{
+ "_izoh": "Hamma ma'lumot o'ylab topilgan. Server javobi va undan chiqadigan matn: sayt, Telegram va ilova sinovlari shu bitta fayldan o'qiydi.",
+ "natija": {
+  "ok": true,
+  "akt_id": 30,
+  "shu_f2_qqs_bilan": 7000000,
+  "ogohlar": [
+   {
+    "kod": "SHARTNOMA_SUMMASI",
+    "shartnoma_id": 1,
+    "kiritilgan_qqs_bilan": 50000000,
+    "f2_jami_qqs_bilan": 57000000,
+    "shu_f2_qqs_bilan": 7000000,
+    "farq_qqs_bilan": 7000000,
+    "obyekt_soni": 1,
+    "jami_nds_bilan": 50000000,
+    "boshqa_soni": 0,
+    "boshqa_nds_bilan": null,
+    "qismlar": [
+     {
+      "tur": "shartnoma",
+      "id": 1,
+      "shartnoma_id": 1,
+      "raqam": "SH-1",
+      "sana": "2026-01-10",
+      "jami_nds_bilan": 50000000,
+      "izoh": "Oldingi yil shartnomasi alohida",
+      "olindi": false,
+      "joriy": false,
+      "mos": true
+     },
+     {
+      "tur": "ds",
+      "id": 5,
+      "shartnoma_id": 1,
+      "raqam": "2",
+      "sana": "2026-06-15",
+      "jami_nds_bilan": 50000000,
+      "izoh": null,
+      "olindi": true,
+      "joriy": true,
+      "mos": true
+     }
+    ]
+   },
+   {
+    "kod": "BOLIM_USTAMA",
+    "bolim_qator_id": 11,
+    "bolim": "Sinov bezak ishlari",
+    "turi": "svod",
+    "ustamasiz": 2000000,
+    "ustamali": 2300000,
+    "ustama": 300000,
+    "manba": {
+     "fayl": "sinov-svod.xlsx",
+     "varaq": "свод",
+     "katak": "O7"
+    },
+    "sabab": null
+   },
+   {
+    "kod": "BOLIM_EKSPERTIZA",
+    "bolim_qator_id": 11,
+    "bolim": "Sinov bezak ishlari",
+    "chegara_qqs_bilan": 2000000,
+    "f2_jami_qqs_bilan": 2576000,
+    "farq_qqs_bilan": 576000,
+    "manba": {
+     "fayl": "sinov-svod.xlsx",
+     "varaq": "свод",
+     "katak": "O7"
+    }
+   },
+   {
+    "kod": "BOLIM_OLDINGI_F2",
+    "bolim_qator_id": 11,
+    "bolim": "Sinov bezak ishlari",
+    "aktlar": [
+     {
+      "akt_id": 9,
+      "raqam": "8",
+      "oy": "2026-03-01"
+     }
+    ]
+   },
+   {
+    "kod": "KELISHUVSIZ_ISH",
+    "soni": 2,
+    "yangi_soni": 1,
+    "oshgan_soni": 1,
+    "kutilmoqda_soni": 1,
+    "yangi_qqs_bilan": 1120000,
+    "qatorlar": []
+   }
+  ],
+  "tekshirilmadi": [
+   {
+    "kod": "HAJM_NOMALUM",
+    "soni": 3
+   }
+  ]
+ },
+ "matnlar": {
+  "uz": {
+   "ogohlar": [
+    {
+     "kod": "SHARTNOMA_SUMMASI",
+     "sarlavha": "F-2 jami QURAI ga kiritilgan shartnoma summasidan ko‘p",
+     "matn": "Shu F-2 bilan jami 57 000 000 so‘m, kiritilgan summa 50 000 000 so‘m, farq 7 000 000 so‘m (QQS bilan).",
+     "manba": null,
+     "qadam": "Shartnomaning boshqa qismi (oldingi yil shartnomasi yoki kelishuvi) QURAI ga kiritilmagan bo‘lishi mumkin. Bo‘lsa, uni kiriting.",
+     "qismlar": [
+      "Shartnoma № SH-1 (10.01.2026): 50 000 000 so‘m. Izohda: Oldingi yil shartnomasi alohida (keyingi kelishuv summasi bilan almashgan)",
+      "Qo‘shimcha kelishuv № 2 (15.06.2026): 50 000 000 so‘m (hisobga olindi)"
+     ]
+    },
+    {
+     "kod": "BOLIM_USTAMA",
+     "sarlavha": "«Sinov bezak ishlari» bo‘limida ustama hisoblangan",
+     "matn": "Ekspertiza svodida bu bo‘lim summasi yakuniy, ustama qo‘shilmaydi. Shu F-2 da esa 300 000 so‘m ustama bor (QQS siz): 2 000 000 so‘m o‘rniga 2 300 000 so‘m.",
+     "manba": "sinov-svod.xlsx, свод, O7",
+     "qadam": "Imzolashdan oldin bo‘lim summasini ekspertiza xulosasi bilan solishtiring.",
+     "qismlar": []
+    },
+    {
+     "kod": "BOLIM_EKSPERTIZA",
+     "sarlavha": "«Sinov bezak ishlari» bo‘limi ekspertiza summasidan ko‘p",
+     "matn": "Shu F-2 bilan bo‘lim jami 2 576 000 so‘m, ekspertiza svodida 2 000 000 so‘m, farq 576 000 so‘m (QQS bilan).",
+     "manba": "sinov-svod.xlsx, свод, O7",
+     "qadam": "Ortgan qismi uchun korrektirovka va yangi ekspertiza xulosasi kerakligini tekshiring.",
+     "qismlar": []
+    },
+    {
+     "kod": "BOLIM_OLDINGI_F2",
+     "sarlavha": "«Sinov bezak ishlari» bo‘limi belgilanishidan oldin tasdiqlangan F-2 bor",
+     "matn": "F-2 № 8 (2026-03). Ular tasdiqlanganda bo‘lim hali ustamasiz deb belgilanmagan edi, imzolangan qog‘ozdagi summa QURAI hisobidan farq qilishi mumkin.",
+     "manba": null,
+     "qadam": "Bo‘lim qoldig‘ini imzolangan F-2 qog‘ozlari bilan solishtiring.",
+     "qismlar": []
+    },
+    {
+     "kod": "KELISHUVSIZ_ISH",
+     "sarlavha": "Qo‘shimcha kelishuvga bog‘lanmagan ishlar bor",
+     "matn": "1 ta ish smetada yo‘q (1 120 000 so‘m, QQS bilan), 1 ta ishning hajmi smeta va kelishuvdagidan ko‘p. Ulardan 1 tasi korrektirovkada kelishuvni kutmoqda.",
+     "manba": null,
+     "qadam": "Ularni korrektirovkaga qo‘shing va qo‘shimcha kelishuvga bog‘lang.",
+     "qismlar": []
+    }
+   ],
+   "tekshirilmadi": [
+    "3 ta ishning smeta hajmi yozilmagan, oshgan-oshmagani tekshirilmadi."
+   ]
+  },
+  "ru": {
+   "ogohlar": [
+    {
+     "kod": "SHARTNOMA_SUMMASI",
+     "sarlavha": "Итог Ф-2 больше суммы договора, внесённой в QURAI",
+     "matn": "С этой Ф-2 итого 57 000 000 сум, внесённая сумма 50 000 000 сум, разница 7 000 000 сум (с НДС).",
+     "manba": null,
+     "qadam": "Возможно, другая часть договора (договор или соглашение прошлого года) не внесена в QURAI. Если она есть, внесите её.",
+     "qismlar": [
+      "Договор № SH-1 (10.01.2026): 50 000 000 сум. В примечании: Oldingi yil shartnomasi alohida (заменено суммой следующего соглашения)",
+      "Дополнительное соглашение (ДС) № 2 (15.06.2026): 50 000 000 сум (учтено)"
+     ]
+    },
+    {
+     "kod": "BOLIM_USTAMA",
+     "sarlavha": "В разделе «Sinov bezak ishlari» посчитаны начисления",
+     "matn": "В своде экспертизы сумма этого раздела окончательная, начисления не добавляются. В этой Ф-2 есть начисления 300 000 сум (без НДС): 2 300 000 сум вместо 2 000 000 сум.",
+     "manba": "sinov-svod.xlsx, свод, O7",
+     "qadam": "Перед подписанием сверьте сумму раздела с заключением экспертизы.",
+     "qismlar": []
+    },
+    {
+     "kod": "BOLIM_EKSPERTIZA",
+     "sarlavha": "Раздел «Sinov bezak ishlari» больше суммы экспертизы",
+     "matn": "С этой Ф-2 итог раздела 2 576 000 сум, в своде экспертизы 2 000 000 сум, разница 576 000 сум (с НДС).",
+     "manba": "sinov-svod.xlsx, свод, O7",
+     "qadam": "Проверьте, нужны ли на превышение корректировка и новое заключение экспертизы.",
+     "qismlar": []
+    },
+    {
+     "kod": "BOLIM_OLDINGI_F2",
+     "sarlavha": "Есть Ф-2, утверждённые до отметки раздела «Sinov bezak ishlari»",
+     "matn": "Ф-2 № 8 (2026-03). Когда их утверждали, раздел ещё не был отмечен как без начислений, поэтому сумма на подписанной бумаге может отличаться от расчёта QURAI.",
+     "manba": null,
+     "qadam": "Сверьте остаток раздела с подписанными Ф-2.",
+     "qismlar": []
+    },
+    {
+     "kod": "KELISHUVSIZ_ISH",
+     "sarlavha": "Есть работы без дополнительного соглашения",
+     "matn": "1 работ нет в смете (1 120 000 сум с НДС), объём 1 работ больше, чем в смете и соглашении. Из них 1 ждут согласования в корректировке.",
+     "manba": null,
+     "qadam": "Добавьте их в корректировку и привяжите к дополнительному соглашению.",
+     "qismlar": []
+    }
+   ],
+   "tekshirilmadi": [
+    "У 3 работ в смете не указан объём, превышение не проверено."
+   ]
+  },
+  "en": {
+   "ogohlar": [
+    {
+     "kod": "SHARTNOMA_SUMMASI",
+     "sarlavha": "The F-2 total is above the contract sum entered in QURAI",
+     "matn": "With this F-2 the total is 57 000 000 soum, the sum entered is 50 000 000 soum, the difference is 7 000 000 soum (VAT included).",
+     "manba": null,
+     "qadam": "Another part of the contract (last year’s contract or agreement) may not be in QURAI. If there is one, enter it.",
+     "qismlar": [
+      "Contract № SH-1 (10.01.2026): 50 000 000 sum. In the note: Oldingi yil shartnomasi alohida (replaced by a later agreement’s sum)",
+      "Amendment № 2 (15.06.2026): 50 000 000 sum (counted)"
+     ]
+    },
+    {
+     "kod": "BOLIM_USTAMA",
+     "sarlavha": "Markup was counted in section “Sinov bezak ishlari”",
+     "matn": "In the expertise summary this section’s sum is final and takes no markup. This F-2 has a markup of 300 000 soum (excluding VAT): 2 300 000 soum instead of 2 000 000 soum.",
+     "manba": "sinov-svod.xlsx, свод, O7",
+     "qadam": "Before signing, compare the section sum with the expertise conclusion.",
+     "qismlar": []
+    },
+    {
+     "kod": "BOLIM_EKSPERTIZA",
+     "sarlavha": "Section “Sinov bezak ishlari” is above the expertise sum",
+     "matn": "With this F-2 the section total is 2 576 000 soum, the expertise summary has 2 000 000 soum, the difference is 576 000 soum (VAT included).",
+     "manba": "sinov-svod.xlsx, свод, O7",
+     "qadam": "Check whether the excess needs a correction and a new expertise conclusion.",
+     "qismlar": []
+    },
+    {
+     "kod": "BOLIM_OLDINGI_F2",
+     "sarlavha": "Some F-2 were approved before section “Sinov bezak ishlari” was marked",
+     "matn": "F-2 No. 8 (2026-03). When they were approved the section was not yet marked as having no markup, so the signed sum may differ from QURAI’s figure.",
+     "manba": null,
+     "qadam": "Compare the section balance with the signed F-2 papers.",
+     "qismlar": []
+    },
+    {
+     "kod": "KELISHUVSIZ_ISH",
+     "sarlavha": "Some works are not linked to an additional agreement",
+     "matn": "1 works are not in the estimate (1 120 000 soum, VAT included), the volume of 1 works is above the estimate and the agreement. 1 of them are waiting for agreement in a correction.",
+     "manba": null,
+     "qadam": "Add them to a correction and link it to an additional agreement.",
+     "qismlar": []
+    }
+   ],
+   "tekshirilmadi": [
+    "3 works have no estimate volume, so an overrun was not checked."
+   ]
+  }
+ }
+}

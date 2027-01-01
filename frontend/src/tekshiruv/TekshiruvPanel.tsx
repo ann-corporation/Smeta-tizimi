@@ -194,7 +194,7 @@ export default function TekshiruvPanel() {
       <Karta>
         <h1 className="m-0 text-[18px] font-semibold flex items-center gap-2"><ClipboardCheck size={20} aria-hidden="true" /> {t('Texnik nazorat tekshiruvi')}</h1>
         <p className="m-0 text-[14px]">{d.obyekt.nom} · {t('F-2')} № {d.akt.raqam ?? d.akt.id} · {(d.akt.oy ?? '').slice(0, 7)} · {d.kompaniya}</p>
-        <p className="m-0 text-[12px] opacity-70">{t('Siz faqat taklif yozasiz: F-2 ga PTO qaror qilgandan keyingina o‘zgartirish kiradi.')}</p>
+        <p className="m-0 text-[12px] opacity-70">{d.rol === 'azo' ? t('Siz F-2 ni faqat ko‘rasiz: taklif yozish tekshiruvchida, qaror PTO da.') : t('Siz faqat taklif yozasiz: F-2 ga PTO qaror qilgandan keyingina o‘zgartirish kiradi.')}</p>
         {d.akt.eskirgan && <p role="status" className="m-0 text-[13px] flex items-center gap-2" style={{ color: '#9a6700' }}><AlertTriangle size={16} aria-hidden="true" /> {t('F-2 shu QR chiqarilgandan keyin o‘zgargan (versiya {a} → {b}). Qatorlar joriy F-2 dan.', { a: d.bog.akt_versiya, b: d.akt.versiya })}</p>}
         {xabar && <p role="alert" className="m-0 text-[13px]" style={{ color: '#cf222e' }}>{t(xabar)}</p>}
       </Karta>

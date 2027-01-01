@@ -19,6 +19,18 @@ on:
       - 'supabase/tests/nazorat-eslatma-pglite.mjs'
       - 'supabase/migrations/*t2_lab_predpisaniya_qoralama*'
       - 'supabase/tests/lab-predpisaniya-qoralama-pglite.mjs'
+      - 'supabase/migrations/*t2_aosr_toldir*'
+      - 'supabase/migrations/*t2_aosr_hajm_sertifikat*'
+      - 'supabase/tests/aosr-toldir-pglite.mjs'
+      - 'supabase/tests/aosr-hajm-sertifikat-pglite.mjs'
+      - 'supabase/migrations/*t2_nazorat_qabul*'
+      - 'supabase/tests/nazorat-qabul-pglite.mjs'
+      - 'supabase/tests/nazorat-qabul-sxema-pglite.mjs'
+      - 'supabase/migrations/*t2_aosr_ijro_reja*'
+      - 'supabase/tests/aosr-ijro-reja-pglite.mjs'
+      - 'supabase/migrations/*t2_geodezist*'
+      - 'supabase/migrations/20270303210000_t2_idora_rollar_v1.sql'
+      - 'supabase/tests/geodezist-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -47,3 +59,9 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-reestr-sinx-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-eslatma-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-predpisaniya-qoralama-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-toldir-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-hajm-sertifikat-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-sxema-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-ijro-reja-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/geodezist-pglite.mjs

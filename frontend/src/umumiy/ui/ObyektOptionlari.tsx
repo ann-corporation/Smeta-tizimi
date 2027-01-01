@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { guruhYorligi, ierarxiyaBoglariOl, ierarxiyaOl, obyektGuruhla, type IerarxiyaManba, type ObyektLike } from '../../lib/obyekt-ierarxiya';
 import { useKompaniya } from '../kontekst/KompaniyaKontekst';
+import { useLoyihaOqiydi } from './useIyerarxiya';
 
 /**
  * Obyekt <select> ichidagi variantlar — «Loyiha › Shartnoma» guruhlari (optgroup) bilan. Har qanday obyekt ro'yxati
@@ -15,13 +16,14 @@ export function ObyektOptionlari<O extends ObyektLike & { kompaniya_id?: number 
   const kid = p.kompaniyaId ?? p.obyektlar.find((o) => o.kompaniya_id != null)?.kompaniya_id ?? k?.joriy?.id ?? null;
   /* Ro'yxat obyekt loyihasini bermasa — u faqat to'liq daraxtda bor; aks holda razdelsiz yengil o'qish yetarli. */
   const loyihaYoq = !!p.yordamchi && p.obyektlar.some((o) => o.loyiha_id === undefined);
+  const loyihaOqiydi = useLoyihaOqiydi();
   const [m, setM] = useState<IerarxiyaManba | null>(null);
   useEffect(() => {
-    if (kid == null) return;
+    if (kid == null || (!loyihaYoq && !loyihaOqiydi)) return;
     let faol = true;
     void (loyihaYoq ? ierarxiyaOl : ierarxiyaBoglariOl)(kid).then((x) => { if (faol) setM(x); });
     return () => { faol = false; };
-  }, [kid, loyihaYoq]);
+  }, [kid, loyihaYoq, loyihaOqiydi]);
   const variant = (o: O) => { const q = p.qiymat ? p.qiymat(o) : o.id; return <option key={q} value={q} data-obyekt-opt={belgi}>{p.matn ? p.matn(o) : o.nom}</option>; };
   if (!m) return <>{p.obyektlar.map(variant)}</>;
   return <>{obyektGuruhla(p.obyektlar, m).map((g) => (

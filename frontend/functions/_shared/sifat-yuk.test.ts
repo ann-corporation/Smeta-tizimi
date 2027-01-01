@@ -53,13 +53,26 @@ describe('sifat-yuk', () => {
     expect(typeof sifatYuk('sklad_kirish_nazorat_yop_v1', { kompaniya_id: 5, nazorat_id: 1, yop_amal: 'ochir', sabab: 'Uzoq sabab', operation_id: OP }, 42)).toBe('string');
   });
 
-  it('ruxsat: gateway va buyruq reyestri bir xil (document.write), o‘qish document.read', () => {
-    for (const a of ['sklad_kirish_nazorat_yoz_v1', 'sklad_kirish_nazorat_yop_v1', 'aosr_ijro_sxema_yoz_v1', 'aosr_ijro_geodez_yoz_v1', 'aosr_ijro_bekor_v1']) {
+  it('yetkazuvchiga qaytarish: talab ro‘yxatdan, miqdor yuborilmaydi, ortiqcha maydon tashlanadi', () => {
+    const asos = { kompaniya_id: 5, nazorat_id: 3, operation_id: OP };
+    expect(sifatYuk('yetkazuvchiga_qaytar_v1', { ...asos, malumot: { talab: 'pul', sabab: 'Namlangan', miqdor: 999, narx: 1 } }, 42))
+      .toEqual({ p_actor_id: 42, p_kompaniya_id: 5, p_nazorat_id: 3, p_malumot: { talab: 'pul', sabab: 'Namlangan' }, p_operation_id: OP });
+    for (const m of [undefined, {}, { talab: 'x' }]) expect(typeof sifatYuk('yetkazuvchiga_qaytar_v1', { ...asos, malumot: m }, 42)).toBe('string');
+  });
+
+  it('ruxsat: gateway va buyruq reyestri bir xil, o‘qish document.read; rad qarori va qaytarishni quality.decide ham yozadi', () => {
+    for (const a of ['sklad_kirish_nazorat_yoz_v1', 'sklad_kirish_nazorat_yop_v1', 'yetkazuvchiga_qaytar_v1']) {
+      expect(dataPermission(a, true)).toBe('document.write'); // tasniflash bitta ruxsat; «yoki» — reyestrda va sb-yoz da
+      expect(writeCommandPermission(a)).toBe('document.write|quality.decide');
+    }
+    for (const a of ['aosr_ijro_sxema_yoz_v1', 'aosr_ijro_geodez_yoz_v1', 'aosr_ijro_bekor_v1', 'aosr_ijro_ppr_yoz_v1', 'aosr_ijro_nuqta_yoz_v1']) {
       expect(dataPermission(a, true)).toBe('document.write');
-      expect(writeCommandPermission(a)).toBe('document.write');
+      expect(writeCommandPermission(a)).toBe(/^aosr_ijro_(sxema|geodez|bekor)_/.test(a) ? 'document.write|survey.write' : 'document.write');
     }
     expect(dataPermission('sklad_kirish_nazorat_royxat_v1', false)).toBe('document.read');
     expect(dataPermission('aosr_ijro_royxat_v1', false)).toBe('document.read');
+    expect(dataPermission('yetkazuvchi_qaytarish_royxat_v1', false)).toBe('document.read');
+    expect(dataPermission('aosr_ijro_reja_royxat_v1', false)).toBe('document.read');
   });
 
   it('tenant: kirim, АОСР, ish, fayl, protokol egalari tekshiriladi', () => {
@@ -68,6 +81,24 @@ describe('sifat-yuk', () => {
     expect(t.ok).toBe(true);
     if (t.ok) expect(Object.fromEntries(t.sorovlar.map((s) => [s.jadval, s.idlar]))).toEqual({
       t2_obyekt: [10], t2_sklad_harakat: [77], t2_qator: [8], t2_document_registry: [9], t2_lab_protokol: [4] });
+  });
+
+  it('PPR: oq ro‘yxat, ishlar soni va egasi tekshiriladi', () => {
+    const asos = { kompaniya_id: 5, obyekt_id: 10, operation_id: OP };
+    const y = sifatYuk('aosr_ijro_ppr_yoz_v1', { ...asos, ppr_amal: 'saqla', document_id: 9, qator_ids: [8, '7'], malumot: { tur: 'ppr', nom: 'A', raqam: '1', holat: 'tasdiqlangan' } }, 42) as Record<string, unknown>;
+    expect(y).toEqual({ p_actor_id: 42, p_kompaniya_id: 5, p_obyekt_id: 10, p_amal: 'saqla', p_yozuv_id: null, p_document_id: 9, p_qator_ids: [8, 7], p_malumot: { tur: 'ppr', nom: 'A', raqam: '1' }, p_operation_id: OP });
+    const e = yozishTalablari('aosr_ijro_ppr_yoz_v1', y);
+    expect(e.ok && Object.fromEntries(e.sorovlar.map((s) => [s.jadval, s.idlar]))).toEqual({ t2_obyekt: [10], t2_document_registry: [9], t2_qator: [8, 7] });
+    for (const x of [{ ppr_amal: 'ochir' }, { ppr_amal: 'tasdiqla' }, { ppr_amal: 'saqla', qator_ids: [0] }, { ppr_amal: 'saqla', document_id: 'x' }]) expect(typeof sifatYuk('aosr_ijro_ppr_yoz_v1', { ...asos, malumot: {}, ...x }, 42)).toBe('string');
+  });
+
+  it('nazorat nuqtasi: har qatorda ish, begona maydon tashlanadi, har ish egasi tekshiriladi', () => {
+    const asos = { kompaniya_id: 5, obyekt_id: 10, operation_id: OP };
+    const y = sifatYuk('aosr_ijro_nuqta_yoz_v1', { ...asos, nuqta_amal: 'qosh', nuqtalar: [{ qator_id: '8', tur: 'qabul', nima: 'Akt', dalil: 'aosr', belgi_fio: 'X' }] }, 42) as Record<string, unknown>;
+    expect(y.p_qatorlar).toEqual([{ qator_id: 8, tur: 'qabul', nima: 'Akt', dalil: 'aosr' }]);
+    const e = yozishTalablari('aosr_ijro_nuqta_yoz_v1', y);
+    expect(e.ok && Object.fromEntries(e.sorovlar.map((s) => [s.jadval, s.idlar]))).toEqual({ t2_obyekt: [10], t2_qator: [8] });
+    for (const x of [{ nuqta_amal: 'qosh', nuqtalar: [] }, { nuqta_amal: 'qosh', nuqtalar: [null] }, { nuqta_amal: 'qosh', yozuv_id: 3, nuqtalar: [{ qator_id: 8 }] }, { nuqta_amal: 'belgila' }]) expect(typeof sifatYuk('aosr_ijro_nuqta_yoz_v1', { ...asos, ...x }, 42)).toBe('string');
   });
 
   it('FUNKSIYA_YOQ faqat shu amallar va PGRST202 uchun', () => {

@@ -1,0 +1,29 @@
+{
+  "id": "MAYDON-ODAMLARI-20261231",
+  "title": "Maydon odamlari: prorab, usta, brigadir, ishchi, qorovul, mehnat muhofazasi, laborant, geodezist",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r9-maydon-odamlari",
+  "base_sha": "f4f368b1",
+  "status": "active",
+  "depends_on": ["IDORA-TOMONI-20261231"],
+  "must_read": ["AGENTS.md", "docs/HAR_TOMON.md", "docs/OBYEKT_TOMONI_YOLI.md"],
+  "owns": [
+    "frontend/src/admin/darvoza/",
+    "frontend/src/admin/quruvchi/",
+    "frontend/src/admin/laboratoriya/",
+    "frontend/src/admin/sahifalar/UstaBugun.tsx",
+    "frontend/src/lib/usta/tabel.ts",
+    "frontend/src/lib/usta/navbat.ts",
+    "frontend/functions/_shared/dala-doira.ts",
+    "frontend/functions/_shared/darvoza.ts",
+    "supabase/migrations/20270303200000_t2_dala_doira_v1.sql",
+    "supabase/migrations/20270303201000_t2_darvoza_sozlama_qabul_v1.sql",
+    "supabase/migrations/20270303202000_t2_geodezist_v1.sql",
+    "supabase/migrations/20270303203000_t2_lab_laborant_v1.sql",
+    "supabase/migrations/20270303204000_t2_hse_xabar_v1.sql",
+    "supabase/migrations/20270303204100_t2_hse_doira_v1.sql"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya oralig'i 20270303200000-205959. Birlashtirish, deploy va prod migratsiya egasining roziligi bilan."
+}

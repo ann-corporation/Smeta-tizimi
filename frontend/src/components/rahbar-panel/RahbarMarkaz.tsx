@@ -9,6 +9,7 @@ import { AlertTriangle, ArrowUpRight, Clock } from 'lucide-react';
 import { ichkiKalitNomi } from '../../lib/ichki-kalit';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { SmetaJamiJuft } from '../../umumiy/ui/SmetaJamiJuft';
 import { smetaJuftlik } from '../../lib/smeta-jami';
@@ -340,6 +341,7 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
 
 /* ───────────── §4 Diqqat ───────────── */
 export function DiqqatRoyxati({ diqqat }: { diqqat: RahbarDiqqat[] }) {
+  const f2Tayyorlaydi = useRuxsat('f2.prepare');
   return (
     <section className="fz-card" id={DIQQAT_ID} aria-label={t('Diqqat talab qiladi')}>
       <div className="fz-card__head">
@@ -357,7 +359,7 @@ export function DiqqatRoyxati({ diqqat }: { diqqat: RahbarDiqqat[] }) {
                 <p className="text-[11.5px] text-text-dim">{d.nom ?? t('Kompaniya bo‘yicha')}{d.soni != null && <> · {d.soni} {t('ta')}</>}</p>
               </div>
               <span className="text-right text-[13px] tabular-nums">{d.summa_tasir != null ? <FmtN val={d.summa_tasir} /> : <span className="text-text-mute">{t('summasi noma’lum')}</span>}</span>
-              <Link to={diqqatYoli(d)} className="fz-btn fz-btn--sm">{t('Ochish')}</Link>
+              <Link to={diqqatYoli(d, f2Tayyorlaydi)} className="fz-btn fz-btn--sm">{t('Ochish')}</Link>
             </li>
           ))}
         </ol>}

@@ -49,7 +49,7 @@ import {
 } from './nakrutka-podval';
 import { YAXLIT_KAT, yaxlitQatorIdlari, type SvodYaxlit } from './svod-yaxlit';
 import { yaxlitQatorlarga } from './hisob-yadro';
-import { NDS_SUKUT_FOIZ, f2YaxlitdanChiqadi, qqsAjratTiyin, qqsSumma, kaskad as yadroKaskad, kOplate, podvalNdsFoizi, serverMerosKoefQoy, standartPodval, type KaskadNatija, type Podval } from './hisob-yadro';
+import { NDS_SUKUT_FOIZ, f2Yaxlitmi, qqsAjratTiyin, qqsSumma, kaskad as yadroKaskad, kOplate, podvalNdsFoizi, serverMerosKoefQoy, standartPodval, type KaskadNatija, type Podval } from './hisob-yadro';
 import { raqamTozala } from './raqam-belgi';
 
 /**
@@ -261,7 +261,7 @@ export function f3Model(m: Forma3Manba, o: Pick<Forma3ExportOptions, 'davr' | 'o
     let rz: F3Razdel | null = null;
     let ish: F3Ish | null = null;
     const yaxIds = yaxlitQatorIdlari(ob.qatorlar.map((x) => ({ id: x.qator_id, ota_id: x.ota_id })), ob.svodYaxlit);
-    const yaxlitmi = (q: NakopitelniyQator) => yaxIds.has(q.qator_id) && !f2YaxlitdanChiqadi(q.kat);
+    const yaxlitmi = (q: NakopitelniyQator) => f2Yaxlitmi(yaxIds, q.qator_id, q.kat);
     for (const q of ob.qatorlar) {
       if (q.tur === 'rz') {
         ish = null;
@@ -286,7 +286,7 @@ export function f3Model(m: Forma3Manba, o: Pick<Forma3ExportOptions, 'davr' | 'o
 
   const yaxlitBargsiz = (obId: number, q: NakopitelniyQator): boolean => {
     const ob = obyektlar.find((x) => x.obyekt_id === obId);
-    return !!ob?.svodYaxlit && yaxlitQatorIdlari(ob.qatorlar.map((z) => ({ id: z.qator_id, ota_id: z.ota_id })), ob.svodYaxlit).has(q.qator_id) && !f2YaxlitdanChiqadi(q.kat);
+    return !!ob?.svodYaxlit && f2Yaxlitmi(yaxlitQatorIdlari(ob.qatorlar.map((z) => ({ id: z.qator_id, ota_id: z.ota_id })), ob.svodYaxlit), q.qator_id, q.kat);
   };
   const yaxlitG = (obId: number, q: NakopitelniyQator): boolean => {
     const ob = obyektlar.find((x) => x.obyekt_id === obId);

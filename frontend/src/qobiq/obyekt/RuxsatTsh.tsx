@@ -12,7 +12,8 @@ import { hmOdamlar, hmOlUrl, hmYukla } from '../../api/t2-hujjat-maydoni';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { ruxsatRoyxat, ruxsatSaqla } from '../../api/t2-ruxsat';
 import {
-  HOLAT_NOMI, HOLAT_TANLOV, RUXSAT_TURLARI, TSH_TURLARI, TUR_NOMI, bosForma, formaTekshir, formadan, guruhlash, holatTon, muddatBelgisi,
+  HOLAT_NOMI, HOLAT_TANLOV, HOLAT_TANLOV_KENG, KAM_NOMI, RUXSAT_KATALOG_TURLARI, RUXSAT_TURLARI, TSH_TURLARI, TUR_NOMI, bosForma, formaTekshir, formadan, guruhlash, holatTon, muddatBelgisi, ruxsatKamlari,
+  yozuvsizTurlar,
   type RuxsatForma, type RuxsatQator, type RuxsatTur,
 } from '../../lib/ruxsat/ruxsat';
 
@@ -27,6 +28,7 @@ const kalit = (kid: number, oid: number) => ['qobiq-obyekt', 'ruxsat', kid, oid]
 
 function Satr({ q, tahrir, tahrirla }: { q: RuxsatQator; tahrir: boolean; tahrirla: (q: RuxsatQator) => void }) {
   const belgi = muddatBelgisi(q);
+  const kam = ruxsatKamlari(q);
   return (
     <li className="flex flex-col gap-1 border-t border-border pt-2 first:border-t-0 first:pt-0" data-testid="ruxsat-satr" data-tur={q.tur} data-holat={q.holat_hosila}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -34,9 +36,10 @@ function Satr({ q, tahrir, tahrirla }: { q: RuxsatQator; tahrir: boolean; tahrir
         <span className={`rounded-full px-2 py-0.5 text-[12px] ${TON[holatTon(q.holat_hosila)]}`} data-testid="ruxsat-holat">{t(HOLAT_NOMI[q.holat_hosila])}</span>
       </div>
       <p className="text-[13px] text-text-dim">
-        {[q.beruvchi_nom, q.sana ? t('Sana: {d}', { d: q.sana }) : null, q.muddat ? t('Muddat: {d}', { d: q.muddat }) : null].filter(Boolean).join(' · ') || '—'}
+        {[q.beruvchi_nom, q.ariza_sana ? t('Ariza: {d}', { d: q.ariza_sana }) : null, q.sana ? t('Sana: {d}', { d: q.sana }) : null, q.muddat ? t('Muddat: {d}', { d: q.muddat }) : null].filter(Boolean).join(' · ') || '—'}
         {belgi && <span className="ml-2 font-medium" data-testid="ruxsat-muddat-belgi">{t(belgi.kalit, belgi.n != null ? { n: belgi.n } : undefined)}</span>}
       </p>
+      {kam.length > 0 && <p className="text-[13px] text-warn" data-testid="ruxsat-kam">{t('Yetishmaydi')}: {kam.map((k) => t(KAM_NOMI[k])).join(', ')}</p>}
       <div className="flex flex-wrap items-center gap-3 text-[13px]">
         {q.masul_nom && <span>{t('Mas‘ul: {nom}', { nom: q.masul_nom })}</span>}
         {q.fayl_id != null && (
@@ -62,7 +65,7 @@ function Guruh({ nom, qatorlar, tahrir, tahrirla, id }: { nom: string; qatorlar:
   );
 }
 
-function Forma({ kid, oid, boshlang, id, yop }: { kid: number; oid: number; boshlang: RuxsatForma; id: number | null; yop: () => void }) {
+function Forma({ kid, oid, boshlang, id, keng, yop }: { kid: number; oid: number; boshlang: RuxsatForma; id: number | null; keng: boolean; yop: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState<RuxsatForma>(boshlang);
   const [xato, setXato] = useState<string | null>(null);
@@ -71,7 +74,7 @@ function Forma({ kid, oid, boshlang, id, yop }: { kid: number; oid: number; bosh
   const odamlar = useQuery({ queryKey: ['qobiq-obyekt', 'ruxsat-odamlar', kid], staleTime: 5 * 60_000, retry: false, refetchOnWindowFocus: false,
     queryFn: async () => { const r = await hmOdamlar(kid, ''); return r.ok ? r.royxat : []; } });
   const saqla = useMutation({
-    mutationFn: () => ruxsatSaqla({ kompaniyaId: kid, obyektId: oid, id, forma: f }),
+    mutationFn: () => ruxsatSaqla({ kompaniyaId: kid, obyektId: oid, id, forma: f, keng }),
     onSuccess: (r) => { if (r.ok) { void qc.invalidateQueries({ queryKey: kalit(kid, oid) }); yop(); } else setXato(r.error); },
   });
   const o = <K extends keyof RuxsatForma>(k: K, v: RuxsatForma[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -88,7 +91,7 @@ function Forma({ kid, oid, boshlang, id, yop }: { kid: number; oid: number; bosh
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-[13px]">{t('Turi')}
           <select className={maydon} value={f.tur} onChange={(e) => o('tur', e.target.value as RuxsatTur)} data-testid="forma-tur">
-            <optgroup label={t('Ruxsatnomalar')}>{RUXSAT_TURLARI.map((x) => <option key={x} value={x}>{t(TUR_NOMI[x])}</option>)}</optgroup>
+            <optgroup label={t('Ruxsatnomalar')}>{[...RUXSAT_TURLARI, ...(keng || (RUXSAT_KATALOG_TURLARI as readonly string[]).includes(f.tur) ? RUXSAT_KATALOG_TURLARI : [])].map((x) => <option key={x} value={x}>{t(TUR_NOMI[x])}</option>)}</optgroup>
             <optgroup label={t('Texnik shartlar (TSh)')}>{TSH_TURLARI.map((x) => <option key={x} value={x}>{t(TUR_NOMI[x])}</option>)}</optgroup>
           </select>
         </label>
@@ -100,9 +103,12 @@ function Forma({ kid, oid, boshlang, id, yop }: { kid: number; oid: number; bosh
         </label>
         <label className="flex flex-col gap-1 text-[13px]">{t('Holati')}
           <select className={maydon} value={f.holat} onChange={(e) => o('holat', e.target.value as RuxsatForma['holat'])} data-testid="forma-holat">
-            {HOLAT_TANLOV.map((x) => <option key={x} value={x}>{t(HOLAT_NOMI[x])}</option>)}
+            {(keng ? HOLAT_TANLOV_KENG : HOLAT_TANLOV).map((x) => <option key={x} value={x}>{t(HOLAT_NOMI[x])}</option>)}
           </select>
         </label>
+        {keng && <label className="flex flex-col gap-1 text-[13px]">{t('Ariza topshirilgan sana')}
+          <input type="date" className={maydon} value={f.ariza_sana} onChange={(e) => o('ariza_sana', e.target.value)} data-testid="forma-ariza-sana" />
+        </label>}
         <label className="flex flex-col gap-1 text-[13px]">{t('Berilgan sana')}
           <input type="date" className={maydon} value={f.sana} onChange={(e) => o('sana', e.target.value)} data-testid="forma-sana" />
         </label>
@@ -139,6 +145,7 @@ export function RuxsatTsh({ kid, oid }: { kid: number; oid: number }) {
   const [forma, setForma] = useState<{ id: number | null; boshlang: RuxsatForma } | null>(null);
   const d = royxat.data;
   const g = d ? guruhlash(d.qatorlar) : null;
+  const yozuvsiz = d ? yozuvsizTurlar(d.qatorlar, d.kengaytma === 1) : [];
   return (
     <section className="mt-3" data-testid="ruxsat-tsh" aria-label={t('Ruxsatnomalar va TSh')}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -159,7 +166,10 @@ export function RuxsatTsh({ kid, oid }: { kid: number; oid: number }) {
           <button type="button" className={tugma} onClick={() => { void royxat.refetch(); }}>{t('Qayta urinish')}</button>
         </div>
       )}
-      {forma && <Forma key={forma.id ?? 'yangi'} kid={kid} oid={oid} boshlang={forma.boshlang} id={forma.id} yop={() => setForma(null)} />}
+      {forma && <Forma key={forma.id ?? 'yangi'} kid={kid} oid={oid} boshlang={forma.boshlang} id={forma.id} keng={d?.kengaytma === 1} yop={() => setForma(null)} />}
+      {ochiq && yozuvsiz.length > 0 && (
+        <p className="mb-2 text-[13px] text-text-dim" data-testid="ruxsat-yozuvsiz">{t('Reestrda yozuvi yo‘q')}: {yozuvsiz.map((x) => t(TUR_NOMI[x])).join(', ')}</p>
+      )}
       {g && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Guruh id="ruxsat-guruh-ruxsat" nom="Ruxsatnomalar" qatorlar={g.ruxsat} tahrir={d?.tahrir === true} tahrirla={(q) => setForma({ id: q.id, boshlang: formadan(q) })} />

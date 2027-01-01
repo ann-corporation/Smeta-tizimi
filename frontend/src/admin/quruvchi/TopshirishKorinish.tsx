@@ -12,8 +12,14 @@ import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { useKoruvchi } from '../../umumiy/koruvchi/useKoruvchi';
 import { toast } from '../../umumiy/ui/Toast';
-import { ijroToplamOl, type ToplamManba } from '../../api/t2-ijro-toplam';
-import { sbAosrBogSaqla } from '../../api/t2-aosr';
+import { ijroToplamOl, jurnalTitulOl, type ToplamManba } from '../../api/t2-ijro-toplam';
+import { aktgaBogla, bogYozuvlari } from '../../api/t2-aosr-hajm';
+import { ishJurnaliManbalari } from '../../api/t2-ish-jurnali';
+import { jurnalYasovchilar, type JurnalYasovchi } from '../../lib/ijro-toplam/jurnal';
+import { aktKamchiliklari } from '../../lib/ijro-toplam/akt-kamchilik';
+import { aktHajmlari, faolIshQatorlari } from '../../lib/akt-hajm';
+import { AktHajmQator } from './AktHajmQator';
+import type { AosrCoverage } from '../../api/t2-aosr';
 import { sbLabProtokolBogSaqla } from '../../api/t2-ijro';
 import { faylBaytlari } from '../../api/t2-fayl';
 import { obyektImzochilarOl } from '../../api/obyekt-imzochi';
@@ -22,10 +28,10 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { qoralamaSababi } from '../../lib/aosr-hayot';
 import { razdelAvlodlari, razdelXaritasi } from '../../lib/razdel-xaritasi';
 import { ijroXaritasi } from '../../lib/quruvchi/sifat';
-import { BELGI_NOM, BOLIMLAR, HOLAT_NOM, oqilmaganlar, reestrSuz, reestrYig, yozuvRazdellari, type BolimKod, type Holat, type Yozuv } from '../../lib/ijro-toplam/toplam';
-import { boglanmaganlar, qamrovHisobi, type Qamrov } from '../../lib/ijro-toplam/qamrov';
+import { BELGI_NOM, BOLIMLAR, HOLAT_NOM, oqilmaganlar, reestrSuz, reestrYig, yetishmasMatni, yozuvRazdellari, type BolimKod, type Holat, type Yozuv } from '../../lib/ijro-toplam/toplam';
+import { boglanmaganlar, hajmMatni, qamrovHisobi, type Qamrov, type QamrovIsh } from '../../lib/ijro-toplam/qamrov';
 import {
-  primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, REESTR_SARLAVHA, REESTR_USTUNLARI, TOKEN_KALITI, TOKEN_YOQ_SABAB, type ReestrSarlavha,
+  primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, AKTSIZ_SARLAVHA, REESTR_SARLAVHA, REESTR_USTUNLARI, type ReestrSarlavha,
 } from '../../lib/ijro-toplam/hujjat';
 import { ishQamrovi } from '../../lib/aosr-resurs';
 
@@ -61,6 +67,9 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
   const joriy = useRef(0);
   const faqatOqish = useFaqatOqish();
   const yozaOladi = useRuxsat('document.write') && !faqatOqish;
+  /* АОСР ni ishga bog'lash document.write dan tashqari shulardan birini so'raydi (write-command-policy.ts, «aosr» sohasi); lab protokoli — yo'q. */
+  const faktYozadi = useRuxsat('fakt.write'), f2Tuzadi = useRuxsat('f2.prepare'), sifatHal = useRuxsat('quality.decide');
+  const aosrBoglaydi = yozaOladi && (faktYozadi || f2Tuzadi || sifatHal);
   const koruvchi = useKoruvchi();
   const { bog, menyu } = useKontekstMenyu();
 
@@ -76,15 +85,20 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
     if (!data) return null;
     const m = data.manbalar;
     const razdel = razdelXaritasi(data.meta);
-    const yozuvlar = reestrYig(m);
+    const faolIshlar = faolIshQatorlari(data.meta);
+    const ishlar = data.qamrov.ok ? ishQamrovi(data.qamrov.q, data.meta).map((c) => ({ ...c, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor })) : [];
+    const aktHajm = data.aosrHajm && data.qamrov.ok && m.aosr.ok ? aktHajmlari({
+      aktlar: m.aosr.q.map((a) => ({ id: a.id, holat: a.holat, tur: a.tur, qoralama: !!qoralamaSababi(a) })), bog: m.aosrBog, hajm: data.aosrHajm, eski: data.eskiHajm, qamrov: ishlar, faolIshlar: new Set(faolIshlar.keys()),
+    }) : null;
+    const yozuvlar = reestrYig(m, aktKamchiliklari(m, data.meta, aktHajm));
     let qamrov: Qamrov | null = null;
     if (data.qamrov.ok && m.aosr.ok) {
       qamrov = qamrovHisobi({
         // AOSR sahifasi bilan bir xil ro'yxat: material/uskuna qatorlari ish emas.
-        qamrov: ishQamrovi(data.qamrov.q, data.meta).map((c) => ({ ...c, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor })),
-        aosrlar: m.aosr.q.map((a) => ({ id: a.id, raqam: a.raqam, holat: a.holat, qoralama: a.holat !== 'bekor' && !!qoralamaSababi(a), materiallar_soni: null })),
+        qamrov: ishlar, aosrHajm: data.aosrHajm, eskiHajm: data.eskiHajm, faolIshlar,
+        aosrlar: m.aosr.q.map((a) => ({ id: a.id, raqam: a.raqam, holat: a.holat, tur: a.tur, qoralama: a.holat !== 'bekor' && !!qoralamaSababi(a), materiallar_soni: null })),
         aosrBog: m.aosrBog, lab: m.lab.ok ? m.lab.q : null,
-        xarita: m.sxema.ok && m.geodez.ok ? ijroXaritasi({ ijro: { sxemalar: m.sxema.q, geodez: m.geodez.q }, nazorat: m.nazorat.ok ? m.nazorat.q : null, aosrBog: m.aosrBog }) : null,
+        xarita: m.sxema.ok && m.geodez.ok ? ijroXaritasi({ ijro: { sxemalar: m.sxema.q, geodez: m.geodez.q }, nazorat: m.nazorat.ok ? m.nazorat.q : null, aosrBog: m.aosrBog, meta: data.meta }) : null,
         razdel,
       });
     }
@@ -97,13 +111,16 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
   const ichida = useMemo(() => (data && razdelId != null ? razdelAvlodlari(data.meta, razdelId) : undefined), [data, razdelId]);
   const suz = useMemo(() => (hisob ? reestrSuz(hisob.yozuvlar, { razdelId, ichida, dan: dan || null, gacha: gacha || null }, hisob.razdel) : null), [hisob, razdelId, ichida, dan, gacha]);
 
-  if (xato) return <div className="text-[13px] text-danger" role="alert">{xato} <button type="button" className="fz-btn fz-btn--sm" onClick={yukla}>{t('Qayta urinish')}</button></div>;
+  if (xato) return <div className="text-[13px] text-danger" role="alert">{xato} <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" onClick={yukla}>{t('Qayta urinish')}</button></div>;
   if (!data || !hisob || !suz) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
 
   const { qamrov, razdellar, oqilmadi } = hisob;
+  /* Rol o'qiy olmaydigan bo'lim: server nosoz emas — «qayta urinish» va «administratorga yuboring» yordam bermaydi. */
+  const ruxsatsiz = oqilmadi.length > 0 && oqilmadi.every((o) => /ruxsat/i.test(o.sabab));
   const ishlar = qamrov ? qamrov.ishlar.filter((i) => !ichida || (i.razdel.id != null && ichida.has(i.razdel.id))) : [];
   const yetishmas = ishlar.filter((i) => !i.qoplangan);
   const bogsiz = boglanmaganlar(hisob.yozuvlar);
+  const aktQisqa = new Map(data.manbalar.aosr.ok ? data.manbalar.aosr.q.map((a) => [a.id, { raqam: a.raqam, holat: a.holat }] as const) : []);
   const razdelNom = razdelId == null ? null : razdellar.find((r) => r.id === razdelId)?.nom ?? null;
 
   const och = (y: Yozuv, i = 0) => koruvchi.och(y.fayllar.map((f) => ({ url: faylUrl(f.documentId), nom: f.nom, kalit: `doc:${f.documentId}` })), i);
@@ -124,6 +141,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
             <span className="min-w-0 flex-1 basis-[220px]">
               <span className="block">{y.raqam ? `№ ${y.raqam} · ` : ''}{y.nom}</span>
               <span className="block text-[12px] text-text-mute">{sanaKorin(y.sana)}{y.belgilar.length > 0 && ` · ${y.belgilar.map((x) => t(BELGI_NOM[x].uz)).join(' · ')}`}</span>
+              {!!y.yetishmaydi?.length && <span className="block text-[12px] text-warn" data-testid="akt-yetishmaydi">{t('Yetishmaydi')}: {y.yetishmaydi.map((x) => yetishmasMatni(x, 'uz', t)).join(' · ')}</span>}
             </span>
             {shubha(y)
               ? <span className={`rounded border px-1.5 py-0.5 text-[11px] leading-none ${RANG.imzolanmagan}`} data-testid="yozuv-shubha">{t(shubha(y)!)}</span>
@@ -146,6 +164,8 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
             <p className="mb-2 text-[15px] font-semibold">
               {qamrov.jami ? t('{n} ta ishdan {m} tasi hujjat bilan qoplangan', { n: qamrov.jami, m: qamrov.qoplangan }) : t('Hujjat talab qiladigan bajarilgan ish hali yo‘q')}
             </p>
+            {qamrov.nomalum > 0 && <p className="mb-2 text-[13px] text-text-dim" data-testid="qamrov-nomalum">{t('Yana {n} ta ishda akt bor, lekin akt hajmi noma’lum — qoplangan deb sanalmadi', { n: qamrov.nomalum })}</p>}
+            {!!qamrov.sertifikatBogsiz && <p className="mb-2 text-[13px] text-warn" data-testid="qamrov-bogsiz">{t('Material sifat hujjati ishga bog‘lanmagan: {n} ta ish', { n: qamrov.sertifikatBogsiz })}</p>}
             <ul className="flex flex-col gap-1.5">
               {qamrov.razdellar.map((r) => {
                 // Son ham pastki razdellar bilan — bosilganda chiqadigan ro'yxatga teng.
@@ -155,7 +175,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
                 return (
                   <li key={r.razdel.id ?? 0}>
                     <button type="button" disabled={r.razdel.id == null} aria-pressed={razdelId != null && razdelId === r.razdel.id} onClick={() => setRazdelId(razdelId === r.razdel.id ? null : r.razdel.id)}
-                      className="grid w-full grid-cols-[minmax(0,1fr)_minmax(80px,45%)_auto] items-center gap-2 rounded px-1 py-1 text-left text-[13px] enabled:hover:bg-surface2 aria-pressed:bg-surface2" data-testid="razdel-chiziq">
+                      className="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_minmax(80px,45%)_auto] items-center gap-2 rounded px-1 py-1 text-left text-[13px] enabled:hover:bg-surface2 aria-pressed:bg-surface2" data-testid="razdel-chiziq">
                       <span className="truncate">{r.razdel.nom || t('Razdelsiz')}</span><Chiziq qism={qoplangan} jami={jami} /><span className="text-[12px] tabular-nums text-text-mute">{qoplangan}/{jami}</span>
                     </button>
                   </li>
@@ -172,10 +192,11 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
                 <li key={i.qatorId} className="rounded border border-border px-2 py-1.5 text-[13px]">
                   <span className="font-medium">{i.kod ? `${i.kod} · ` : ''}{i.nom}</span>
                   <span className="block text-[12px] text-danger">{i.yetishmaydi.map((y) => `${t(y.sabab)}${y.qoshimcha ? ` (${y.qoshimcha})` : ''}`).join(' · ')}</span>
+                  {i.hajm && i.hajm.holat !== 'yetarli' && <AktHajmQator kompaniyaId={kompaniyaId} obyektId={obyektId} qatorId={i.qatorId} birlik={i.birlik} hajm={i.hajm} aktlar={aktQisqa} yozish={yozaOladi} onTayyor={yukla} />}
                 </li>
               ))}
             </ul>
-            {yetishmas.length > 5 && <button type="button" className="fz-btn fz-btn--sm mt-1" onClick={() => setHammaYetishmas(!hammaYetishmas)}>{hammaYetishmas ? t('Qisqartirish') : t('Hammasini ko‘rsatish ({n})', { n: yetishmas.length })}</button>}
+            {yetishmas.length > 5 && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 mt-1" onClick={() => setHammaYetishmas(!hammaYetishmas)}>{hammaYetishmas ? t('Qisqartirish') : t('Hammasini ko‘rsatish ({n})', { n: yetishmas.length })}</button>}
           </div>
         )}
       </section>
@@ -189,10 +210,10 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
               <li key={y.kalit} className="rounded border border-border px-2 py-1.5 text-[13px]" {...bog(() => bandlar(y), { nom: y.nom })}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0">{y.raqam ? `№ ${y.raqam} · ` : ''}{y.nom}</span>
-                  {yozaOladi && <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" aria-expanded={boglash === y.kalit} onClick={() => setBoglash(boglash === y.kalit ? null : y.kalit)}>{t('Ishga bog‘lash')}</button>}
+                  {(y.kalit.startsWith('lab:') ? yozaOladi : aosrBoglaydi) && <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" aria-expanded={boglash === y.kalit} onClick={() => setBoglash(boglash === y.kalit ? null : y.kalit)}>{t('Ishga bog‘lash')}</button>}
                 </div>
                 {boglash === y.kalit && data.qamrov.ok && (
-                  <Boglash yozuv={y} ishlar={data.qamrov.q} kompaniyaId={kompaniyaId} onTayyor={() => { setBoglash(null); yukla(); }} />
+                  <Boglash yozuv={y} ishlar={data.qamrov.q} tavsif={data.manbalar.aosr.ok ? data.manbalar.aosr.q.find((a) => y.kalit === `aosr:${a.id}`)?.ish_tavsifi : null} kompaniyaId={kompaniyaId} onTayyor={() => { setBoglash(null); yukla(); }} />
                 )}
               </li>
             ))}
@@ -213,10 +234,11 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
         <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" aria-expanded={paketOchiq && !oqilmadi.length} disabled={oqilmadi.length > 0} onClick={() => setPaketOchiq(!paketOchiq)} data-testid="toplam-tugma">{t('Topshirish to‘plamini yig‘ish')}</button>
       </div>
       {oqilmadi.length > 0 && (
-        <p className="text-[12px] text-warn" role="status" data-testid="toplam-yopiq">{t('Ba’zi bo‘limlar o‘qilmadi — to‘plam chala chiqmasligi uchun yig‘ish o‘chirilgan.')} <button type="button" className="fz-btn fz-btn--sm" onClick={yukla}>{t('Qayta urinish')}</button></p>
+        <p className="text-[12px] text-warn" role="status" data-testid="toplam-yopiq">{t('Ba’zi bo‘limlar o‘qilmadi — to‘plam chala chiqmasligi uchun yig‘ish o‘chirilgan.')} {!ruxsatsiz && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" onClick={yukla}>{t('Qayta urinish')}</button>}</p>
       )}
       {paketOchiq && !oqilmadi.length && (
-        <Toplam kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} razdelNom={razdelNom} dan={dan || null} gacha={gacha || null} pudratchi={pudratchi} yozuvlar={suz.yozuvlar} />
+        <Toplam kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} razdelNom={razdelNom} dan={dan || null} gacha={gacha || null} pudratchi={pudratchi} yozuvlar={suz.yozuvlar}
+          aktsiz={ishlar.filter((i) => i.aktsiz)} data={data} qatorlar={ichida ? new Set([...hisob.razdel].filter(([, r]) => r.id != null && ichida.has(r.id)).map(([id]) => id)) : null} />
       )}
       {(suz.sanasiz > 0 || suz.razdelsiz > 0) && (
         <div className="text-[12px] text-warn" role="status">
@@ -227,7 +249,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
       {oqilmadi.length > 0 && (
         <ul className="rounded border border-border px-2 py-1.5 text-[12px] text-text-dim" data-testid="oqilmadi">
           {oqilmadi.map((o) => <li key={o.manba}>{o.bolimlar.map((b) => t(BOLIMLAR.find((x) => x.kod === b)!.nom)).join(', ')}: {t('o‘qilmadi')} ({t(o.sabab)})</li>)}
-          <li className="mt-1 text-text-mute" data-testid="oqilmadi-nima-qilish">{t('Bu siz kiritgan ma’lumot xatosi emas — server so‘rovni bajarmadi. «Qayta urinish»ni bosing; takrorlansa, shu satrni administratorga yuboring.')}</li>
+          <li className="mt-1 text-text-mute" data-testid="oqilmadi-nima-qilish">{ruxsatsiz ? t('Bu bo‘limlar sizning rolingizga ochiq emas. To‘liq to‘plamni PTO yig‘adi.') : t('Bu siz kiritgan ma’lumot xatosi emas — server so‘rovni bajarmadi. «Qayta urinish»ni bosing; takrorlansa, shu satrni administratorga yuboring.')}</li>
         </ul>
       )}
 
@@ -260,8 +282,8 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
 }
 
 /** Mavjud bog'lash amallari: aosr_bog_saqla / lab_protokol_bog_saqla. Faqat bog'lanmagan hujjat uchun (eski bog' ustidan yozilmaydi). */
-function Boglash({ yozuv, ishlar, kompaniyaId, onTayyor }: {
-  yozuv: Yozuv; ishlar: ReadonlyArray<{ qator_id: number; kod: string | null; nom: string | null }>; kompaniyaId: number; onTayyor(): void;
+function Boglash({ yozuv, ishlar, tavsif, kompaniyaId, onTayyor }: {
+  yozuv: Yozuv; ishlar: readonly AosrCoverage[]; tavsif?: string | null; kompaniyaId: number; onTayyor(): void;
 }) {
   const [qidir, setQidir] = useState('');
   const [tanlov, setTanlov] = useState<ReadonlySet<number>>(new Set());
@@ -271,10 +293,12 @@ function Boglash({ yozuv, ishlar, kompaniyaId, onTayyor }: {
     const [tur, xom] = yozuv.kalit.split(':');
     const id = Number(xom);
     setBand(true);
-    const r = tur === 'lab' ? await sbLabProtokolBogSaqla(kompaniyaId, id, yozuv.aosrIds ?? [], [...tanlov]) : await sbAosrBogSaqla([id], [...tanlov]);
+    const r = tur === 'lab' ? await sbLabProtokolBogSaqla(kompaniyaId, id, yozuv.aosrIds ?? [], [...tanlov]) : await aktgaBogla(kompaniyaId, id, bogYozuvlari(tavsif, [...tanlov], ishlar));
     setBand(false);
     if (r.ok !== true) { toast((r as { error?: string }).error || t('Saqlanmadi'), 'danger'); return; }
-    toast(t('Bog‘landi'), 'ok'); onTayyor();
+    toast(t('Bog‘landi'), 'ok');
+    if ('hajmsizSabab' in r && r.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(r.hajmsizSabab) }), 'warn');
+    onTayyor();
   };
   return (
     <div className="mt-2 flex flex-col gap-2" data-testid="boglash">
@@ -294,8 +318,9 @@ function Boglash({ yozuv, ishlar, kompaniyaId, onTayyor }: {
   );
 }
 
-function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudratchi, yozuvlar }: {
+function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudratchi, yozuvlar, aktsiz, data, qatorlar }: {
   kompaniyaId: number; obyektId: number; obyektNom: string; razdelNom: string | null; dan: string | null; gacha: string | null; pudratchi?: string | null; yozuvlar: Yozuv[];
+  aktsiz: readonly QamrovIsh[]; data: ToplamManba; /** Tanlangan razdel qatorlari. */ qatorlar: ReadonlySet<number> | null;
 }) {
   const [zakazchik, setZakazchik] = useState<string | null>(null);
   const [texnadzor, setTexnadzor] = useState<string | null>(null);
@@ -310,44 +335,40 @@ function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudra
     return () => { faol = false; };
   }, [kompaniyaId, obyektId]);
 
-  const sarlavha: ReestrSarlavha = { obyekt: obyektNom, razdel: razdelNom, dan, gacha, sana: bugunToshkent(), imzo: { zakazchik: zakazchik ?? undefined, pudratchi: pudratchi ?? undefined, texnadzor: texnadzor ?? undefined } };
+  const sarlavha: ReestrSarlavha = { obyekt: obyektNom, razdel: razdelNom, dan, gacha, sana: bugunToshkent(), aktsizIshlar: aktsiz, imzo: { zakazchik: zakazchik ?? undefined, pudratchi: pudratchi ?? undefined, texnadzor: texnadzor ?? undefined } };
   const bor = yozuvlar.filter(reestrgaKiradi);
   const fayllar = zipReja(yozuvlar).length;
 
   const yuklab = async (tur: 'xlsx' | 'pdf' | 'zip') => {
-    const kalit = tur === 'zip' ? TOKEN_KALITI.toplam : TOKEN_KALITI.reestr;
-    if (!kalit) return;
     setBand(tur);
     try {
-      const [{ hujjatTokenBilan }, { downloadBlob }] = await Promise.all([import('../../lib/token-hujjat'), import('../../lib/construction-document-control/export/download-helper')]);
+      const { downloadBlob } = await import('../../lib/construction-document-control/export/download-helper');
       const x = reestrXlsx(yozuvlar, sarlavha);
-      let ber: () => void;
-      let hisob = x.bytes;
       if (tur === 'zip') {
-        const z = await toplamZip(yozuvlar, sarlavha, faylBaytlari);
-        ber = () => { downloadBlob(z.zip, z.faylNomi, 'application/zip'); if (z.qoshilmadi.length) toast(t('{n} ta fayl o‘qilmadi — reestrda ko‘rsatildi', { n: z.qoshilmadi.length }), 'warn'); };
+        const jurnallar: JurnalYasovchi[] = jurnalYasovchilar({
+          jurnal: data.jurnalToliq ?? null, nazorat: data.manbalar.nazorat.ok ? data.manbalar.nazorat.q : [], suzgich: { dan, gacha, qatorlar },
+          titul: await jurnalTitulOl({ kompaniyaId, obyektId, obyektNom, razdel: razdelNom, pudratchi: pudratchi ?? null, zakazchik }),
+          umumiy: (d, g) => ishJurnaliManbalari({ kompaniyaId, obyektId, obyektNom, dan: d, gacha: g }),
+        });
+        const z = await toplamZip(yozuvlar, sarlavha, faylBaytlari, undefined, { jurnallar });
+        downloadBlob(z.zip, z.faylNomi, 'application/zip');
+        if (z.qoshilmadi.length) toast(t('{n} ta fayl o‘qilmadi — reestrda ko‘rsatildi', { n: z.qoshilmadi.length }), 'warn');
       } else if (tur === 'pdf') {
         const p = await reestrPdf(x.bytes, x.faylNomi);
-        ber = () => downloadBlob(p.bytes, p.faylNomi, 'application/pdf');
-      } else {
-        hisob = x.bytes;
-        ber = () => downloadBlob(x.bytes, x.faylNomi);
-      }
-      const r = await hujjatTokenBilan({ kompaniyaId, bytes: hisob, hujjat: kalit, sabab: `Ijro reestri: ${obyektNom}`, obyekt: obyektId }, ber);
-      if (r.ok !== true) toast(r.xabar, 'danger');
+        downloadBlob(p.bytes, p.faylNomi, 'application/pdf');
+      } else downloadBlob(x.bytes, x.faylNomi);
     } catch (e) { toast(e instanceof Error ? e.message : t('Fayl yaratilmadi'), 'danger'); }
     finally { setBand(null); }
   };
-  const tugma = (tur: 'xlsx' | 'pdf' | 'zip', nom: string) => {
-    const kalit = tur === 'zip' ? TOKEN_KALITI.toplam : TOKEN_KALITI.reestr;
-    return <button type="button" className="fz-btn min-h-[44px] flex-1" disabled={!kalit || !!band || !bor.length} aria-describedby="toplam-sabab" onClick={() => void yuklab(tur)}>{band === tur ? t('Tayyorlanmoqda…') : t(nom)}</button>;
-  };
+  const tugma = (tur: 'xlsx' | 'pdf' | 'zip', nom: string) => (
+    <button type="button" className="fz-btn min-h-[44px] flex-1" disabled={!!band || !bor.length} onClick={() => void yuklab(tur)}>{band === tur ? t('Tayyorlanmoqda…') : t(nom)}</button>
+  );
 
   return (
     <section className="rounded-md border border-border p-3" data-testid="toplam">
       <p className="mb-2 text-[13px]">{t('To‘plamga {n} ta hujjat va {m} ta fayl kiradi', { n: bor.length, m: fayllar })}.</p>
       <div className="flex flex-wrap gap-2">{tugma('xlsx', 'Reestr (Excel)')}{tugma('pdf', 'Reestr (PDF)')}{tugma('zip', 'To‘plam (ZIP)')}</div>
-      {(!TOKEN_KALITI.reestr || !TOKEN_KALITI.toplam) && <p id="toplam-sabab" className="mt-1 text-[12px] text-text-mute" data-testid="yuklash-sabab">{t(TOKEN_YOQ_SABAB)}</p>}
+      <p className="mt-1 text-[12px] text-text-mute" data-testid="toplam-bepul">{t('Bepul — token yechilmaydi.')}</p>
       <details className="mt-2">
         <summary className="flex min-h-[40px] cursor-pointer items-center text-[13px] underline">{t('Rasmiy reestr ko‘rinishi')}</summary>
         <div className="max-h-[60vh] overflow-auto" data-testid="rasmiy-reestr">
@@ -359,6 +380,8 @@ function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudra
               <tr key={y.kalit}><td>{i + 1}</td><td>{y.nom}</td><td>{raqamSana(y)}</td><td /><td>{primechanie(y)}</td></tr>
             ))}</tbody>
           </table>
+          {aktsiz.length > 0 && <div className="mt-2 text-[12px]" data-testid="reestr-aktsiz"><b>{AKTSIZ_SARLAVHA}</b>
+            <ul className="list-disc pl-5">{aktsiz.map((i) => <li key={i.qatorId}>{[i.kod, i.nom].filter(Boolean).join(' ')} — {hajmMatni(i.faktHajm)} {i.birlik ?? ''}</li>)}</ul></div>}
         </div>
       </details>
     </section>

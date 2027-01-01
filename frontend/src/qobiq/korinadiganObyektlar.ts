@@ -35,8 +35,8 @@ export function korinadiganlar(oz: readonly { id: number; nom: string }[], ulash
 
 /** `kid = null` — hech narsa o'qilmaydi. */
 export function useKorinadiganObyektlar(kid: number | null) {
-  const { obyektlar, yuklanmoqda } = useT2ObyektlarRoyxati(kid);
+  const { obyektlar, yuklanmoqda, xato: ozXato } = useT2ObyektlarRoyxati(kid);
   const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
   const u = useUlashilgan(kid, ozIdlar);
-  return { obyektlar: korinadiganlar(kid == null ? [] : obyektlar, u.royxat), ozObyektlar: obyektlar, yuklanmoqda: kid != null && (yuklanmoqda || u.yuklanmoqda), xato: u.xato };
+  return { obyektlar: korinadiganlar(kid == null ? [] : obyektlar, u.royxat), ozObyektlar: obyektlar, yuklanmoqda: kid != null && (yuklanmoqda || u.yuklanmoqda), xato: u.xato, ozXato };
 }

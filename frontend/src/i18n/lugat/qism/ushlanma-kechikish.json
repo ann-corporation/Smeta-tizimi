@@ -1,0 +1,314 @@
+{
+ "tasdiqlangan akt yo‘q": {
+  "ru": "нет утверждённого акта",
+  "en": "no approved act"
+ },
+ "noma‘lum: ba‘zi akt summasi topilmadi": {
+  "ru": "неизвестно: не найдена сумма части актов",
+  "en": "unknown: some act amounts are missing"
+ },
+ "noma‘lum: qaytarish sanasi yo‘q": {
+  "ru": "неизвестно: нет даты возврата",
+  "en": "unknown: no release date"
+ },
+ "avans to‘lovi yo‘q": {
+  "ru": "авансовых платежей нет",
+  "en": "no advance payments"
+ },
+ "sub shartnomada hisoblanmaydi": {
+  "ru": "по субподрядному договору не рассчитывается",
+  "en": "not calculated for a subcontract"
+ },
+ "Ushlanma, %": {
+  "ru": "Удержание, %",
+  "en": "Retention, %"
+ },
+ "Avans zachoti, %": {
+  "ru": "Зачёт аванса, %",
+  "en": "Advance offset, %"
+ },
+ "Kafolat muddati, oy": {
+  "ru": "Гарантийный срок, мес.",
+  "en": "Warranty period, months"
+ },
+ "Ushlanma nimadan olinadi": {
+  "ru": "От чего берётся удержание",
+  "en": "Retention is taken from"
+ },
+ "ushlanmaydi": {
+  "ru": "не удерживается",
+  "en": "not retained"
+ },
+ "akt summasi noma‘lum": {
+  "ru": "сумма акта неизвестна",
+  "en": "act amount unknown"
+ },
+ "ushlab turilibdi": {
+  "ru": "удерживается",
+  "en": "being held"
+ },
+ "qaytarish vaqti kelgan": {
+  "ru": "срок возврата наступил",
+  "en": "due for release"
+ },
+ "Shartnoma shu orada o‘zgargan — yangilandi, qayta tekshirib saqlang.": {
+  "ru": "Договор за это время изменился — данные обновлены, проверьте и сохраните снова.",
+  "en": "The contract changed meanwhile — data refreshed, check and save again."
+ },
+ "Bu qism serverda hali yoqilmagan.": {
+  "ru": "Эта часть на сервере ещё не включена.",
+  "en": "This part is not enabled on the server yet."
+ },
+ "Yakuniy qabul sanasi kelajakda bo‘lishi mumkin emas.": {
+  "ru": "Дата окончательной приёмки не может быть в будущем.",
+  "en": "The final acceptance date cannot be in the future."
+ },
+ "Yakuniy qabul sanasini kiriting.": {
+  "ru": "Укажите дату окончательной приёмки.",
+  "en": "Enter the final acceptance date."
+ },
+ "Hujjat asosini yozing (dalolatnoma raqami va sanasi).": {
+  "ru": "Укажите документ-основание (номер и дату акта).",
+  "en": "Enter the supporting document (act number and date)."
+ },
+ "O‘zgartirish sababini yozing.": {
+  "ru": "Укажите причину изменения.",
+  "en": "Enter the reason for the change."
+ },
+ "Shartnoma topilmadi yoki bekor qilingan.": {
+  "ru": "Договор не найден или отменён.",
+  "en": "The contract was not found or is cancelled."
+ },
+ "Ushlanma va avans hisobi": {
+  "ru": "Расчёт удержания и аванса",
+  "en": "Retention and advance figures"
+ },
+ "server hisobi": {
+  "ru": "расчёт сервера",
+  "en": "calculated by the server"
+ },
+ "Ushlangan jami": {
+  "ru": "Всего удержано",
+  "en": "Total retained"
+ },
+ "Shundan qaytarish vaqti kelgan": {
+  "ru": "Из них срок возврата наступил",
+  "en": "Of which due for release"
+ },
+ "Berilgan avans": {
+  "ru": "Выданный аванс",
+  "en": "Advance paid"
+ },
+ "Zachot qilingan avans": {
+  "ru": "Зачтённый аванс",
+  "en": "Advance offset so far"
+ },
+ "{n} ta aktda ushlanma summasi noma‘lum — jami shuning uchun ko‘rsatilmadi.": {
+  "ru": "По {n} акт. сумма удержания неизвестна — поэтому итог не показан.",
+  "en": "Retention is unknown for {n} act(s), so no total is shown."
+ },
+ "Ushlanma haqiqatda qaytarilgani alohida yozilmaydi: bu yerda faqat qaytarish vaqti kelgani ko‘rinadi.": {
+  "ru": "Фактический возврат удержания отдельно не записывается: здесь видно только, что срок возврата наступил.",
+  "en": "Actual release payments are not recorded separately: this only shows that the release date has come."
+ },
+ "Aktlar bo‘yicha": {
+  "ru": "По актам",
+  "en": "By act"
+ },
+ "yozilmagan": {
+  "ru": "не записано",
+  "en": "not recorded"
+ },
+ "{nom}: qiymat noto‘g‘ri": {
+  "ru": "{nom}: неверное значение",
+  "en": "{nom}: invalid value"
+ },
+ "To‘lov shartlari saqlandi": {
+  "ru": "Условия оплаты сохранены",
+  "en": "Payment terms saved"
+ },
+ "Yakuniy qabul sanasi bekor qilindi": {
+  "ru": "Дата окончательной приёмки отменена",
+  "en": "Final acceptance date removed"
+ },
+ "Yakuniy qabul sanasi saqlandi": {
+  "ru": "Дата окончательной приёмки сохранена",
+  "en": "Final acceptance date saved"
+ },
+ "Yakuniy qabul sanasi o‘zgartirildi": {
+  "ru": "Изменена дата окончательной приёмки",
+  "en": "Final acceptance date changed"
+ },
+ "Diqqat: yakuniy qabul sanasi shartnoma sanasidan oldin. Sanani tekshiring.": {
+  "ru": "Внимание: дата окончательной приёмки раньше даты договора. Проверьте дату.",
+  "en": "Warning: the final acceptance date is before the contract date. Check the date."
+ },
+ "Ushlanma, avans zachoti va yakuniy qabul": {
+  "ru": "Удержание, зачёт аванса и окончательная приёмка",
+  "en": "Retention, advance offset and final acceptance"
+ },
+ "Shartnoma shartlari": {
+  "ru": "Условия договора",
+  "en": "Contract terms"
+ },
+ "Shartnoma shartlari o‘qilmadi": {
+  "ru": "Условия договора не прочитаны",
+  "en": "Contract terms could not be read"
+ },
+ "Standart (tanlanmagan)": {
+  "ru": "Стандарт (не выбрано)",
+  "en": "Default (not chosen)"
+ },
+ "F-3 summasi (QQS bilan)": {
+  "ru": "Сумма Ф-3 (с НДС)",
+  "en": "F-3 amount (incl. VAT)"
+ },
+ "F-2 ustamali (QQS siz)": {
+  "ru": "Ф-2 с накрутками (без НДС)",
+  "en": "F-2 with markups (excl. VAT)"
+ },
+ "Bo‘sh maydon — belgilanmagan. 0 — shartnomada ushlanma yoki zachot yo‘qligi aniq bo‘lsa yoziladi.": {
+  "ru": "Пустое поле — не задано. 0 пишется, только если по договору удержания или зачёта точно нет.",
+  "en": "Empty means not set. Enter 0 only if the contract clearly has no retention or offset."
+ },
+ "Shartlarni saqlash": {
+  "ru": "Сохранить условия",
+  "en": "Save terms"
+ },
+ "Hisob ko‘rsatilmadi": {
+  "ru": "Расчёт не показан",
+  "en": "Figures not shown"
+ },
+ "Bu shartnoma to‘lov zanjirida yo‘q (faol emas yoki to‘lov yo‘nalishi belgilanmagan).": {
+  "ru": "Этого договора нет в платёжной цепочке (не активен или не задано направление оплаты).",
+  "en": "This contract is not in the payment chain (inactive or no payment direction)."
+ },
+ "Yakuniy qabul": {
+  "ru": "Окончательная приёмка",
+  "en": "Final acceptance"
+ },
+ "Yakuniy qabul sanasi": {
+  "ru": "Дата окончательной приёмки",
+  "en": "Final acceptance date"
+ },
+ "Hujjat asosi": {
+  "ru": "Документ-основание",
+  "en": "Supporting document"
+ },
+ "Kafolat tugashi": {
+  "ru": "Окончание гарантии",
+  "en": "Warranty end"
+ },
+ "noma‘lum: qabul sanasi yo‘q": {
+  "ru": "неизвестно: нет даты приёмки",
+  "en": "unknown: no acceptance date"
+ },
+ "noma‘lum: kafolat muddati belgilanmagan": {
+  "ru": "неизвестно: гарантийный срок не задан",
+  "en": "unknown: warranty period not set"
+ },
+ "davom etmoqda": {
+  "ru": "действует",
+  "en": "in force"
+ },
+ "Obyekt bo‘yicha qabul sanasi": {
+  "ru": "Дата приёмки по объекту",
+  "en": "Acceptance date on the object"
+ },
+ "Sanani tuzatish": {
+  "ru": "Исправить дату",
+  "en": "Correct the date"
+ },
+ "Hujjat asosi (dalolatnoma raqami va sanasi)": {
+  "ru": "Документ-основание (номер и дата акта)",
+  "en": "Supporting document (act number and date)"
+ },
+ "Qabul sanasini saqlash": {
+  "ru": "Сохранить дату приёмки",
+  "en": "Save acceptance date"
+ },
+ "Sanani olib tashlash": {
+  "ru": "Убрать дату",
+  "en": "Remove the date"
+ },
+ "{soat} soat · {kun} kun": {
+  "ru": "{soat} ч · {kun} дн.",
+  "en": "{soat} h · {kun} days"
+ },
+ "Yozilgan to‘xtalish": {
+  "ru": "Записанный простой",
+  "en": "Recorded stoppage"
+ },
+ "sabab yozilmagan": {
+  "ru": "причина не записана",
+  "en": "no reason recorded"
+ },
+ "Shu davrda obyekt bo‘yicha, ishga bog‘lanmagan: {soat} soat · {kun} kun. Bu ishga tegishli ekani yozilmagan.": {
+  "ru": "За этот период по объекту, без привязки к работе: {soat} ч · {kun} дн. Относится ли это к данной работе — не записано.",
+  "en": "On the object in this period, not linked to a work: {soat} h · {kun} days. Whether it concerns this work is not recorded."
+ },
+ "Davrning eski qismi o‘qilmadi — u yerda yozuv bo‘lishi mumkin.": {
+  "ru": "Старая часть периода не прочитана — там могут быть записи.",
+  "en": "The older part of the period was not read — it may contain records."
+ },
+ "To‘xtalish yozish": {
+  "ru": "Записать простой",
+  "en": "Record a stoppage"
+ },
+ "Xulosa nusxalandi (rus tilida) — xatga qo‘ying": {
+  "ru": "Сводка скопирована (на русском) — вставьте в письмо",
+  "en": "Summary copied (in Russian) — paste it into the letter"
+ },
+ "Nusxa olib bo‘lmadi": {
+  "ru": "Не удалось скопировать",
+  "en": "Could not copy"
+ },
+ "Kechikish sabablari (yozilgan to‘xtalishlar)": {
+  "ru": "Причины отставания (записанные простои)",
+  "en": "Reasons for delay (recorded stoppages)"
+ },
+ "To‘xtalish yozuvlari bu bazada hali yoqilmagan.": {
+  "ru": "Записи о простоях в этой базе ещё не включены.",
+  "en": "Stoppage records are not enabled in this database yet."
+ },
+ "Yozilgan soatlar kechikishni to‘liq tushuntirmasligi mumkin: kechikkan kun va yozilgan to‘xtalish yonma-yon ko‘rsatiladi.": {
+  "ru": "Записанные часы могут не полностью объяснять отставание: дни отставания и записанные простои показаны рядом.",
+  "en": "Recorded hours may not fully explain the delay: days late and recorded stoppages are shown side by side."
+ },
+ "Davr bo‘yicha xulosa": {
+  "ru": "Сводка за период",
+  "en": "Summary for the period"
+ },
+ "Da‘vo xati uchun nusxa": {
+  "ru": "Скопировать для претензии",
+  "en": "Copy for a claim letter"
+ },
+ "Davr noto‘g‘ri: boshlanish tugashdan keyin.": {
+  "ru": "Неверный период: начало позже конца.",
+  "en": "Invalid period: the start is after the end."
+ },
+ "Bu davrda to‘xtalish yozilmagan.": {
+  "ru": "За этот период простои не записаны.",
+  "en": "No stoppages recorded in this period."
+ },
+ "{sana} dan oldingi yozuvlar o‘qilmadi va xulosaga kirmagan.": {
+  "ru": "Записи ранее {sana} не прочитаны и в сводку не вошли.",
+  "en": "Records before {sana} were not read and are not in the summary."
+ },
+ "To‘xtalishlar qaysi ishga bog‘langani o‘qilmadi — ishlar bo‘yicha ko‘rsatilmadi. «Yangilash» ni bosing.": {
+  "ru": "Привязка простоев к работам не прочитана — по работам не показано. Нажмите «Обновить».",
+  "en": "Links between stoppages and works could not be read, so the breakdown by work is hidden. Press Refresh."
+ },
+ "Grafik bo‘yicha kechikayotgan ish yo‘q.": {
+  "ru": "Отстающих от графика работ нет.",
+  "en": "No works are behind schedule."
+ },
+ "{n} ta kechikayotgan ishda sabab yozilmagan": {
+  "ru": "По {n} отстающим работам причина не записана",
+  "en": "{n} late works have no recorded reason"
+ },
+ "Ushlanma, avans zachoti va yakuniy qabul sanasi shartnoma bo‘yicha: yuqorida shartnomani tanlang.": {
+  "ru": "Удержание, зачёт аванса и дата окончательной приёмки — по договору: выберите договор выше.",
+  "en": "Retention, advance offset and final acceptance are per contract: choose a contract above."
+ }
+}

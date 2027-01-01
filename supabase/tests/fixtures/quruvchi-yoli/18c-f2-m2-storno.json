@@ -8,46 +8,80 @@
         {
           "qator_id": 15,
           "certified_quantity": 3,
-          "certified_unit_price": 1760000,
-          "certified_amount": 5280000
+          "price_intentionally_absent": true
+        },
+        {
+          "qator_id": 16,
+          "certified_quantity": 3.06,
+          "certified_unit_price": 500000,
+          "certified_amount": 1530000
+        },
+        {
+          "qator_id": 17,
+          "certified_quantity": 0.3,
+          "certified_unit_price": 12000000,
+          "certified_amount": 3600000
+        },
+        {
+          "qator_id": 18,
+          "certified_quantity": 15,
+          "certified_unit_price": 10000,
+          "certified_amount": 150000
+        },
+        {
+          "qator_id": 24,
+          "certified_quantity": 6,
+          "certified_unit_price": 80000,
+          "certified_amount": 480000
         },
         {
           "qator_id": 20,
           "certified_quantity": -2,
-          "certified_unit_price": 1000000,
-          "certified_amount": -2000000,
-          "manba_akt_qator_id": 7,
+          "price_intentionally_absent": true,
+          "manba_akt_qator_id": 8,
           "raw_snapshot": {
             "source": "storno",
-            "stornoOf": 5
+            "stornoOf": 3
           },
-          "izoh": "storno: 2 m2 ortiqcha yozilgan"
+          "izoh": "storno: ortiqcha yozilgan"
+        },
+        {
+          "qator_id": 21,
+          "certified_quantity": -1,
+          "certified_unit_price": 2000000,
+          "certified_amount": -2000000,
+          "manba_akt_qator_id": 9,
+          "raw_snapshot": {
+            "source": "storno",
+            "stornoOf": 3
+          },
+          "izoh": "storno: ortiqcha yozilgan"
         }
       ]
     },
     "p_actor_id": 4,
     "p_raqam": "F2-12",
-    "p_operation_id": "00000000-0000-4000-8000-480800000071",
+    "p_operation_id": "00000000-0000-4000-8000-480800000069",
     "p_manba": "sinov"
   },
   "v": {
     "ok": true,
     "oy": "2026-12",
     "tur": "f2",
-    "izoh": "Barcha qator narxlangan, ogohlantirish yo'q.",
-    "jami": 3280000,
+    "izoh": "2 qatorda narx yo'q — JAMI TO'LIQ EMAS.",
+    "jami": 3760000,
     "holat": "qoralama",
-    "toliq": true,
-    "akt_id": 9,
+    "toliq": false,
+    "akt_id": 6,
     "podval": {
       "bor": false,
       "xabar": "Obyektning smeta podvali topilmadi: nakrutka foizlari shartnoma/kompaniya/standart bo'yicha hisoblanadi.",
       "ogohlantirish": "SMETA_PODVALI_YOQ"
     },
     "takror": false,
-    "narxsiz": 0,
+    "narxsiz": 2,
     "contract": "CERTIFIED_F2_V2",
-    "qator_soni": 2,
+    "qator_soni": 7,
     "revision_id": 1,
     "ogohlantirish": null,
     "ogohlantirish_soni": 0,

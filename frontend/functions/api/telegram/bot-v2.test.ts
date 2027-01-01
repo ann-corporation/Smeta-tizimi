@@ -18,6 +18,7 @@ import { holatTozalaTest } from '../../_shared/telegram-holat';
 import { onRequestPost as kunlik } from './kunlik';
 import { bogliqlik } from '../bildirishnoma-yetkaz';
 import { updateIshla } from './webhook';
+import ogohNamuna from '../../../src/lib/korrektirovka/ogoh-namuna.json';
 import { PERMISSIONS } from '../../../src/lib/company-authorization/effective-authorization';
 
 const TOKEN = '123456789:AAFakeSinovTokenFakeSinovToken_abc';
@@ -376,6 +377,17 @@ describe('callback: hujjat tasdiqi — bog‘lanish + ruxsat SERVERDA', () => {
     expect(t).toContain('Obyekt: Fast Food 1-etaj'); expect(t).toContain('Sana: 2026-10-31'); expect(t).toContain('Jami: 1 234 567,5');
     const d = c.tg[1].yuk.reply_markup.inline_keyboard[0].map((x: any) => x.callback_data);
     expect(d).toEqual(['tqy:5:1-1', 'tqn:5']); d.forEach((x: string) => expect(x.length).toBeLessThanOrEqual(64));
+  });
+  const f2Akt = () => satrlar([{ id: 11, raqam: 'F2-04', oy: '2026-10-31', tur: 'f2', hujjat_jami: 1234567.5, obyekt_id: 79, kompaniya_id: 17 }]);
+  it('F-2: tasdiq so‘rovida F-2 sahifasidagi ogohlantirish to‘liq (haqiqiy middleware → sb → matn), «Ha» tugmasi joyida', async () => {
+    const c = net(asos({ ...qaror(), ...hujjatOqish(), t2_akt: f2Akt, t2_f2_ogoh_v1: () => ogohNamuna.natija }));
+    expect(await updateIshla(ENV, cb('tq:5') as never)).toBe('cb:tasdiq_sorov');
+    const u = c.urls.filter((x) => x.includes('/rpc/t2_f2_ogoh_v1')); expect(u).toHaveLength(1); expect(Object.fromEntries(new URL(u[0]).searchParams)).toEqual({ p_actor_id: String(UID), p_kompaniya_id: '17', p_obyekt_id: '79', p_akt_id: '11' });
+    const t = c.tg[1].yuk.text as string;
+    for (const o of ogohNamuna.matnlar.uz.ogohlar) for (const x of [o.sarlavha, o.matn, o.qadam, ...o.qismlar, ...(o.manba ? [o.manba] : [])]) expect(t).toContain(x);
+    expect(t).toContain('Bu qaror qaytarilmaydi.'); expect(JSON.stringify(c.tg[1].yuk.reply_markup)).toContain('tqy:5:1-1');
+    const y = net(asos({ ...qaror(), ...hujjatOqish(), t2_akt: f2Akt }));   // bazada hali yoqilmagan (404): xabar eskicha
+    await updateIshla(ENV, cb('tq:5') as never); expect(y.rpc).toContain('t2_f2_ogoh_v1'); expect(y.tg[1].yuk.text).not.toMatch(/⚠️|tekshirilmadi/); expect(JSON.stringify(y.tg[1].yuk.reply_markup)).toContain('tqy:5:1-1');
   });
   it('tafsilot manbasi yo‘q (akt o‘qilmadi) — noma’lum maydonlar «—» (0 emas)', async () => {
     const c = net(asos({ ...qaror(), ...hujjatOqish(tafsilot({ manba_jadval: null, manba_id: null, obyekt_id: null })) }));

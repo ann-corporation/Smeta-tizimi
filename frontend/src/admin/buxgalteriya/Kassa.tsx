@@ -5,16 +5,14 @@ import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { yangiOperationId } from '../../api/supabase';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
-import { hujjatTokenBilan } from '../../lib/token-hujjat';
-import { diskJoy } from '../../lib/disk-joy';
-import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { buxKassaBekor, buxKassaKitobOl, buxKassaYoz, buxKontragentOl, buxTolovOl, buxXato, type BuxDavr, type BuxHisob, type BuxKontragent, type BuxShartnoma, type KassaKitob } from '../../api/t2-bux-hisob';
 import { davrYopiqMi, kassaTaraflari, summagaMos } from '../../lib/buxgalteriya/pul-tekshir';
-import { kassaOrderHujjat } from '../../lib/buxgalteriya/eksport';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { KassaKorinishi } from './KassaKorinishi';
+import { KassaKunlar } from './KassaKunlar';
+import { kassaOrderChop } from './kassaChop';
 import { mavjudYozuvlar, yozTasdiqBilan, type Mavjud } from './yozTasdiqBilan';
 import { MavjudYozuvlar } from './MavjudYozuvlar';
 import { kassaYetmaydiMatni, pulSon } from '../../lib/buxgalteriya/pul';
@@ -109,11 +107,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi, davrlar
     if (!r.ok) { setXato(kassaYetmaydiMatni(r) ?? buxXato(r)); return; }
     toast(t('Order bekor qilindi (storno)'), 'ok'); void yukla(); onOzgardi();
   };
-  const chop = async (o: KassaKitob['orderlar'][number]) => {
-    const { bytes, faylNomi } = kassaOrderHujjat({ kompaniya: (joriy as { nom?: string } | null | undefined)?.nom ?? null, order: o, kassaHisob: d?.kassa_hisob ?? '5010' });
-    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'KASSA_ORDER', disk: diskJoy({ tur: 'kassa_order', kompaniyaId: kid, qism: `--`, qismNom: ` №/`, faylNomi }), sabab: `Кассовый ордер ${o.tur} № ${o.raqam}/${o.yil}` }, () => downloadBlob(bytes, faylNomi));
-    toast(r.ok ? (r.xabar || t('Order yuklandi')) : r.xabar, r.ok ? 'ok' : 'danger');
-  };
+  const chop = (o: KassaKitob['orderlar'][number]) => kassaOrderChop({ kid, kompaniya: (joriy as { nom?: string } | null | undefined)?.nom ?? null, order: o, kassaHisob: d?.kassa_hisob ?? '5010', diskka: true });
   const faol = hisoblar.filter((h) => h.faol && h.kod !== (d?.kassa_hisob ?? '5010'));
   return (
     <div className="space-y-3">
@@ -151,15 +145,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi, davrlar
       {d && (
         <>
           <p className="text-[12px] text-text-mute">{t('Kassa hisobi')} {d.kassa_hisob}; {t('davr boshida')}: <Son v={d.ochilish} /> · {t('davr oxirida')}: <Son v={d.yopilish} qalin /></p>
-          <div className="max-h-[70vh] overflow-auto">
-            <table className="w-full min-w-[520px] text-[12.5px]" aria-label={t('Kunlik kassa kitobi')}>
-              <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute"><th className={th}>{t('Sana')}</th><th className={`${th} text-right`}>{t('Kirim')}</th><th className={`${th} text-right`}>{t('Chiqim')}</th><th className={`${th} text-right`}>{t('Qoldiq')}</th></tr></thead>
-              <tbody>
-                {d.kunlar.length === 0 && <tr><td colSpan={4} className="px-2 py-4 text-center text-text-mute">{t('Bu davrda kassa harakati yo‘q.')}</td></tr>}
-                {d.kunlar.map((k) => <tr key={k.sana} className="border-t border-border/50"><td className={td}>{ddmmyyyy(k.sana)}</td><td className={`${td} text-right`}><Son v={k.kirim} /></td><td className={`${td} text-right`}><Son v={k.chiqim} /></td><td className={`${td} text-right`}><Son v={k.qoldiq} /></td></tr>)}
-              </tbody>
-            </table>
-          </div>
+          <KassaKunlar kunlar={d.kunlar} />
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[700px] text-[12.5px]" aria-label={t('Kassa orderlari')}>
               <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute"><th className={th}>{t('Order')}</th><th className={th}>{t('Sana')}</th><th className={th}>{t('Qarshi hisob')}</th><th className={th}>{t('Asos')}</th><th className={`${th} text-right`}>{t('Summa')}</th><th className={th} /></tr></thead>

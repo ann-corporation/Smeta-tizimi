@@ -24,10 +24,10 @@ import uz.anncorp.smeta.core.data.RegistryAct
 import uz.anncorp.smeta.core.data.RegistryFilter
 import uz.anncorp.smeta.core.data.RegistryRow
 import uz.anncorp.smeta.core.data.buildRegistry
+import uz.anncorp.smeta.core.data.fetchRegistry
 import uz.anncorp.smeta.core.data.f2MonthLabel
 import uz.anncorp.smeta.core.data.filterRegistry
 import uz.anncorp.smeta.core.data.parseRegistry
-import uz.anncorp.smeta.core.data.registryRequest
 import uz.anncorp.smeta.core.data.registryTotals
 
 /**
@@ -37,7 +37,7 @@ import uz.anncorp.smeta.core.data.registryTotals
  * approved and exported to Excel / PDF.
  */
 internal suspend fun loadRegistry(c: Ctx): Loaded<List<RegistryAct>> =
-    c.sv.read("f2reestr:${c.place.companyId}", { c.sv.api.bff("/api/sb", "POST", registryRequest(c.place.companyId)) }, ::parseRegistry)
+    c.sv.read("f2reestr:${c.place.companyId}", { fetchRegistry(c.sv.api, c.place.companyId) }, ::parseRegistry)
 
 internal fun registryFilterLabel(f: RegistryFilter): String = when (f) {
     RegistryFilter.ALL -> "Hammasi"

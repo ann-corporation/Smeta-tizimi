@@ -2,7 +2,7 @@
  * Quruvchi yo'li: SERVER javobi (PGlite'da haqiqiy RPC dan olingan fixture) <-> MIJOZ mapperi.
  * Fixture: supabase/tests/fixtures/quruvchi-yoli/*.json (supabase/tests/quruvchi-yoli-pglite.mjs yozadi; sintetik ma'lumot).
  * Bu test fixture ni mijozning HAQIQIY kodidan (t2-nakopitelniy.ts, nakopitelniy-svod.ts, t2-akt-lifecycle.ts) o'tkazadi.
- * Server va mijoz shakli farqlari docs/QURUVCHI_YOLI_SINOV.md da; bu yerda ular joriy holat sifatida qayd etilgan (regressiya belgisi).
+ * Fixture ni yangilash: SINOV_FIXTURE_YOZ=1. Natija va hujjat: docs/QURUVCHI_YOLI_SINOV.md.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -44,15 +44,13 @@ describe('nakopitelniy (t2_nakopitelniy_v2 -> t2NakopitelniyToliq)', () => {
     expect(v.jami.smeta_summa_nomalum).toBeGreaterThan(0);
   });
 
-  it('MA\'LUM FARQ (hujjat Q-N1): davrlar[].davr_muhr serverda boolean, mijoz turi string|null', () => {
-    const d = fx('15a-nakopitelniy-m1').v.davrlar[0];
-    expect(typeof d.davr_muhr).toBe('boolean'); // mijoz: davr_muhr: string | null (t2-nakopitelniy.ts:56)
+  it('davrlar[].davr_muhr — boolean (mijoz turi ham boolean | null)', () => {
+    expect(fx('15a-nakopitelniy-m1').v.davrlar[0].davr_muhr).toBe(false);
   });
 
-  it('MA\'LUM FARQ (hujjat Q-N2): baza yo\'q obyektda jami.baseline_summa = 0 (null emas), variance = butun jami', () => {
+  it('smeta narxida yozilgan F-2: baza summasi = tasdiqlangan jami, narx farqi 0; narxi noma\'lum material soni ochiq', () => {
     const j = fx('15a-nakopitelniy-m1').v.jami;
-    expect(j.baseline_summa).toBe(0);
-    expect(j.narx_variance_summa).toBe(j.jami_tasdiqlangan_summa);
+    expect([j.baseline_summa, j.narx_variance_summa, j.f2_summa_nomalum]).toEqual([22560000, 0, 1]);
   });
 
   it('F-2 bekordan keyin jami aynan 22 560 000 ga qaytadi (storno/bekor to\'liq qaytarish)', () => {
@@ -78,11 +76,10 @@ describe('shartnoma svodi (t2_shartnoma_svod_v1 -> shartnomaSvodOl + shartnomaSv
     expect(sv.yakuniy).toBe(-tiyin(10000000));    // ishlanmagan avans (F3 sotuv yo'q)
   });
 
-  it('MA\'LUM FARQ (hujjat Q-S1): F3 bajarilgan_f2_summa svodda 0, yaratish javobida 22 560 000', () => {
-    const svod = fx('17c-shartnoma-svod').v.shartnomalar[0].f3[0];
+  it('Forma-3 bajarilgan F-2 summasi: yaratish javobi va svod bir xil, 22 560 000', () => {
     const yarat = fx('16a-forma3-yarat').v;
-    expect(yarat.bajarilgan_f2_summa).toBe(22560000);
-    expect(svod.bajarilgan_f2_summa).toBe(0);
+    expect([yarat.bajarilgan_f2_summa, yarat.f2_summa_nomalum]).toEqual([22560000, 1]); // Qoplama narxsiz
+    expect(fx('17c-shartnoma-svod').v.shartnomalar[0].f3[0].bajarilgan_f2_summa).toBe(22560000);
   });
 });
 
@@ -104,13 +101,13 @@ describe('F-2 hayot sikli (t2_akt_lifecycle_transition_v1 -> t2AktLifecycleTrans
 });
 
 describe('F-2 yaratish (t2_akt_yarat_v2 -> AktNatija)', () => {
-  it('muvaffaqiyatli javob AktNatija maydonlariga mos (jami number, toliq boolean, narxsiz number)', () => {
+  it('muvaffaqiyatli javob AktNatija maydonlariga mos (narxi noma\'lum qator bor: toliq=false, soni aytiladi)', () => {
     const v = fx('12a-f2-yarat').v;
     expect(v.ok).toBe(true);
     expect(typeof v.akt_id).toBe('number');
     expect(v.jami).toBe(22560000);
-    expect(v.toliq).toBe(true);
-    expect(v.narxsiz).toBe(0);
+    expect(v.toliq).toBe(false);
+    expect(v.narxsiz).toBeGreaterThan(0);
     expect(typeof v.podval?.bor).toBe('boolean');
   });
 
@@ -121,18 +118,15 @@ describe('F-2 yaratish (t2_akt_yarat_v2 -> AktNatija)', () => {
     expect(typeof v.xabar).toBe('string');
   });
 
-  it('MA\'LUM FARQ (hujjat Q-F1): bir xil operation_id bilan takror yuborish takror:true emas, F2_OY_QATOR_TAKROR qaytaradi', () => {
+  it('bir xil operation_id bilan takror yuborish o\'sha aktni qaytaradi (takror: true)', () => {
     const v = fx('12a2-f2-takror').v;
-    expect(v.ok).toBe(false);
-    expect(v.code).toBe('F2_OY_QATOR_TAKROR');
+    expect([v.ok, v.takror, v.akt_id]).toEqual([true, true, fx('12a-f2-yarat').v.akt_id]);
   });
 });
 
 describe('AOSR xato javobi (t2_aosr_yoz_v2)', () => {
-  it('MA\'LUM FARQ (hujjat Q-A1): ok:false javobida code yo\'q, faqat error matni', () => {
+  it('ok:false javobida barqaror code bor', () => {
     const v = fx('11b-aosr-xato').v;
-    expect(v.ok).toBe(false);
-    expect(v.code).toBeUndefined();
-    expect(typeof v.error).toBe('string');
+    expect([v.ok, v.code, typeof v.error]).toEqual([false, 'TUR_NOTOGRI', 'string']);
   });
 });
