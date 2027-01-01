@@ -7,10 +7,11 @@
 import { kodKalit } from '../smeta-ai/resurs-kalit';
 import { unitKey } from '../smeta-studio/resource-match';
 import { narxBirlikKoef } from '../smeta-ai/narx-birlik';
+import { nomBoshqami } from '../smeta-royxat/nom-zidligi';
 import { fmtBirlik, fmtSon, sonOqi } from './format';
 import type { FaylFaktlari, IshFakt, NormaNatija, Qamrov, Topilma } from './turlar';
 
-export interface NormaIsh { id: string; kod: string; /** Katalog o'lchov bazasi: 100 → «100 м3»; null — noma'lum. */ scale: number | null; baza: string | null }
+export interface NormaIsh { id: string; kod: string; /** Katalogdagi ish nomi; berilmasa — nom solishtirilmaydi. */ nom?: string | null; /** Katalog o'lchov bazasi: 100 → «100 м3»; null — noma'lum. */ scale: number | null; baza: string | null }
 export interface SarfQator { kodlar: string[]; nom: string | null; norma: number | null; /** Katalogdagi resurs birligi (м3, т, кг …); noma'lum — null. */ birlik?: string | null }
 export interface NormaManba {
   /** Kanonik kod bo'yicha ishlar (0 — yo'q, >1 — kod ikki ma'noli). */
@@ -61,7 +62,7 @@ export interface NormaOpsiya { signal?: AbortSignal; progress?: (tayyor: number,
 
 export async function normaTekshir(f: FaylFaktlari, m: NormaManba, o: NormaOpsiya = {}): Promise<NormaNatija> {
   const topilmalar: Topilma[] = [];
-  const ish = new Sanoq(), birlik = new Sanoq(), sarf = new Sanoq();
+  const ish = new Sanoq(), nom = new Sanoq(), birlik = new Sanoq(), sarf = new Sanoq();
   let xato: string | null = null;
   let n = 0;
   const topilma = (t: Omit<Topilma, 'id' | 'tur'>): void => { topilmalar.push({ ...t, id: `nr${n++}`, tur: 'norma' }); };
@@ -85,6 +86,13 @@ export async function normaTekshir(f: FaylFaktlari, m: NormaManba, o: NormaOpsiy
   let tayyor = 0;
   for (const { i, w } of moslar) {
     if (o.signal?.aborted) break;
+    // 0) nom. Shifr topildi, lekin norma boshqa ish haqida bo'lishi mumkin: ikkala nom yonma-yon ko'rsatiladi. «Farq», «xato» emas (аналог qonuniy).
+    const boshqa = w.nom ? nomBoshqami(i.nom, w.nom) : null;
+    if (boshqa == null) nom.yoq(!w.nom ? 'katalog_nom_yoq' : /\p{L}{3}/u.test(i.nom) ? 'nom_solishtirilmadi' : 'ish_nomi_yoq');
+    else {
+      nom.ok();
+      if (boshqa) topilma({ kichik: 'norma_nom', varaq: i.varaq, qator: i.qator, kod: i.shifr, nom: i.nom, fayl: i.nom, solishtirilgan: w.nom!, koef: null, pul: null });
+    }
     const fb = birlikAjrat(i.birlik);
     const katMatn = w.baza && w.scale != null ? `${w.scale} ${w.baza}` : null;
     // 1) birlik. Bir o'lchovli birliklar (100 м3 ↔ 1000 м3, т ↔ кг) — mavjud yagona birlik o'tkazgichi (`narxBirlikKoef`); koef = narx omili.
@@ -174,5 +182,5 @@ export async function normaTekshir(f: FaylFaktlari, m: NormaManba, o: NormaOpsiy
     }
     if (++tayyor % 25 === 0) { o.progress?.(tayyor, moslar.length); await new Promise<void>((r) => setTimeout(r, 0)); }
   }  o.progress?.(moslar.length, moslar.length);
-  return { topilmalar, ish: ish.qamrov(), birlik: birlik.qamrov(), sarf: sarf.qamrov(), xato };
+  return { topilmalar, ish: ish.qamrov(), nom: nom.qamrov(), birlik: birlik.qamrov(), sarf: sarf.qamrov(), xato };
 }

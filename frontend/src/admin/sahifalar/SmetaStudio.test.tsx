@@ -452,3 +452,14 @@ it('katalog yuklanayotganda yozilgan AI xabari katalog tayyor bo‘lgach yo‘qo
  const after=screen.getByLabelText('Smetachiga xabar') as HTMLTextAreaElement;
  expect(after.value).toBe('yuborilmagan qoralama');
 });
+
+it('ishlar ro‘yxati oynasi Studio tugmasidan ochiladi va AI’siz ishlaydi', async () => {
+  companyScope.id=7;
+  render(<SmetaStudio/>);
+  await screen.findByText('Shu qurilmada saqlandi', undefined, { timeout: 15000 });
+  fireEvent.click(screen.getByRole('button', { name: 'Ishlar ro‘yxatini yuklash' }));
+  const oyna = await screen.findByRole('dialog', { name: 'Ishlar ro‘yxatini smetaga aylantirish' }, { timeout: 15000 });
+  expect(await within(oyna).findByLabelText('Ishlar ro‘yxati fayli', undefined, { timeout: 8000 })).toBeTruthy();
+  fireEvent.click(within(oyna).getByRole('button', { name: 'Yopish' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ishlar ro‘yxatini smetaga aylantirish' })).toBeNull());
+});

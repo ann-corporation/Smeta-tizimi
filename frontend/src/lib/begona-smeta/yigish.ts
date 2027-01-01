@@ -6,7 +6,7 @@
 import { yaxlit2 } from '../hisob-yadro';
 import { JOY_CHEGARA, type FaylFaktlari, type NarxNatija, type NormaNatija, type Qamrov, type Topilma, type TopilmaTuri } from './turlar';
 
-export type QamrovKaliti = 'ish' | 'birlik' | 'sarf' | 'narx' | 'arifmetika';
+export type QamrovKaliti = 'ish' | 'nom' | 'birlik' | 'sarf' | 'narx' | 'arifmetika';
 
 export interface QamrovSatri extends Qamrov { kalit: QamrovKaliti }
 
@@ -31,6 +31,7 @@ function guruhKaliti(t: Topilma): string | null {
     case 'narx_topilmadi': return `${t.kichik}|${kod}|${t.nom}`;
     case 'norma_sarf': return `${t.kichik}|${kod}|${t.fayl}|${t.solishtirilgan}|${t.koef}`;
     case 'norma_kod_yoq': return `${t.kichik}|${kod}`;
+    case 'norma_nom': return `${t.kichik}|${kod}|${t.fayl}`;
     case 'norma_birlik': return `${t.kichik}|${kod}|${t.fayl}|${t.solishtirilgan}`;
     default: return null;
   }
@@ -68,6 +69,7 @@ export function natijaYig(fayl: FaylFaktlari, norma: NormaNatija | null, narx: N
   const tekshirilgan = a.qatorJami + a.ishJami + a.jamiJami + a.formulaJami;
   const qamrovlar: QamrovSatri[] = [
     { kalit: 'ish', ...(norma?.ish ?? katalogsiz(fayl.ishlar.length)) },
+    { kalit: 'nom', ...(norma?.nom ?? katalogsiz(fayl.ishlar.length)) },
     { kalit: 'birlik', ...(norma?.birlik ?? katalogsiz(fayl.ishlar.length)) },
     { kalit: 'sarf', ...(norma?.sarf ?? katalogsiz(resKodli)) },
     { kalit: 'narx', ...(narx?.qamrov ?? katalogsiz(fayl.resurslar.length)) },

@@ -320,7 +320,8 @@ export function narxBuyruqlari(g: Pick<ResursGuruh, 'qatorlar'>, n: NarxNomzod, 
     price: { value: String(n.narx), basis, evidence, sourcePriceId, justification } }));
 }
 
-export type AiNarxNatija = { key: string; nomzod: NarxNomzod | null; ishonch: NarxTanlov['ishonch']; sabab: string; nomzodlar: NarxNomzod[] };
+export type AiNarxNatija = { key: string; nomzod: NarxNomzod | null; ishonch: NarxTanlov['ishonch']; sabab: string; nomzodlar: NarxNomzod[];
+  /** AI ishtirokisiz: manbalardagi eng yaqin nomzod, qarori foydalanuvchida. */ bepul?: true };
 
 /**
  * AI pricing in rounds: (1) candidates from the resource name; (2) for those the model could not match, candidates from the

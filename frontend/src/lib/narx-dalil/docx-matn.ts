@@ -7,6 +7,8 @@ import { strFromU8, unzipSync } from 'fflate';
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 export function docxXmlMatn(xml: string): string {
   return xml
+    // «120» + ustki izoh raqami ¹ narxni 1201 qilib yubormaydi; «м²» dagi 2 harfdan keyin, o'zgarmaydi.
+    .replace(/(\d<\/w:t><\/w:r>\s*<w:r\b[^>]*>\s*<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<w:vertAlign w:val="superscript"\s*\/>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>\s*<w:t(?:\s[^>]*)?>)(\d+)/g, (_, bosh: string, son: string) => bosh + son.replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]))
     // A table cell may hold several paragraphs: inside a cell they are joined by a space, so one row stays one line.
     .replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, c => c.replace(/<\/w:p>/g, ' '))
     .replace(/<w:tab\/>/g, ' ')

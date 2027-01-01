@@ -9,7 +9,7 @@
 export type TopilmaTuri = 'norma' | 'narx' | 'arifmetika' | 'takror' | 'ustama';
 
 export type TopilmaKichik =
-  | 'norma_kod_yoq' | 'norma_birlik' | 'norma_sarf' | 'norma_koef'
+  | 'norma_kod_yoq' | 'norma_nom' | 'norma_birlik' | 'norma_sarf' | 'norma_koef'
   | 'narx_yuqori' | 'narx_past' | 'narx_topilmadi'
   | 'ar_qator' | 'ar_ish' | 'ar_jami' | 'ar_formula'
   | 'takror'
@@ -115,6 +115,8 @@ export interface Qamrov {
 export interface NormaNatija {
   topilmalar: Topilma[];
   ish: Qamrov;
+  /** Ish nomi shifridagi norma nomi bilan solishtirildi. */
+  nom: Qamrov;
   birlik: Qamrov;
   sarf: Qamrov;
   /** Katalogdagi norma ishlari soni va tuzilmagan xato (yuklanmadi). */

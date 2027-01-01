@@ -13,7 +13,8 @@ import { ifodaHisobla } from './ifoda';
 import { includedWorkReviews } from './included-work';
 import type { Birlik, IshNiyati, TanlovNomzodi, TanlovSorovi } from './protokol';
 import { MatnIndeks } from './matn-qidiruv';
-import { NormMoslash, type MoslashNomzod } from './norm-moslash';
+import { NormMoslash, birlikAsoslari, birlikMosmi, normMatni, type MoslashNomzod } from './norm-moslash';
+import { nomalumFel } from './norm-ozbekcha';
 import type { Xotira } from './norm-xotira';
 import type { TajribaIndeks } from './tajriba-qidir';
 import { kodKalit } from './resurs-kalit';
@@ -34,7 +35,8 @@ export type AiKatalog = NormDetailSource & {
 };
 
 export type MoslashKatalog = Pick<AiKatalog, 'allWorks' | 'collectionTitle' | 'tableLabel' | 'unit' | 'sourceBasis'>;
-export type IshMoslashSorovi = Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; id?: string; bolim?: string; hajmIfoda?: string | null };
+export type IshMoslashSorovi = Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; id?: string; bolim?: string; hajmIfoda?: string | null;
+  /** Unit text for the filter when it is wider than `birlik`: «м, км» (one dimension), '' = the document has no unit. */ birlikMatn?: string };
 export type QoshniIsh = Pick<AiIsh, 'id' | 'bolim'> & { tanlangan: Pick<TanlanganIsh, 'kod'> | null };
 const workMeasure = (k: Pick<AiKatalog, 'unit' | 'sourceBasis'>, code: string | null) => k.unit(code)?.text ?? (k.sourceBasis ? code : null);
 
@@ -207,7 +209,9 @@ export type AiIsh = IshNiyati & { nomzodlar: TanlovNomzodi[]; tanlangan: Tanlang
   /** The estimator confirmed this installation is a separate position (not inside the composite norm). */
   takrorTasdiq?: boolean;
   /** The user confirmed the model's assumptions (condition, helper numbers, norm variant). */
-  tasdiqlandi?: boolean };
+  tasdiqlandi?: boolean;
+  /** The norm is measured in another unit of the SAME dimension (м -> КМ, кг -> Т): exact factor from `birlik` to the norm's base unit. Set only by a caller that shows it. */
+  birlikOtkazish?: { norma: string; koef: string } };
 
 const BIRLIK_KALIT: Record<Birlik, string> = { м3: 'М3', м2: 'М2', м: 'М', т: 'Т', кг: 'КГ', шт: 'ШТ', компл: 'КОМПЛ' };
 /** Explicit operator search over the catalogue's paginated index, independent of the AI shortlist. */
@@ -278,7 +282,7 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
   const codeQueries = new Set(ish.qidiruv.filter(q => KOD.test(q.trim())).map(kodKalit).filter((code): code is string => code != null));
   const exact = new Map([...codeQueries].flatMap(q => exactWorkIndex(k).get(q) ?? []).map(w => [w.id, w]));
   if (exact.size) {
-    const compatible = [...exact.values()].map(w => ({ w, unitMatch: birlikMos(k, w, ish.birlik) }))
+    const compatible = [...exact.values()].map(w => ({ w, unitMatch: ish.birlikMatn === undefined ? birlikMos(k, w, ish.birlik) : birlikMosmi(birlikAsoslari(ish.birlikMatn), birlikAsoslari(workMeasure(k, w.unitCode))) }))
       .filter(({ w, unitMatch }) => unitMatch !== false && masofagaMos(w.name ?? '', masofa) !== false);
     const candidates: TanlovNomzodi[] = compatible.slice(0, limit).map(({ w, unitMatch }) => ({ id: w.id, kod: w.code, nom: w.name ?? '',
       birlik: workMeasure(k, w.unitCode), jadval: k.tableLabel(w.id), toplam: k.collectionTitle?.(w.collection) ?? w.collection ?? null,
@@ -294,12 +298,12 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
   const sonlar = tavsifSonlari(ish.tavsif, ish.hajmIfoda);
   const hint = new Set((ish.toplam ?? []).map(c => c.replace(/^Е/, 'E')));
   // A condition counts as stated when the user OR the model's normative phrase names it («Облицовка стен плиткой» for «kafel»).
-  const shartMatni = `${izoh} ${matnliIboralar(ish.qidiruv)}`;
+  const shartMatni = `${izoh} ${matnliIboralar(ish.qidiruv)} ${matnli.map(normMatni).join(' ')}`;
   const hajm = ish.birlik === 'м3' ? ishHajmi(ish.tavsif, ish.hajmIfoda) : null;
   const allowed = (work: NormWork, collection: string) => (!MAXSUS_TOPLAM.has(collection) || hint.has(collection))
     && masofagaMos(work.name ?? '', masofa) !== false && hajmgaMos(work.name ?? '', hajm) !== false && !aytilmaganShart(work.name ?? '', shartMatni);
   const nom = matnli[0] ?? ish.tavsif ?? '';
-  const kont0 = nm.kontekst({ nom, birlik: ish.birlik, xotira, tajriba, bolim: ish.bolim ? [ish.bolim] : [], tavsif: parametrMatni(ish.tavsif, ish.hajmIfoda) || null, sonlarMatn: parametrMatni(ish.tavsif, ish.hajmIfoda) || null,
+  const kont0 = nm.kontekst({ nom, birlik: ish.birlikMatn ?? ish.birlik, xotira, tajriba, bolim: ish.bolim ? [ish.bolim] : [], tavsif: parametrMatni(ish.tavsif, ish.hajmIfoda) || null, sonlarMatn: parametrMatni(ish.tavsif, ish.hajmIfoda) || null,
     qoshni: ish.id ? qoshniToplamlar({ id: ish.id, bolim: ish.bolim ?? '' }, boshqalar) : [],
     qoshimcha: [...matnli.slice(1), ...(sonlar.length && matnli[0] ? [`${matnli[0]} ${sonlar.join(' ')}`] : [])] }, allowed);
   // Second retrieval inside the collections this section already uses (chosen neighbours + the heading).
@@ -310,7 +314,7 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
     jadval: k.tableLabel(h.d.w.id), toplam: k.collectionTitle?.(h.d.w.collection) ?? h.d.w.collection ?? null }; });
   const ms = Math.round((performance.now() - t0) * 100) / 100;
   if (codeQueries.size) return { nomzodlar: shortlist, avto: null, holat: shortlist.length ? 'TEKSHIRISH' : 'TOPILMADI', kodTekshirish: true, ms };
-  const top = r.tanlangan;
+  const top = r.tanlangan, fel = top ? nomalumFel(nom) : null;
   if (!top) {
     // Owner 2026-12-03: «o'zi aniq bir ishni belgilamasdan faqat variant beradi». When every real alternative is a row of the SAME
     // normative table, the work itself is settled. The ROW is the system's own decision only when the user's numbers settle it
@@ -347,8 +351,8 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
           : { taxmin: true, sabab: `TAXMIN: ish turi aniq (${jadvalNom} jadvali), lekin qator (parametr) aytilmagan — eng yaqin variant olindi: ${jadval.nom.slice(0, 120)}. Tasdiqlang yoki ro‘yxatdan almashtiring` }) } };
     }
   }
-  return { nomzodlar: shortlist, holat: r.holat, ms,
-    avto: top ? { workId: top.id, kod: top.kod, nom: top.nom, birlik: top.birlik, sabab: `tizim tanlovi (ishonch ${Math.round(top.ishonch * 100)}%; ${top.sabab.join(', ') || 'nom bo‘yicha eng yaqin'}) — tekshiring` } : null };
+  return { nomzodlar: shortlist, holat: fel ? 'TEKSHIRISH' : r.holat, ms,
+    avto: top ? { workId: top.id, kod: top.kod, nom: top.nom, birlik: top.birlik, ...(fel ? { taxmin: true } : {}), sabab: fel ? `TAXMIN: «${fel}» so‘zi lug‘atda yo‘q, ish yo‘nalishi (qurish yoki buzish) aniq emas — tekshiring` : `tizim tanlovi (ishonch ${Math.round(top.ishonch * 100)}%; ${top.sabab.join(', ') || 'nom bo‘yicha eng yaqin'}) — tekshiring` } : null };
 }
 
 /** "15-01-090-3" → "15-01-090": the normative table (the kind of work); the last part is the variant row. */
@@ -506,12 +510,13 @@ export async function smetagaQoshish(doc: EstimateDoc, ishlar: AiIsh[], k: AiKat
       if (ishAsosBirligi(k, snap.source.unitCode) == null) { otkazildi.push({ id: ish.id, sabab: 'Norma birligi yoki masshtabi isbotlanmagan' }); continue; }
       const basis = catalogueBasis(k, snap.source.unitCode);
       // Physical quantity must be in the work's base unit (м3 for a "100 м3" norm); otherwise ask, never convert silently.
-      if (basis.unitLabel && unitKey(basis.unitLabel) !== BIRLIK_KALIT[ish.birlik]) { otkazildi.push({ id: ish.id, sabab: `Birlik mos emas: hajm ${ish.birlik}, norma ${basis.unitLabel}` }); continue; }
+      const otkaz = basis.unitLabel && ish.birlikOtkazish?.norma === unitKey(basis.unitLabel) ? ish.birlikOtkazish.koef : null;
+      if (!otkaz && basis.unitLabel && unitKey(basis.unitLabel) !== BIRLIK_KALIT[ish.birlik]) { otkazildi.push({ id: ish.id, sabab: `Birlik mos emas: hajm ${ish.birlik}, norma ${basis.unitLabel}` }); continue; }
       const nomi = ish.bolim.trim() || 'Asosiy';
       let sectionId = sectionByName.get(nomi.toLowerCase());
       if (!sectionId) { sectionId = newId(); sectionByName.set(nomi.toLowerCase(), sectionId); commands.push({ type: 'ADD_SECTION', sectionId, parentId: null, name: nomi }); }
       const occurrenceId = newId();
-      commands.push({ type: 'ADD_OCCURRENCE', occurrenceId, sectionId, source: snap.source, recipe: snap.recipe, quantity: ish.hajm.qiymat, basis, material: ish.material ?? null, ...(ish.minus ? { minus: true } : {}) });
+      commands.push({ type: 'ADD_OCCURRENCE', occurrenceId, sectionId, source: snap.source, recipe: snap.recipe, quantity: otkaz ? ifodaHisobla(`${ish.hajm.qiymat}*${otkaz}`).qiymat : ish.hajm.qiymat, basis, material: ish.material ?? null, ...(ish.minus ? { minus: true } : {}) });
       // A thickness-change position: the difference is the coefficient the model computed from the user's numbers (accepted).
       const tuzatish = /ИЗМЕНЕНИ\S*\s+ТОЛЩИН/i.test(snap.source.name ?? '');
       // Coefficients travel as PROPOSALS: visible on the work, applied only when the operator accepts them.
