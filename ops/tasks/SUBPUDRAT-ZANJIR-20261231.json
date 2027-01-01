@@ -1,0 +1,25 @@
+{
+  "id": "SUBPUDRAT-ZANJIR-20261231",
+  "title": "Subpudratchi tomoni va subpudrat zanjiri (oyna modeli, 2+ daraja)",
+  "owner": "claude@cloud",
+  "machine": "cloud",
+  "branch": "claude/r8-subpudrat",
+  "base_sha": "f4f368b1271605fe26dd0b9792ecd040233c6549",
+  "status": "active",
+  "owns": [
+    "supabase/migrations/20270303190000_t2_sub_zanjir_oyna_v1*.sql",
+    "supabase/tests/sub-zanjir-oyna-pglite.mjs",
+    "frontend/src/admin/subpudrat/UshlanmaAvans.tsx",
+    "frontend/functions/_shared/oyna-narx.ts",
+    "frontend/functions/_shared/oyna-narx.test.ts",
+    "frontend/src/i18n/lugat/qism/subpudrat-zanjir-oyna.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/SUBPUDRAT_ZANJIR.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Egasi 2026-12-31: har tomonning ishlari oxirigacha. Merge va prod migratsiya faqat egasining 'ha'si bilan."
+}

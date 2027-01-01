@@ -14,6 +14,7 @@
 import { cachedAuthority, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { narxNiqob } from '../_shared/oyna-narx';
 import { xavfsizUpstream } from '../_shared/xato';
 import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, ruxsatBormi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
@@ -82,7 +83,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (!up.ok && keshFunksiyaYoqmi(nom, up.status, xom)) return xato(501, 'FUNKSIYA_YOQ', 'Bu hisob serverda hali yoqilmagan');
     if (!up.ok) return xavfsizUpstream(up.status, xom, up.status === 403 || up.status === 401 ? 403 : up.status === 400 ? 400 : 502);
     const natija: unknown = await up.json();
-    return Response.json({ ok: true, natija, ms: Date.now() - t0 }, { headers: NO_STORE });
+    return Response.json({ ok: true, natija: narxNiqob(natija, sess.narxYopiqObyektlar), ms: Date.now() - t0 }, { headers: NO_STORE });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);
   }

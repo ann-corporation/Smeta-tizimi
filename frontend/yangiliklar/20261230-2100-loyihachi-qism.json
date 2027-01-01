@@ -1,0 +1,10 @@
+{
+  "sana": "2026-12-30",
+  "sarlavha": "Chizma revizyalarini solishtirish",
+  "bandlar": [
+    "Ikki revizyani yonma-yon yoki ustma-ust ko‘rish: PDF va rasmda shaffoflik surgichi va «faqat farq» rejimi bor. DWG da revizya ma’lumotlari va varaqlar ro‘yxati farqi chiqadi.",
+    "Ta’sir kartasi varaq belgisi (masalan КЖ-12) bo‘yicha smetadagi ishlarni o‘zi topadi. Belgi topilmasa nimani belgilash kerakligini aytadi. Server yangilangach ishlaydi.",
+    "Pudratchi buyurtmachi tasdig‘ini kutayotgan revizyani ko‘radi (fayl tasdiqdan keyin ochiladi). Server yangilangach ishlaydi.",
+    "Yordamchiga «eskirgan chizmalar bormi?» deb yozsangiz bepul javob beradi."
+  ]
+}

@@ -138,7 +138,7 @@ for (const k of [31, 32, 33, 34, 35, 36, 37, 38]) {
   for (const i of [1, 2]) await qosh('t2_obyekt', { id: k * 10 + i, kompaniya_id: k, nom: 'O' + i });
   await qosh('t2_ombor_lugat', { kompaniya_id: k, tur: 'material', ibora: 'Портландцемент ПЦ400', ibora_kalit: lugatKalit('Портландцемент ПЦ400'), kanonik: 'Sement M400', birlik: null });
   for (const i of [1, 2]) for (const [nom, b, narx] of [...MAT, ['Портландцемент ПЦ400', ['т'], 900]]) if (rnd() < 0.85) { const n = nx(narx * (0.7 + rnd() * 0.5), 2); await qosh('t2_qator', { id: ++id, obyekt_id: k * 10 + i, kompaniya_id: k, tur: 'rs', nom, birlik: b[0], kat: 'МАТ', narx: n, summa: n * 10 }); }
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 220; i++) { // namuna bugundan orqaga taqsimlanadi: soni har qanday sanada yetarli bo'lsin
     const [nom, b, asl] = tanla(MAT), sana = kun(Math.floor(rnd() * 500)), h = { id: ++id, kompaniya_id: k, obyekt_id: tanla([null, k * 10 + 1, k * 10 + 2]), operatsiya: 'prixod', sana, nomi: nom, birligi: tanla(b), obyomi: rnd() < 0.05 ? null : nx(rnd() * 90, 3), manba: 'ombor_prixod_v1', postavshik: tanla(TAM), c11_sf_tasdiq: rnd() < 0.2 ? 'SF-' + i : null };
     await qosh('t2_sklad_harakat', h);
     if (rnd() < 0.85) await qosh('t2_narx_kuzatuv', { id: ++id, kompaniya_id: k, manba_tur: 'prixod', manba_id: h.id, narx: nx(asl * (0.85 + rnd() * 0.4), 2), nds_holati: tanla(['nds_siz', 'nds_siz', 'nds_bilan', 'nomalum']), sana, nom_key: 'x', birlik_key: 'y', manba_snapshot: { nom, birlik: h.birligi, postavshik: h.postavshik } });

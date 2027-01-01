@@ -352,7 +352,7 @@ begin
         or exists (select 1 from public.t2_sub_qamrov o where o.shartnoma_id = m.shartnoma_id and o.id <> m.id and o.holat = 'imzolangan') then
     v_sabab := 'SHARTNOMA_UMUMIY';
   else
-    select coalesce(sum(case when tl.tur = 'qaytarim' then -tl.summa else tl.summa end), 0) into v_tolangan
+    select coalesce(sum(case when tl.tur = 'qaytarim' then -abs(tl.summa) else tl.summa end), 0) into v_tolangan
       from public.t2_tolov tl where tl.kompaniya_id = m.kompaniya_id and tl.holat <> 'bekor' and tl.shartnoma_id = m.shartnoma_id;
   end if;
 

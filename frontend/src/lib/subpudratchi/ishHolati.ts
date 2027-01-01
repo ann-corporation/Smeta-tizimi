@@ -25,9 +25,9 @@ export function tolanganJuftlar(aktlar: readonly SubAktQisqa[], tolov: readonly 
   return new Set([...natija].filter(([, v]) => v).map(([k]) => k));
 }
 
-export function ishHolati(i: Pick<SubIsh, 'hajm' | 'qabul_hajm' | 'kutilayotgan_hajm' | 'qoralama_hajm'>, tolandi: boolean): IshHolati {
+export function ishHolati(i: Pick<SubIsh, 'hajm' | 'qabul_hajm' | 'kutilayotgan_hajm' | 'qoralama_hajm' | 'fakt_hajm'>, tolandi: boolean): IshHolati {
   if (i.kutilayotgan_hajm > 0) return 'akt_yuborilgan';
   if (i.qabul_hajm > 0 && ishQoldigi(i) <= 0) return tolandi ? 'tolangan' : 'qabul';
-  if (i.qabul_hajm > 0 || i.qoralama_hajm > 0) return 'bajarilmoqda';
+  if (i.qabul_hajm > 0 || i.qoralama_hajm > 0 || Number(i.fakt_hajm) > 0) return 'bajarilmoqda';
   return 'topshirilgan';
 }
