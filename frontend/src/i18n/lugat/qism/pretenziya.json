@@ -187,9 +187,9 @@
   "ru": "Черновик претензии",
   "en": "Claim draft"
  },
- "Pretenziya yozish uchun hujjat yozish huquqi kerak.": {
-  "ru": "Чтобы записать претензию, нужно право на запись документов.",
-  "en": "Recording a claim requires permission to write documents."
+ "Pretenziya yozish uchun shartnomani yuritish huquqi kerak.": {
+  "ru": "Чтобы писать претензии, нужно право вести договор.",
+  "en": "You need the right to manage contracts to write claims."
  },
  "Obyekt shartnomaga bog‘lanmagan: pretenziya shartnoma bo‘yicha yoziladi.": {
   "ru": "Объект не привязан к договору: претензия оформляется по договору.",

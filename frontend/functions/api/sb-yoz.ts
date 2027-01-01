@@ -34,7 +34,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
-import { pretenziyaAmalmi, pretenziyaYuk } from '../_shared/pretenziya-yuk';
+import { pretenziyaAmalmi, pretenziyaYozadimi, pretenziyaYuk } from '../_shared/pretenziya-yuk';
 import { jurnalAmalmi, jurnalYuk } from '../_shared/jurnal-yuk';
 import { kirishRadBlokXabari, sifatAmalmi, sifatFunksiyaYoqmi, sifatYuk } from '../_shared/sifat-yuk';
 import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
@@ -4460,6 +4460,9 @@ export const onRequestPost: PagesFunction<{
         if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       } else if (!platforma) {
         if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+        /* Pretenziya: document.write laborant, ekspert, loyihachida ham bor. Shartnomani yuritadigan odam yoki yurist yozadi (RPC ham shuni tekshiradi). */
+        if (sess.permissionsByCompany && pretenziyaAmalmi(amal) && kerak === 'document.write' && ![...targets].every((id) => pretenziyaYozadimi(sess.permissionsByCompany![id], sess.kompaniyalar!.find((a) => a.kompaniya_id === id)?.rol)))
+          return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Pretenziya yozishga ruxsat yo‘q.' }, { status: 403 });
       }
     }
 

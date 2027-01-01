@@ -66,7 +66,7 @@ try {
   await db.exec('alter default privileges in schema public grant all on tables to anon, authenticated, service_role');
   await db.exec(await sql(MIG + '.sql'));
   const acc = (await db.query(await sql(MIG + '.acceptance.sql'))).rows;
-  assert.equal(acc.length, 7); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
+  assert.equal(acc.length, 8); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
 
   await db.exec(`
     insert into public.t2_kompaniya values (1,'Pudrat-Test'),(2,'Boshqa-Test'),(3,'Sub-Test');
@@ -183,12 +183,25 @@ try {
       catch (e) { assert.match(String(e.message), /PERMISSION_DENIED/, rol); await db.exec('rollback to savepoint x'); for (const f of [() => royxat(10, a), () => royxat(null, a), () => ol(P, a), () => manba(10, null, a), () => manba(null, 100, a)]) await rad(f, /PERMISSION_DENIED/); }
       if ((await q1(`select 'document.read' = any (public.t2_role_permissions_v2($1)) r`, [rol])).r) eski.push(rol);
     }
-    assert.deepEqual(oqiydi, ['boss', 'admin', 'superadmin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'loyihachi', 'yurist', 'laborant', 'mehnat_muhofaza', 'ekspert']);
-    assert.deepEqual(eski.filter(q => !oqiydi.includes(q)), ['pudratchi', 'kuzatuvchi', 'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'inspektor', 'dispetcher', 'sifat', 'tender']);
+    assert.deepEqual(oqiydi, ['boss', 'admin', 'superadmin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'yurist']);
+    assert.deepEqual(eski.filter(q => !oqiydi.includes(q)), ['pudratchi', 'kuzatuvchi', 'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'inspektor', 'loyihachi', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert']);
     assert.deepEqual(oqiydi.filter(q => !eski.includes(q)), []);                                      // hech bir rol yangi huquq olmadi
-    // shaxsiy ruxsat qo'shilgan usta (document.write) - o'qiydi; mas'ul nomzodlari ham faqat o'qiy oladiganlar
+    // YOZISH: document.write bor, lekin shartnoma ishi emas (laborant, ekspert, loyihachi, mehnat muhofazasi) - uch amal ham yopiq, hech narsa yozilmaydi; kerakli odamlarda ochiq
+    const yozadi = [], hujjat = []; const oldin = await soni('t2_shartnoma_pretenziya_tarix');
+    for (const [i, rol] of HAMMA.entries()) {
+      const a = 101 + i; if ((await q1(`select 'document.write' = any (public.t2_role_permissions_v2($1)) r`, [rol])).r) hujjat.push(rol);
+      const amallar = [() => saqla(a, null, { id: P, v: 9999 }), () => holat(a, P, 'topshir', 9999), () => dalil(a, P, null, [999999], { sabab: 'sinov' })];
+      await db.exec('savepoint y'); let ochiq = true;
+      try { await amallar[1](); await db.exec('rollback to savepoint y'); } catch (e) { await db.exec('rollback to savepoint y'); ochiq = !/PERMISSION_DENIED/.test(String(e.message)); }
+      if (ochiq) yozadi.push(rol); else for (const f of amallar) await rad(f, /PERMISSION_DENIED/);
+    }
+    assert.deepEqual(yozadi, ['boss', 'admin', 'superadmin', 'pto', 'prorab', 'yurist']);
+    assert.deepEqual(hujjat.filter(q => !yozadi.includes(q)), ['loyihachi', 'laborant', 'mehnat_muhofaza', 'ekspert']);
+    assert.equal(await soni('t2_shartnoma_pretenziya_tarix'), oldin);
+    // shaxsiy ruxsat: document.write ning o'zi yetmaydi, project.write bilan birga - o'qiydi; mas'ul nomzodlari ham faqat o'qiy oladiganlar
     const usta = 101 + HAMMA.indexOf('usta'); await db.query(`insert into public.t2_azolik_ruxsat_qoshimcha select id, 'document.write', true from public.t2_azolik where foydalanuvchi_id = $1`, [usta]);
-    assert.equal((await royxat(10, usta)).ok, true);
+    await rad(() => royxat(10, usta), /PERMISSION_DENIED/);
+    await db.query(`insert into public.t2_azolik_ruxsat_qoshimcha select id, 'project.write', true from public.t2_azolik where foydalanuvchi_id = $1`, [usta]); assert.equal((await royxat(10, usta)).ok, true);
     const nomzod = (await manba(10, null, PTO)).azolar.map(q => q.id); assert.equal(nomzod.includes(usta), true); assert.equal(nomzod.includes(101 + HAMMA.indexOf('brigadir')), false);
     await db.exec('delete from public.t2_azolik_ruxsat_qoshimcha; delete from public.t2_azolik where foydalanuvchi_id > 100');
   }

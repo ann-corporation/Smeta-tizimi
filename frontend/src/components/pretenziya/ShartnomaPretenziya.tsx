@@ -53,7 +53,7 @@ export function PretenziyaQatori({ q, summa, onOch, shartnomali = false }: { q: 
 type BolimProps = Parameters<typeof PretenziyaBolimi>[0];
 export function ShartnomaPretenziya(p: BolimProps) {
   if (usePretenziyaOqiy()) return <PretenziyaBolimi {...p} />;
-  return p.ochiqId == null ? null : <p className="fz-note m-0 text-[12.5px]" data-testid="pretenziya-ruxsatsiz">{t('Pretenziyani hujjat yozadigan yoki moliya huquqi bor xodim ko‘radi.')}</p>;
+  return p.ochiqId == null ? null : <p className="fz-note m-0 text-[12.5px]" data-testid="pretenziya-ruxsatsiz">{t('Pretenziyani shartnomani yuritadigan yoki moliya huquqi bor xodim ko‘radi.')}</p>;
 }
 
 function PretenziyaBolimi({ kompaniyaId, shartnomaId, bugun, ochiqId = null, onXat, onOzgardi }: {

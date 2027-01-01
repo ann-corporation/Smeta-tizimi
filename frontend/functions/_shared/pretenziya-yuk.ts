@@ -18,8 +18,9 @@ export const PRETENZIYA_AMALLAR = {
 export type PretenziyaAmal = keyof typeof PRETENZIYA_AMALLAR;
 export const pretenziyaAmalmi = (a: string): a is PretenziyaAmal => Object.prototype.hasOwnProperty.call(PRETENZIYA_AMALLAR, a);
 
-/** O'qish: document.write YOKI financial.read (RPC ham shuni tekshiradi). Umumiy tasnif (document.read) yetmaydi: u dala rollarida ham bor, pretenziya matnida esa summa va nizo mazmuni yoziladi. */
+/** O'qishning quyi chegarasi; ustiga `pretenziyaOqiydimi`. Umumiy tasnif (document.read) yetmaydi: u dala rollarida ham bor, pretenziya matnida esa summa va nizo mazmuni yoziladi. */
 export const PRETENZIYA_OQISH = 'document.write|financial.read';
+export { pretenziyaOqiydimi, pretenziyaYozadimi } from '../../src/lib/pretenziya/ruxsat';
 export const pretenziyaSoromi = (soro: unknown): boolean => typeof soro === 'string' && /^(t2_)?shartnoma_pretenziya_/.test(soro);
 
 type Qoida = { matn?: Record<string, number>; sana?: readonly string[]; id?: readonly string[] };

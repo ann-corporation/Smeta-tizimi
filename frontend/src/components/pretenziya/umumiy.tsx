@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import { pulMatni } from '../../lib/format-yagona';
-import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { pretenziyaOqiydimi, pretenziyaYozadimi } from '../../lib/pretenziya/ruxsat';
 import { sanaKorinish } from '../../lib/shartnoma-hujjat-korinish';
 import { JAVOBGAR_NOMI, PROSTOY_SABAB_NOMI } from '../../lib/quruvchi/maydon';
 import { QQSLAR, QQS_NOMI, type DalilMalumot, type DalilTur, type Qqs, type QqsJami } from '../../lib/pretenziya/model';
@@ -16,11 +17,13 @@ export function Maydon({ nom, children, keng = false }: { nom: string; children:
   return <label className={`${yorliq} ${keng ? 'sm:col-span-2' : ''}`}>{nom}{children}</label>;
 }
 
-/** Pretenziyani o'qish: hujjat yozish yoki moliyani ko'rish huquqi (server bilan bir xil qoida). Huquq yo'q bo'lsa bo'lim chizilmaydi va so'rov yuborilmaydi. */
-export function usePretenziyaOqiy(): boolean {
-  const yozadi = useRuxsat('document.write'); const moliya = useRuxsat('financial.read');
-  return yozadi || moliya;
+/** Pretenziyani o'qish va yozish huquqi (server bilan BITTA qoida: lib/pretenziya/ruxsat). Huquq yo'q bo'lsa bo'lim chizilmaydi va so'rov yuborilmaydi; ruxsatlar noma'lum bo'lsa server hal qiladi. */
+function useQoida(qoida: typeof pretenziyaOqiydimi): boolean {
+  const { superadmin, joriy } = useKompaniya();
+  return !!superadmin || !joriy?.permissions || qoida(joriy.permissions, joriy.rol);
 }
+export const usePretenziyaOqiy = (): boolean => useQoida(pretenziyaOqiydimi);
+export const usePretenziyaYozadi = (): boolean => useQoida(pretenziyaYozadimi);
 /** Summa har doim QQS belgisi bilan. */
 export const summaMatni = (v: number, qqs: Qqs | null): string => `${pulMatni(v)} (${qqs ? t(QQS_NOMI[qqs]) : t('QQS belgisi noma‘lum')})`;
 /** Jamilar belgi bo'yicha alohida; bir-biriga qo'shilmaydi. Hech biri yo'q — bo'sh ro'yxat. */
@@ -54,7 +57,7 @@ const XATO: ReadonlyArray<readonly [RegExp, () => string]> = [
   [/DALIL_(TOPILMADI|NOTOGRI)/, () => t('Dalil topilmadi yoki bu shartnomaga tegishli emas.')],
   [/HUJJAT_NOT_FOUND/, () => t('Hujjat shartnomaga biriktirilmagan.')],
   [/MASUL_AZO_EMAS/, () => t('Mas’ul kompaniya a’zosi emas.')],
-  [/MASUL_RUXSAT_YOQ/, () => t('Mas’ul pretenziyani ko‘ra olmaydi: hujjat yozadigan yoki moliya huquqi bor xodimni tanlang.')],
+  [/MASUL_RUXSAT_YOQ/, () => t('Mas’ul pretenziyani ko‘ra olmaydi: shartnomani yuritadigan yoki moliya huquqi bor xodimni tanlang.')],
   [/QQS_KERAK/, () => t('Summa QQS bilanmi yoki QQS sizmi — tanlang.')],
   [/HOLAT_(YOPIQ|MOS_EMAS)/, () => t('Pretenziyaning hozirgi holatida bu amal bajarilmaydi.')],
   [/SHARTNOMA_BEKOR/, () => t('Shartnoma bekor qilingan: unga yangi pretenziya yozilmaydi.')],
