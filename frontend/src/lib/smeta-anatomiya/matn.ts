@@ -11,11 +11,15 @@ export function kalit(v: Katak): string {
   return xom(v).toUpperCase().replace(/Ё/g, 'Е').replace(/\s+/g, ' ');
 }
 
+/** «120¹»: sondan keyingi ustki raqam — izoh belgisi, sonning o'zi emas. Son o'qiladi, o'quvchi esa izohni tekshirishni so'raydi. */
+export const izohRaqamisiz = (v: string): string => v.replace(/(\d\)?)\s*[⁰¹²³⁴⁵⁶⁷⁸⁹]+\)?\s*$/, '$1');
+export const izohRaqamlimi = (v: Katak): boolean => typeof v === 'string' && izohRaqamisiz(v) !== v && son(v) != null;
+
 /** Son: `0,01017`, `1 234,5`, `(12)` ni o'qiydi. Bo'sh yoki son emas → null (0 EMAS). */
 export function son(v: Katak): number | null {
   if (v == null || typeof v === 'boolean') return null;
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  let s = v.replace(/[\s ]/g, '');
+  let s = izohRaqamisiz(v).replace(/[\s ]/g, '');
   if (!s) return null;
   if (/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1);
   if (/^-?\d+(,\d+)?$/.test(s)) s = s.replace(',', '.');

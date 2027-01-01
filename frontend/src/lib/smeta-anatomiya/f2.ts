@@ -16,7 +16,7 @@ import { nakrutkaPodvaliniOqi } from './nakrutka';
 import { aktPodvalYuki, type AktPodvalYuk } from '../akt-podval';
 import { yaxlitAkt, yaxlitVaraqmi } from './f2-yaxlit';
 import { sarlavhaYoli } from './ierarxiya';
-import { kalit, son, xom } from './matn';
+import { kalit, son, xom, izohRaqamlimi } from './matn';
 import type { KirishKitob, KirishVaraq, Manzil, Resurs, VaraqAnatomiyasi } from './turlar';
 
 export type F2TugunTuri = 'rz' | 'bl' | 'rs' | 'mat' | 'ob';
@@ -59,7 +59,7 @@ export function guruhSarlavhasimi(r: { kod: string | null; xom: string; birlik: 
 }
 
 export interface F2Ogohlantirish {
-  kod: 'JAMI_FARQ' | 'XATO_QIYMAT' | 'NOMSIZ_RESURS' | 'HAJMSIZ_ISH' | 'MANFIY_QATOR' | 'DAVR_YOQ' | 'AKT_VARAQ_YOQ' | 'KOP_AKT_VARAQ';
+  kod: 'JAMI_FARQ' | 'XATO_QIYMAT' | 'NOMSIZ_RESURS' | 'HAJMSIZ_ISH' | 'MANFIY_QATOR' | 'DAVR_YOQ' | 'AKT_VARAQ_YOQ' | 'KOP_AKT_VARAQ' | /** Son yonida izoh raqami bor («120¹») */ 'IZOH_RAQAMI';
   izoh: string;
   manzil?: Manzil;
 }
@@ -152,6 +152,13 @@ function qiymatXatosi(v: VaraqAnatomiyasi, k: KirishVaraq, qator1: number): stri
   return null;
 }
 
+/** Qatorning hajm, narx yoki summa katagida izoh raqami yopishgan son. */
+function izohRaqami(v: VaraqAnatomiyasi, k: KirishVaraq, qator1: number): string | null {
+  const u = v.ustunlar, row = k.rows[qator1 - 1] ?? [];
+  const c = u ? [u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].find((i) => i >= 0 && izohRaqamlimi(row[i])) : undefined;
+  return c == null ? null : xom(row[c]);
+}
+
 function jamiTop(v: VaraqAnatomiyasi): F2Jami {
   const j = (re: RegExp) => v.jamilar.find((x) => re.test(kalit(x.xom)))?.qiymat ?? null;
   return {
@@ -192,6 +199,12 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
   const rzXarita = new Map<string, F2Tugun>();
   const ildiz: F2Tugun[] = [];
   const uid = (m: Manzil) => `${m.varaq}!${m.qator}`;
+  const izohTekshir = (t: F2Tugun, nom: string): void => {
+    const x = izohRaqami(v, k, t.manzil.qator);
+    if (!x) return;
+    (t.ogohlantirish ??= []).push(`«${x}»: son yonidagi izohni tekshiring`);
+    ogoh.push({ kod: 'IZOH_RAQAMI', izoh: `${nom}: «${x}» yozilgan, son izoh raqamisiz o‘qildi — hujjatdagi izohni tekshiring`, manzil: t.manzil });
+  };
 
   /** RZ zanjiri (titul/qurilish darajalari bundan tashqari — ular varaq sarlavhasi). */
   const rzTugun = (sarlavhaId: number | null): F2Tugun | null => {
@@ -232,6 +245,7 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
         (tugun.ogohlantirish ??= []).push(`katakda ${xato}`);
         ogoh.push({ kod: 'XATO_QIYMAT', izoh: `${r.tartib || 'qator'} "${(r.xom || r.kod || '').slice(0, 40)}": katakda ${xato} — qiymat noma'lum`, manzil: r.manzil });
       } else if (r.summa != null) qatorlarJami += r.summa;
+      izohTekshir(tugun, `${r.tartib || 'qator'} "${(r.xom || r.kod || '').slice(0, 40)}"`);
       if (!r.xom) ogoh.push({ kod: 'NOMSIZ_RESURS', izoh: `${r.tartib || 'qator'} (kod ${r.kod ?? '—'}) — nomi bo'sh; kod bo'yicha tekshiring`, manzil: r.manzil });
       barglar++;
       if (ota) ota.bolalar.push(tugun); else ildiz.push(tugun);
@@ -257,6 +271,7 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
       (bl.ogohlantirish ??= []).push(`katakda ${ishXato}`);
       ogoh.push({ kod: 'XATO_QIYMAT', izoh: `${ish.tartib}-ish: katakda ${ishXato} (tashqi faylga havola) — qiymat noma'lum`, manzil: ish.manzil });
     }
+    izohTekshir(bl, `${ish.tartib}-ish "${ish.xom.slice(0, 40)}"`);
     if ((ish.hajm ?? 0) < 0) ogoh.push({ kod: 'MANFIY_QATOR', izoh: `${ish.tartib}-ish: manfiy hajm ${ish.hajm} — перерасчет (oldingi F2 kamayadi)`, manzil: ish.manzil });
     let guruh: { nom: string; uid: string } | null = null;
     for (const r of ish.resurslar) {
@@ -271,6 +286,7 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
       } else if (r.summa != null) {
         qatorlarJami += r.summa;
       }
+      izohTekshir(rt, `${r.tartib} "${(r.xom || r.kod || '').slice(0, 40)}"`);
       if (!r.xom) ogoh.push({ kod: 'NOMSIZ_RESURS', izoh: `${r.tartib} (kod ${r.kod ?? '—'}) — nomi bo'sh; kod bo'yicha bog'lanadi`, manzil: r.manzil });
       barglar++;
       bl.bolalar.push(rt);
