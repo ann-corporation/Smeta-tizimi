@@ -229,7 +229,9 @@ r = await rpc('t2_maydon_kunlik_hisobot_v1', 11, 1, op(), 100, bugun, JSON.strin
 ok(r.ok === true && r.versiya === 2 && r.raqam === `ЕО-1/${yil}` && r.id !== h1, 'odam qo\'shildi - 2-versiya, raqam o\'sha');
 ok((await db.query(`select jsonb_array_length(tarkib->'odamlar') n from t2_maydon_kunlik_hisobot where id = $1`, [h1])).rows[0].n === 2, '1-versiya o\'zgarmadi (muzlagan)');
 r = await rpc('t2_maydon_kunlik_hisobot_v1', 11, 1, op(), 100, kecha, JSON.stringify({}));
-ok(r.ok === true && r.raqam === `ЕО-2/${yil}` && r.versiya === 1, 'kechagi kun - keyingi raqam');
+// Raqam hisobot kunining yili bo'yicha yuradi: 1-yanvarda «kecha» o'tgan yil, unda birinchi raqam.
+const kechaYil = Number(kecha.slice(0, 4));
+ok(r.ok === true && r.raqam === (kechaYil === yil ? `ЕО-2/${yil}` : `ЕО-1/${kechaYil}`) && r.versiya === 1, 'kechagi kun - o\'z yilida keyingi raqam');
 r = await rpc('t2_maydon_kunlik_hisobot_v1', 11, 1, op(), 100, bugun, JSON.stringify({ fakt: [{ nom: 'x', hajm: 'ko\'p' }] }));
 ok(r.ok === false && r.code === 'FAKT_QATOR_NOTOGRI', 'hajm son emas - rad');
 r = await rpc('t2_maydon_kunlik_hisobot_v1', 11, 1, op(), 100, bugun, JSON.stringify({ fakt: { nom: 'x' } }));
