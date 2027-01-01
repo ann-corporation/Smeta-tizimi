@@ -35,6 +35,8 @@ const son = (v: unknown): number | null | 'XATO' => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && /^[0-9]+(\.[0-9]+)?$/.test(v) ? Number(v) : NaN;
   return Number.isFinite(n) && n >= 0 && n < 1e15 ? n : 'XATO';
 };
+/** QQS stavkasi (0 dan 100 gacha, 2 xona). Bo'sh — noma'lum (null). */
+const qqsStavka = (v: unknown): number | null | 'XATO' => { const n = son(v); return n === null || n === 'XATO' ? n : n < 100 && Number(n.toFixed(2)) === n ? n : 'XATO'; };
 const sana = (v: unknown): string | null | 'XATO' => (bosh(v) ? null : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v)) ? v.slice(0, 40) : 'XATO');
 
 function idlar(v: unknown, max: number): number[] | null | 'XATO' {
@@ -97,7 +99,9 @@ export function buyurtmaYuk(amal: string, so: Record<string, unknown>, actorId: 
       const s = obj(so.shart) ?? {};
       const oynaDan = sana(s.oyna_dan), oynaGacha = sana(s.oyna_gacha);
       if (oynaDan === 'XATO' || oynaGacha === 'XATO') return bad('shart sanalari noto‘g‘ri');
-      const shart = Object.fromEntries(Object.entries({ manzil: matn(s.manzil, 300), oyna_dan: oynaDan, oyna_gacha: oynaGacha }).filter(([, v]) => v != null));
+      /* QQS stavkasi: bo'sh — noma'lum (12 ham, 0 ham deb yozilmaydi); 0 — ongli «QQSsiz». Buyurtmaning o'ziga yoziladi (20270304100000). */
+      const qqs = qqsStavka(s.qqs_foiz); if (qqs === 'XATO') return bad('QQS stavkasi 0 dan 99,99 gacha bo‘lishi kerak');
+      const shart = Object.fromEntries(Object.entries({ manzil: matn(s.manzil, 300), oyna_dan: oynaDan, oyna_gacha: oynaGacha, qqs_foiz: qqs }).filter(([, v]) => v != null));
       return { ok: true, yuk: { ...asosYoz, p_tur: tur, p_ijrochi_kompaniya_id: ijrochi, p_aloqa_id: id(so.aloqa_id), p_taklif_id: id(so.taklif_id), p_obyekt_id: id(so.obyekt_id), p_qatorlar: qatorlar, p_shart: shart } };
     }
     case 'buyurtma_otish_v1': {
@@ -134,10 +138,11 @@ export function buyurtmaYuk(amal: string, so: Record<string, unknown>, actorId: 
       return { ok: true, yuk: { ...asosYoz, p_buyurtma_id: buyurtma, p_kutilgan_versiya: versiya, p_qatorlar: qatorlar, p_hujjat_idlar: h, p_izoh: matn(so.izoh, 1000) } };
     }
     case 'buyurtma_qabul_yakunla_v1': {
-      /* Qabuldan keyin sklad kirimi + qarz asosi (20261211100000). Faqat id lar: miqdor/narx serverda buyurtma qatoridan olinadi. */
+      /* Qabuldan keyin sklad kirimi + qarz asosi (20261211100000). Miqdor/narx serverda buyurtma qatoridan olinadi; QQS stavkasi faqat buyurtmada noma'lum bo'lsa (20270304100000). */
       if (!buyurtma) return bad('buyurtma_id noto‘g‘ri');
       if (!bosh(so.shartnoma_id) && !id(so.shartnoma_id)) return bad('shartnoma_id noto‘g‘ri');
-      return { ok: true, yuk: { ...asosYoz, p_buyurtma_id: buyurtma, p_shartnoma_id: id(so.shartnoma_id) } };
+      const qqs = qqsStavka(so.qqs_foiz); if (qqs === 'XATO') return bad('QQS stavkasi 0 dan 99,99 gacha bo‘lishi kerak');
+      return { ok: true, yuk: { ...asosYoz, p_buyurtma_id: buyurtma, p_shartnoma_id: id(so.shartnoma_id), ...(qqs == null ? {} : { p_qqs_foiz: qqs }) } };
     }
     default: return bad('Noma‘lum buyurtma amali');
   }

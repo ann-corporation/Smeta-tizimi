@@ -13,6 +13,7 @@ import {
   buyurtmaOlishYoz, buyurtmaOtish, buyurtmaTafsilotOl, buyurtmaTolovHolatiOl, buyurtmaXatosi, buyurtmalarOl, type BuyurtmaRoyxatQator, type BuyurtmaTafsilot, type TolovHolatiQator,
 } from '../../api/t2-buyurtma';
 import { BuyurtmaChip } from './BuyurtmaChip';
+import { BuyurtmaMuddat } from './BuyurtmaMuddat';
 import { kompaniyaNomi, useFaolAloqalar } from './aloqalar';
 
 const TOLOV_NOMI = { tolangan: 'To‘langan', qisman: 'Qisman to‘langan', tolanmagan: 'To‘lanmagan' } as const;
@@ -145,7 +146,8 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
                     <span className="fz-c-shifr">{'#' + b.id}</span>{' '}
                     <span className="font-medium">{xaridorNomi(b)}</span>{' '}
                     <span className="text-[12px] text-text-mute">{t('Qatorlar: {n}', { n: b.qator_soni })}</span>{' '}
-                    {b.summa_nds_siz != null && <span className="fz-chip"><FmtN val={b.summa_nds_siz} /> {t('so‘m, QQS siz')}</span>}
+                    {b.summa_nds_siz != null && <span className="fz-chip"><FmtN val={b.summa_nds_siz} /> {t('so‘m, QQS siz')}</span>}{' '}
+                    <BuyurtmaMuddat b={b} />
                   </span>
                   <span className="inline-flex flex-wrap items-center gap-2">
                     <BuyurtmaChip holat={b.holat} />

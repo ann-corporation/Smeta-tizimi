@@ -57,6 +57,7 @@ export function BuyurtmaQabul({ kompaniyaId, buyurtma, onYop, onTayyor }: {
         // Bitta foydalanuvchi amali: qabuldan keyin darhol obyekt skladiga kirim + qarz asosi (idempotent; nizo bo'lsa kirim yozilmaydi)
         const y = await buyurtmaQabulYakunla(kompaniyaId, { buyurtmaId: buyurtma.id }, yakunlaOpId);
         if (!y.ok) { toast(t('Qabul saqlandi, lekin skladga kirim yozilmadi. Qayta urinib ko‘ring.') + ' ' + t(buyurtmaXatosi(y)), 'warn'); return; }
+        if (y.ogohlantirish?.includes('QQS_NOMALUM')) toast(t('QQS stavkasi noma’lum: qarz summasi yozilmadi. Buyurtmalar ro‘yxatida «QQSni belgilash»ni bosing.'), 'warn');
         if (y.ogohlantirish?.includes('SHARTNOMA_YOQ')) toast(t('Yetkazuvchi shartnomasi yo‘q: qarz keyin yoziladi'), 'warn');
       }
       onTayyor();
