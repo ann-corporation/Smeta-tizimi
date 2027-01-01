@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { FaqatBoshqaruv } from './FaqatBoshqaruv';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
@@ -300,7 +301,7 @@ export default function Ajratish() {
         <div className="sp-pastki">
           <span className="text-[13px]">{tanlanganlar.length ? t('Tanlangan ishlar: {n}', { n: tanlanganlar.length }) : t('Razdel yoki ishni belgilang (o‘ng tugma — qisman berish).')}
             {xatoliQatorlar.length > 0 && <span className="ml-2 text-danger">{t('Xato hajmli qatorlar: {n}', { n: xatoliQatorlar.length })}</span>}</span>
-          <button type="button" className="fz-btn fz-btn--primary" disabled={!tanlanganlar.length || xatoliQatorlar.length > 0} onClick={() => setBosqich('berish')}>{t('Subpudratchiga berish')}</button>
+          <FaqatBoshqaruv><button type="button" className="fz-btn fz-btn--primary" disabled={!tanlanganlar.length || xatoliQatorlar.length > 0} onClick={() => setBosqich('berish')}>{t('Subpudratchiga berish')}</button></FaqatBoshqaruv>
         </div>
       </>
     );
@@ -351,10 +352,10 @@ export default function Ajratish() {
         </section>
         <div className="sp-pastki">
           <span className="text-[13px] text-text-dim">{yetishmaydi ?? t('{kim} ga {n} ta ish taklif qilinadi.', { kim: tanlanganAloqa?.qarshi_nom ?? '', n: tanlanganlar.length })}</span>
-          <span className="flex flex-wrap gap-2">
+          <span className="flex flex-wrap gap-2"><FaqatBoshqaruv>
             <button type="button" className="fz-btn" disabled={!tayyor || bandTugma} onClick={() => void yubor(true)}>{t('Qoralama saqlash')}</button>
             <button type="button" className="fz-btn fz-btn--primary" disabled={!tayyor || bandTugma} onClick={() => void yubor()}>{bandTugma ? t('Yuborilmoqda…') : t('Taklif yuborish')}</button>
-          </span>
+          </FaqatBoshqaruv></span>
         </div>
       </>
     );

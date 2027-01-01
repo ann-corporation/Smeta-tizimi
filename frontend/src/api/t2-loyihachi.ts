@@ -138,3 +138,19 @@ async function massivliUch<T extends Record<string, unknown>>(p: Promise<LoyihaJ
 export const tasirKartaOl = (k: number, revizyaId: number) => massivliUch(loyihaOqi<TasirKarta>('tasir_karta', k, { revizya_id: revizyaId }), ['bolimlar', 'qatorlar', 'aosr']);
 export const bolimlarOl = (k: number, revizyaId: number) => massivliUch(loyihaOqi<BolimTanlovi>('bolimlar', k, { revizya_id: revizyaId }), ['bolimlar', 'tanlangan']);
 export const bolimBelgila = (k: number, revizyaId: number, bolimlar: string[]) => loyihaYoz('bolim_belgila', k, { revizya_id: revizyaId, bolimlar });
+
+/* ───── 20270302220000 (qo'llanmagan bo'lishi mumkin: FUNKSIYA_YOQ) ───── */
+/** Pudratchi: loyihachi chiqargan, buyurtmachi hali tasdiqlamagan revizya. Faqat nom, raqam va sana — fayl va hujjat id yo'q. */
+export type KutilganRevizya = {
+  toplam_id: number; bosqich: ChizmaBosqich; marka: string; varaq: string; nom: string | null; revizya: number; sana: string | null;
+  egasi_nom: string | null; obyekt_id: number | null; obyekt_nom: string | null;
+};
+export const kutilganRevizyalarOl = (k: number, obyektId?: number | null) =>
+  massivli(loyihaOqi<{ kutilmoqda: KutilganRevizya[]; jami?: number }>('kutilmoqda', k, { obyekt_id: obyektId }), 'kutilmoqda');
+
+/** Varaq belgisi bo'yicha topilgan smeta ishi: `belgi` — bo'lim nomida, `xarita` — PTO bog'lagan bo'lim, `miqdor` — tasdiqlangan loyiha miqdori. */
+export type BelgiManbasi = 'belgi' | 'xarita' | 'miqdor';
+export type BelgiIshi = { qator_id: number; kod: string | null; nom: string | null; birlik: string | null; bolim: string | null; manba: BelgiManbasi; fakt_hajm: number | null };
+/** `jami` null — noma'lum (yopiq), 0 emas. `bolimlar` — faqat obyekt egasiga va hech narsa topilmaganda (varaqni qo'lda bog'lash uchun). */
+export type BelgiJavobi = { yopiq: boolean; oz_obyekt: boolean; fakt_ochiq: boolean; jami: number | null; bolimlar: Array<{ id: number; nom: string }>; qatorlar: BelgiIshi[] };
+export const tasirBelgiOl = (k: number, revizyaId: number) => massivliUch(loyihaOqi<BelgiJavobi>('tasir_belgi', k, { revizya_id: revizyaId }), ['bolimlar', 'qatorlar']);
