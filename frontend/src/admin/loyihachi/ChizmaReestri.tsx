@@ -42,6 +42,9 @@ import { hujjatKodi } from '../../lib/hujjat-katalog/turlar';
 import { ChiqarishPaneli, ZanjirIzoh, ruxsatMatni } from './ChizmaRuxsat';
 import { HujjatToplami, KomplektFarqi, NakladnoyTugma, TasirKartasi } from './RevizyaTasir';
 import { nakladnoyMumkin } from '../../lib/loyihachi/nakladnoy';
+import { solishtiriladigan } from '../../lib/loyihachi/revizya-solishtirish';
+import { KutilganRevizyalar } from './KutilganRevizyalar';
+import { useKutilganRevizyalar } from './kutilgan';
 import { useTomonTuri } from '../../qobiq/tomon/TomonIshingiz';
 import { faqatBuyurtmachiYokiNazorat } from '../../qobiq/tomon/asbobProfil';
 import { buyurtmachiRolimi } from '../../qobiq/tomon/ulashilgan';
@@ -49,6 +52,7 @@ import { amalToplam, amaldami } from '../../lib/loyihachi/chizma-ruxsat';
 
 /** Hajm olish asbobi (pdf.js bilan) faqat ochilganda yuklanadi. */
 const ChizmaOlchov = lazy(() => import('./ChizmaOlchov'));
+const RevizyaSolishtirish = lazy(() => import('./RevizyaSolishtirish'));
 
 const RANG: Record<string, string> = { joriy: 'fz-stamp--ok', eskirgan: 'fz-stamp--warn', ruxsatsiz: 'fz-stamp--draft', bekor: 'fz-stamp--draft' };
 
@@ -369,6 +373,7 @@ export default function ChizmaReestri() {
   const [filtr, setFiltr] = useState<string>(qidiruv.get('holat') ?? (qidiruv.get('taklif') ? 'taklif' : ''));
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const [olchovOchiq, setOlchovOchiq] = useState<number | null>(null);
+  const [solishtir, setSolishtir] = useState<{ toplamId: number; yangiId?: number } | null>(null);
   const perm = (joriy as { permissions?: string[] } | null)?.permissions;
   const yozaOladi = perm ? perm.includes('design.write') : ['loyihachi', 'boss', 'admin', 'superadmin'].includes(joriy?.rol ?? '');
   /* Buyurtmachi ko'rinishi: faqat o'qish va o'z qarori. Kompaniya turi bo'yicha; tur belgilanmagan bo'lsa — barcha faol aloqada o'zi buyurtmachi. */
@@ -394,6 +399,21 @@ export default function ChizmaReestri() {
     if (x) { varaqHavolasi.current = null; setTanlangan(x.id); }
   }, [toplamlar]);
   useEffect(() => { setAloqaKeldi(false); if (kompaniyaId) void aloqalarOl(kompaniyaId).then((r) => { setAloqalar(r.ok ? r.natija : []); setAloqaKeldi(true); }); }, [kompaniyaId]);
+
+  /* Tasdiq kutilayotgan revizyalar: buyurtmachi va loyihachiga kerak emas (ularda zanjir bor). */
+  const kutilgan = useKutilganRevizyalar(kompaniyaId, obyektFiltr === '' ? null : obyektFiltr, aloqaKeldi && !tur.kutilmoqda && !buyurtmachi && joriy?.rol !== 'loyihachi');
+
+  /* Esc ochiq varaqni yopadi; ustida oyna yoki menyu ochiq bo'lsa, matn yozilayotgan yoki o'lchash ketayotgan bo'lsa — klavish o'shaniki. */
+  useEffect(() => {
+    if (tanlangan == null) return;
+    const yop = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || olchovOchiq != null || document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox]')) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
+      setTanlangan(null);
+    };
+    document.addEventListener('keydown', yop);
+    return () => document.removeEventListener('keydown', yop);
+  }, [tanlangan, olchovOchiq]);
 
   const holatlar = useMemo(() => revizyaHolatlari((toplamlar ?? []).map((x) => amalToplam(x))), [toplamlar]);
   const obyektlar = useMemo(() => {
@@ -426,21 +446,25 @@ export default function ChizmaReestri() {
         {xato && <XatoQayta matn={xato} qayta={() => { setXato(''); void yukla(); }} />}
         {toplamlar == null && !xato && <RoyxatSkeleti />}
         {toplamlar != null && toplamlar.length > 0 && <HujjatToplami kompaniyaId={kompaniyaId} toplamlar={toplamlar} />}
-        {loyihachi && toplamlar != null && <KomplektFarqi toplamlar={toplamlar} onOch={(id) => { setFiltr(''); setTanlangan(id); }} />}
-        {toplamlar != null && korinadigan.length === 0 && <p className="text-sm text-text-dim" data-testid="chizma-bosh">{t(buyurtmachi ? 'Sizga hali chizma yuborilmagan. Chizmani loyihachi (yoki pudratchi) yuklab yuboradi; kelganda shu yerda va «Tomonlar hujjatlari»da ko‘rinadi.' : 'Chizma yo‘q')}</p>}
+        {loyihachi && toplamlar != null && <KomplektFarqi toplamlar={toplamlar} onOch={(id) => { setFiltr(''); setTanlangan(id); }} onSolishtir={(toplamId, yangiId) => setSolishtir({ toplamId, yangiId })} />}
+        <KutilganRevizyalar holat={kutilgan} />
+        {toplamlar != null && korinadigan.length === 0 && !(toplamlar.length === 0 && kutilgan.royxat.length > 0) && <p className="text-sm text-text-dim" data-testid="chizma-bosh">{t(buyurtmachi ? 'Sizga hali chizma yuborilmagan. Chizmani loyihachi (yoki pudratchi) yuklab yuboradi; kelganda shu yerda va «Tomonlar hujjatlari»da ko‘rinadi.' : 'Chizma yo‘q')}</p>}
         <div className="space-y-2">{korinadigan.map((x) => {
           const amal = amalToplam(x);
           const joriy2 = joriyRevizyasi(amal.revizyalar);
           const oxirgiRuxsat = !x.egasi ? x.revizyalar.find((q) => q.revizya === joriy2?.revizya)?.ishga_ruxsat : null;
           const sizdan = !x.egasi && x.revizyalar.some((q) => q.ruxsat_kerak && (q.taqdim_holat === 'yuborilgan' || q.taqdim_holat === 'ko_rilmoqda'));
           const ochiq = tanlangan === x.id;
+          const kutmoqda = kutilgan.royxat.filter((k) => k.toplam_id === x.id);
           return (
             <Bolim key={x.id} sarlavha={`${x.marka}-${x.varaq} · ${x.bosqich}${x.nom ? ` · ${x.nom}` : ''}`}
               amal={<button type="button" className="text-xs text-accent underline" onClick={() => setTanlangan(ochiq ? null : x.id)}>{ochiq ? t('Yopish') : t('Ochish')}</button>}>
               <div className="text-xs text-text-dim">{x.obyekt_nom}{!x.egasi && x.egasi_nom ? ` · ${x.egasi_nom}` : ''} · {joriy2 ? `${t('Joriy')}: rev. ${joriy2.revizya}` : sizdan ? t('Ishga ruxsatingiz kutilmoqda') : t('Hali chiqarilmagan')}
-                {oxirgiRuxsat && <span className="ml-2 font-semibold text-ok">✓ {ruxsatMatni(oxirgiRuxsat)}</span>}</div>
+                {oxirgiRuxsat && <span className="ml-2 font-semibold text-ok">✓ {ruxsatMatni(oxirgiRuxsat)}</span>}
+                {kutmoqda.map((k) => <span key={k.revizya} className="fz-stamp fz-stamp--draft ml-2">rev. {k.revizya}: {t('Buyurtmachi tasdig‘i kutilmoqda')}</span>)}</div>
               {ochiq && (
                 <div className="mt-2 space-y-2">
+                  {solishtiriladigan(x).length > 1 && <button type="button" className={tugma} onClick={() => setSolishtir({ toplamId: x.id })}>{t('Revizyalarni solishtirish')}</button>}
                   <ul className="space-y-2">{x.revizyalar.map((r) => (
                     <RevizyaQator key={r.id} kompaniyaId={kompaniyaId} toplam={x} r={r} korinish={holatlar.get(r.id) ?? 'ruxsatsiz'} aloqalar={aloqalar} taklifOch={filtr === 'taklif'} koruvchi={buyurtmachi} yangila={() => void yukla()} />))}</ul>
                   {!buyurtmachi && <TaasirRoyxati kompaniyaId={kompaniyaId} toplam={amal} boglanishlar={boglanishlar} />}
@@ -452,6 +476,8 @@ export default function ChizmaReestri() {
                 </div>)}
             </Bolim>);
         })}</div>
+        {solishtir && toplamlar?.some((x) => x.id === solishtir.toplamId) && (
+          <Suspense fallback={null}><RevizyaSolishtirish toplam={toplamlar.find((x) => x.id === solishtir.toplamId)!} toplamlar={toplamlar} yangiId={solishtir.yangiId} onYop={() => setSolishtir(null)} /></Suspense>)}
       </div>
     </Sahifa>
   );

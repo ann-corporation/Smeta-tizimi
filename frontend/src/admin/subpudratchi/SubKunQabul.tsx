@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { FaqatBoshqaruv } from '../subpudrat/FaqatBoshqaruv';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { subKunAktOl, subKunNavbatOl, subKunQaror, subOyXulosaOl, type SubKunAktQisqa, type SubKunQator, type SubKunQaror, type SubOyAkt, type SubOyPudratchi } from '../../api/t2-sub';
@@ -66,6 +67,7 @@ export default function SubKunQabul() {
         <section className="fz-panel flex flex-col gap-2" aria-label={t('Tekshiruv navbati')}>
           <h3 className="text-[14px] font-medium">{t('Tekshiruv navbati')}</h3>
           {aktlar && aktlar.length === 0 && <p className="text-[13px] text-text-mute">{t('Tekshiradigan kunlik yozuv yo‘q.')}</p>}
+          {!!aktlar?.length && <FaqatBoshqaruv>{null}</FaqatBoshqaruv>}
           {(aktlar ?? []).map((a) => (
             <button key={a.sub_akt_id} type="button" className={`fz-btn w-full justify-between text-left ${tanlangan === a.sub_akt_id ? 'fz-btn--primary' : ''}`}
               onClick={() => setTanlangan(tanlangan === a.sub_akt_id ? null : a.sub_akt_id)}>
@@ -82,8 +84,10 @@ export default function SubKunQabul() {
                   {k.qaror === 'kutilmoqda' || k.qaror === 'qabul' || k.qaror === 'rad' ? (
                     <span className="flex items-center gap-1">
                       <span className="text-text-mute">{t(QAROR_YORLIQ[k.qaror])}{k.sabab ? `: ${k.sabab}` : ''}</span>
+                      <FaqatBoshqaruv jim>
                       <button type="button" className="fz-btn" disabled={band || k.qaror === 'qabul'} onClick={() => void qaror(q.id, k.operation_id, 'qabul')}>{t('Qabul')}</button>
                       <button type="button" className="fz-btn" disabled={band || k.qaror === 'rad'} onClick={() => setRadSabab({ qatorId: q.id, op: k.operation_id, matn: '' })}>{t('Rad')}</button>
+                      </FaqatBoshqaruv>
                     </span>
                   ) : <span className="text-text-mute">{t(QAROR_YORLIQ[k.qaror])}</span>}
                   {radSabab && radSabab.op === k.operation_id && (

@@ -1,0 +1,53 @@
+name: SQL testlar (hammasi)
+
+# Barcha sintetik SQL testlari bitta ishda (PGlite, xotirada; prod bazaga ULANMAYDI).
+# Audit 2026-12-30: mavzu bo'yicha ~60 ta *-sql.yml faqat o'z yo'llarida ishlaydi; 230 testdan 107 tasi hech qayerga ulanmagan edi
+# va 3 tasi main'da qizil turardi. Bu ish supabase/** o'zgargan har PR da va main'ga har push'da HAMMASINI yuritadi.
+# Mavzu workflow'lari hozircha qoladi (tez, tor signal); ularni asta-sekin olib tashlash mumkin.
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'tools/ci/sql-hammasi.mjs'
+      - 'frontend/src/lib/jarvis/tool-registry.ts'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/sql-hammasi.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'tools/ci/sql-hammasi.mjs'
+      - 'frontend/src/lib/jarvis/tool-registry.ts'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/sql-hammasi.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  sql-hammasi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Ba'zi testlar «brauzer = server» isboti uchun frontend/src modullarini import qiladi (masalan taminot-nazorat -> fflate):
+      # frontend bog'liqliklari o'rnatilmasa ular ERR_MODULE_NOT_FOUND bilan yiqiladi.
+      - name: Frontend bog'liqliklari
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: PGlite (mavzu workflow'lari bilan bir xil versiya)
+        run: npm install --prefix "$RUNNER_TEMP/sql-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+      - name: Barcha supabase/tests/*-pglite.mjs
+        run: PGLITE_DIR="$RUNNER_TEMP/sql-db/node_modules/@electric-sql/pglite" node tools/ci/sql-hammasi.mjs --parallel 4
