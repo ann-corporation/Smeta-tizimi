@@ -101,11 +101,11 @@ async function sigadi(page: Page, qayer: string) {
 
 for (const [nom, en, boy, yol] of [['telefon', 390, 844, '/admin/hujjat-aylanish?tab=ekspertiza'], ['kompyuter', 1366, 768, '/admin/hujjat-aylanish?tab=ekspertiza'], ['oyna', 1366, 768, '/q/a/hujjat-aylanish?tab=ekspertiza']] as const) {
   test(`ekspertiza raundi boshidan oxirigacha: ${nom} ${en}x${boy}`, async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(60_000); page.setDefaultTimeout(8000);
     await page.setViewportSize({ width: en, height: boy });
     const xatolar: string[] = []; page.on('pageerror', (x) => xatolar.push(x.message));
     const h = await mockBffOrnat(page, sozlama());
-    let n = 0; const surat = async (k: string) => { await sigadi(page, k); await page.screenshot({ path: `test-results/ekspertiza/${nom}-${String(++n).padStart(2, '0')}-${k}.png`, fullPage: true }); };
+    let n = 0; const surat = async (k: string) => { await sigadi(page, k); await page.screenshot({ path: `test-results/ekspertiza/${nom}-${String(++n).padStart(2, '0')}-${k}.jpg`, type: 'jpeg', quality: 45, fullPage: true }); };
     const tugma = (x: string, ichida: Page | Locator = page) => ichida.getByRole('button', { name: x, exact: true });
     const tasdiqla = () => page.getByRole('alertdialog').getByRole('button').last().click();
 
@@ -115,7 +115,7 @@ for (const [nom, en, boy, yol] of [['telefon', 390, 844, '/admin/hujjat-aylanish
 
     await tugma('Yangi ekspertiza').click();
     const f = page.getByTestId('ekspertiza-forma');
-    await f.getByLabel('Obyekt', { exact: true }).selectOption({ label: 'Sinov obyekti' });
+    await f.getByLabel(/^Obyekt/).selectOption({ label: 'Sinov obyekti' });
     await f.getByLabel('Nima topshiriladi').fill('1-navbat loyiha hujjati'); await f.getByLabel('Ekspertiza tashkiloti').fill('Sinov ekspertiza markazi');
     await f.getByLabel('Topshirish rejasi').fill('2026-12-30'); await surat('forma'); await tugma('Saqlash', f).click();
 
@@ -147,7 +147,7 @@ for (const [nom, en, boy, yol] of [['telefon', 390, 844, '/admin/hujjat-aylanish
 
     // Bitta izoh javobsiz: qayta topshirish so'raydi.
     await tugma('Qayta topshirildi', d).click(); await expect(page.getByText('1 ta izohga javob yozilmagan. Shunday topshirilsinmi?')).toBeVisible();
-    await page.screenshot({ path: `test-results/ekspertiza/${nom}-${String(++n).padStart(2, '0')}-ogohlantirish.png` }); await page.keyboard.press('Escape');
+    await page.screenshot({ path: `test-results/ekspertiza/${nom}-${String(++n).padStart(2, '0')}-ogohlantirish.jpg`, type: 'jpeg', quality: 45 }); await page.keyboard.press('Escape');
     const i2 = page.getByTestId('izoh-2'); await tugma('Javob yozish', i2).click(); await i2.getByLabel('Javob matni').fill('Класс бетона B25 указан'); await tugma('Javobni saqlash', i2).click(); await expect(i2.getByText('Javob yozildi')).toBeVisible();
     await tugma('Qayta topshirildi', d).click(); await expect(d.getByText('raund 2', { exact: true })).toBeVisible();
 
@@ -164,7 +164,7 @@ for (const [nom, en, boy, yol] of [['telefon', 390, 844, '/admin/hujjat-aylanish
 
     await tugma('Izohlarga javoblar', d).click(); const o = page.getByTestId('ekspertiza-javoblar');
     await expect(o.getByText('Класс бетона указан на всех листах')).toBeVisible(); await expect(o.getByText('КЖ-5, изм. 1')).toBeVisible();
-    await page.screenshot({ path: `test-results/ekspertiza/${nom}-${String(++n).padStart(2, '0')}-chop.png` }); await page.keyboard.press('Escape'); await expect(o).toBeHidden();
+    await page.screenshot({ path: `test-results/ekspertiza/${nom}-${String(++n).padStart(2, '0')}-chop.jpg`, type: 'jpeg', quality: 45 }); await page.keyboard.press('Escape'); await expect(o).toBeHidden();
 
     expect(xatolar).toEqual([]);
     const yozuv = h.log.filter((l) => l.method === 'POST' && l.yol.startsWith('/api/hujjat-aylanish')).map((l) => [l.tana?.amal, l.tana?.harakat].filter(Boolean).join(':'));
