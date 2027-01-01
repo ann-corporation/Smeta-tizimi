@@ -102,3 +102,24 @@
 ## 2026-12-30
 
 - Yangi o‘zgarish yo‘q: origin/main hali `f4f368b` (#1345). Yangi qoralama yozilmadi; 29.12 dagi egasidan kutilayotgan savollar ochiq.
+
+## 2027-01-01
+
+- **Oxirgi ko'rilgan commit:** `f05007a` (#1355), origin/main.
+- **Ko'rilgan o'zgarishlar:** #1353, #1287, #1342, #1355.
+- **Yozilgan fayllar:** `qoralama-2027-01-01.md`, `JURNAL.md`.
+- **Haftalik fayl:** yozilmadi (juma). Keyingisi 04.01.
+
+**Kechiktirilgan mavzular:**
+
+- Botdagi qarz va to'lov: `20270303100000` qo'llanmagan (#1353).
+- «F-2 tasdiqlandi» xabari: `20270302200000` qo'llanmagan, bildirishnoma fon ishi o'chiq (#1342).
+- Loyihachi ta'sir kartasi: `20270302220000` qo'llanmagan (#1355).
+- Nakopitelniy tezligi: migratsiya qo'llanmagan (#1287).
+
+**Egasidan kutilayotgan:**
+
+1. `20270303100000` ni qo'llash: ungacha buyurtmachi qarzi va akt-sverka xato (#1353).
+2. Bildirishnoma fon ishini yoqish yoki yoqmaslik (#1342 matni: 01.12 dan o'chiq).
+3. 1-postdan oldin botni, 2-postdan oldin revizya solishtirishni sinash.
+4. Oldingi savollar ochiq: qolgan migratsiyalar, ilovalarning yangi versiyasi, bepul javoblarni e'lon qilish, xarita xizmati (#1308), lentadagi kelajak sanalar.
