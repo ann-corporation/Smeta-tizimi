@@ -524,6 +524,7 @@ export const onRequestPost: PagesFunction<{
       /* 2026-10-02 izolyatsiya auditi: avval `obyekt` turidagi RPC (ai_kontekst) obyektning kimga tegishliligini
          tekshirmasdi, `kompaniya` turida esa kompaniya berilmasa BARCHA kompaniyalar qaytardi. Endi:
          obyekt → uning kompaniyasi a'zolikda bo'lishi shart; kompaniya → majburiy va a'zo. */
+      let obyektKid: number | null = null;
       if (tur === 'obyekt' || tur === 'obyekt_kompaniya' || tur === 'obyekt_kompaniya_actor') {
         if (!Array.isArray(sess.kompaniyalar)) {
           return Response.json({ ok: false, code: 'SESSION_STALE', error: 'Sessiyani yangilang — chiqib, qaytadan kiring.' }, { status: 401 });
@@ -534,6 +535,7 @@ export const onRequestPost: PagesFunction<{
         if (okid == null || !azoKompaniyalar(sess).includes(okid)) {
           return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: 'Bu obyektga ruxsat yo\'q' }, { status: 403 });
         }
+        obyektKid = okid;
       }
       if (tur === 'kompaniya' || tur === 'obyekt_kompaniya' || tur === 'obyekt_kompaniya_actor') {
         const k = rpcKompaniyasi(sess, so.kompaniya_id);
@@ -1149,7 +1151,7 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
       /* Aktorni bilmaydigan RPC (xarita, hodisa lentasi): summa huquqsiz odamga ketmaydi. */
-      natija = soroPulTozala(so.soro, natija, Number(q.get('p_kompaniya_id')), sess);
+      natija = soroPulTozala(so.soro, natija, obyektKid ?? Number(q.get('p_kompaniya_id')), sess);
       if (NARXLI_SOROLAR.has(String(so.soro)) && !azoKompaniyalar(sess).every((k) => pulKorinadi(sess!, k))) {
         const kid = await otaKompaniyasi(ctx.env, 't2_akt', Number((so as { akt_id?: unknown }).akt_id)).catch(() => null);
         if (kid == null || !pulKorinadi(sess, kid)) natija = jsonPulsiz(natija);
@@ -1202,7 +1204,7 @@ export const onRequestPost: PagesFunction<{
       }
     }
     /* Qator ochiq, summa yopiq bo'lgan jadvallar (obyekt jami, shartnoma, kirim narxi, maosh): _shared/oqish-darajasi.ts PUL_USTUNLARI. */
-    const pul = pulYashirish(jadval, so, sess);
+    const pul = pulYashirish(jadval, so, sess, otaKid);
     if (!pul.ok) return Response.json({ ok: false, code: pul.code, error: pul.error }, { status: pul.status });
     /* Dala odamida ustiga: pul mazmunli jadvallar va umumiy ro'yxatda yo'q pul ustunlari ham yopiq. */
     if (dalaKompaniyalar.length && (dalaYopiqJadval(jadval) || pulBoyichaSoro(so))) {

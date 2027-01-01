@@ -35,7 +35,8 @@ export const NAZORAT_OQISH: Readonly<Record<string, string>> = {
   'forma3-dastlabki': 'f2.read|financial.read', 'forma3-shartnoma-smeta': 'f2.read|financial.read',
 };
 
-export type PulUstun = { ustunlar: readonly string[]; ruxsat: string };
+/** `faqat` - qoida shu huquqi bor odamga tegishli (boshqalarning o'qishini boshqa qoida toraytiradi). */
+export type PulUstun = { ustunlar: readonly string[]; ruxsat: string; faqat?: string };
 export const SUMMA = 'narx.read|financial.read'; // bazadagi _t2_tomon_pul_korinadi bilan bir xil qoida
 /** Ombor narxi: omborchi va ta'minotchi o'zi kiritgan narxni ko'radi. Usta, brigadir, mexanik, laborant - faqat hajm. */
 export const OMBOR_NARXI = SUMMA + '|procurement.read';
@@ -50,6 +51,10 @@ export const PUL_USTUNLARI: Readonly<Record<string, readonly PulUstun[]>> = {
   /* Omborchi va ta'minotchi (procurement.read) o'zi kiritgan kirim narxini ko'raveradi. */
   t2_sklad_harakat: [{ ustunlar: ['narx'], ruxsat: OMBOR_NARXI }],
   t2_kadr_royxat: [{ ustunlar: ['oylik_maosh'], ruxsat: 'payroll.read' }],
+  /* F-2 sahifalari yopiq odam (ekspert, tender) smeta daraxtini ko'radi, F-2 ni esa yo'q: summa ham, uni qaytarib hisoblab bo'ladigan hajm va qoldiq ham.
+     smeta.read yo'q odamga bu jadvaldan faqat hajm ketadi (permission-policy HAJM_USTUNLARI) - u qoida o'zgarmaydi. */
+  t2_qator_holat: [{ ustunlar: ['f2_hajm', 'f2_summa', 'f2_narx', 'f2_narx_farq_foiz', 'f2_mumkin_hajm', 'f2_mumkin_summa', 'f2_summa_nomalum', 'f2_summa_yoq', 'qoldiq_hajm', 'qoldiq_summa'], ruxsat: 'f2.read', faqat: 'smeta.read' }],
+  t2_qoshimcha_ish: [{ ustunlar: ['f2_olingan'], ruxsat: 'f2.read' }],
   /* Pul emas, shaxsiy ma'lumot: hamkasb ro'yxati (ism, login, rol) ochiq, emaili a'zolarni boshqaradigan yoki kadrlar bilan ishlaydiganga. */
   t2_azolik_royxat: [{ ustunlar: ['email'], ruxsat: 'company.member.manage|hr.read' }],
 };
