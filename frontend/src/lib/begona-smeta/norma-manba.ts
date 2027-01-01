@@ -32,10 +32,10 @@ export function normaManbasiniYasa(cat: StudioNormCatalog): NormaManba {
       return (indeks.get(kod) ?? []).map((w) => {
         const b = catalogueBasis(cat, w.unitCode);
         const scale = b.scale == null ? null : Number(b.scale);
-        if (scale != null && Number.isFinite(scale) && scale > 0 && b.unitLabel) return { id: w.id, kod: w.code, scale, baza: b.unitLabel };
+        if (scale != null && Number.isFinite(scale) && scale > 0 && b.unitLabel) return { id: w.id, kod: w.code, nom: w.name, scale, baza: b.unitLabel };
         // Katalog birligi tuzilmagan («100 м3 грунта по проектному…»): bosh qismi — son + birlik — shundan o'qiladi (qolgan so'zlar tavsif).
         const q = birlikAjrat(w.unitCode);
-        return { id: w.id, kod: w.code, scale: q.baza ? q.scale : null, baza: q.baza ? (b.unitLabel ?? q.baza) : null };
+        return { id: w.id, kod: w.code, nom: w.name, scale: q.baza ? q.scale : null, baza: q.baza ? (b.unitLabel ?? q.baza) : null };
       });
     },
     async sarf(id) {
