@@ -6,7 +6,7 @@
  * Hozircha qoralama: brauzerda tiklanadi, canonical saqlash alohida server buyrug'i bilan.
  */
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { t } from '../../i18n/til';
 import { RemoteNormCatalog } from '../../lib/catalog-extraction/norm-remote';
 import { NormLibraryCatalog, type StudioNormCatalog } from '../../lib/catalog-extraction/norm-library';
@@ -15,6 +15,7 @@ import type { NormDetail } from '../../lib/catalog-extraction/norm-remote';
 import { emptyDoc } from '../../lib/smeta-studio/model';
 import { dispatch, historyOf, redo, undo, type History, type StudioCommand } from '../../lib/smeta-studio/commands';
 import { calcDoc } from '../../lib/smeta-studio/calc';
+import { bepulNarxNusxa } from '../../lib/smeta-studio/narx-rejim';
 import { snapshotWork, catalogueBasis } from '../../lib/smeta-studio/catalog-bridge';
 import { loadLastDraft, saveDraft } from '../../lib/smeta-studio/draft-store';
 import { WorkspaceReview } from '../../components/smeta-studio-workspace/WorkspaceReview';
@@ -52,6 +53,8 @@ import { FmtN } from '../../lib/format';
 import { DraftAnatomy } from '../../components/smeta-studio-workspace/DraftAnatomy';
 import { qoralamaKesimi } from '../../components/smeta-studio-workspace/draft-kesim';
 
+/** Faqat ochilganda yuklanadi: Excel / Word / PDF o‘quvchi asosiy paketni og‘irlashtirmaydi. */
+const IshlarRoyxati = lazy(() => import('../../components/smeta-studio-workspace/IshlarRoyxati'));
 const BOSQICH_KALIT = 'smeta-studio:bosqich';
 const ACTIVE_DRAFT_KEY = 'smeta-studio:active-draft-v2';
 type Bosqich = 'lrv' | 'narx' | 'res';
@@ -96,6 +99,7 @@ export default function SmetaStudio() {
   const [advanced,setAdvanced]=useState(()=>lsGet('studio:advanced')==='1');
   const [inspectorOpen,setInspectorOpen]=useState(false);
   const [catalogOpen,setCatalogOpen]=useState(false);
+  const [royxat,setRoyxat]=useState<{fayl:File|null}|null>(null);
   const aiPanel=useRef<HTMLElement>(null);
   function focusAi(){aiPanel.current?.querySelector('textarea')?.focus();}
   function toggleAdvanced(){const next=!advanced;setAdvanced(next);lsSet('studio:advanced',next ? '1' : '0');}
@@ -317,6 +321,7 @@ export default function SmetaStudio() {
   function qoralamaNusxa() { return draftAction(async()=>{
     const snapshot={...doc,draftId:uid()};
     if (!await persistDraft(snapshot,0)) {setLocalStatus('error');return;}
+    bepulNarxNusxa(doc.draftId,snapshot.draftId);
     activeDraft(snapshot.context.companyId ?? joriyId ?? null,snapshot.draftId);
     setHist(historyOf(snapshot)); setServerVersiya(0); pendingOp.current=null; setLocalStatus('saved');
   }); }
@@ -378,6 +383,7 @@ export default function SmetaStudio() {
   function deskAction(action:DeskAction) {
     if(action==='save'){void serverga();return;}
     if(action==='catalog'){setCatalogOpen(true);setInspectorOpen(false);setPanels(3);setBosqich('lrv');return;}
+    if(action==='royxat'){setRoyxat({fayl:null});return;}
     if(action==='review'){setReviewOpen(true);setWorkspaceView('editor');return;}
     if(action==='ai'){focusAi();return;}
     setInspectorOpen(true);setInspectorTab(action);
@@ -393,6 +399,7 @@ export default function SmetaStudio() {
       if(local && JSON.stringify(local.doc)!==JSON.stringify(docFromServer)) {
         const backup={...local.doc,draftId:uid()};
         if(!await persistDraft(backup,0)) return;
+        bepulNarxNusxa(local.doc.draftId,backup.draftId);
       }
       if(currentCompany.current!==requestedCompany || !sameDraft())return;
       localVersions.current.set(`${requestedCompany}:${docFromServer.draftId}`,local?.revision ?? 0);
@@ -448,9 +455,11 @@ export default function SmetaStudio() {
     {!doc.context.objectId && !ishlarSoni && joriyId != null && <ObyektTanlovKartasi kompaniyaId={joriyId}/>}
     <div className="studio-guided-bar">
       <div><strong>{t(!ishlarSoni ? 'Birinchi ishni qo‘shing' : hajmsiz ? 'Ishlarning hajmini kiriting' : 'Narxlarni tekshiring va hujjatni oling')}</strong>
-      <p>{t(!ishlarSoni ? 'AI yordamchiga maqsadingizni yozing yoki katalogdan ish qo‘shing.' : hajmsiz ? 'Jadvaldagi Hajm kataklariga miqdor yoki formula yozing.' : 'Hajmlar kiritilgan. Narxlar bo‘limida yetishmayotgan narxlarni to‘ldiring, keyin Hujjatlarga o‘ting.')}</p></div>
+      <p>{t(!ishlarSoni ? 'AI yordamchiga maqsadingizni yozing yoki katalogdan ish qo‘shing.' : hajmsiz ? 'Jadvaldagi Hajm kataklariga miqdor yoki formula yozing.' : 'Hajmlar kiritilgan. Narxlar bo‘limida yetishmayotgan narxlarni to‘ldiring, keyin Hujjatlarga o‘ting.')}</p>
+      {!ishlarSoni && <p>{t('Tayyor ishlar ro‘yxatingiz (Excel, Word, PDF) bo‘lsa, uni AI’siz bir yo‘la smetaga aylantiring.')}</p>}</div>
       <button className="fz-btn fz-btn--sm" aria-pressed={advanced} onClick={toggleAdvanced}>{t(advanced ? 'Sodda ish joyi' : 'Batafsil ish joyi')}</button>
       <button className="fz-btn fz-btn--sm" onClick={()=>{setCatalogOpen(true);setPanels(3);setBosqich('lrv');}}>{t('Katalogdan ish qo‘shish')}</button>
+      <button className="fz-btn fz-btn--sm" onClick={()=>setRoyxat({fayl:null})}>{t('Ishlar ro‘yxatini yuklash')}</button>
     </div>
     {advanced && <div className="studio-commandbar">
       <div className="studio-mode-buttons" aria-label={t('Panel tartibi')}><button aria-pressed={panels===2} onClick={()=>setPanels(2)}>{t('Katalogsiz')}</button><button aria-pressed={panels===3} onClick={()=>setPanels(3)}>{t('Katalog bilan')}</button></div>
@@ -522,10 +531,12 @@ export default function SmetaStudio() {
       </main>
       <aside ref={aiPanel} className="studio-ai-permanent studio-pane" aria-label={t('Doimiy AI yordamchi')}>
         <div className="studio-pane-title"><strong>{t('Smetachi AI')}</strong><span>{t('Smeta bilan birga ishlaydi')}</span></div>
-        <div className="studio-ai-body"><SmetaAiChat key={catalogSource} selectedWorkId={selectedWorkId} doc={doc} katalog={katalog} kompaniyaId={joriyId ?? null} command={c => aiSession === catalogSession.current && !!katalog ? amal(c) : false} newId={uid} onBosqich={b => { if (aiSession === catalogSession.current) setBosqich(b); }}/></div>
+        <div className="studio-ai-body"><SmetaAiChat key={catalogSource} selectedWorkId={selectedWorkId} doc={doc} katalog={katalog} kompaniyaId={joriyId ?? null} command={c => aiSession === catalogSession.current && !!katalog ? amal(c) : false} newId={uid} onBosqich={b => { if (aiSession === catalogSession.current) setBosqich(b); }} onRoyxat={fayl => setRoyxat({ fayl })}/></div>
       </aside>
     </div>
     {commandOpen && <StudioCommandMenu doc={doc} onAction={deskAction} onClose={()=>setCommandOpen(false)} onWork={id=>{openWork(id);setBosqich('lrv');setWorksheet(true);}}/>}
+    {royxat && <Suspense fallback={<p role="status" className="sr-only">{t('Yuklanmoqda…')}</p>}><IshlarRoyxati doc={doc} katalog={katalog} kompaniyaId={joriyId ?? null} fayl={royxat.fayl} newId={uid} onClose={()=>setRoyxat(null)}
+      command={c => aiSession === catalogSession.current && !!katalog ? amal(c) : false}/></Suspense>}
     <footer className="studio-footer">
       <span className="studio-live-dot" aria-hidden="true"/>
       <span className={`fz-stamp ${localStatus==='saved' ? 'fz-stamp--ok' : localStatus==='error' || localStatus==='conflict' ? 'fz-stamp--danger' : 'fz-stamp--draft'}`}><span role="status">{localStatus==='saved' ? t('Shu qurilmada saqlandi') : localStatus==='saving' ? t('Qurilmada saqlanmoqda...') : t('Qoralama')}</span></span>

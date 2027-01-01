@@ -35,7 +35,7 @@ import { tashqiNomlarniAlmashtir } from '../manba-nomi';
 
 const brend = (x: string | null): string | null => (x == null ? null : tashqiNomlarniAlmashtir(x));
 
-export type AbcHujjatOpsiya = { qurilish?: string | null; obyekt?: string | null; asos?: string | null; imzo?: ImzoNomlar };
+export type AbcHujjatOpsiya = { qurilish?: string | null; obyekt?: string | null; asos?: string | null; imzo?: ImzoNomlar; /** Ishlar ro'yxatidan tasdiqlanmay, smetaga kirmay qolgan ishlar soni. */ tasdiqsizIsh?: number };
 type UnitText = (code: string | null) => string | null;
 /** Resource units and work units live in different code spaces; one function may serve both in tests. */
 export type Units = UnitText | { resource: UnitText; work: UnitText };
@@ -159,6 +159,7 @@ function resVaraq(doc: EstimateDoc, g: ResGroups, o: AbcHujjatOpsiya, unresolved
   const total = yaxlit2(direct.reduce((a, b) => a + b, 0));
   const v = new RasmiyVaraq({ nom: 'RES', sarlavha: 'ЛОКАЛЬНАЯ РЕСУРСНАЯ СМЕТА', ostSarlavha: [doc.context.title || ''].filter(Boolean),
     titul: [...titul(o, doc), ...(unresolved ? [['СТАТУС РАСЧЁТА', `НЕПОЛНЫЙ: ${unresolved} ресурсных строк требуют уточнения. Итоги содержат только известную часть стоимости.`] as const] : []),
+      ...(o.tasdiqsizIsh ? [['СТАТУС СОСТАВА РАБОТ', `НЕПОЛНЫЙ: ${o.tasdiqsizIsh} работ из исходной ведомости не подтверждены и в смету не вошли.`] as const] : []),
       [unresolved ? 'ПРЯМЫЕ ЗАТРАТЫ (ИЗВЕСТНАЯ ЧАСТЬ)' : 'ПРЯМЫЕ ЗАТРАТЫ', val(total)], ['в том числе: ЗАРАБОТНАЯ ПЛАТА', val(direct[0])],
       ['ЭКСПЛУАТАЦИЯ МАШИН И МЕХАНИЗМОВ', val(direct[1])], ['СТОИМОСТЬ СТРОИТЕЛЬНЫХ МАТЕРИАЛОВ', val(direct[2])],
       ['ПЕРЕВОЗКА', 'учтена в материалах / отдельными работами'], ['ОБОРУДОВАНИЕ', val(direct[3])], ['ОСНОВАНИЕ:', o.asos ?? '']],
