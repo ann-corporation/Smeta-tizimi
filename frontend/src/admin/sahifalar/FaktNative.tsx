@@ -44,7 +44,7 @@ export function FaktNative() {
   /** Egasi 2026-10-01: tezkor jadval (ko'p qatorni bir yo'la saqlash) asosiy ko'rinish; daraxt — ixtiyoriy. */
   const [tanlanganKorinish, setKorinish] = useState<'tezkor' | 'daraxt' | 'xotira'>('tezkor');
   /* Faqat ko‘rish huquqi: kiritish ko‘rinishlari yashiriladi, faqat daraxt qoladi (server baribir rad etadi). */
-  const faktYozadi = useRuxsat('fakt.write'); const f2Tayyorlaydi = useRuxsat('f2.prepare'); const yolOchiq = useYolOchiq();
+  const faktYozadi = useRuxsat('fakt.write'); const f2Tayyorlaydi = useRuxsat('f2.prepare'); const yolOchiq = useYolOchiq(); const obyektOcha = useRuxsat('object.write');
   const korinish = faktYozadi ? tanlanganKorinish : 'daraxt';
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
   /** Pereraschet ekranidan havola: `?filtr=faktsiz_f2&bolim=<id>` (fakti yo'q, F2 olingan qatorlar). */
@@ -139,7 +139,7 @@ export function FaktNative() {
         <button onClick={() => void yuz()} disabled={!marker || saving} className="fz-btn fz-btn--primary"><Target size={14}/> {saving ? t('Belgilanmoqda…') : t('100% qilish')}</button>
         <span className="text-[11px] text-text-mute">{t('Faqat BL/MAT/OB; RS avtomatik hisoblanadi.')}</span>
       </section>}
-      {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn="Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
+      {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn={obyektOcha ? 'Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.' : 'Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Ro‘yxat bo‘sh bo‘lsa, obyektni rahbaringiz ochib berishi kerak.'} tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
       {error && valid && <section role="alert" className="fz-note fz-note--danger flex-wrap items-center gap-2"><AlertTriangle aria-hidden="true"/>
         <span className="min-w-0 flex-1">{tree.length === 0 && <b className="block">{t('Smeta qatorlari yuklanmadi.')}</b>}{error}{qaytaKutilmoqda && <span className="block">{t('Bir necha soniyada o‘zi qayta urinadi…')}</span>}</span>
         <button type="button" className="fz-btn fz-btn--sm" disabled={loading} onClick={() => { qaytaUrinildi.current = obyektId; void yuklash(); }}>{t('Qayta urinish')}</button></section>}

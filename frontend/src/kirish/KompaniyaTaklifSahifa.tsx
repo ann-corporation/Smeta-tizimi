@@ -1,6 +1,6 @@
 /**
  * /kompaniya-taklif/:kod — tashqi kompaniya taklifini qabul qilish ekrani (KOMPANIYA-ONBOARDING-20261203).
- * Odam allaqachon kirgan (mavjud sessiya). Taklif oldindan ko'rsatiladi; «Kompaniyani ochish» yangi kompaniya yaratadi (o'zi boss)
+ * Kirmagan odam ham kim va kim sifatida chaqirganini ko'radi, kirgach shu sahifaga o'zi qaytadi. Taklif oldindan ko'rsatiladi; «Kompaniyani ochish» yangi kompaniya yaratadi (o'zi boss)
  * va shartnoma tomoni avtomatik ulanadi. INN mavjud kompaniyaga to'g'ri kelsa — faqat o'sha kompaniya boshqaruvchisi ulay oladi,
  * qolgan hollarda superadmin ko'rigi. Yakka texnik nazoratchi (kompaniyasi yo'q) o'z shaxsiy ish joyi bilan STIRsiz qabul qiladi. Taklif qiluvchi kompaniyada hech qanday huquq berilmaydi.
  */
@@ -14,18 +14,14 @@ import { t } from '../i18n/til';
 import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { taklifRolNomi } from '../admin/components/taklif-rollari';
 import { TaklifDoirasi } from './TaklifDoirasi';
+import { OlikTaklif, TaklifKimdan, useTaklifKimdan } from './TaklifKimdan';
+import { KOMPANIYA_TAKLIF_KALIT as KALIT, kodniEslab, kodniTozala as tozala, kodniUnut } from './kutilayotgan-kod';
 
-const KALIT = 't2_kompaniya_taklif_kod';
-const tozala = (kod: string) => kod.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
 const BOSHQARUVCHI = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director']);
-/** Kirish sahifasi uchun: taklif havolasidan kelingan bo'lsa — kod. */
-export function kutilayotganKompaniyaTaklifKodi(): string | null {
-  try { const k = sessionStorage.getItem(KALIT); return k ? tozala(k) : null; } catch { return null; }
-}
 /** Texnik nazoratchi taklifi, unda STIR oldindan ko'rsatilmagan: shaxsiy ish joyi bilan STIRsiz qabul mumkin (server `_t2_yakka_texnadzor_mi_v1`). */
 const stirsizTaklif = (x: TaklifKoruv) => x.qabul_rol.trim().toLowerCase() === 'texnadzor' && !x.qabul_inn;
-const eslab = (kod: string) => { try { sessionStorage.setItem(KALIT, kod); } catch { /* havola qayta ochiladi */ } };
-const unut = () => { try { sessionStorage.removeItem(KALIT); } catch { /* yo'q bo'lsa ham */ } };
+const eslab = (kod: string) => kodniEslab(KALIT, kod);   // kirgach KirishSahifa shu havolaga o'zi qaytaradi (kutilayotganYol)
+const unut = () => kodniUnut(KALIT);
 
 export default function KompaniyaTaklifSahifa() {
   const { kod: xom = '' } = useParams();
@@ -43,6 +39,11 @@ export default function KompaniyaTaklifSahifa() {
   /** Server shu joy uchun ham STIR so'radi (baza hali yangilanmagan) — maydon qaytariladi. */
   const [stirSoraldi, setStirSoraldi] = useState(false);
   const uid = useRef<number | null>(null);
+  const kimdan = useTaklifKimdan('kompaniya', kod);
+  /* Taklif ochilmadi (muddati o'tgan / bekor / ishlatilgan): kod unutiladi va chiqish yo'li beriladi, aks holda har kirishda shu yerga qaytariladi. */
+  const olik = kimdan.holat === 'olik' && !taklif ? kimdan.code : null;
+  const ochilmadi = holat === 'xato' && !taklif;
+  useEffect(() => { if (olik || ochilmadi) kodniUnut(KALIT); }, [olik, ochilmadi, holat]);
 
   useEffect(() => {
     let tirik = true;
@@ -89,10 +90,12 @@ export default function KompaniyaTaklifSahifa() {
       <div className="karta w-full max-w-md space-y-3 p-6">
         <Building2 className="mx-auto text-accent" size={28} />
         <h1 className="text-center text-lg font-semibold text-text">{t('Kompaniyangizni platformaga ulang')}</h1>
+        {olik ? <OlikTaklif code={olik} onKeyingi={() => navigate(holat === 'kirish' ? '/' : '/admin')} tugma={holat === 'kirish' ? t('Bosh sahifaga o‘tish') : t('Ish joyimga o‘tish')} /> : <>
         {holat === 'tekshir' && <p className="text-center text-sm text-text-dim"><Loader2 size={14} className="inline animate-spin" /> {t('Tekshirilmoqda…')}</p>}
         {holat === 'kirish' && <>
-          <p className="text-center text-sm text-text-dim">{t('Avval tizimga kiring yoki ro‘yxatdan o‘ting — keyin shu havolani qayta oching.')}</p>
-          <button type="button" className="tugma tugma-asosiy w-full" onClick={() => navigate('/')}>{t('Kirish / ro‘yxatdan o‘tish')}</button>
+          {kimdan.holat === 'bor' && <TaklifKimdan tur="kompaniya" kompaniya={kimdan.kompaniya} rol={kimdan.rol} />}
+          <p className="text-center text-sm text-text-dim">{t('Avval tizimga kiring yoki ro‘yxatdan o‘ting. Keyin shu taklif o‘zi qayta ochiladi.')}</p>
+          <button type="button" className="tugma tugma-asosiy w-full" onClick={() => navigate('/', { state: { taklif: kimdan.holat === 'bor' ? kimdan.kompaniya : '' } })}>{t('Kirish / ro‘yxatdan o‘tish')}</button>
         </>}
         {taklif && (holat === 'tayyor' || holat === 'band' || holat === 'xato') && <>
           <p className="text-sm text-text-dim">{taklif.taklif_qiluvchi ?? '—'} {t('sizni')} <b>{t(taklifRolNomi(taklif.qabul_rol))}</b> {t('sifatida platformaga taklif qildi.')}</p>
@@ -118,6 +121,8 @@ export default function KompaniyaTaklifSahifa() {
             {holat === 'band' ? <Loader2 size={14} className="animate-spin" /> : null} {rejim === 'yangi' ? t('Kompaniyani ochish') : t('Ulash')}</button>
         </>}
         {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}
+        {(ochilmadi || holat === 'ko_rik') && <button type="button" className="tugma w-full" onClick={() => navigate('/admin')}>{t('Ish joyimga o‘tish')}</button>}
+        </>}
       </div>
       <QuraiBelgisi manba="taklif" />
     </div>

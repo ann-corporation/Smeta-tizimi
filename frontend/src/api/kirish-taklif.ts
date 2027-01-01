@@ -17,8 +17,13 @@ export const taklifYarat = (p: { kompaniyaId: number; ism: string; telefon: stri
   post<{ taklif_id: number; tugaydi: string; telefon: string; kod: string; havola: string; takror: boolean }>('/api/kirish-taklif', { amal: 'yarat', kompaniya_id: p.kompaniyaId, ism: p.ism, telefon: p.telefon, rol: p.rol });
 export const takliflarRoyxati = (kompaniyaId: number) => post<{ takliflar: TaklifQator[] }>('/api/kirish-taklif', { amal: 'royxat', kompaniya_id: kompaniyaId });
 export const taklifBekorQil = (kompaniyaId: number, taklifId: number) => post('/api/kirish-taklif', { amal: 'bekor', kompaniya_id: kompaniyaId, taklif_id: taklifId });
-export const taklifQabulQil = (p: { token?: string; telefon?: string; kod?: string; parol: string }) => post<{ rol: string }>('/api/kirish-taklif', { amal: 'qabul', ...p, manba: manbaYuk(), ...rozilikYuk() });
-export const taklifUlash = (p: { token?: string; telefon?: string; kod?: string }) => post<{ rol: string; kompaniya_id: number }>('/api/kirish-taklif', { amal: 'ulash', ...p });
+type QoshildiJavob = { rol: string; kompaniya_id: number | null; foydalanuvchi_id: number };
+/** Taklif turi: /qoshil havolasi, /taklif telefon taklifi, /kompaniya-taklif hamkor kompaniya taklifi. */
+export type TaklifTuri = 'havola' | 'telefon' | 'kompaniya';
+/** Qabul qilishdan oldin (kirmasdan ham): kim taklif qildi va qaysi lavozimga. Server hali bilmasa — ok:false, sahifa umumiy matn bilan ishlaydi. */
+export const taklifniKor = (tur: TaklifTuri, kod: string) => post<{ kompaniya: string; rol: string }>('/api/kirish-taklif?korish=1', { tur, kod });
+export const taklifQabulQil = (p: { token?: string; telefon?: string; kod?: string; parol: string }) => post<QoshildiJavob>('/api/kirish-taklif', { amal: 'qabul', ...p, manba: manbaYuk(), ...rozilikYuk() });
+export const taklifUlash = (p: { token?: string; telefon?: string; kod?: string }) => post<QoshildiJavob>('/api/kirish-taklif', { amal: 'ulash', ...p });
 
 export const telegramBoshla = (ism: string) => post<{ nonce: string; sir: string; belgi: string; havola: string; tugaydi: string }>('/api/kirish-telegram', { amal: 'boshla', ism, ...rozilikYuk() });
 export const telegramHolat = (nonce: string, sir: string) => post<{ holat: 'kutmoqda' | 'tayyor'; yangi: boolean }>('/api/kirish-telegram', { amal: 'holat', nonce, sir, manba: manbaYuk(), ...rozilikYuk() });

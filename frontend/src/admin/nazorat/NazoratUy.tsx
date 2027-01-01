@@ -151,7 +151,9 @@ export default function NazoratUy() {
           </ul>
         </Bolim>
         <Bolim sarlavha="Men nazorat qiladigan obyektlar">
-          {yuklandi && !xato && obyektlar.length === 0 && <p className="text-sm text-text-dim">{t('Hali sizga obyekt ochilmagan. Obyekt ikki yo‘l bilan ochiladi: pudratchi «Tomonlar aloqasi» sahifasidan ruxsat beradi yoki buyurtmachi sizni shu obyektga texnik nazoratchi qilib tayinlaydi.')}</p>}
+          {yuklandi && !xato && obyektlar.length === 0 && <p className="text-sm text-text-dim">{joriy?.rol === 'inspektor'
+            ? t('Hali sizga obyekt biriktirilmagan. Buni shu kompaniya rahbari qiladi, keyin obyekt shu yerda ko‘rinadi.')
+            : t('Hali sizga obyekt ochilmagan. Obyekt ikki yo‘l bilan ochiladi: pudratchi «Tomonlar aloqasi» sahifasidan ruxsat beradi yoki buyurtmachi sizni shu obyektga texnik nazoratchi qilib tayinlaydi.')}</p>}
           <ul className="divide-y divide-border">
             {obyektlar.map((o) => {
               const s = sonlar.get(o.obyekt_id);

@@ -121,7 +121,14 @@ export default function ZakazchikKabinet() {
         )}
         {kutayotgan && kutayotgan.length > 0 && <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={kutayotgan} />}
 
-        {faol && faol.length === 0 && (
+        {faol && faol.length === 0 && joriy?.rol === 'buyurtmachi' && (
+          /* Pudratchining ish joyiga «buyurtmachi» lavozimi bilan qo'shilgan odam: unga INN/aloqa emas, shu ish joyining obyektlari kerak. */
+          <Bolim sarlavha="Boshlash">
+            <p className="text-[13px] text-text-dim">{t('Siz shu kompaniyaga a’zo sifatida qo‘shilgansiz. Uning obyektlari, F-2 va hujjatlarini «Obyektlar» sahifasida ko‘rasiz.')}</p>
+            <Link to="/admin/obyektlar" className="mt-2 inline-block text-sm text-accent underline">{t('Obyektlarni ko‘rish')}</Link>
+          </Bolim>
+        )}
+        {faol && faol.length === 0 && joriy?.rol !== 'buyurtmachi' && (
           <Bolim sarlavha="Boshlash">
             <p className="text-[13px] text-text-dim">{t('Hali pudratchi ulanmagan. Pudratchingizning INN sini kiriting yoki u yuborgan taklif kodini qabul qiling.')}</p>
             <Link to="/admin/kontragentlar?tab=aloqa" className="mt-2 inline-block text-sm text-accent underline">{t('Aloqalarga o‘tish')}</Link>

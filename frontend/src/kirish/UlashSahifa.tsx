@@ -8,16 +8,17 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Eye, Loader2 } from 'lucide-react';
 import { ishJoylarim, type IshJoyiKarta } from '../api/t2-ish-joyi';
 import { kodBilanQabul } from '../api/t2-tomon';
+import { shaxsiyTaminla } from '../api/t2-shaxsiy';
 import { t } from '../i18n/til';
 import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 
-import { ULASH_KALIT as KALIT, kodniTozala as tozala, kutilayotganUlashKodi } from './kutilayotgan-kod';
+import { ULASH_KALIT as KALIT, kodniEslab as eslab, kodniTozala as tozala, kodniUnut as unut, kutilayotganUlashKodi } from './kutilayotgan-kod';
 export { kutilayotganUlashKodi };
 /** Havolani qabul qila oladigan rollar (bazadagi «boshqarish» bilan bir xil). */
 const BOSHQARUVCHI = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director']);
 
-function kodniUnut() { try { sessionStorage.removeItem(KALIT); } catch { /* yo'q bo'lsa ham */ } }
-function kodniEslab(kod: string) { try { sessionStorage.setItem(KALIT, kod); } catch { /* havola qayta ochiladi */ } }
+const kodniUnut = () => unut(KALIT);
+const kodniEslab = (kod: string) => eslab(KALIT, kod);
 const KONTEKST_KALIT = 't2_kompaniya_kontekst';
 function ishJoyiniTanla(id: number) {
   try {
@@ -53,12 +54,23 @@ export default function UlashSahifa() {
     return () => { tirik = false; };
   }, [kod]);
 
-  async function bos() {
-    if (!tanlangan) return;
+  /* Boshqa kompaniyaning oddiy xodimi (boshqaradigan ish joyi yo'q): shaxsiy ish joyi shu yerda ochiladi va obyekt darhol qabul qilinadi. */
+  async function shaxsiyOch() {
+    setHolat('band'); setXabar('');
+    try {
+      const r = await shaxsiyTaminla();
+      setTanlangan(r.kompaniya_id);
+      setJoylar(qabulQilaOladigan((await ishJoylarim()).ishJoylari));
+      await bos(r.kompaniya_id);
+    } catch (e) { setXabar(e instanceof Error ? e.message : t('Ma’lumot o‘qilmadi')); setHolat('xato'); }
+  }
+
+  async function bos(joy = tanlangan) {
+    if (!joy) return;
     setHolat('band');
-    const r = await kodBilanQabul(tanlangan, kod);
-    if (!r.ok) { setXabar(r.error); setHolat('xato'); return; }
-    kodniUnut(); ishJoyiniTanla(tanlangan);
+    const r = await kodBilanQabul(joy, kod);
+    if (!r.ok) { kodniUnut(); setXabar(r.error); setHolat('xato'); return; }
+    kodniUnut(); ishJoyiniTanla(joy);
     setXabar(`${t('Ulashildi')}: ${r.natija.nom ?? ''}`); setHolat('ok');
     setTimeout(() => navigate('/admin/zakazchik'), 900);
   }
@@ -72,9 +84,9 @@ export default function UlashSahifa() {
         {holat === 'tekshir' && <p className="text-sm text-text-dim"><Loader2 size={14} className="inline animate-spin" /> {t('Tekshirilmoqda…')}</p>}
         {holat === 'kirish' && <>
           <p className="text-sm text-text-dim">{t('Ko‘rish uchun avval tizimga kiring yoki ro‘yxatdan o‘ting — keyin shu sahifaga qaytasiz.')}</p>
-          <button type="button" className="tugma tugma-asosiy w-full" onClick={() => navigate('/')}>{t('Kirish / ro‘yxatdan o‘tish')}</button>
+          <button type="button" className="tugma tugma-asosiy w-full" onClick={() => navigate('/', { state: { taklif: '' } })}>{t('Kirish / ro‘yxatdan o‘tish')}</button>
         </>}
-        {(holat === 'tayyor' || holat === 'band' || (holat === 'xato' && joylar.length > 0)) && <>
+        {(holat === 'tayyor' || holat === 'band' || holat === 'xato') && joylar.length > 0 && <>
           <p className="text-sm text-text-dim">{t('Obyektni faqat ko‘rasiz: holati va sizga ochilgan hujjatlar. Hech narsani o‘zgartirmaysiz.')}</p>
           {joylar.length > 1 && <label className="block text-left text-[12.5px] text-text-dim">{t('Qaysi ish joyida ko‘rasiz')}
             <select className="mt-1 w-full rounded-lg border border-border bg-bg p-2 text-sm text-text" value={tanlangan ?? ''} onChange={(e) => setTanlangan(Number(e.target.value))}>
@@ -83,8 +95,13 @@ export default function UlashSahifa() {
           <button type="button" className="tugma tugma-asosiy w-full" disabled={holat === 'band' || !kod || !tanlangan} onClick={() => void bos()}>
             {holat === 'band' ? <Loader2 size={14} className="animate-spin" /> : null} {t('Qabul qilish')}</button>
         </>}
-        {holat === 'tayyor' && !joylar.length && <p className="text-sm text-warn">{t('Sizda boshqaruvchi bo‘lgan ish joyi yo‘q. Avval shaxsiy ish joyingizni oching.')}</p>}
+        {(holat === 'tayyor' || holat === 'band') && !joylar.length && <>
+          <p className="text-sm text-text-dim">{t('Obyekt sizning shaxsiy ish joyingizda ochiladi. Hozir ishlayotgan kompaniyangiz buni ko‘rmaydi.')}</p>
+          <button type="button" className="tugma tugma-asosiy w-full" disabled={holat === 'band' || !kod} onClick={() => void shaxsiyOch()}>
+            {holat === 'band' ? <Loader2 size={14} className="animate-spin" /> : null} {t('Shaxsiy ish joyimda ochish')}</button>
+        </>}
         {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}
+        {holat === 'xato' && <button type="button" className="tugma w-full" onClick={() => navigate('/admin')}>{t('Ish joyimga o‘tish')}</button>}
       </div>
       <QuraiBelgisi manba="taklif" />
     </div>
