@@ -30,7 +30,7 @@ export type PaletteSozlama = { kalit: string; nom: string; izoh: string; yol: st
 
 /** `marshrut` — natija yo'lini boshqa qobiq (Qobiq, /q) ichiga o'tkazish uchun; berilmasa yo'l o'zgarmaydi.
  *  `sozlamalar` — sozlama bo'limlari qidiruvi; `odamlar` — odam qidiruvi (suhbat API, kamida 3 harf, kechiktirilgan). */
-export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, odamlar = false }: { bandlar: PaletteBand[]; permissions?: readonly string[] | null; marshrut?: (yol: string) => string; sozlamalar?: readonly PaletteSozlama[]; odamlar?: boolean }) {
+export function CommandPalette({ bandlar, permissions, rol, marshrut, sozlamalar, odamlar = false }: { bandlar: PaletteBand[]; permissions?: readonly string[] | null; rol?: string | null; marshrut?: (yol: string) => string; sozlamalar?: readonly PaletteSozlama[]; odamlar?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [faol, setFaol] = useState(0);
@@ -97,7 +97,7 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
 
   if (!isOpen) return null;
 
-  const reestrNatija = sahifaVaAmalQidir(query, bandlar.map((x) => ({ yol: x.yol, nom: t(x.nom), guruh: t(x.guruh) })), permissions);
+  const reestrNatija = sahifaVaAmalQidir(query, bandlar.map((x) => ({ yol: x.yol, nom: t(x.nom), guruh: t(x.guruh) })), permissions, rol);
   const amalNatija: Natija[] = reestrNatija.filter((n) => n.tur === 'amal');
   const sahifalar: Natija[] = reestrNatija.filter((n) => n.tur === 'sahifa');
   const boshqaNom = new Map<number, string>();
