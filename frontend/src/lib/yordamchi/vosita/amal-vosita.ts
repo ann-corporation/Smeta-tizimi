@@ -35,7 +35,7 @@ function topilganKalit(xom: string): string | null {
 async function amalKontekst(c: VositaKont): Promise<AmalKontekst> {
   let shartnomalar: AmalKontekst['shartnomalar'] = [];
   try { shartnomalar = ((await c.api.shartnomalar()) ?? []).map((s) => ({ id: s.id, raqam: s.raqam, nom: s.nom })); } catch { /* shartnomalarsiz davom */ }
-  return { kompaniyaId: c.kompaniyaId, obyektId: c.obyekt?.id ?? null, obyektlar: c.obyektlar, shartnomalar, permissions: c.kim.ruxsatlar.length ? c.kim.ruxsatlar : null, superadmin: !!c.kim.platformSuperadmin, bugun: c.bugun ?? new Date() };
+  return { kompaniyaId: c.kompaniyaId, obyektId: c.obyekt?.id ?? null, obyektlar: c.obyektlar, shartnomalar, permissions: c.kim.ruxsatlar.length ? c.kim.ruxsatlar : null, superadmin: !!c.kim.platformSuperadmin, rol: c.kim.rol, bugun: c.bugun ?? new Date() };
 }
 
 const javob = (matn: string, xato = false, yol?: string, nom?: string): VositaJavob => ({ tur: 'javob', matn, xato: xato || undefined, ...(yol ? { havolalar: [{ yol, nom: nom ?? yol }] } : {}) });
