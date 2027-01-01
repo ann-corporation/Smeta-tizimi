@@ -23,6 +23,10 @@ export type Sess = {
   explicitDenialsByCompany?: Record<number, string[]>;
   /** T4: kompaniyada o'chirilgan modullar (DB t2_men_v1, keshlangan). Yo'q bo'lsa — cheklov yo'q (eski DB javobi). */
   modullarOffByCompany?: Record<number, string[]>;
+  /** Subpudratchi prorabi: narxi berilmaydigan oyna obyektlar (_shared/oyna-narx.ts; faqat toraytiradi). */
+  narxYopiqObyektlar?: number[];
+  /** Shu obyektlar egasi bo'lgan (odam prorab bo'lgan) kompaniyalar. */
+  narxYopiqKompaniyalar?: number[];
   rol: Rol;
   email?: string;
   exp: number;

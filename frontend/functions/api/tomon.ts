@@ -140,6 +140,7 @@ const YOZISH: Record<string, string> = {
   sub_qamrov_muddat: 't2_sub_qamrov_muddat_v1',
   sub_qamrov_xarajat: 't2_sub_qamrov_xarajat_v1',
   sub_qamrov_shartnoma: 't2_sub_qamrov_shartnoma_v1',
+  sub_qamrov_foiz: 't2_shartnoma_tolov_param_v1',   // 20270208001300: ushlanma, avans va kafolat - shartnomaning o'zida, faqat financial.write
   tekshiruv_yoz: 't2_nazorat_tekshiruv_yoz_v1',
   aosr_foto: 't2_aosr_foto_biriktir_v1',
   aosr_remark: 't2_aosr_remark_yoz_v1',
@@ -269,6 +270,20 @@ function planyorkaYuki(p_kompaniya_id: number, so: Yuk): Yuk | string {
 const obyektmi = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
 /** Ixtiyoriy manfiy bo'lmagan son; bo'sh/yaroqsiz — null (0 emas). */
 const sonYokiYoq = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+
+/** Shartnoma foizlari: yo'q kalit = o'zgarmaydi, null = yozilmagan (0 emas). Chegara va rolni RPC ham tekshiradi; manba har doim odam. */
+function foizYuki(p_kompaniya_id: number, so: Yuk): Yuk | string {
+  const p = obyektmi(so.param) ? so.param as Yuk : {};
+  const toza: Yuk = {};
+  for (const [k, max] of [['retention_foiz', 100], ['avans_zachet_foiz', 100], ['kafolat_oy', 240]] as const) {
+    if (!(k in p)) continue;
+    const v = p[k];
+    if (v !== null && !(typeof v === 'number' && v >= 0 && v <= max && (max === 100 || Number.isInteger(v)))) return k + ': 0..' + max + ' oralig‘idagi son yoki null';
+    toza[k] = v;
+  }
+  if (!sonmi(so.shartnoma_id) || !sonmi(so.versiya) || !Object.keys(toza).length || typeof so.operation_id !== 'string' || !UUID.test(so.operation_id)) return 'shartnoma_id, versiya, kamida bitta qiymat va operation_id kerak';
+  return { p_kompaniya_id, p_shartnoma_id: son(so.shartnoma_id), p_kutilgan_versiya: son(so.versiya), p_param: toza, p_manba: 'qolda', p_tasdiq: false, p_operation_id: so.operation_id };
+}
 
 /** Qoralama saqlash yuki; hajm/ulush/narx berilmasa umuman yuborilmaydi (server «qolgan hammasi» deb oladi). */
 function qamrovSaqlaYuki(p_kompaniya_id: number, so: Yuk): Yuk | string {
@@ -481,6 +496,7 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
     }
     case 'sub_qamrov_shartnoma': return sonmi(so.qamrov_id) && sonmi(so.shartnoma_id)
       ? { p_kompaniya_id, p_qamrov_id: son(so.qamrov_id), p_shartnoma_id: son(so.shartnoma_id) } : 'qamrov_id va shartnoma_id kerak';
+    case 'sub_qamrov_foiz': return foizYuki(p_kompaniya_id, so);
     case 'sub_f2_yubor': return sonmi(so.qamrov_id) && sonmi(so.f2_akt_id)
       ? { p_kompaniya_id, p_qamrov_id: son(so.qamrov_id), p_f2_akt_id: son(so.f2_akt_id), p_izoh: matn(so.izoh, 2000), p_operation_id: opId(so.operation_id) } : 'qamrov_id va f2_akt_id kerak';
     case 'sub_topshir': {
@@ -858,6 +874,11 @@ async function actor(ctx: EventContext<Env, string, unknown>): Promise<number | 
   return sess.foydalanuvchi_id as number;
 }
 
+const pulYozadi = (ctx: EventContext<Env, string, unknown>, kid: number): boolean => {
+  const s = cachedAuthority(ctx);
+  return s?.rol === 'superadmin' || !!s?.permissionsByCompany?.[kid]?.includes('financial.write');
+};
+
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const a = await actor(ctx); if (a instanceof Response) return a;
   const u = new URL(ctx.request.url);
@@ -885,6 +906,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!nom) return Response.json({ ok: false, error: 'Amal ochiq emas' }, { status: 400 });
   const yuk = yozishYuki(amal, so);
   if (typeof yuk === 'string') return Response.json({ ok: false, error: yuk }, { status: 400 });
+  // Foizni faqat shartnoma pulini o'zgartira oladigan odam yozadi (shartnoma kartasi bilan bir xil huquq); vakolat o'qilmagan bo'lsa ham yopiq.
+  if (amal === 'sub_qamrov_foiz' && !pulYozadi(ctx, Number(yuk.p_kompaniya_id))) return Response.json({ ok: false, code: 'PUL_YOZISH_YOQ', error: 'Shartnoma foizlarini o‘zgartirishga ruxsatingiz yo‘q' }, { status: 403, ...JAVOB });
   if (amal === 'murojaat_yarat' && 'p_document_ids' in yuk) nom = 't2_tomon_eslatma_yoz_v1';
   // Taklif kodi: ochiq kod bazaga HECH QACHON bormaydi.
   let ochiqKod: string | null = null;

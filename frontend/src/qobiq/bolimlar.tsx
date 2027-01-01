@@ -26,7 +26,7 @@ import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
 import { taxallusYoli } from './yangiYol';
 import { useKutilmoqda } from './useKutilmoqda';
-import { SUB_AMALLAR, subpudratchiIshJoyi, useSubObyektsiz } from './subpudratchi/aniqlash';
+import { SUB_AMALLAR, subpudratchiIshJoyi, useOzObyektSoni, useSubObyektsiz } from './subpudratchi/aniqlash';
 import { MeningIshlarim } from './subpudratchi/MeningIshlarim';
 import { SUB_ESLATMA_SAHIFALARI, SubEslatma, SubObyektsizKontekst } from './subpudratchi/SubEslatma';
 import { useIyerarxiya } from '../umumiy/ui/useIyerarxiya';
@@ -134,7 +134,8 @@ export function BoshBolim() {
   const tomonTez = tezAmallar(tomonTur.profil.length || ozYuklanmoqda || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat));
   const kut = useKutilmoqda(kid);
   /* Subpudratchi ish joyi: Bosh'da avval «Mening ishlarim»; sahifa ko'rinmaydigan rolda hech narsa o'zgarmaydi. */
-  const sub = kid != null && !ozYuklanmoqda && subpudratchiIshJoyi(tomonTur.profil, ulashilgan.aloqalar, obyektlar.length) && !!sahifaKalitKorinadi('subpudratchi', nk);
+  const ozSoni = useOzObyektSoni(kid, obyektlar, ulashilgan.aloqalar);
+  const sub = kid != null && !ozYuklanmoqda && subpudratchiIshJoyi(tomonTur.profil, ulashilgan.aloqalar, ozSoni) && !!sahifaKalitKorinadi('subpudratchi', nk);
   /* Pudratchi bitta tur, rol obyektga qarab: «Menga taklif qilingan ishlar» har qanday pudratchi kompaniyada (turi belgilanmagani ham). */
   const amalProfil = tomonTur.profil.length || ozYuklanmoqda || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
   const pudratchi = amalProfil.length === 0 || amalProfil.some((p) => p.kod === 'bosh-pudratchi' || p.kod === 'subpudratchi');

@@ -68,6 +68,7 @@ const CHAQIRUVLAR: Array<[string, () => Promise<unknown>]> = [
   ['sub_qamrov_muddat', () => api.muddatSaqla(1, 2, null)],
   ['sub_qamrov_xarajat', () => api.xarajatSaqla(1, 2, 100)],
   ['sub_qamrov_shartnoma', () => api.shartnomaBogla(1, 2, 3)],
+  ['sub_qamrov_foiz', () => api.foizSaqla(1, { shartnomaId: 3, versiya: 2, param: { retention_foiz: 5, avans_zachet_foiz: null }, operationId: OP })],
   ['sub_qamrov_saqla', () => api.qamrovSaqla(1, { aloqaId: 2, obyektId: 3, usul: 'koef', param: { k: 1 }, qatorlar: [{ qator_id: 4 }], qqsFoiz: 12, shartnomaId: 6, operationId: OP })],
 ];
 
@@ -89,12 +90,15 @@ describe('qo‘shimcha kelishuv: mijoz so‘rovi → shlyuz yuki → SQL imzosi'
     expect((s.yuk as Record<string, unknown>).p_shartnoma_id).toBe(6);
   });
   it('yangi funksiyalar yo‘q bo‘lsa shlyuz FUNKSIYA_YOQ deydigan nom ostida', () => {
-    for (const [kalit] of CHAQIRUVLAR) expect(rpcNomi(kalit)).toMatch(/^t2_sub_(qamrov_|f2_yubor)/);
+    for (const [kalit] of CHAQIRUVLAR) if (kalit !== 'sub_qamrov_foiz') expect(rpcNomi(kalit)).toMatch(/^t2_sub_(qamrov_|f2_yubor)/);
   });
   it('yaroqsiz yuk rad etiladi', () => {
     expect(typeof yozishYuki('sub_qamrov_qk_yubor', { kompaniya_id: 1, qamrov_id: 2, versiya: 1, qatorlar: [] })).toBe('string');
     expect(typeof yozishYuki('sub_qamrov_qk_javob', { kompaniya_id: 1, qamrov_id: 2, raqam: 3, javob: 'x' })).toBe('string');
     expect(typeof yozishYuki('sub_qamrov_muddat', { kompaniya_id: 1, sub_akt_id: 2, muddat: '15.01' })).toBe('string');
     expect(typeof yozishYuki('sub_qamrov_xarajat', { kompaniya_id: 1, qamrov_id: 2, summa: -1 })).toBe('string');
+    const foiz = { kompaniya_id: 1, shartnoma_id: 3, versiya: 2, operation_id: OP };
+    for (const param of [undefined, {}, { retention_foiz: 101 }, { retention_foiz: '5' }, { avans_zachet_foiz: -1 }, { kafolat_oy: 1.5 }, { boshqa: 1 }]) expect(typeof yozishYuki('sub_qamrov_foiz', { ...foiz, param }), JSON.stringify(param)).toBe('string');
+    expect((yozishYuki('sub_qamrov_foiz', { ...foiz, param: { retention_foiz: null, kafolat_oy: 12, boshqa: 1 } }) as Record<string, unknown>).p_param).toEqual({ retention_foiz: null, kafolat_oy: 12 });
   });
 });
