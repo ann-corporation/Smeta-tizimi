@@ -19,6 +19,8 @@ export const OQISH: Record<string, string> = {
   xatlar: 't2_xat_royxat_v1',
   xat: 't2_xat_tafsilot_v1',
   bildirishnomalar: 't2_bildirishnomalar_v1',
+  ekspertizalar: 't2_hujjat_ekspertiza_royxat_v1',
+  ekspertiza: 't2_hujjat_ekspertiza_tafsilot_v1',
 };
 export const YOZISH: Record<string, string> = {
   zanjir_yarat: 't2_hujjat_zanjir_yarat_v1',
@@ -28,6 +30,9 @@ export const YOZISH: Record<string, string> = {
   xat_yubor: 't2_xat_yubor_v1',
   xat_qabul: 't2_xat_qabul_v1',
   bildirishnoma_oqildi: 't2_bildirishnoma_oqildi_v1',
+  ekspertiza_saqla: 't2_hujjat_ekspertiza_saqla_v1',
+  ekspertiza_amal: 't2_hujjat_ekspertiza_amal_v1',
+  ekspertiza_izoh: 't2_hujjat_ekspertiza_izoh_v1',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -53,6 +58,61 @@ export function qadamlarniTozala(v: unknown): Yuk[] | string {
     out.push({ kompaniya_id: Number(e.kompaniya_id), rol, ...(muddat ? { muddat } : {}) });
   }
   return out;
+}
+
+/* ── Ekspertiza raundi: faqat ma'lum maydonlar uzatiladi; tekshiruvning o'zi RPC da takrorlanadi. ── */
+const EKS_AMAL = ['topshirildi', 'izoh_keldi', 'xulosa', 'bekor'];
+const EKS_IZOH_AMAL = ['javob', 'masul', 'berish', 'yopish', 'bekor'];
+const idlar = (v: unknown, n: number): number[] | null => (Array.isArray(v) && v.length <= n && v.every(sonmi) ? v.map(Number) : null);
+
+function ekspertizaYuki(amal: string, p_kompaniya_id: number, so: Yuk): Yuk | string {
+  const versiya = ixtSon(so.versiya);
+  if (amal === 'ekspertiza_saqla') {
+    const reja = ixtSana(so.reja_sana);
+    if (reja === 'xato') return 'reja_sana YYYY-MM-DD bo‘lishi kerak';
+    const id = ixtSon(so.ekspertiza_id);
+    if (!id && !sonmi(so.obyekt_id)) return 'obyekt_id kerak';
+    return { p_kompaniya_id, p_ekspertiza_id: id, p_operation_id: opId(so.operation_id),
+      p_yuk: { obyekt_id: ixtSon(so.obyekt_id), nom: matn(so.nom, 161), bosqich: matn(so.bosqich, 20), tashkilot: matn(so.tashkilot, 161), tashkilot_kompaniya_id: ixtSon(so.tashkilot_kompaniya_id),
+        ariza_raqam: matn(so.ariza_raqam, 61), reja_sana: reja, masul_id: ixtSon(so.masul_id), izoh: matn(so.izoh, 1001), versiya } };
+  }
+  if (!sonmi(so.ekspertiza_id)) return 'ekspertiza_id kerak';
+  const p_ekspertiza_id = Number(so.ekspertiza_id);
+  const h = String(so.harakat ?? '');
+  const muddat = ixtSana(so.muddat);
+  if (muddat === 'xato') return 'muddat YYYY-MM-DD bo‘lishi kerak';
+  if (amal === 'ekspertiza_amal') {
+    if (!EKS_AMAL.includes(h)) return 'harakat: ' + EKS_AMAL.join(' | ');
+    const sana = ixtSana(so.sana);
+    if (sana === 'xato') return 'sana YYYY-MM-DD bo‘lishi kerak';
+    const yuk: Yuk = { versiya, sana, muddat };
+    if (h === 'topshirildi') Object.assign(yuk, { ochiq_bilan: so.ochiq_bilan === true, izoh: matn(so.izoh, 2000), document_id: ixtSon(so.document_id) });
+    if (h === 'izoh_keldi') {
+      const qaytgan = so.qaytgan_idlar == null ? [] : idlar(so.qaytgan_idlar, 300);
+      if (!qaytgan) return 'qaytgan_idlar: musbat sonlar';
+      const kelgan = so.izohlar == null ? [] : so.izohlar;
+      if (!Array.isArray(kelgan) || kelgan.length > 300 || kelgan.length + qaytgan.length < 1) return 'izohlar: 1–300 ta';
+      const izohlar: Yuk[] = [];
+      for (const e of kelgan as Array<Record<string, unknown>>) {
+        const raqam = matn(e?.raqam, 21); const m = matn(e?.matn, 4001);
+        if (!raqam || raqam.length > 20 || !m || m.length < 2 || m.length > 4000) return `${izohlar.length + 1}-izohda raqam (20 belgigacha) va matn (4000 belgigacha) bo‘lishi kerak`;
+        izohlar.push({ raqam, matn: m, bolim: matn(e.bolim, 80) ?? '', varaq: matn(e.varaq, 120) });
+      }
+      Object.assign(yuk, { izohlar, qaytgan_idlar: qaytgan });
+    }
+    if (h === 'xulosa') Object.assign(yuk, { natija: so.natija === 'ijobiy' || so.natija === 'salbiy' ? so.natija : null, raqam: matn(so.raqam, 61), document_id: ixtSon(so.document_id), reestrga: so.reestrga === true });
+    if (h === 'bekor') yuk.sabab = matn(so.sabab, 500);
+    return { p_kompaniya_id, p_ekspertiza_id, p_amal: h, p_yuk: yuk };
+  }
+  if (!EKS_IZOH_AMAL.includes(h)) return 'harakat: ' + EKS_IZOH_AMAL.join(' | ');
+  if (h === 'berish') {
+    const izoh_idlar = idlar(so.izoh_idlar, 100);
+    if (!izoh_idlar?.length || !sonmi(so.aloqa_id)) return 'izoh_idlar (1–100) va aloqa_id kerak';
+    return { p_kompaniya_id, p_ekspertiza_id, p_amal: h, p_yuk: { izoh_idlar, aloqa_id: Number(so.aloqa_id), muddat }, p_operation_id: opId(so.operation_id) };
+  }
+  if (!sonmi(so.izoh_id)) return 'izoh_id kerak';
+  return { p_kompaniya_id, p_ekspertiza_id, p_amal: h, p_operation_id: null,
+    p_yuk: { izoh_id: Number(so.izoh_id), versiya, javob: matn(so.javob, 4001), revizya_id: ixtSon(so.revizya_id), varaq: matn(so.varaq, 120), masul: matn(so.masul, 120) } };
 }
 
 export function yozishYuki(amal: string, so: Yuk): Yuk | string {
@@ -98,6 +158,7 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
     case 'xat_qabul':
       if (!sonmi(so.xat_id)) return 'xat_id kerak';
       return { p_kompaniya_id, p_xat_id: Number(so.xat_id) };
+    case 'ekspertiza_saqla': case 'ekspertiza_amal': case 'ekspertiza_izoh': return ekspertizaYuki(amal, p_kompaniya_id, so);
     default: return 'Amal ochiq emas';
   }
 }
@@ -120,6 +181,8 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'xat': return sonmi(q.get('xat_id')) ? { p_kompaniya_id, p_xat_id: Number(q.get('xat_id')) } : 'xat_id kerak';
     case 'zanjirlar': { const y = q.get('yonalish'); return { p_kompaniya_id, p_yonalish: y === 'menga' || y === 'mendan' ? y : null, p_holat: h, p_limit: lim }; }
     case 'xatlar': { const y = q.get('yonalish'); return { p_kompaniya_id, p_yonalish: y === 'kiruvchi' || y === 'chiquvchi' ? y : null, p_holat: h, p_limit: lim }; }
+    case 'ekspertizalar': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')) };
+    case 'ekspertiza': return sonmi(q.get('ekspertiza_id')) ? { p_kompaniya_id, p_ekspertiza_id: Number(q.get('ekspertiza_id')) } : 'ekspertiza_id kerak';
     default: return 'Bo‘lim ochiq emas';
   }
 }
@@ -134,6 +197,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
     if (/HUJJAT_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };
     return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
   }
+  if (code === 'PGRST202') return { status: 503, body: { ok: false, code: 'BAZADA_YOQ', error: 'Bu bo‘lim bazada hali yoqilmagan' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };
 }

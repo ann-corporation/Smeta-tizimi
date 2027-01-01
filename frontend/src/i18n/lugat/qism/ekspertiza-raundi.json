@@ -1,0 +1,318 @@
+{
+ "Ariza raqami": {
+  "ru": "Номер заявки",
+  "en": "Application number"
+ },
+ "Bu bo‘limda izoh yo‘q.": {
+  "ru": "В этом разделе замечаний нет.",
+  "en": "No comments in this section."
+ },
+ "Ekspertiza": {
+  "ru": "Экспертиза",
+  "en": "Expert review"
+ },
+ "Ekspertiza bekor qilingan.": {
+  "ru": "Экспертиза отменена.",
+  "en": "The review has been cancelled."
+ },
+ "Ekspertiza bekor qilinsinmi? Sababini yozing.": {
+  "ru": "Отменить экспертизу? Укажите причину.",
+  "en": "Cancel the review? Give a reason."
+ },
+ "Ekspertiza izohlari": {
+  "ru": "Замечания экспертизы",
+  "en": "Review comments"
+ },
+ "Ekspertiza qabul qildi": {
+  "ru": "Экспертиза приняла",
+  "en": "Accepted by the reviewer"
+ },
+ "Ekspertiza tashkiloti": {
+  "ru": "Экспертная организация",
+  "en": "Review organisation"
+ },
+ "Ekspertizaga yuborish": {
+  "ru": "Отправить на экспертизу",
+  "en": "Send for review"
+ },
+ "Hozircha ekspertiza yo‘q.": {
+  "ru": "Экспертиз пока нет.",
+  "en": "No reviews yet."
+ },
+ "Hujjat ekspertizada. Tashkilot qaror chiqarishi bilan holat shu yerda o‘zi yangilanadi.": {
+  "ru": "Документ на экспертизе. Как только организация примет решение, статус здесь обновится сам.",
+  "en": "The document is under review. The status here updates itself once the organisation decides."
+ },
+ "Ijobiy xulosa": {
+  "ru": "Положительное заключение",
+  "en": "Positive conclusion"
+ },
+ "Ijrochi javobini ko‘chirish": {
+  "ru": "Скопировать ответ исполнителя",
+  "en": "Copy the assignee’s answer"
+ },
+ "Izoh deb olinmagan satrlar": {
+  "ru": "Строки, не принятые за замечания",
+  "en": "Lines not taken as comments"
+ },
+ "Izoh kelgan sana": {
+  "ru": "Дата получения замечаний",
+  "en": "Date comments received"
+ },
+ "Izoh matni": {
+  "ru": "Текст замечания",
+  "en": "Comment text"
+ },
+ "Izohlar keldi": {
+  "ru": "Замечания получены",
+  "en": "Comments received"
+ },
+ "Izohlar matni: xatdan yoki Exceldan nusxalab qo‘ying": {
+  "ru": "Текст замечаний: вставьте из письма или Excel",
+  "en": "Comment text: paste from the letter or Excel"
+ },
+ "Izohlar yozildi": {
+  "ru": "Замечания записаны",
+  "en": "Comments saved"
+ },
+ "Izohlar yuborildi": {
+  "ru": "Замечания отправлены",
+  "en": "Comments sent"
+ },
+ "Izohlar, javoblar, tuzatilgan varaqlar va muddatlar bir joyda": {
+  "ru": "Замечания, ответы, исправленные листы и сроки в одном месте",
+  "en": "Comments, answers, corrected sheets and deadlines in one place"
+ },
+ "Izohlarga ajratish": {
+  "ru": "Разделить на замечания",
+  "en": "Split into comments"
+ },
+ "Izohlarga javoblar": {
+  "ru": "Ответы на замечания",
+  "en": "Answers to comments"
+ },
+ "Izohlarni yozish": {
+  "ru": "Записать замечания",
+  "en": "Enter comments"
+ },
+ "Javob berish muddati": {
+  "ru": "Срок ответа",
+  "en": "Answer due"
+ },
+ "Javob matni": {
+  "ru": "Текст ответа",
+  "en": "Answer text"
+ },
+ "Javob yozildi": {
+  "ru": "Ответ записан",
+  "en": "Answered"
+ },
+ "Javobi qabul qilinmagan eski izohlar (belgilansa, yana ochiladi)": {
+  "ru": "Прежние замечания, ответ на которые не принят (отмеченные откроются снова)",
+  "en": "Earlier comments whose answer was not accepted (ticked ones reopen)"
+ },
+ "Javobni saqlash": {
+  "ru": "Сохранить ответ",
+  "en": "Save answer"
+ },
+ "Javobni tahrirlash": {
+  "ru": "Изменить ответ",
+  "en": "Edit answer"
+ },
+ "Javobsiz izoh": {
+  "ru": "Замечания без ответа",
+  "en": "Unanswered comments"
+ },
+ "Kiritiladigan izohlar": {
+  "ru": "Вносимые замечания",
+  "en": "Comments to be entered"
+ },
+ "Ko‘rib chiqish muddati": {
+  "ru": "Срок рассмотрения",
+  "en": "Review due"
+ },
+ "Loyiha yoki smeta ekspertizaga topshirilsa, izohlar, javoblar va muddat shu yerda yuradi.": {
+  "ru": "Когда проект или смета переданы на экспертизу, замечания, ответы и сроки ведутся здесь.",
+  "en": "Once a design or estimate goes for review, its comments, answers and deadlines are tracked here."
+ },
+ "Masalan: 1-navbat loyiha hujjati": {
+  "ru": "Например: проектная документация 1-й очереди",
+  "en": "For example: phase 1 design documents"
+ },
+ "Mas’ul (muddat eslatmasi shu odamga boradi)": {
+  "ru": "Ответственный (ему придёт напоминание о сроке)",
+  "en": "Person in charge (gets the deadline reminder)"
+ },
+ "Mas’ul": {
+  "ru": "Ответственный",
+  "en": "Person in charge"
+ },
+ "Matndan izoh topilmadi": {
+  "ru": "В тексте замечаний не найдено",
+  "en": "No comments found in the text"
+ },
+ "Nima topshiriladi": {
+  "ru": "Что передаётся",
+  "en": "What is submitted"
+ },
+ "Obyekt ruxsatlari reestriga ham yozish": {
+  "ru": "Записать и в реестр разрешений объекта",
+  "en": "Also add to the site’s permit register"
+ },
+ "Oldingi javoblar": {
+  "ru": "Предыдущие ответы",
+  "en": "Earlier answers"
+ },
+ "Qayta topshirildi": {
+  "ru": "Передано повторно",
+  "en": "Resubmitted"
+ },
+ "Raundlar tarixi": {
+  "ru": "История рассмотрений",
+  "en": "Review rounds"
+ },
+ "Salbiy xulosa": {
+  "ru": "Отрицательное заключение",
+  "en": "Negative conclusion"
+ },
+ "Tashkilot QURAI da bo‘lsa": {
+  "ru": "Если организация есть в QURAI",
+  "en": "If the organisation is on QURAI"
+ },
+ "Tashkilot izoh bilan qaytardi. Izohlarni ajratib yozing, keyin har biriga javob bering.": {
+  "ru": "Организация вернула с замечаниями. Разнесите их по строкам и ответьте на каждое.",
+  "en": "The organisation returned it with comments. Split them into rows, then answer each one."
+ },
+ "Topshirildi deb yozildi": {
+  "ru": "Отмечено как переданное",
+  "en": "Marked as submitted"
+ },
+ "Topshirilgan sana": {
+  "ru": "Дата передачи",
+  "en": "Submission date"
+ },
+ "Topshirish rejasi": {
+  "ru": "Плановая дата передачи",
+  "en": "Planned submission"
+ },
+ "Tugamaganlari": {
+  "ru": "Незавершённые",
+  "en": "Unfinished"
+ },
+ "Tuzatib, yangi raund bilan qayta topshirish mumkin.": {
+  "ru": "Можно исправить и передать повторно новым рассмотрением.",
+  "en": "You can correct it and resubmit as a new round."
+ },
+ "Tuzatilgan varaq": {
+  "ru": "Исправленный лист",
+  "en": "Corrected sheet"
+ },
+ "Xulosa fayli": {
+  "ru": "Файл заключения",
+  "en": "Conclusion file"
+ },
+ "Xulosa keldi": {
+  "ru": "Заключение получено",
+  "en": "Conclusion received"
+ },
+ "Xulosa raqami": {
+  "ru": "Номер заключения",
+  "en": "Conclusion number"
+ },
+ "Xulosa sanasi": {
+  "ru": "Дата заключения",
+  "en": "Conclusion date"
+ },
+ "Xulosa yozildi": {
+  "ru": "Заключение записано",
+  "en": "Conclusion saved"
+ },
+ "Xulosani yozish": {
+  "ru": "Записать заключение",
+  "en": "Save conclusion"
+ },
+ "Yana izoh qo‘shish": {
+  "ru": "Добавить ещё замечания",
+  "en": "Add more comments"
+ },
+ "Yangi ekspertiza": {
+  "ru": "Новая экспертиза",
+  "en": "New review"
+ },
+ "javob kutilmoqda": {
+  "ru": "ожидается ответ",
+  "en": "awaiting an answer"
+ },
+ "{n} marta qaytgan": {
+  "ru": "возвращено раз: {n}",
+  "en": "returned {n} times"
+ },
+ "{n} ta izoh javobsiz qoladi. Ijobiy xulosa yozilsinmi?": {
+  "ru": "Без ответа останется замечаний: {n}. Записать положительное заключение?",
+  "en": "{n} comments will stay unanswered. Save a positive conclusion?"
+ },
+ "{n} ta izoh oldin yozilgan edi, takrorlanmadi": {
+  "ru": "Уже были записаны и не повторены замечания: {n}",
+  "en": "{n} comments were already entered and were not repeated"
+ },
+ "{n} ta izoh {k} kompaniyasiga yuborilsinmi?": {
+  "ru": "Отправить замечания ({n}) компании {k}?",
+  "en": "Send {n} comments to {k}?"
+ },
+ "{n} ta izohga javob yozilmagan. Shunday topshirilsinmi?": {
+  "ru": "Нет ответа на замечания: {n}. Всё равно передать?",
+  "en": "{n} comments have no answer. Submit anyway?"
+ },
+ "{n} ta izohni kimga berish": {
+  "ru": "Кому передать замечания ({n})",
+  "en": "Who gets these {n} comments"
+ },
+ "{n} ta izohni {r}-raundga yozish": {
+  "ru": "Записать замечания ({n}) в рассмотрение {r}",
+  "en": "Save {n} comments to round {r}"
+ },
+ "{n}-izoh olib tashlansinmi?": {
+  "ru": "Убрать замечание {n}?",
+  "en": "Remove comment {n}?"
+ },
+ "{n}-izohni belgilash": {
+  "ru": "Отметить замечание {n}",
+  "en": "Select comment {n}"
+ },
+ "— yo‘q, natijani o‘zim yozaman —": {
+  "ru": "— нет, результат внесу сам —",
+  "en": "— no, I will enter the result —"
+ },
+ "Ekspertizada": {
+  "ru": "На экспертизе",
+  "en": "Under review"
+ },
+ "Izohlarga javob kerak": {
+  "ru": "Нужны ответы на замечания",
+  "en": "Comments need answers"
+ },
+ "Javob yo‘q": {
+  "ru": "Нет ответа",
+  "en": "No answer"
+ },
+ "Raqam yozing": {
+  "ru": "Укажите номер",
+  "en": "Enter a number"
+ },
+ "Izoh matnini yozing": {
+  "ru": "Введите текст замечания",
+  "en": "Enter the comment text"
+ },
+ "Bu raqam takrorlangan": {
+  "ru": "Этот номер повторяется",
+  "en": "This number is repeated"
+ },
+ "Obyekt ruxsatlari reestriga yozilmadi: bunga direktor, PTO yoki admin ruxsati kerak": {
+  "ru": "В реестр разрешений объекта не записано: нужно право директора, ПТО или администратора",
+  "en": "Not added to the site’s permit register: this needs a director, PTO or admin"
+ },
+ "Obyekt ruxsatlari reestriga yozilmadi": {
+  "ru": "В реестр разрешений объекта не записано",
+  "en": "Not added to the site’s permit register"
+ }
+}

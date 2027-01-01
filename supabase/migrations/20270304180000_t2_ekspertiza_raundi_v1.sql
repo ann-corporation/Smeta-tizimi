@@ -64,7 +64,7 @@ create table if not exists public.t2_hujjat_ekspertiza_izoh (
   revizya_id bigint references public.t2_chizma_revizya(id) on delete set null,
   murojaat_id bigint references public.t2_tomon_murojaat(id) on delete set null,
   holat text not null default 'ochiq' check (holat in ('ochiq', 'javob', 'yopildi', 'bekor')),
-  qaytgan integer not null default 0,
+  qaytish_soni integer not null default 0,
   eski_javoblar jsonb not null default '[]'::jsonb,
   versiya integer not null default 1,
   yaratildi timestamptz not null default now(),
@@ -229,7 +229,7 @@ begin
       return jsonb_build_object('ok', false, 'code', 'IZOH_BAND', 'error', 'Qaytgan deb belgilangan izohlardan biri allaqachon ochiq'); end if;
     update public.t2_hujjat_ekspertiza_izoh set
       eski_javoblar = eski_javoblar || jsonb_build_array(jsonb_build_object('javob', javob, 'vaqt', javob_vaqti, 'revizya_id', revizya_id, 'murojaat_id', murojaat_id)),
-      javob = null, javob_actor_id = null, javob_vaqti = null, revizya_id = null, murojaat_id = null, holat = 'ochiq', qaytgan = qaytgan + 1, versiya = versiya + 1, yangilandi = now()
+      javob = null, javob_actor_id = null, javob_vaqti = null, revizya_id = null, murojaat_id = null, holat = 'ochiq', qaytish_soni = qaytish_soni + 1, versiya = versiya + 1, yangilandi = now()
      where ekspertiza_id = e.id and id = any (v_ids);
     select coalesce(max(tartib), 0) into v_tartib from public.t2_hujjat_ekspertiza_izoh where ekspertiza_id = e.id and raund = v_r;
     for x in select * from jsonb_array_elements(coalesce(p_yuk->'izohlar', '[]'::jsonb)) loop
@@ -352,7 +352,7 @@ begin
     if i.holat <> 'javob' then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Avval javob yozing'); end if;
     update public.t2_hujjat_ekspertiza_izoh set holat = 'yopildi', versiya = versiya + 1, yangilandi = now() where id = i.id;
   elsif p_amal = 'bekor' then
-    if i.holat <> 'ochiq' or i.qaytgan > 0 or i.murojaat_id is not null then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Faqat xato kiritilgan, hali javobsiz izoh olib tashlanadi'); end if;
+    if i.holat <> 'ochiq' or i.qaytish_soni > 0 or i.murojaat_id is not null then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Faqat xato kiritilgan, hali javobsiz izoh olib tashlanadi'); end if;
     update public.t2_hujjat_ekspertiza_izoh set holat = 'bekor', versiya = versiya + 1, yangilandi = now() where id = i.id;
   else
     return jsonb_build_object('ok', false, 'code', 'AMAL', 'error', 'Amal noma’lum');
@@ -407,7 +407,7 @@ begin
         'izoh_soni', (select count(*) from public.t2_hujjat_ekspertiza_izoh x where x.ekspertiza_id = e.id and x.raund = r.raund and x.holat <> 'bekor')) order by r.raund)
       from public.t2_hujjat_ekspertiza_raund r where r.ekspertiza_id = e.id), '[]'::jsonb),
     'izohlar', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'raund', x.raund, 'raqam', x.raqam, 'bolim', x.bolim, 'matn', x.matn, 'varaq', x.varaq, 'masul', x.masul, 'holat', x.holat, 'versiya', x.versiya,
-        'javob', x.javob, 'javob_vaqti', x.javob_vaqti, 'qaytgan', x.qaytgan, 'eski_javoblar', x.eski_javoblar,
+        'javob', x.javob, 'javob_vaqti', x.javob_vaqti, 'qaytgan', x.qaytish_soni, 'eski_javoblar', x.eski_javoblar,
         'revizya', case when c.id is null then null else jsonb_build_object('id', c.id, 'varaq', t.marka || '-' || t.varaq, 'revizya', c.revizya, 'holat', c.holat) end,
         'murojaat', case when m.id is null then null else jsonb_build_object('id', m.id, 'kompaniya_nom', k.nom, 'holat', m.holat, 'muddat', m.muddat, 'javob_matn', m.javob_matn,
           'kechikkan', coalesce(m.holat = 'ochiq' and m.muddat < (now() at time zone 'Asia/Tashkent')::date, false)) end) order by x.raund, x.tartib)

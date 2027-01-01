@@ -46,6 +46,10 @@ export default function LoyihachiBugun() {
         <h2 className="text-base font-semibold">{t('Javobsiz savollar')}</h2>
         <JavobsizSavollar kompaniyaId={kompaniyaId} />
       </section>
+      <section className="fz-card mt-3 p-4">
+        <h2 className="text-base font-semibold"><Link className="text-accent underline" to="/admin/hujjat-aylanish?tab=ekspertiza">{t('Ekspertiza')}</Link></h2>
+        <p className="mt-1 text-sm text-text-dim">{t('Izohlar, javoblar, tuzatilgan varaqlar va muddatlar bir joyda')}</p>
+      </section>
     </Sahifa>
   );
 }

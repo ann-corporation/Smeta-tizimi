@@ -5,6 +5,7 @@
 import { yangiOperationId } from './supabase';
 import { royxatlar, shaklXatosi, type Shakl } from './javob-shakli';
 import type { QadamHolat, ZanjirHolat } from '../lib/hujjat-aylanish/zanjir';
+import type { EkspertizaHolat } from '../lib/hujjat-aylanish/ekspertiza';
 
 export type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 type Xom = { ok?: boolean; natija?: unknown; error?: string; code?: string } & Record<string, unknown>;
@@ -83,3 +84,38 @@ export const xatYubor = (k: number, p: { qabulKompaniyaId: number; turi: XatTuri
     obyekt_id: p.obyektId ?? null, document_id: p.documentId ?? null, ota_xat_id: p.otaXatId ?? null, operation_id: yangiOperationId(),
   });
 export const xatQabul = (k: number, xatId: number) => aylanishYoz<{ id: number; kiruvchi_raqam: string }>('xat_qabul', k, { xat_id: xatId });
+
+/* ───────────── Ekspertiza raundi (20270304180000) ───────────── */
+export type Ekspertiza = {
+  id: number; obyekt_id: number; obyekt_nom: string | null; obyekt_ozimniki: boolean; nom: string; bosqich: 'PD' | 'RD' | 'smeta' | 'boshqa';
+  tashkilot: string; tashkilot_kompaniya_id: number | null; ariza_raqam: string | null; reja_sana: string | null; masul_id: number | null; masul_nom: string | null; izoh: string | null;
+  zanjir_id: number | null; versiya: number; holat: EkspertizaHolat; raund: number; topshirildi: string | null; muddat: string | null; kechikkan: boolean;
+  xulosa_raqam: string | null; xulosa_sana: string | null; xulosa_document_id: number | null; izoh_soni: number; ochiq_soni: number; javob_soni: number;
+};
+export type EkspertizaIzoh = {
+  id: number; raund: number; raqam: string; bolim: string; matn: string; varaq: string | null; masul: string | null; holat: 'ochiq' | 'javob' | 'yopildi'; versiya: number;
+  javob: string | null; javob_vaqti: string | null; qaytgan: number; eski_javoblar: Array<{ javob: string | null; vaqt: string | null }>;
+  revizya: { id: number; varaq: string; revizya: number; holat: string } | null;
+  murojaat: { id: number; kompaniya_nom: string | null; holat: string; muddat: string | null; javob_matn: string | null; kechikkan: boolean } | null;
+};
+export type EkspertizaRaund = { raund: number; topshirildi: string; korish_muddat: string | null; izoh_sana: string | null; javob_muddat: string | null; natija: 'izoh' | 'ijobiy' | 'salbiy' | null; izoh_soni: number };
+export type EkspertizaTafsilot = { ekspertiza: Ekspertiza; ekspert_matni: string | null; raundlar: EkspertizaRaund[]; izohlar: EkspertizaIzoh[] };
+
+const eksYoz = <T = { id: number; versiya: number }>(amal: string, k: number, yuk: Record<string, unknown>) => aylanishYoz<T>(amal, k, yuk);
+export const ekspertizalarOl = (k: number, obyektId?: number | null) => aylanishOqi<{ qatorlar: Ekspertiza[] }>('ekspertizalar', k, { obyekt_id: obyektId }, royxatlar('qatorlar'));
+export const ekspertizaOl = (k: number, id: number) => aylanishOqi<EkspertizaTafsilot>('ekspertiza', k, { ekspertiza_id: id }, { ekspertiza: 'obyekt', ...royxatlar('raundlar', 'izohlar') });
+export type EkspertizaKirish = { obyektId: number | null; nom: string; bosqich: string; tashkilot: string; tashkilotKompaniyaId: number | null; arizaRaqam: string; rejaSana: string; masulId: number | null; izoh: string };
+export const ekspertizaSaqla = (k: number, p: EkspertizaKirish, operationId: string, mavjud?: { id: number; versiya: number }) => eksYoz('ekspertiza_saqla', k, {
+  ekspertiza_id: mavjud?.id ?? null, versiya: mavjud?.versiya ?? null, obyekt_id: p.obyektId, nom: p.nom, bosqich: p.bosqich, tashkilot: p.tashkilot, tashkilot_kompaniya_id: p.tashkilotKompaniyaId,
+  ariza_raqam: p.arizaRaqam, reja_sana: p.rejaSana || null, masul_id: p.masulId, izoh: p.izoh, operation_id: operationId,
+});
+export type EkspertizaAmalJavobi = { id: number; holat: EkspertizaHolat; raund: number; versiya: number; qoshildi: number; takror: number; qaytgan: number; reestr: string | null };
+export const ekspertizaAmali = (k: number, e: { id: number; versiya: number }, harakat: 'topshirildi' | 'izoh_keldi' | 'xulosa' | 'bekor', yuk: Record<string, unknown> = {}) =>
+  eksYoz<EkspertizaAmalJavobi>('ekspertiza_amal', k, { ...yuk, ekspertiza_id: e.id, versiya: e.versiya, harakat });
+export const ekspertizaIzohAmali = (k: number, ekspertizaId: number, harakat: 'javob' | 'masul' | 'berish' | 'yopish' | 'bekor', yuk: Record<string, unknown>) =>
+  eksYoz('ekspertiza_izoh', k, { ...yuk, ekspertiza_id: ekspertizaId, harakat });
+/** Ekspertiza oynasi qismlari orasidagi funksiya turlari. */
+export type FaylYukla = (kompaniyaId: number, file: File | null, turi: string) => Promise<number | null | 'xato'>;
+export type EkspertizaYur = (harakat: 'topshirildi' | 'izoh_keldi' | 'xulosa' | 'bekor', yuk: Record<string, unknown>, xabar: string) => Promise<EkspertizaAmalJavobi | null>;
+export type IzohSaqla = (yuk: Record<string, unknown>) => Promise<boolean>;
+export type Yangila = () => Promise<void>;

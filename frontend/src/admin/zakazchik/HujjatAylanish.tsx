@@ -29,6 +29,7 @@ import { DEFEKT_BOSH, DefektAkt, type DefektHolat } from './DefektAkt';
 import { IshJurnali } from './IshJurnali';
 import { TEXNIKA_NOMI, TEXNIKA_TURLARI, TexnikaHujjat, texnikaTurimi, type TexnikaTuri } from './TexnikaHujjat';
 import { SvodniyRaschet } from './SvodniyRaschet';
+import { EkspertizaRaundi } from './EkspertizaRaundi';
 import { DavalcheskiyAkt } from './DavalcheskiyAkt';
 import type { DavTur } from '../../lib/hujjat-aylanish/davalcheskiy';
 import { t } from '../../i18n/til';
@@ -38,7 +39,7 @@ import { DataTable, DateText, EmptyState, ErrorState, LoadingState, StatusBadge,
 import { BirMartaMaydon, BirMartaQoshimcha, BirMartaYuqori, useBirMarta } from './BirMartaMaydon';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
-type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon' | 'jurnal' | 'ssr';
+type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'ekspertiza' | 'shablon' | 'jurnal' | 'ssr';
 const ZANJIR_HOLAT: Record<string, string> = { jarayonda: 'Jarayonda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi — tuzatish kerak', bekor: 'Bekor qilingan' };
 const QADAM_HOLAT: Record<string, string> = { kutilmoqda: 'Kutilmoqda', navbat: 'Navbatda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi' };
 const XAT_TUR_NOMI: Record<XatTuri, string> = { xat: 'Xat', soprovod: 'Soprovod xat', talabnoma: 'Talabnoma', ogohlantirish: 'Ogohlantirish', javob_xati: 'Javob xati', boshqa: 'Boshqa' };
@@ -477,17 +478,18 @@ export default function HujjatAylanish() {
   const [tab, setTab] = useState<Tab>('kiruvchi');
   const [zanjirId, setZanjirId] = useState<number | null>(null);
   const [xatId, setXatId] = useState<number | null>(null);
+  const [ekspertizaId, setEkspertizaId] = useState<number | null>(null);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
   useEffect(() => { if (kompaniyaId) void aloqalarOl(kompaniyaId).then((r) => { if (r.ok) setAloqalar(r.natija); }); }, [kompaniyaId]);
   const ochish = (yangi: Tab, id: number) => { setTab(yangi); if (yangi === 'zanjir') setZanjirId(id); else setXatId(id); };
-  // Qo'ng'iroqcha/Telegram havolasi: ?xat=ID yoki ?zanjir=ID — kerakli bo'lim va hujjat darhol ochiladi.
+  // Qo'ng'iroqcha/Telegram havolasi: ?xat=ID, ?zanjir=ID, ?ekspertiza=ID yoki ?tab=ekspertiza — kerakli bo'lim va hujjat darhol ochiladi.
   const [sp] = useSearchParams();
   useEffect(() => {
     const id = (k: string) => { const v = sp.get(k); return v && /^\d{1,15}$/.test(v) && Number(v) > 0 ? Number(v) : null; };
-    const x = id('xat'); const z = id('zanjir');
-    if (x) { setTab('xat'); setXatId(x); } else if (z) { setTab('zanjir'); setZanjirId(z); }
+    const x = id('xat'); const z = id('zanjir'); const e = id('ekspertiza');
+    if (x) { setTab('xat'); setXatId(x); } else if (z) { setTab('zanjir'); setZanjirId(z); } else if (e || sp.get('tab') === 'ekspertiza') { setTab('ekspertiza'); setEkspertizaId(e); }
   }, [sp]);
-  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar'], ['jurnal', 'Ish jurnali'], ['ssr', 'Svodniy hisob (ССР)']], []);
+  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['ekspertiza', 'Ekspertiza'], ['shablon', 'Shablonlar'], ['jurnal', 'Ish jurnali'], ['ssr', 'Svodniy hisob (ССР)']], []);
   if (!kompaniyaId) return <KompaniyaKerak nima={t('Hujjat aylanishi')} />;
   return (
     <Sahifa sarlavha={t('Hujjat aylanishi')} tavsif={t('Tomonlar orasida hujjat, xat va tasdiq — raqamli, muddatli, izohli.')}>
@@ -497,6 +499,7 @@ export default function HujjatAylanish() {
       {tab === 'kiruvchi' && <KiruvchiQuti kompaniyaId={kompaniyaId} ochish={ochish} />}
       {tab === 'zanjir' && <Zanjirlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={zanjirId} tanlash={setZanjirId} />}
       {tab === 'xat' && <Xatlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={xatId} tanlash={setXatId} />}
+      {tab === 'ekspertiza' && <EkspertizaRaundi key={kompaniyaId} kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={ekspertizaId} tanlash={setEkspertizaId} faylYukla={faylYukla} />}
       {tab === 'shablon' && <Shablonlar />}
       {tab === 'jurnal' && <IshJurnali kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} />}
       {tab === 'ssr' && <SvodniyRaschet kompaniyaId={kompaniyaId} />}
