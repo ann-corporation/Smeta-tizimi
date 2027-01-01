@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { FaqatBoshqaruv, useSubBoshqaradi } from './FaqatBoshqaruv';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { toast } from '../../umumiy/ui/Toast';
@@ -28,6 +29,7 @@ type Panel = 'qabul' | 'qarshi' | 'rad' | null;
 
 export default function Kelishuv() {
   const { joriy } = useKompaniya();
+  const boshqaradi = useSubBoshqaradi();
   const kid = joriy?.id ?? null;
   const [qs, setQs] = useSearchParams();
   const otish = useNavigate();
@@ -207,12 +209,14 @@ export default function Kelishuv() {
       ) : <p className="fz-note m-0">{t('Kelishildi. Subpudratchi aktlari kelganda ularni «Subpudratchilar» sahifasida qabul qilasiz.')}</p>)}
 
       {kutayotganQk && kid != null && <QkKutayotgan kid={kid} qamrovId={q.id} joriy={joriyV} taklif={kutayotganQk} usul={q.usul} qqs={q.qqs_foiz} tomon={tomon} yangila={() => void yukla()} />}
-      {q.holat === 'imzolangan' && !kutayotganQk && kid != null && hisobKitob && (qkOchiq
+      {q.holat === 'imzolangan' && !kutayotganQk && kid != null && hisobKitob && (qkOchiq && boshqaradi
         ? <QkTuzish key={joriyV.raqam} kid={kid} qamrovId={q.id} joriy={joriyV} usul={q.usul} tomon={tomon} hajmGina={q.hajm_gina} obyektId={q.obyekt_id} boshlangich={qkTayyor} boshIzoh={qkNom ? t('Fakt kelishilgan hajmdan oshgani sababli.') : undefined} yopish={() => setQkOchiq(false)} yangila={() => void yukla()} />
         : (
           <div className="flex flex-wrap items-center gap-2">
-            {tomon === 'bp' && q.obyekt_id != null && <SmetaFarqi obyektId={q.obyekt_id} versiya={joriyV} tayyorla={(f) => { setQkTayyor(f); setQkOchiq(true); }} />}
-            <button type="button" className="fz-btn" onClick={() => { setQkTayyor(undefined); setQkOchiq(true); }}>{t('Qo‘shimcha kelishuv taklif qilish')}</button>
+            <FaqatBoshqaruv>
+              {tomon === 'bp' && q.obyekt_id != null && <SmetaFarqi obyektId={q.obyekt_id} versiya={joriyV} tayyorla={(f) => { setQkTayyor(f); setQkOchiq(true); }} />}
+              <button type="button" className="fz-btn" onClick={() => { setQkTayyor(undefined); setQkOchiq(true); }}>{t('Qo‘shimcha kelishuv taklif qilish')}</button>
+            </FaqatBoshqaruv>
             <span className="text-[12px] text-text-mute">{t('Imzodan keyin narx va hajm faqat qo‘shimcha kelishuv bilan o‘zgaradi.')}</span>
           </div>
         ))}
@@ -220,7 +224,7 @@ export default function Kelishuv() {
       {hk && 'xato' in hk && <p className="fz-note m-0">{t('Hisob-kitob va qo‘shimcha kelishuv:')} {hk.xato}</p>}
 
       {tomon === 'bp' && q.obyekt_id != null && kid != null && <BpMarja kid={kid} obyektId={q.obyekt_id} versiya={joriyV} usul={q.usul} qqs={q.qqs_foiz}
-        yangi={kutayotganQk} xarajat={hisobKitob?.bp_xarajat ?? null} xarajatSaqla={hisobKitob ? (s) => void xarajatYoz(s) : undefined} />}
+        yangi={kutayotganQk} xarajat={hisobKitob?.bp_xarajat ?? null} xarajatSaqla={hisobKitob && boshqaradi ? (s) => void xarajatYoz(s) : undefined} />}
 
       {korinish === 'shartnoma' ? <Shartnoma kid={kid} qkSoni={qkSoni} hk={hisobKitob}
         kelishuvlar={data.versiyalar.filter((v) => imzoRaqam != null && v.raqam > imzoRaqam && v.holat === 'qabul')} qamrov={{ id: q.id, usul: q.usul, qqs_foiz: q.qqs_foiz, holat: q.holat, obyekt_nom: q.obyekt_nom }} versiya={joriyV} bpNom={bpNom} spNom={spNom} /> : (
@@ -234,22 +238,22 @@ export default function Kelishuv() {
       {tomon === 'bp' && q.holat === 'qoralama' && (
         <div className="sp-pastki">
           <span className="text-[13px] text-text-dim">{t('Bu qoralama — subpudratchi hali ko‘rmaydi.')}</span>
-          <span className="flex flex-wrap gap-2">
+          <span className="flex flex-wrap gap-2"><FaqatBoshqaruv>
             <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()}>{t('Bekor qilish')}</button>
             <Link className="fz-btn" to={`/admin/subpudrat?bolim=ajratish&obyekt=${q.obyekt_id}&qamrov=${q.id}`}>{t('Tahrirlash')}</Link>
             <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void qoralamaYubor()}>{t('Taklif yuborish')}</button>
-          </span>
+          </FaqatBoshqaruv></span>
         </div>
       )}
 
       {navbat && !panel && (
         <div className="sp-pastki" data-testid="javob-tugmalari">
           <span className="text-[13px] text-text-dim">{t('Sizning navbatingiz.')}</span>
-          <span className="flex flex-wrap gap-2">
+          <span className="flex flex-wrap gap-2"><FaqatBoshqaruv>
             <button type="button" className="fz-btn fz-btn--ghost" onClick={() => panelOch('rad')}>{t('Rad etaman')}</button>
             {!q.eski_server && <button type="button" className="fz-btn" onClick={() => panelOch('qarshi')}>{t('Qarshi taklif')}</button>}
             <button type="button" className="fz-btn fz-btn--primary" onClick={() => panelOch('qabul')}>{t('Qabul qilaman')}</button>
-          </span>
+          </FaqatBoshqaruv></span>
         </div>
       )}
       {!navbat && (q.holat === 'taklif' || q.holat === 'qarshi') && <p className="fz-note m-0">{t('Qarshi tomonning javobi kutilmoqda.')}</p>}
