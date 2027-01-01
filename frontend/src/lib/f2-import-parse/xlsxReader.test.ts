@@ -137,3 +137,17 @@ test('formula katagining keshlangan matni <v xml:space="preserve"> bilan ham o�
   expect(row[2]).toBe('Стальные трубопроводы  Подающие фланцы'); // oldin bo'sh o'qilardi -> nom yo'qolardi
   expect(row[3]).toBe('Погружные насосы');
 });
+test('rich text: a footnote digit after a number, struck-out text and TRUE/FALSE never become part of a volume (м² stays м2); the F-2 tree reads the same grid', async () => {
+  const sup = (t: string) => `<r><rPr><vertAlign val="superscript"/></rPr><t>${t}</t></r>`, si = (x: string) => `<si>${x}</si>`;
+  const wb = await readXlsx(buildZip({
+    'xl/workbook.xml': '<workbook><sheets><sheet name="A" r:id="r1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml': `<sst>${si(`<r><t>120</t></r>${sup('1')}`)}${si(`<r><t>м</t></r>${sup('2')}`)}${si('<r><rPr><strike/></rPr><t>100</t></r><r><t> 120</t></r>')}${si('<r><rPr><b/></rPr><t>1 2</t></r><r><t>50,5</t></r>')}${si('<r><rPr><strike val="0"/></rPr><t>77</t></r>')}</sst>`,
+    'xl/worksheets/sheet1.xml': `<worksheet><sheetData><row r="1">${['A', 'B', 'C', 'D', 'E'].map((c, i) => `<c r="${c}1" t="s"><v>${i}</v></c>`).join('')}<c r="F1" t="b"><v>1</v></c><c r="G1" t="inlineStr"><is><r><t>45</t></r>${sup('2')}</is></c></row></sheetData></worksheet>`,
+  }));
+  const s = wb.sheets[0];
+  expect(s.rows[0]).toEqual(['120¹', 'м2', ' 120', '1 250,5', '77', 'TRUE', '45²']);
+  expect(s.chizilgan).toEqual(['0:2']);
+  const son = (v: unknown) => parseFloat(String(v).replace(/\s/g, '').replace(',', '.'));
+  expect([0, 2, 3, 6].map(i => son(s.rows[0][i]))).toEqual([120, 120, 1250.5, 45]);
+});
