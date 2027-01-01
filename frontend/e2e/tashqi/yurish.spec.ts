@@ -19,21 +19,24 @@ async function holat(page: Page) {
   });
 }
 async function yoz(page: Page, k: Kuzatuv, kim: string, n: number, surat: boolean) {
-  await k.tin(); const h = await holat(page);
+  // Ilova qobig'i chiqib, matn 1,2 soniya o'zgarmaguncha kutamiz (bo'sh yuklanish ekrani emas).
+  await page.getByRole('button', { name: 'Profil' }).first().waitFor({ timeout: 30_000 }).catch(() => console.log('@@QOBIQ_YOQ', kim, n, page.url()));
+  let oldin = ''; for (let i = 0; i < 14; i++) { await page.waitForTimeout(600); await k.tin(); const m = await page.evaluate(() => document.body.innerText); if (m === oldin && !/Yuklanmoqda/.test(m)) break; oldin = m; }
+  const h = await holat(page);
   const rad = [...new Set(k.javob.filter((j) => j.status >= 400).map((j) => `${j.status} ${j.nom} ${j.tana.slice(0, 120)}`))];
-  console.log(`@@SAHIFA ${kim} ${n} ${JSON.stringify({ ...h, matn: norm(h.matn).slice(0, 1500), havola: undefined, rad, xato: k.xato })}`);
+  console.log(`@@SAHIFA ${kim} ${n} ${JSON.stringify({ ...h, matn: norm(h.matn).slice(0, 2600), havola: undefined, rad, xato: k.xato })}`);
   k.xato.length = 0;
   if (surat) { const b = (await page.screenshot({ type: 'jpeg', quality: 30, scale: 'css' })).toString('base64'); for (let i = 0; i < b.length; i += 8000) console.log(`@@SURAT ${kim} ${n} ${i / 8000} ${b.slice(i, i + 8000)}`); }
   return h;
 }
 
 for (const [kim, komp, rol] of KIM) test(kim, async ({ page, k }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(900_000);
   await kir(k, komp, rol, '/admin'); const bor = new Set<string>(); const navbat: string[] = []; let n = 0;
   const ol = (h: { havola: string[][]; url: string }) => { for (const [a] of h.havola) { if (!/^\/(admin|q)/.test(a)) continue; const t = a.replace(/#.*$/, ''); if (!bor.has(t)) { bor.add(t); navbat.push(t); } } };
   const bosh = await yoz(page, k, kim, n++, true); bor.add(bosh.url); ol(bosh);
   const birinchi = navbat.length;
-  for (let i = 0; i < navbat.length && n < 34; i++) {
+  for (let i = 0; i < navbat.length && n < 30; i++) {
     k.tozala(); await page.goto(navbat[i]).catch((e) => console.log('@@OCHILMADI', kim, navbat[i], String(e).slice(0, 200)));
     const h = await yoz(page, k, kim, n++, i < 12 && i < birinchi); if (i < birinchi) ol(h);
   }
