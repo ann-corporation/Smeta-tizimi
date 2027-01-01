@@ -63,7 +63,7 @@ const A = await firma(['usta', 'brigadir', 'ishchi']); for (const r of ['usta', 
 }
 {
   const id = await A.naryad(); await A.bajar(id); await A.imzo('usta', id, 'master'); await A.imzo('brigadir', id, 'brigadir');
-  let r = await A.qabul(id, 3); assert.equal(r.code, 'IMZODAN_FARQLI_HAJM'); assert.deepEqual(await holat(id), ['bajarildi', null]);
+  let r = await A.yoz('prorab', 'qabul', id, { qatorlar: [{ id: (await A.satr(id)) + 0.4, qabul_hajm: 3 }] }); assert.equal(r.code, 'IMZODAN_FARQLI_HAJM'); r = await A.qabul(id, 3); assert.equal(r.code, 'IMZODAN_FARQLI_HAJM'); assert.deepEqual(await holat(id), ['bajarildi', null]);
   await A.bajar(id, 3); r = await A.qabul(id, 3); assert.deepEqual([r.code, r.kutilmoqda], ['IMZO_KERAK', ['master', 'brigadir']]);
   const l = await A.royxat('usta'); assert.deepEqual(l.qatorlar.filter((x) => x.naryad_id === id).map((x) => [x.ozgargan, x.yaroqli]), [[true, false], [true, false]]);
   await A.imzo('usta', id, 'master'); await A.imzo('brigadir', id, 'brigadir'); assert.equal((await A.qabul(id, 3)).ok, true); assert.deepEqual(await holat(id), ['qabul', 3]); ok('hajm imzodan keyin o‘zgarsa imzo hisobga o‘tmaydi, qayta imzolangach o‘tadi');
@@ -89,7 +89,8 @@ const A = await firma(['usta', 'brigadir', 'ishchi']); for (const r of ['usta', 
   await q('update t2_naryad set versiya = versiya + 1 where id = $1', [id]); assert.equal((await A.qabul(id)).code, 'IMZO_KERAK'); assert.equal((await A.imzo('usta', id, 'master')).allaqachon, undefined); await q('update t2_maydon_naryad_imzo set naryad_versiya = naryad_versiya + 1 where naryad_id = $1 and mazmun is null', [id]); assert.equal((await A.qabul(id)).ok, true); ok('izi yo‘q eski imzo: naryad o‘zgarmagan bo‘lsa yaraydi, o‘zgargan bo‘lsa qayta imzolanadi');
 }
 {
-  const B = await firma(['usta']); await B.odam('brigadir', 'brigadir'); const id = await B.naryad(); await B.bajar(id); let r = await B.qabul(id);
+  const B = await firma(['usta']); await B.odam('brigadir', 'brigadir'); const id = await B.naryad(4, { usta_foydalanuvchi_id: B.U.brigadir }); await B.bajar(id); let r = await B.qabul(id);
+  const kor = async () => { const x = (await B.royxat('boss')).naryadlar.find((y) => y.id === id); return [x.biriktirilmagan, x.brigadir_ism.endsWith('_brigadir')]; }; assert.deepEqual(await kor(), [['master', 'brigadir'], true]);
   assert.deepEqual(r.biriktirilmagan, ['master', 'brigadir']); assert.match(r.error, /rahbaringizga ayting/); await B.biriktir(B.U.prorab); assert.match((await B.qabul(id)).error, /«Odamlar» oynasidan qo‘shing/); await B.biriktir(B.U.usta); await B.biriktir(B.U.brigadir); r = await B.qabul(id); assert.deepEqual([r.kutilmoqda, r.biriktirilmagan], [['master', 'brigadir'], []]); ok('obyektda usta yoki brigadir bo‘lmasa, avval biriktirish aytiladi: biriktira oladigan prorabga oyna, bo‘lmasa rahbar');
   await q('delete from t2_azolik where foydalanuvchi_id = $1', [B.U.brigadir]);
   assert.deepEqual((await B.qabul(id)).kutilmoqda, ['master']); await B.imzo('usta', id, 'master'); assert.equal((await B.qabul(id)).ok, true); ok('brigadiri yo‘q firmada faqat usta imzolaydi');
@@ -113,7 +114,12 @@ const A = await firma(['usta', 'brigadir', 'ishchi']); for (const r of ['usta', 
   for (const x of [{ usta_narx: 999000 }, { usta_narx: 0 }, { usta_narx_birlik: 100000, koef: 1 }]) { r = await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[1], usta_narx: 5 }, { id: s[0], ...x }] }); assert.deepEqual([r.ok, r.code], [false, 'NARX_QULFLANGAN'], JSON.stringify(x)); }
   assert.equal((await A.yoz('boss', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 1 }] })).code, 'NARX_QULFLANGAN'); assert.deepEqual(await narx(), [100000, null]);
   r = await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 100000 }, { id: s[1], usta_narx: 7000 }] }); assert.equal(r.ok, true, JSON.stringify(r)); assert.deepEqual(await narx(), [100000, 7000]);
-  assert.equal((await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 1 }] })).code, 'NARX_QULFLANGAN'); ok('imzolangan narx qabuldan keyin hech kimda o‘zgarmaydi (birortasi ham yozilmaydi), narxi yo‘q satrga narx qo‘yiladi');
+  assert.equal((await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 1 }] })).code, 'NARX_QULFLANGAN');
+  r = await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0] + 0.4, usta_narx: 1 }] }); assert.deepEqual([r.ok, r.code], [false, 'NARX_QULFLANGAN']); assert.deepEqual(await narx(), [100000, 7000]); // kasr id qulfni aylanib o'tmaydi
+  // Keyin qo'yilgan birinchi narx ham qulflanadi; imzolar esa almashtirilmaydi (boshqa usta ham, o'zi ham)
+  const izlar = () => q('select id, rol, imzoladi_actor_id, imzolandi from t2_maydon_naryad_imzo where naryad_id = $1 order by id', [id]); const oldin = await izlar();
+  assert.equal((await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[1], usta_narx: 999000 }] })).code, 'NARX_QULFLANGAN'); assert.deepEqual(await narx(), [100000, 7000]);
+  await A.odam('usta2', 'usta'); await A.biriktir(A.U.usta2); for (const kim of ['usta2', 'usta']) { r = await A.imzo(kim, id, 'master'); assert.deepEqual([r.ok, r.allaqachon], [true, true]); } assert.deepEqual(await izlar(), oldin); ok('imzolangan narx qabuldan keyin hech kimda o‘zgarmaydi (birortasi ham yozilmaydi), narxi yo‘q satrga narx qo‘yiladi');
   const C = await firma([]); const id2 = await C.naryad(); await C.qabul(id2); assert.equal((await C.yoz('prorab', 'narx', id2, { qatorlar: [{ id: await C.satr(id2), usta_narx: 900 }] })).ok, true); ok('imzosiz kichik firmada narx avvalgidek');
 }
 { // 4- va 5-bandlar: ko'rilgan holatga imzo; har satr hajmi ko'rinadi
@@ -129,7 +135,11 @@ const A = await firma(['usta', 'brigadir', 'ishchi']); for (const r of ['usta', 
   const k = async (kim) => (await E.royxat(kim)).naryadlar.find((x) => x.id === id).boshqa_brigadirniki; assert.deepEqual([await k('b2'), await k('brigadir')], [true, false]);
   await E.imzo('usta', id, 'master'); assert.match((await E.qabul(id)).error, /Qabuldan oldin brigadir NQ\d+_brigadir imzolashi kerak/); assert.equal((await E.imzo('brigadir', id, 'brigadir')).ok, true); assert.equal((await E.qabul(id)).ok, true); ok('naryad brigadirga yozilgan bo‘lsa faqat o‘sha brigadir imzolaydi, xabarda ismi turadi');
   const id2 = await E.naryad(4, { usta_foydalanuvchi_id: E.U.brigadir }); await E.bajar(id2); await E.imzo('usta', id2, 'master'); await q(`update t2_foydalanuvchi set holat = 'bekor' where id = $1`, [E.U.brigadir]);
-  assert.equal((await E.imzo('b2', id2, 'brigadir')).ok, true); assert.equal((await E.qabul(id2)).ok, true); ok('egasi bloklangan bo‘lsa boshqa brigadir imzolaydi');
+  assert.equal((await E.imzo('b2', id2, 'brigadir')).ok, true); assert.equal((await E.qabul(id2)).ok, true); { // imzodan keyin naryad boshqa brigadirga o'tsa oldingisining imzosi yaroqsiz
+    const id5 = await E.naryad(4, { usta_foydalanuvchi_id: E.U.b2 }); await E.bajar(id5); await E.imzo('usta', id5, 'master'); assert.equal((await E.imzo('b2', id5, 'brigadir')).ok, true); await q(`update t2_foydalanuvchi set holat = 'faol' where id = $1`, [E.U.brigadir]);
+    await q('update t2_naryad set usta_foydalanuvchi_id = $2 where id = $1', [id5, E.U.brigadir]); assert.deepEqual((await E.qabul(id5)).kutilmoqda, ['brigadir']); assert.equal((await one(`select _t2_naryad_imzo_yaroqli_v1($1, 'brigadir') y`, [id5])).y, false);
+    await q('update t2_naryad set usta_foydalanuvchi_id = $2 where id = $1', [id5, E.U.b2]); assert.equal((await E.qabul(id5)).ok, true); await q(`update t2_foydalanuvchi set holat = 'bekor' where id = $1`, [E.U.brigadir]); }
+  ok('egasi bloklangan bo‘lsa boshqa brigadir imzolaydi');
   const id3 = await E.naryad(); await E.bajar(id3); await E.imzo('usta', id3, 'master'); await q(`update t2_foydalanuvchi set holat = 'bekor' where id = $1`, [E.U.b2]);
   assert.deepEqual((await E.royxat('usta')).kerak, ['master']); assert.equal((await E.qabul(id3)).ok, true); ok('yagona brigadir bloklangan bo‘lsa uning imzosi kutilmaydi');
   await q(`update t2_foydalanuvchi set holat = 'faol' where id = $1`, [E.U.brigadir]); await E.odam('u2', 'usta'); await E.biriktir(E.U.u2); const id4 = await E.naryad(); await E.bajar(id4); await E.imzo('usta', id4, 'master');

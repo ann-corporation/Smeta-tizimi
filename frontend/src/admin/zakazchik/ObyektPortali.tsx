@@ -154,7 +154,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
                     <td>{aktMaks > 0 && a.jami != null ? <span className="fz-meter" title={t('eng katta aktga nisbatan')}><span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${Math.max(0, Number(a.jami)) / aktMaks * 100}%` }} /></span></span> : <span className="text-text-mute">—</span>}</td>
                     <td className="fz-c-num">{a.ustama ? (
                       <div className="flex flex-col items-end gap-1"><TomonSummaJuft u={a.ustama} kichik />
-                        {!pulsiz && <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details>}</div>
+                        {!pulsiz && a.ustama.podval && <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details>}</div>
                     ) : <span className="tabular-nums">{pul(a.jami)}{a.jami != null && <span className="block text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span>}</span>}</td></tr>
                   {ochiq && yuborilgan && <tr><td colSpan={5}><AktQatorlari kompaniyaId={kompaniyaId} taqdimId={yuborilgan.id} /></td></tr>}
                   </Fragment>); })}</tbody></table></div></>)}

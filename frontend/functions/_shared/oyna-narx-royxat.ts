@@ -48,6 +48,9 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
     bux_mat_sverka_v1 bux_ustama_holat_v1 bux_m29_narxsiz_v1 bux_obyekt_pnl_v1 shartnoma_narx_shart_royxat_v1 shartnoma_karta_royxat_v1 shartnoma_svod_v1 sverka_moslash_v1 pul_tahlil_v2 moliya_tahlil_v1 solishtiruv_v1 rahbar_panel_v1 rahbar_pult_v1 rahbar_pult_pnl_v1
     f2_portfel_v1 f2_portfel_summa_v1 moslash_qutisi_v1 tolov_dublikat_royxat_v1 tolov_dublikat_tekshir_v1
     sotuv_shaxmatka_v1 sotuv_bitimlar_v1 sotuv_bitim_v1 sotuv_mijozlar_v1 sotuv_panel_v1`, YOPIQ),
+  /* 3-to'plamning yangi o'qishlari (smetachi, kassir, mexanik, geodezist, HSE, brigada ulushi, kelgan kunlik hisobot, imzosiz aktlar): bular boshqa rollarning ekranlari.
+     Yozilmagan nom ham yopiq edi, ya'ni hech narsa ochilmadi. Bittasini ochish alohida qaror. */
+  ...bir(`smeta_navbat_v1 akt_imzosiz_v1 aosr_ijro_geodezist_v1 aosr_ijro_geodezist_reja_v1 hr_taqsim_ol_v1 tomon_kunlik_hisobot_v1 hse_xabarlar_v1 bux_kassa_royxat_v1 transport_mexanik_v1`, YOPIQ),
 });
 
 /* ───────── /api/kesh ───────── */
