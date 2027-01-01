@@ -76,6 +76,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_izoh: hal_actor_id, yaratdi_actor_id; t2_job: last_actor_id; t2_juft_fakt_belgi: actor_id; t2_kamchilik: actor_id, holat_actor; t2_kamchilik_mukofot_sozlama: yangilagan',
     't2_kirish_taklif: bekor_actor_id, ishlatdi_foydalanuvchi_id, yaratdi_actor_id; t2_kompaniya: stir_tekshirgan_id; t2_kompaniya_bolim: yaratdi_actor_id; t2_kompaniya_command_log: actor_id',
     't2_kompaniya_eksport_log: actor_id; t2_kompaniya_royxat: actor_id, decided_by; t2_kompaniya_sozlama: yangilagan_id; t2_kompaniya_taklif: taklif_qiluvchi_id; t2_lg_bekat: belgilagan_id',
+    't2_korrektirovka: actor_id; t2_korrektirovka_amal: actor_id; t2_korrektirovka_qator: actor_id',
     't2_lg_joy: yangilagan_id, yaratuvchi_id; t2_lg_qadam_joy: actor_id; t2_loyiha_foydalanuvchi_ruxsat: berilgan_by; t2_loyiha_miqdor: yaratdi_actor_id; t2_loyiha_moslik: actor_id; t2_loyiha_qaror: actor_id',
     't2_loyiha_tahrir: actor_id; t2_loyiha_tahrir_qaror: actor_id; t2_loyiha_varaq_xarita: actor_id; t2_lugat_kompaniya: yangilagan_id; t2_m29_chiqim_qator: kim; t2_m29_hujjat: bajardi, bekor_qildi',
     't2_m29_tasdiq: bugalter_kim, mjsh_kim, pto_kim, rad_kim, tuzdi; t2_maydon_brigada: yaratdi_actor_id; t2_maydon_brigada_azo: kim; t2_maydon_davomat: kim; t2_maydon_kunlik_hisobot: kim, yubordi_actor_id; t2_maydon_naryad_taqsim: kim',

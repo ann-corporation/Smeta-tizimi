@@ -67,6 +67,7 @@ Hali ochiq: 31 turdagi hujjat va topshirish to'plami yuklanmaydi (token narxi �
 | Smeta tahriri | kun | T | `/admin/smeta-studio` | — |
 | Narxlash (RES) | hafta | T | `/admin/smeta-narxlash` | — |
 | Zamena / qo'shimcha ish | hafta | T | `/admin/holat` | — |
+| Korrektirovka: smetada yo'q, oshgan, bajarilmagan ishlar ro'yxati, asosi, kelishuvi | oy | T | `/admin/holat` (Korrektirovka) | hujjatni yuklab olish narxi belgilanmagan |
 | Pereraschet | oy | T | F-2 oqimi | — |
 | Smeta versiyalari | oy | T | `/admin/holat` | — |
 | Narx indekslari | oy | T | `/admin/narx-indekslari` | — |
@@ -193,7 +194,7 @@ Hali ochiq: 31 turdagi hujjat va topshirish to'plami yuklanmaydi (token narxi �
 | Ish | Davr | Holat | Sahifa | Yetishmaydi |
 |---|---|---|---|---|
 | Shartnoma reestri | hafta | T | `/admin/shartnoma-liniya` | — |
-| Qo'shimcha kelishuv (DS) | oy | Q | shartnoma | shablon va hisob bog'i to'liq emas |
+| Qo'shimcha kelishuv (DS) | oy | T | shartnoma, `/admin/holat` (Korrektirovka) | hujjatni yuklab olish narxi belgilanmagan |
 | Pretenziya / claim | hodisa | Y | — | — |
 | Muddat va jarima nazorati | hafta | Q | grafik | jarima hisoblanmaydi |
 | Imzo zanjiri | kun | T | `/admin/imzo`, bitim | — |

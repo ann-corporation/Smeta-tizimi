@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
@@ -89,7 +91,7 @@ data class F2Ui(
 class F2ListViewModel @Inject constructor(
     handle: SavedStateHandle, objects: ObjectsRepository, private val repo: F2Repository, money: MoneyRepository,
     private val transitions: uz.anncorp.smeta.core.data.F2TransitionRepository, private val ctx: uz.anncorp.smeta.core.data.WorkContext,
-    private val api: uz.anncorp.smeta.core.data.BffApi,
+    val api: uz.anncorp.smeta.core.data.BffApi,
     private val modules: uz.anncorp.smeta.core.data.ModulesRepository,
 ) : ViewModel() {
     /** Result text of the last approval step ("OK" = done); online only, nothing is queued. */
@@ -105,6 +107,7 @@ class F2ListViewModel @Inject constructor(
             summa.value = aktId to (if (allowed) uz.anncorp.smeta.core.data.AktSummaRepository(api).load(aktId) else uz.anncorp.smeta.core.data.AktSumma.Unknown("HIDDEN"))
         }
     }
+    fun companyId(): Long? = ctx.current.value?.companyId
     fun step(a: F2Act, to: F2Status, reason: String?) {
         val w = ctx.current.value ?: return
         if (stepBusy.value) return
@@ -273,7 +276,7 @@ private fun DetailSheet(a: F2Act, onDocs: () -> Unit, onRows: () -> Unit, vm: F2
     val summa by vm.summa.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(a.id) { vm.stepMsg.value = null; vm.loadSumma(a.id) }
     androidx.compose.runtime.LaunchedEffect(msg) { if (msg == "OK") { vm.stepMsg.value = null; onDone() } }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.f2_act_title, a.raqam ?: ("#" + a.id)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             StatusChip(a.state)
@@ -292,6 +295,11 @@ private fun DetailSheet(a: F2Act, onDocs: () -> Unit, onRows: () -> Unit, vm: F2
                 }
                 is uz.anncorp.smeta.core.data.AktSumma.Unknown -> uz.anncorp.smeta.core.data.aktSummaUnknownText(s.code)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
+        }
+        val companyId = vm.companyId()
+        if (companyId != null && uz.anncorp.smeta.core.data.f2NextStep(a.state) != null) {
+            val lang = remember { uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == uz.anncorp.smeta.feature.hub.uiLang() } ?: uz.anncorp.smeta.core.i18n.Lang.Uz }
+            uz.anncorp.qurai.ui.nazorat.F2OgohPaneli(vm.api, companyId, vm.id, a.id, lang, a.version)
         }
         uz.anncorp.smeta.core.data.f2StepLabel(a.state)?.let { label ->
             Button(onClick = { uz.anncorp.smeta.core.data.f2NextStep(a.state)?.let { vm.step(a, it, null) } }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(label) }

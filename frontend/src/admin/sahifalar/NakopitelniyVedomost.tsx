@@ -659,6 +659,8 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
       const p = new URLSearchParams(window.location.search);
       const sana = /^\d{4}-\d{2}-\d{2}$/.test(p.get('f3_sana') ?? '') ? p.get('f3_sana')! : '';
       const summa = /^-?\d+(\.\d+)?$/.test(p.get('f3_summa') ?? '') ? p.get('f3_summa')! : '';
+      // Korrektirovkadan «Yangi kelishuvni kiritish»: ?ds=1&ds_summa=…&ds_izoh=… (raqam va sana imzolangan qog'ozdan, foydalanuvchi yozadi).
+      if (p.get('ds') === '1') return { ...SVOD_BOSH, tur: 'ds', summa: /^\d+(\.\d+)?$/.test(p.get('ds_summa') ?? '') ? p.get('ds_summa')! : '', izoh: (p.get('ds_izoh') ?? '').slice(0, 200) };
       return sana ? { ...SVOD_BOSH, tur: 'f3', sana, summa } : SVOD_BOSH;
     } catch { return SVOD_BOSH; }
   });
@@ -676,6 +678,8 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
   }, [companyId, shartnomaId]);
 
   const sh = hammasi?.find((x) => x.id === shartnomaId) ?? null;
+  const suril = useRef(typeof window !== 'undefined' && window.location.hash === '#shartnoma-svod');
+  useEffect(() => { if (sh && suril.current) { suril.current = false; document.getElementById('shartnoma-svod')?.scrollIntoView?.({ block: 'start' }); } }, [sh]);
   const sv = useMemo(() => (sh ? shartnomaSvodi(sh) : null), [sh]);
   const sverka = useMemo(() => (sh ? sverkaHisobla(sh, { dan: dan || null, gacha: gacha || null }) : null), [sh, dan, gacha]);
 
