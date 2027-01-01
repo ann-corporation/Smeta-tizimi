@@ -14,6 +14,9 @@ async function hajmOch(page: Page, k: Kuzatuv) {
   await kir(k, 'K', 'geodezist', '/admin/bugun'); await expect(page.getByTestId('geodezist-uyi')).toBeVisible(); await expect(page.getByRole('heading', { name: 'Sinov obyekt' })).toBeVisible();
   await page.getByRole('button', { name: 'Syomkadan hajm' }).click(); await expect(page.getByTestId('hajm-bolimi')).toBeVisible();
 }
+async function asbobYoz(f: ReturnType<Page['getByTestId']>) {
+  await maydon(f, 'Nomi (taxeometr, nivelir)').fill('Leica TS16'); await maydon(f, 'Zavod raqami').fill('123'); await maydon(f, 'Qiyoslangan sana').fill(bugun(-100)); await maydon(f, 'Amal qilish muddati').fill(bugun(200));
+}
 /** Hisobni «Kotlovan qazish» ga taklif qiladi (karta ochiq). */
 async function taklif(page: Page, joy: string, nom: string) {
   const karta = page.getByTestId('hajm-karta').filter({ hasText: joy }).first(); await karta.getByRole('button', { name: 'Smeta ishiga bog‘lash' }).click();
@@ -48,7 +51,7 @@ test.describe('geodezist yo‘li telefonda', () => {
     await maydon(f, '2-2 H1').fill('100'); const n = f.getByTestId('hajm-korinish'); await expect(n).toContainText('Otmetka yozilmagan'); await surat(page, 'setka-chala', true); // yozilmagani 0 emas
     await maydon(f, '2-2 H2').fill('99,6'); await expect(n).toContainText('37,5 m³');
     await expect(page.getByTestId('hajm-saqla')).toBeDisabled(); await maydon(f, 'Syomka sanasi').fill(bugun(-2));
-    await maydon(f, 'Nomi (taxeometr, nivelir)').fill('Leica TS16'); await maydon(f, 'Zavod raqami').fill('123'); await maydon(f, 'Qiyoslangan sana').fill(bugun(-100)); await maydon(f, 'Amal qilish muddati').fill(bugun(200));
+    await asbobYoz(f);
     await expect(page.getByTestId('hajm-saqla')).toBeEnabled(); await surat(page, 'setka-toliq', true); await sigadi(page);
     await page.getByTestId('hajm-saqla').click(); await expect(page.getByTestId('hajm-karta').filter({ hasText: 'Kotlovan, 1-qism' })).toContainText('37,5 m³'); await surat(page, 'hajm-karta', true); await sigadi(page); await sog(k, 'aosr_ijro_hajm_yoz_v1');
   });
@@ -90,11 +93,11 @@ test.describe('geodezist yo‘li telefonda', () => {
     await kir(k, 'K', 'geodezist', '/admin/bugun'); await page.getByRole('button', { name: 'Cho‘kish kuzatuvi' }).click(); const b = page.getByTestId('chokish-bolimi'); await expect(b).toBeVisible();
     await b.getByRole('button', { name: 'Marka qo‘shish' }).click(); const mf = page.getByTestId('marka-forma'); await maydon(mf, 'Marka nomlari (vergul bilan)').fill('M1, M2'); await maydon(mf, 'Loyihadagi chegara, mm').fill('10'); await maydon(mf, 'Qaysi varaqdan').fill('KJ-3');
     await surat(page, 'marka-forma', true); await sigadi(page); await mf.getByRole('button', { name: 'Saqlash' }).click(); await expect(page.getByTestId('marka')).toHaveCount(2);
-    const olchov = async (sana: string, m1: string, m2: string) => {
+    const olchov = async (sana: string, m1: string, m2: string, yangiTelefon = false) => { // asbob faqat birinchi marta yoziladi
       await b.getByRole('button', { name: 'Yangi o‘lchov' }).click(); const f = page.getByTestId('sikl-forma'); await maydon(f, 'Sana').fill(sana); await maydon(f, 'Qaysi reperdan').fill('Rp-1');
-      await maydon(f, 'M1 otmetkasi, m').fill(m1); if (m2) await maydon(f, 'M2 otmetkasi, m').fill(m2); await expect(page.getByTestId('sikl-saqla')).toBeEnabled(); return f;
+      await maydon(f, 'M1 otmetkasi, m').fill(m1); if (m2) await maydon(f, 'M2 otmetkasi, m').fill(m2); if (yangiTelefon) await asbobYoz(f); await expect(page.getByTestId('sikl-saqla')).toBeEnabled(); return f;
     };
-    await olchov(bugun(-1), '100', '100'); await surat(page, 'sikl-1', true); await sigadi(page); await page.getByTestId('sikl-saqla').click(); await expect(page.getByTestId('sikl')).toHaveCount(1);
+    await olchov(bugun(-1), '100', '100', true); await surat(page, 'sikl-1', true); await sigadi(page); await page.getByTestId('sikl-saqla').click(); await expect(page.getByTestId('sikl')).toHaveCount(1);
     const f2 = await olchov(bugun(), '99,988', ''); await expect(f2).toContainText('chegaradan oshdi'); await page.context().setOffline(true); await page.getByTestId('sikl-saqla').click();
     await expect(page.getByTestId('geodezist-navbat')).toBeVisible(); await surat(page, 'internetsiz', true); await sigadi(page);
     await page.context().setOffline(false); await expect(page.getByTestId('geodezist-navbat')).toHaveCount(0); await expect(page.getByTestId('sikl')).toHaveCount(2); await expect(page.getByTestId('chokish-oshgan')).toContainText('M1');
