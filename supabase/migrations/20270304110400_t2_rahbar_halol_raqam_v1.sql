@@ -10,7 +10,7 @@
 -- Ta'rif amaldagisidan olinadi (matn yamog'i): #1372 va #1358 dagi yamoqlar bilan istalgan tartibda qo'llanadi. Langar aynan 1 marta bo'lmasa to'xtaydi. Faqat o'qish.
 
 -- Obyektlar tannarxi to'liqmi. Material: xarajatda МАТ yozuvi yo'q obyektda ombor kirimi - yozilmagan tannarx (t2_rahbar_pult_pnl_v1 qoidasi: ikki marta sanalmaydi).
-create or replace function public._t2_rentabellik_toliqlik_v1(p_kompaniya_id bigint, p_obyektlar bigint[], p_dan date, p_gacha date, p_f2 jsonb)
+create or replace function public._t2_rahbar_toliqlik_v1(p_kompaniya_id bigint, p_obyektlar bigint[], p_dan date, p_gacha date, p_f2 jsonb)
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $fn$
   with x as (
     select x.obyekt_id, x.kat from public.t2_xarajat x
@@ -75,9 +75,9 @@ returns jsonb language sql stable security definer set search_path = public, pg_
     'soni', count(*) filter (where not y.nomalum and y.q > 0), 'nomalum_soni', count(*) filter (where y.nomalum)) from y;
 $fn$;
 
-revoke all on function public._t2_rentabellik_toliqlik_v1(bigint, bigint[], date, date, jsonb) from public, anon, authenticated;
+revoke all on function public._t2_rahbar_toliqlik_v1(bigint, bigint[], date, date, jsonb) from public, anon, authenticated;
 revoke all on function public._t2_pul_qotgan_oldindan_v1(bigint, bigint[], jsonb) from public, anon, authenticated;
-grant execute on function public._t2_rentabellik_toliqlik_v1(bigint, bigint[], date, date, jsonb) to service_role;
+grant execute on function public._t2_rahbar_toliqlik_v1(bigint, bigint[], date, date, jsonb) to service_role;
 grant execute on function public._t2_pul_qotgan_oldindan_v1(bigint, bigint[], jsonb) to service_role;
 
 do $p$
@@ -87,7 +87,7 @@ begin
     ('t2_rahbar_panel_v1',
      $a$jsonb_build_array('xarajat', 'sklad_kirim_narxi', '1c_prixod', 'ish_haqi') else '[]'::jsonb end);$a$,
      $a$jsonb_build_array('xarajat', 'sklad_kirim_narxi', '1c_prixod', 'ish_haqi') else '[]'::jsonb end)
-    || jsonb_build_object('toliqlik', public._t2_rentabellik_toliqlik_v1(p_kompaniya_id, v_ob, v_dan, v_gacha, v_f2d)) /* rahbar_halol_raqam_v1 */;$a$),
+    || jsonb_build_object('toliqlik', public._t2_rahbar_toliqlik_v1(p_kompaniya_id, v_ob, v_dan, v_gacha, v_f2d)) /* rahbar_halol_raqam_v1 */;$a$),
     ('t2_pul_qotgan_v1',
      $a$    raise exception 'PUL_QOTGAN: qarz svodi javobi kutilganidek emas';
   end if;$a$,

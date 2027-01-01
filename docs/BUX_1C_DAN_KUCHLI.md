@@ -168,3 +168,33 @@ Quyidagilar hisob yoki soliq qoidasi, shuning uchun kodda taxmin qilinmadi.
 6. **«Narx va tannarx» sahifasi oylikni qo'shsinmi?** Hozir faqat naryad va qo'lda yozilgan mehnat xarajatini oladi.
 7. **Obyekt ulushi oyma-oy saqlansinmi?** Hozir xodimning ulushi bitta: o'zgartirilsa yopilmagan eski oylar ham qayta taqsimlanadi. Yopiq oy o'zgarmaydi (sinalgan).
 8. **Shartnomasiz subpudrat akti qabul qilinsinmi?** Hozir qabul qilinadi, tannarxga kiradi, lekin qarzga ham, jurnalga ham tushmaydi.
+
+## 7. Xodimga berilgan naqd pul (подотчёт)
+
+Migratsiya: `20270304110500_t2_bux_hisobdor_v1`. Sinov: `supabase/tests/hisobdor-pglite.mjs` (to'qima ma'lumot). Ekran: «Buxgalteriya» → «Xodimdagi naqd pul».
+
+| Qadam | Nima bo'ladi | Jurnal |
+|---|---|---|
+| Kassadan berish | Oddiy kassa orderi, faqat xodimi ko'rsatiladi | Dt 4230 / Kt 5010 |
+| Qaytarish | Kirim orderi, qo'lidagidan ko'p bo'lsa so'raladi | Dt 5010 / Kt 4230 |
+| Chek: oldin yozilgan xarajat | Yangi xarajat ochilmaydi, uning to'lov tomoni yopiladi | Dt 6010 / Kt 4230 |
+| Chek: ombor kirimi, yetkazib beruvchi qarzida | Qarz yopiladi, material qayta kirim qilinmaydi | Dt 6010 / Kt 4230 |
+| Chek: ombor kirimi, qarzga yozilmagan | Material omborga bir marta kiradi | Dt 1010 / Kt 4230 |
+| Chek: obyektning yangi xarajati | Xarajat shu yerda ochiladi, tannarxga bir marta tushadi | Dt 2010 / Kt 6010, keyin Dt 6010 / Kt 4230 |
+| Chek: ofis xarajati | 25xx yoki 94xx hisobi tanlanadi | Dt tanlangan / Kt 4230 |
+
+**Ikki marta tushmasligi uchun.** Ish haqi, material va subpudrat puli bu yerdan yangi xarajat bo'lib yozilmaydi. Bitta hujjat bir necha chek bilan yopilsa, jami hujjat summasidan oshmaydi. Takror chek, o'xshash xarajat, kirim bilan farq va qo'lidagidan ko'p sarf odamdan so'raladi, jimgina o'tmaydi. Xodimlardagi qoldiqlar yig'indisi 4230 hisobi bilan solishtiriladi, farqi bo'lsa ekranda aytiladi.
+
+**Bekor qilish.** Hisobot storno bilan bekor bo'ladi, o'zi ochgan xarajatni qaytaradi, oldin yozilgan hujjatga tegmaydi. Yopiq oyda yozilmaydi va bekor qilinmaydi.
+
+**Hozircha yo'q.** Chek rasmini biriktirish, avans hisobotining bosma shakli, xodimning o'zi telefondan topshirishi (6-savol).
+
+### Buxgalter va rahbar hal qiladigan savollar
+
+1. **Hisobot muddati necha kun?** Hozir muddat yo'q, ekran faqat necha kundan beri turganini ko'rsatadi.
+2. **Qaytmagan pul oylikdan ushlansinmi?** Hozir ushlanmaydi. Ushlash uchun xodimning yozma roziligi kerak bo'lishi mumkin, buni huquqshunos aytadi.
+3. **Chekdagi QQS alohida olinsinmi?** Hozir chek summasi to'liq xarajatga yoki omborga yoziladi, QQS ajratilmaydi.
+4. **Xizmat safari puli qaysi hisobda?** Hozir 4220 tizimda oylik avansi uchun ishlatiladi, kassir ekranidagi tugma esa «Xizmat safariga» deydi.
+5. **Cheksiz xarajat qabul qilinadimi?** Hozir chek raqami majburiy.
+6. **Xodim hisobotni telefondan o'zi yuborsinmi?** Hozir faqat buxgalter yozadi.
+7. **Obyektning «boshqa» xarajati qaysi hisobga?** Bu turning qoidasi belgilanmagan, shuning uchun chek shu tur bilan yozilmaydi.

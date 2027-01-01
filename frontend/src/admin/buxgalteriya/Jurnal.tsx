@@ -85,7 +85,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
                   ...(yol ? [{ nom: t('Hujjatga o‘tish'), bos: () => navigate(yol) }, ...havolaBandlari(yol)] : []),
                   ...(hujjat ? [nusxaBandi(t('Raqamni nusxalash'), hujjat)] : []),
                   ...(p.kontragent ? [nusxaBandi(t('Nomni nusxalash'), p.kontragent)] : []),
-                  ...(yozadi && p.tur === 'qolda' && !stornolangan.has(p.id) ? [{ nom: t('Storno'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void storno(p) }] : []),
+                  ...(yozadi && p.tur === 'qolda' && p.manba_tur !== 'hisobdor' && !stornolangan.has(p.id) ? [{ nom: t('Storno'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void storno(p) }] : []),
                 ];
               }, { nom: `${p.dt} / ${p.kt}` })} aria-current={p.id === belgilangan ? 'true' : undefined} className={`border-t border-border/50 ${p.id === belgilangan ? 'bg-accent/10' : p.tur !== 'storno' && notogri(p) ? 'bg-danger/10' : ''} ${stornolangan.has(p.id) ? 'text-text-mute line-through' : ''}`}>
                 <td className={td}>{ddmmyyyy(p.sana)}</td><td className={td}>{p.dt}</td><td className={td}>{p.kt}</td>
@@ -93,7 +93,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
                 <td className={td}>{p.kontragent ?? '—'}</td>
                 <td className={td}><HujjatHavola p={p} /> <span className="text-[10.5px] text-text-mute">{MANBA_NOM[p.manba_tur] ? t(MANBA_NOM[p.manba_tur]) : p.manba_tur}</span></td>
                 <td className={td}>{stornolangan.has(p.id) ? t('Storno qilingan') : TUR_NOM[p.tur]?.() ?? p.tur}</td>
-                <td className={td}>{yozadi && p.tur === 'qolda' && !stornolangan.has(p.id) && <button type="button" className="fz-btn" title={t('Teskari yozuv (storno) yozadi')} onClick={() => void storno(p)}><Undo2 size={12} /> {t('Storno')}</button>}</td>
+                <td className={td}>{yozadi && p.tur === 'qolda' && p.manba_tur !== 'hisobdor' && !stornolangan.has(p.id) && <button type="button" className="fz-btn" title={t('Teskari yozuv (storno) yozadi')} onClick={() => void storno(p)}><Undo2 size={12} /> {t('Storno')}</button>}</td>
               </tr>
             ))}
           </tbody>

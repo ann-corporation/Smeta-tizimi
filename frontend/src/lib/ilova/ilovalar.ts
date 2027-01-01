@@ -71,7 +71,7 @@ export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   hse_sozlama_yoz_v1: 'hr', hse_naryad_yoz_v1: 'hr', hse_naryad_amal_v1: 'hr', hse_siz_yoz_v1: 'hr',
   hse_guvohnoma_yoz_v1: 'hr', hse_hodisa_yoz_v1: 'hr', hse_chora_yoz_v1: 'hr', hse_bekor_v1: 'hr',
   // Buxgalteriya
-  bux_boshlash_v1: 'moliya', bux_hisob_saqla_v1: 'moliya', bux_moslik_saqla_v1: 'moliya', bux_avto_v1: 'moliya', bux_qolda_v1: 'moliya', bux_qqs_esf_yoz_v1: 'moliya', bux_storno_v1: 'moliya', bux_davr_v1: 'moliya', bux_shablon_tanla_v1: 'moliya', bux_davr_blok_v1: 'moliya', bux_mat_manba_v1: 'moliya', bux_ustama_taqsimot_v1: 'moliya', bux_tannarx_ulushli_v1: 'moliya', bux_hisob_tasdiq_v1: 'moliya', bux_saldo_import_v1: 'moliya', bux_saldo_bekor_v1: 'moliya', bux_tannarx_v1: 'moliya', bux_hisobot_saqla_v1: 'moliya', bux_bank_yuklash_v1: 'moliya', bux_bank_qabul_v1: 'moliya', bux_kassa_yoz_v1: 'moliya', bux_kassa_bekor_v1: 'moliya', bux_taqsim_saqla_v1: 'moliya',
+  bux_boshlash_v1: 'moliya', bux_hisobdor_yoz_v1: 'moliya', bux_hisob_saqla_v1: 'moliya', bux_moslik_saqla_v1: 'moliya', bux_avto_v1: 'moliya', bux_qolda_v1: 'moliya', bux_qqs_esf_yoz_v1: 'moliya', bux_storno_v1: 'moliya', bux_davr_v1: 'moliya', bux_shablon_tanla_v1: 'moliya', bux_davr_blok_v1: 'moliya', bux_mat_manba_v1: 'moliya', bux_ustama_taqsimot_v1: 'moliya', bux_tannarx_ulushli_v1: 'moliya', bux_hisob_tasdiq_v1: 'moliya', bux_saldo_import_v1: 'moliya', bux_saldo_bekor_v1: 'moliya', bux_tannarx_v1: 'moliya', bux_hisobot_saqla_v1: 'moliya', bux_bank_yuklash_v1: 'moliya', bux_bank_qabul_v1: 'moliya', bux_kassa_yoz_v1: 'moliya', bux_kassa_bekor_v1: 'moliya', bux_taqsim_saqla_v1: 'moliya',
   bux_ish_haqi_hujjat_yoz_v1: 'moliya', bux_ish_haqi_hujjat_bekor_v1: 'moliya',
   bux_bank_import_v1: 'moliya', bux_tashqi_v1: 'moliya',
   // Yuk birjasi
@@ -100,7 +100,7 @@ export const SORO_ILOVA: Readonly<Record<string, IlovaKod>> = {
   hr_xodimlar_v1: 'hr', hr_oy_v1: 'hr', hr_kpi_v1: 'hr', hr_oylik_buxgalteriya_v1: 'hr', hr_men_v1: 'hr', hr_qoida_v1: 'hr',
   bux_holat_v1: 'moliya', bux_jurnal_v1: 'moliya', bux_osv_v1: 'moliya', bux_kontragent_v1: 'moliya', bux_nds_v1: 'moliya', bux_qqs_holat_v1: 'moliya', bux_tolov_v1: 'moliya', bux_kartochka_v1: 'moliya', bux_pul_korinish_v1: 'moliya', bux_sverka_v1: 'moliya', bux_bank_taklif_v1: 'moliya', bux_kassa_kitob_v1: 'moliya', bux_sverka_tomonlar_v1: 'moliya', bux_hisobot_v1: 'moliya', bux_sozlama_v1: 'moliya', bux_os_v1: 'moliya', bux_mat_sverka_v1: 'moliya',
   bux_m29_narxsiz_v1: 'moliya',
-  bux_obyekt_pnl_v1: 'moliya', bux_oy_solishtir_v1: 'moliya', tr_mashina_tannarx_v1: 'moliya', tr_shina_ol_v1: 'hr',
+  bux_obyekt_pnl_v1: 'moliya', bux_oy_solishtir_v1: 'moliya', bux_hisobdor_v1: 'moliya', tr_mashina_tannarx_v1: 'moliya', tr_shina_ol_v1: 'hr',
   bux_ustama_holat_v1: 'moliya',
   bux_ish_haqi_holat_v1: 'moliya',
   yb_ol_v1: 'logistika',

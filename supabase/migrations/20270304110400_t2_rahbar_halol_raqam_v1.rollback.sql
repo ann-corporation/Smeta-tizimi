@@ -4,7 +4,7 @@ declare r record; f oid; d text; n text;
 begin
   for r in select * from (values
     ('t2_rahbar_panel_v1', $a$
-    || jsonb_build_object('toliqlik', public._t2_rentabellik_toliqlik_v1(p_kompaniya_id, v_ob, v_dan, v_gacha, v_f2d)) /* rahbar_halol_raqam_v1 */;$a$, ';'),
+    || jsonb_build_object('toliqlik', public._t2_rahbar_toliqlik_v1(p_kompaniya_id, v_ob, v_dan, v_gacha, v_f2d)) /* rahbar_halol_raqam_v1 */;$a$, ';'),
     ('t2_pul_qotgan_v1', $a$
   v_f3siz := v_f3siz || jsonb_build_object('oldindan', public._t2_pul_qotgan_oldindan_v1(p_kompaniya_id, v_ob, v_svod)) /* rahbar_halol_raqam_v1 */;$a$, '')
   ) x(fn, yamoq, asl) loop
@@ -16,6 +16,6 @@ begin
     execute n;
   end loop;
 end $p$;
-drop function if exists public._t2_rentabellik_toliqlik_v1(bigint, bigint[], date, date, jsonb);
+drop function if exists public._t2_rahbar_toliqlik_v1(bigint, bigint[], date, date, jsonb);
 drop function if exists public._t2_pul_qotgan_oldindan_v1(bigint, bigint[], jsonb);
 notify pgrst, 'reload schema';
