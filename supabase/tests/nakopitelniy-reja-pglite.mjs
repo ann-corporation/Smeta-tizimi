@@ -194,10 +194,10 @@ await db.exec('analyze');
 for (const [o, p] of [[10, [null, 500, true, 0]], [10, [null, 500, false, 700]], [9, [null, 500, true, 0]], [9, ['2026-03-01', 100, false, 200]]]) {
   eq(await chaqir('t2_nakopitelniy_v2', [o, ...p]), await chaqir('t2_nakopitelniy_v2_eski_ref', [o, ...p]), `masshtab tengligi ${o} ${p}`);
 }
-const engTez = async (fn, o) => { let m = Infinity; for (let i = 0; i < 5; i++) m = Math.min(m, (await vaqt(fn, o))[0]); return m; };
+// Eski va yangi NAVBATMA-NAVBAT o'lchanadi (5 juft, har birining eng tezi): yonma-yon yuradigan boshqa test mashinani band qilsa, kechikish ikkalasiga bir xil tushadi.
+const juftVaqt = async (o) => { let e = Infinity, y = Infinity; for (let i = 0; i < 5; i++) { e = Math.min(e, (await vaqt('t2_nakopitelniy_v2_eski_ref', o))[0]); y = Math.min(y, (await vaqt('t2_nakopitelniy_v2', o))[0]); } return [e, y]; };
 for (const [o, nom] of [[10, 'kichik 1400'], [9, 'katta 6000']]) {
-  const eskiT = await engTez('t2_nakopitelniy_v2_eski_ref', o);
-  const yangiT = await engTez('t2_nakopitelniy_v2', o);
+  const [eskiT, yangiT] = await juftVaqt(o);
   console.log(`yangi statistika, ${nom} qator: eski ${eskiT.toFixed(0)} ms, yangi ${yangiT.toFixed(0)} ms (nisbat ${(yangiT / eskiT).toFixed(2)})`);
   ok(yangiT <= eskiT * 1.3, `${nom} obyekt sekinlashmasin: ${yangiT} vs ${eskiT}`);
 }
