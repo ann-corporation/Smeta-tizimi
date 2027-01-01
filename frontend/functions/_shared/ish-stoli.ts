@@ -7,6 +7,8 @@
  * (server tekshirgan; bajarishda RPC o'zi qayta tekshiradi). (3) Klient noma'lum bo'lim turi/manbani o'tkazib yuboradi
  * (oldinga moslik). (4) Bu fayl hech narsa saqlamaydi: yangi jadval yo'q.
  */
+import { ROLE_LABELS } from '../../src/lib/company-authorization/permission-labels';
+
 export const ISH_STOLI_VERSIYA = 1;
 
 export const TOMONLAR = ['rahbar', 'pto', 'prorab', 'omborchi', 'taminotchi', 'texnadzor', 'subpudratchi', 'buxgalter', 'ishchi'] as const;
@@ -163,6 +165,14 @@ export function aloqaTomoni(menRol: string | null | undefined): Tomon | null {
   }
 }
 
+/** Kompaniya shu aloqada nazorat yoki buyurtmachi tomonida turadi (tashqaridan qaraydi). */
+const TASHQI_KOZ = new Set(['zakazchik', 'buyurtmachi', 'texnadzor', 'inspeksiya', 'mualliflik_nazorati']);
+/** Nazorat stolidagi xodim nomi: tashqi tomon firmasida «Texnadzor / buyurtmachi», pudratchining o'z inspektori yoki sifat nazoratchisi - o'z lavozimi. */
+function nazoratNomi(rol: string | undefined, aloqalar: readonly AloqaQator[] | undefined): string {
+  if (!rol || rol === 'buyurtmachi' || (aloqalar ?? []).some((a) => a.holat === 'faol' && TASHQI_KOZ.has(a.men_rol ?? ''))) return TOMON_NOM.texnadzor;
+  return ROLE_LABELS[rol] ?? TOMON_NOM.texnadzor;
+}
+
 const bittasi = (list: ReadonlySet<string>, talab: string): boolean => talab === '' || talab.split('|').some((p) => list.has(p));
 
 export type IshJoyiQator = { kompaniya_id: number; nom: string; turi?: string; rol?: string };
@@ -193,7 +203,7 @@ export function kabinetlarQur(k: IshStoliKirish): Omit<Kabinet, 'joriy'>[] {
     const t = shaxsiy ? 'ishchi' : tomonAniqla(j.rol, k.ruxsatlar?.[j.kompaniya_id]);
     // Shaxsiy ish joyida ham a'zolik roli (egasi) ishlaydi: to'liq funksiya (kompaniyasiz ishchi ham to'liq ishlaydi).
     const tomon: Tomon = shaxsiy && j.rol ? tomonAniqla(j.rol, k.ruxsatlar?.[j.kompaniya_id]) : t;
-    qosh({ id: `${j.kompaniya_id}:${tomon}`, kompaniya_id: j.kompaniya_id, nom: j.nom, tomon, tomon_nom: !shaxsiy && tomon === 'ishchi' ? AZO_NOM : TOMON_NOM[tomon], manba: shaxsiy ? 'shaxsiy' : 'azolik' });
+    qosh({ id: `${j.kompaniya_id}:${tomon}`, kompaniya_id: j.kompaniya_id, nom: j.nom, tomon, tomon_nom: !shaxsiy && tomon === 'ishchi' ? AZO_NOM : tomon === 'texnadzor' ? nazoratNomi(j.rol, k.aloqalar?.[j.kompaniya_id]) : TOMON_NOM[tomon], manba: shaxsiy ? 'shaxsiy' : 'azolik' });
     for (const a of k.aloqalar?.[j.kompaniya_id] ?? []) {
       if (a.holat !== 'faol') continue;
       const at = aloqaTomoni(a.men_rol);
@@ -219,10 +229,12 @@ export function ishStoliQur(k: IshStoliKirish): IshStoli {
   const super_ = !!k.superadmin;
   const mumkin = (a: AmalTarif) => (super_ || bittasi(ruxsat, a.ruxsat)) && !(a.modul && off.has(a.modul));
   const m = tanlangan.manba === 'azolik' && tanlangan.tomon === 'ishchi' ? AZO_TARIF : MATRITSA[tanlangan.tomon];
+  /* O'z kompaniyasining nazoratchisiga «Buyurtmachi kabineti» kerak emas: u boshqa firmalar ochgan obyektlar uchun. */
+  const ichkiNazorat = tanlangan.tomon === 'texnadzor' && tanlangan.tomon_nom !== TOMON_NOM.texnadzor;
   const ochiq = new Map<string, Amal>();
   const ber = (id: string): Amal | null => {
     const t = KAT.get(id);
-    if (!t || !mumkin(t)) return null;
+    if (!t || !mumkin(t) || (ichkiNazorat && id === 'buyurtmachi_kabinet')) return null;
     if (!ochiq.has(id)) ochiq.set(id, { id: t.id, nom: t.nom, ikonka: t.ikonka, maqsad: t.maqsad, ...(id === m.birlamchi ? { birlamchi: true } : {}) });
     return ochiq.get(id)!;
   };

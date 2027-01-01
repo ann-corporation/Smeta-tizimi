@@ -82,6 +82,8 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_m29_tasdiq: bugalter_kim, mjsh_kim, pto_kim, rad_kim, tuzdi; t2_maydon_brigada: yaratdi_actor_id; t2_maydon_brigada_azo: kim; t2_maydon_davomat: kim; t2_maydon_kunlik_hisobot: kim, yubordi_actor_id; t2_maydon_naryad_taqsim: kim',
     't2_maydon_material_sorov: kim; t2_maydon_naryad_imzo: imzoladi_actor_id; t2_maydon_operation: actor_id; t2_maydon_prostoy: bekor_kim, kim; t2_mindmap_command_reestr: actor_id; t2_moliya_qolda: actor_id',
     't2_nakrutka_koef: actor_id; t2_narx_indeks: actor_id; t2_narx_kuzatuv: actor_id; t2_narx_nom_juft: actor_id; t2_narx_signal_sozlama: yangilagan_actor_id; t2_naryad: qabul_kim, yaratuvchi_id',
+    /* Yakunlangan bayon tarixiy yozuv; amaldagi ijrochi t2_topshiriq dan o'qiladi (u ko'chadi). */
+    't2_planyorka: yakunladi_actor_id, yaratdi_actor_id; t2_planyorka_band: ijrochi_foydalanuvchi_id',
     't2_nashr: chiqargan_id; t2_nashr_manba: actor_id; t2_nazorat_ichki_sorov: actor_id; t2_nazorat_qaror: actor_id; t2_nazorat_sozlama: actor_id; t2_nazorat_tayinlash: berdi_actor_id',
     't2_normativ_hujjat: tekshirgan_id, yaratgan_id; t2_object_storage_binding: actor_id; t2_obuna_faol: berdi_actor_id; t2_obuna_sorov: hal_actor_id; t2_obyekt_foydalanuvchi_ruxsat: berilgan_by',
     't2_obyekt_imzochi: yangilagan_id; t2_obyekt_imzochi_davr: yozgan_actor; t2_obyekt_pasport: yangiladi_actor_id; t2_obyekt_ruxsat: yangiladi_id, yaratdi_id; t2_obyekt_sinonim: actor_id',

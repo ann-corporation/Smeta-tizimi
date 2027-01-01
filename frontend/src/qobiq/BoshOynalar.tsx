@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, Clock, HardHat, Inbox, MessageSquare, PenLine, Upload, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
+import { sanaMatn } from '../umumiy/ui/tizim/format';
 import { kartaXulosasi } from '../lib/kutilmoqda/navbat';
 import { kartaHavolasi, turSanoq, type Karta, type KartaTuri } from '../lib/kutilmoqda/kutilmoqda';
 import { useNavKontekst } from './useNavKontekst';
@@ -87,7 +88,7 @@ function KutilmoqdaKarta({ c, onOchish }: { c: Karta; onOchish: () => void }) {
           </span>
           {x && <span className="block text-[13px] text-text" data-testid="karta-xulosa">{t(x.matn, x.params)}</span>}
           <span className="block truncate text-[13px] text-text-dim">
-            {t(TUR_NOMI[c.tur])}{c.kimdan ? ` · ${c.kimdan}` : ''}{c.muddat ? ` · ${t('Muddat: {sana}', { sana: c.muddat })}` : ''}
+            {t(c.manba_jadval === 't2_topshiriq' ? 'Topshiriq' : TUR_NOMI[c.tur])}{c.kimdan ? ` · ${c.kimdan}` : ''}{c.muddat ? ` · ${t('Muddat: {sana}', { sana: sanaMatn(c.muddat) })}` : ''}
           </span>
         </span>
         {c.kechikkan && <span className="flex-none rounded-full px-2 py-0.5 text-[11px] font-semibold" style={rangUslubi('warn')}>{t('Kechikkan')}</span>}

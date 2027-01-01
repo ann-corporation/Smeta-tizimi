@@ -38,6 +38,8 @@ export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { na
     case 't2_usta_fakt_qoralama': return id ? `/admin/fakt?obyekt=${id}` : '/admin/fakt';
     case 't2_naryad': return id ? `/admin/naryad?id=${id}` : '/admin/naryad';
     case 't2_erp_taminot': case 't2_zayavka_xarid': return '/admin/xarid';
+    /* Obyektning muddati o'tgan (yoki rad etilgan) planyorka qarorlari: manba_id = eng eski bayon. */
+    case 't2_planyorka': return `/admin/murojaatlar?bolim=planyorka${id ? `&id=${id}` : ''}`;
     case 't2_topshiriq': return '/admin/topshiriqlar';
     /* Tasdiq kutayotgan F-2 (manba_id = akt). */
     case 't2_akt': return `/admin/f2-tarix?obyekt=${k.obyekt_id ?? ''}`;

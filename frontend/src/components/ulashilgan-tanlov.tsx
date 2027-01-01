@@ -12,7 +12,8 @@ const BOSH: KorinadiganObyekt[] = [];
 function Koprik({ kid, onRoyxat }: { kid: number; onRoyxat: (r: KorinadiganObyekt[]) => void }) {
   const { obyektlar } = useKorinadiganObyektlar(kid);
   const ulashilgan = obyektlar.filter((o) => o.manba === 'ulashilgan');
-  const kalit = ulashilgan.map((o) => `${o.id}:${o.nom}`).join('|');
+  /* Rol alohida so'rovdan keyin keladi: kalitda bo'lmasa ro'yxat rolsiz holatida qotib qolardi (davlat nazoratchisiga «qaror berasiz» deyilardi). */
+  const kalit = ulashilgan.map((o) => `${o.id}:${o.nom}:${o.rol ?? ''}:${o.aloqaId ?? ''}`).join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { onRoyxat(ulashilgan); }, [kalit]);
   return null;

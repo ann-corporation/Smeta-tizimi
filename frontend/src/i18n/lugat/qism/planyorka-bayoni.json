@@ -1,0 +1,198 @@
+{
+  "Kamida bitta qaror yoki ma’lumot yozing.": {
+    "ru": "Запишите хотя бы одно решение или сообщение.",
+    "en": "Write at least one decision or note."
+  },
+  "{n}-qaror: mas’ul bor, muddat yo‘q. Muddatni kiriting.": {
+    "ru": "Решение {n}: ответственный есть, срока нет. Укажите срок.",
+    "en": "Decision {n}: it has someone responsible but no due date. Enter the due date."
+  },
+  "Bayon yakunlansinmi? {n} ta qaror mas’ullarga topshiriq bo‘lib boradi, qatnashchilar bayonni ko‘radi. Keyin o‘zgartirib bo‘lmaydi.": {
+    "ru": "Утвердить протокол? Решения ({n}) уйдут ответственным как поручения, участники увидят протокол. Изменить его потом нельзя.",
+    "en": "Finalise the minutes? {n} decisions go to those responsible as tasks and the participants see the minutes. They cannot be changed afterwards."
+  },
+  "{r}-bayon yakunlandi, {n} ta topshiriq berildi": {
+    "ru": "Протокол № {r} утверждён, выдано поручений: {n}",
+    "en": "Minutes No. {r} finalised, tasks given: {n}"
+  },
+  "Yig‘ilish sanasi": {
+    "ru": "Дата совещания",
+    "en": "Meeting date"
+  },
+  "Joyi": {
+    "ru": "Место",
+    "en": "Place"
+  },
+  "Kun tartibi": {
+    "ru": "Повестка дня",
+    "en": "Agenda"
+  },
+  "Kim qatnashdi": {
+    "ru": "Кто присутствовал",
+    "en": "Who attended"
+  },
+  "Qatnashgan odamlar": {
+    "ru": "Присутствовавшие",
+    "en": "People who attended"
+  },
+  "Bu obyekt hali boshqa firmaga ochilmagan: bayonni faqat firmangiz ko‘radi. Ochish: Tomonlar aloqasi.": {
+    "ru": "Этот объект ещё не открыт другим организациям: протокол увидит только ваша компания. Открыть: Связи сторон.",
+    "en": "This site is not open to other companies yet: only your company will see the minutes. Open it in Party connections."
+  },
+  "topshiriq berilmaydi": {
+    "ru": "поручения не выдаются",
+    "en": "cannot be given tasks"
+  },
+  "Nima qaror qilindi": {
+    "ru": "Что решили",
+    "en": "What was decided"
+  },
+  "{n}-qaror matni": {
+    "ru": "Текст решения {n}",
+    "en": "Decision {n} text"
+  },
+  "{n}-qarorni olib tashlash": {
+    "ru": "Убрать решение {n}",
+    "en": "Remove decision {n}"
+  },
+  "Mas’ul": {
+    "ru": "Ответственный",
+    "en": "Responsible"
+  },
+  "Mas’ulsiz (ma’lumot uchun)": {
+    "ru": "Без ответственного (к сведению)",
+    "en": "No one (for information)"
+  },
+  "Xodim (ixtiyoriy)": {
+    "ru": "Сотрудник (необязательно)",
+    "en": "Employee (optional)"
+  },
+  "Aniq odamsiz": {
+    "ru": "Без конкретного человека",
+    "en": "No specific person"
+  },
+  "Qaror qo‘shish": {
+    "ru": "Добавить решение",
+    "en": "Add a decision"
+  },
+  "Ma’lumot uchun": {
+    "ru": "К сведению",
+    "en": "For information"
+  },
+  "Qoralama bekor qilinsinmi?": {
+    "ru": "Отменить черновик?",
+    "en": "Cancel the draft?"
+  },
+  "Planyorka bayoni № {n}": {
+    "ru": "Протокол совещания № {n}",
+    "en": "Meeting minutes No. {n}"
+  },
+  "Qatnashdi": {
+    "ru": "Присутствовали",
+    "en": "Attended"
+  },
+  "Oldingi bayonlardan yopilmagan qarorlar": {
+    "ru": "Незакрытые решения прошлых протоколов",
+    "en": "Open decisions from earlier minutes"
+  },
+  "Tahrirlash va yakunlash": {
+    "ru": "Изменить и утвердить",
+    "en": "Edit and finalise"
+  },
+  "Yuklab olish bayon ostidagi tugmada": {
+    "ru": "Скачать можно кнопкой под протоколом",
+    "en": "Download with the button under the minutes"
+  },
+  "Yangi bayon: obyektni tanlang": {
+    "ru": "Новый протокол: выберите объект",
+    "en": "New minutes: choose a site"
+  },
+  "muddati o‘tgan: {n}": {
+    "ru": "просрочено: {n}",
+    "en": "overdue: {n}"
+  },
+  "ochiq qaror: {n}": {
+    "ru": "открытых решений: {n}",
+    "en": "open decisions: {n}"
+  },
+  "rad etilgan: {n}": {
+    "ru": "отклонено: {n}",
+    "en": "declined: {n}"
+  },
+  "Ro‘yxatdan bayonni tanlang": {
+    "ru": "Выберите протокол из списка",
+    "en": "Choose minutes from the list"
+  },
+  "Planyorka bayonlari": {
+    "ru": "Протоколы совещаний",
+    "en": "Meeting minutes"
+  },
+  "Bayon shu orada o‘zgargan, qayta oching.": {
+    "ru": "Протокол изменился, откройте его заново.",
+    "en": "The minutes have changed, open them again."
+  },
+  "Yakunlangan bayon o‘zgarmaydi. O‘zgarishni keyingi bayonda yozing.": {
+    "ru": "Утверждённый протокол не меняется. Запишите изменение в следующем.",
+    "en": "Finalised minutes do not change. Record the change in the next minutes."
+  },
+  "Tanlangan firma bu obyektda ishtirok etmayapti yoki aloqasi to‘xtagan.": {
+    "ru": "Выбранная организация не участвует в этом объекте или связь приостановлена.",
+    "en": "The chosen company does not take part in this site or its connection is paused."
+  },
+  "{n}-qaror: mas’ul firma qatnashchilar orasida emas yoki aloqasi to‘xtagan.": {
+    "ru": "Решение {n}: ответственной организации нет среди участников или связь приостановлена.",
+    "en": "Decision {n}: the responsible company is not among the participants or its connection is paused."
+  },
+  "{n}-qaror: tanlangan odam endi firmangizda ishlamaydi.": {
+    "ru": "Решение {n}: выбранный человек больше не работает в вашей компании.",
+    "en": "Decision {n}: the chosen person no longer works in your company."
+  },
+  "{n}-qaror: muddat yig‘ilish sanasidan oldin.": {
+    "ru": "Решение {n}: срок раньше даты совещания.",
+    "en": "Decision {n}: the due date is before the meeting date."
+  },
+  "{n}-qaror: matn kamida 3 belgi.": {
+    "ru": "Решение {n}: текст не короче 3 символов.",
+    "en": "Decision {n}: the text needs at least 3 characters."
+  },
+  "Yig‘ilish sanasini tekshiring.": {
+    "ru": "Проверьте дату совещания.",
+    "en": "Check the meeting date."
+  },
+  "Bu obyekt firmangizniki emas yoki yopilgan.": {
+    "ru": "Этот объект не вашей компании или закрыт.",
+    "en": "This site is not your company's or is closed."
+  },
+  "Bayon topilmadi yoki sizga yopiq.": {
+    "ru": "Протокол не найден или закрыт для вас.",
+    "en": "The minutes were not found or are closed to you."
+  },
+  "Planyorka bayoni hali yoqilmagan.": {
+    "ru": "Протоколы совещаний ещё не включены.",
+    "en": "Meeting minutes are not switched on yet."
+  },
+  "Bu bo‘lim lavozimingizga ochiq emas.": {
+    "ru": "Этот раздел закрыт для вашей должности.",
+    "en": "This section is not open to your role."
+  },
+  "Bayonlar": {
+    "ru": "Протоколы",
+    "en": "Minutes"
+  },
+  "Bayon": {
+    "ru": "Протокол",
+    "en": "Minutes"
+  },
+  "Hali bayon yo‘q. Yuqorida obyektni tanlab boshlang.": {
+    "ru": "Протоколов пока нет. Начните с выбора объекта выше.",
+    "en": "No minutes yet. Start by choosing a site above."
+  },
+  "Siz qatnashgan planyorka bayoni yo‘q.": {
+    "ru": "Нет протоколов с вашим участием.",
+    "en": "There are no minutes of meetings you attended."
+  },
+  "Yangi planyorka bayoni": {
+    "ru": "Новый протокол совещания",
+    "en": "New meeting minutes"
+  }
+}
