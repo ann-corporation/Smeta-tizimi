@@ -1,0 +1,42 @@
+{
+  "Ishlar ro‘yxati o‘qilmadi. Tarmoqni tekshirib, qayta urining.": {
+    "ru": "Список работ не прочитан. Проверьте сеть и повторите.",
+    "en": "The list of works could not be read. Check the network and try again."
+  },
+  "Bu yerda faqat hajm ko‘rinadi: smeta narxi va summasi lavozimingizga yopiq.": {
+    "ru": "Здесь видны только объёмы: цены и суммы сметы для вашей должности закрыты.",
+    "en": "Only quantities are shown here: estimate prices and amounts are closed for your role."
+  },
+  "Ishlar va bajarilgan hajm.": {
+    "ru": "Работы и выполненный объём.",
+    "en": "Works and completed quantity."
+  },
+  "Ishlar hajmi": {
+    "ru": "Объёмы работ",
+    "en": "Work quantities"
+  },
+  "Ish nomi yoki shifri…": {
+    "ru": "Название или шифр работы…",
+    "en": "Work name or code…"
+  },
+  "faqat bajarilganlar": {
+    "ru": "только выполненные",
+    "en": "completed only"
+  },
+  "Birinchi {n} ta ish ko‘rsatildi, qolganini qidiruv bilan toping.": {
+    "ru": "Показаны первые {n} работ, остальные найдите поиском.",
+    "en": "The first {n} works are shown; use search to find the rest."
+  },
+  "F-2 hajmi, summasi va qoldiq ko‘rsatilmaydi: F-2 bo‘limi lavozimingizga yopiq.": {
+    "ru": "Объём и сумма Ф-2 и остаток не показаны: раздел Ф-2 закрыт для вашей должности.",
+    "en": "F-2 quantity, amount and remainder are not shown: the F-2 section is closed for your role."
+  },
+  "Sizni obyektga biriktirishni rahbaringizdan so‘rang.": {
+    "ru": "Попросите руководителя закрепить вас за объектом.",
+    "en": "Ask your manager to assign you to a site."
+  },
+  "bu hujjatlarda F-2 hajmi va summasi bor, F-2 esa lavozimingizga yopiq": {
+    "ru": "в этих документах есть объём и сумма Ф-2, а Ф-2 закрыта для вашей должности",
+    "en": "these documents contain the F-2 quantity and amount, and F-2 is closed for your role"
+  }
+}

@@ -1,3 +1,4 @@
+import { useYolOchiq } from '../umumiy/kontekst/yolOchiq';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderKanban, Plus, Search, MapPin, Network, Building2, FileSignature, Users } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function TestLoyiha() {
   const { joriy } = useKompaniya();
   const aktKomp = joriy?.id ?? 0;
   const loyihaYozadi = useRuxsat('project.write');
-  const navigate = useNavigate();
+  const navigate = useNavigate(); const yolOchiq = useYolOchiq();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [loyihalar, setLoyihalar] = useState<T2Loyiha[]>([]);
@@ -142,9 +143,9 @@ export default function TestLoyiha() {
                   return (
                     <tr key={l.id}>
                       <td>
-                        <button type="button" className="flex items-center gap-2 text-left font-semibold text-text hover:text-accent" onClick={() => navigate(`/admin/obyektlar?loyiha=${l.id}`)}>
+                        {yolOchiq('/admin/obyektlar') ? <button type="button" className="flex items-center gap-2 text-left font-semibold text-text hover:text-accent" onClick={() => navigate(`/admin/obyektlar?loyiha=${l.id}`)}>
                           <FolderKanban size={15} className="shrink-0 text-accent" />{l.nom}
-                        </button>
+                        </button> : <span className="flex items-center gap-2 font-semibold text-text"><FolderKanban size={15} className="shrink-0 text-accent" />{l.nom}</span>}
                         <div className="mt-0.5 flex items-center gap-1 text-[12px] text-text-mute"><MapPin size={12} />{l.hudud || '—'}<span className="fz-c-shifr ml-2">#{l.id}</span></div>
                       </td>
                       <td>
@@ -169,7 +170,7 @@ export default function TestLoyiha() {
                       </td>
                       <td><span className={`fz-stamp ${h.cls}`}>{t(h.nom)}</span></td>
                       <td className="fz-c-num">
-                        <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=loyiha:${l.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network size={14} />{t('Mindmapda ko‘rish')}</button>
+                        {yolOchiq('/admin/mindmap') && <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=loyiha:${l.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network size={14} />{t('Mindmapda ko‘rish')}</button>}
                         <ArxivTugma tur="loyiha" id={l.id} nom={l.nom} onDone={() => void yukla()} />
                       </td>
                     </tr>

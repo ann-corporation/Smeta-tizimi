@@ -18,6 +18,10 @@ const SHARTNOMA = [{ id: 5, kompaniya_id: 17, raqam: 'S-1', nom: 'Bosh', summa_b
 const XARITA = { tugunlar: [{ id: 'obyekt:1', tur: 'obyekt', nom: 'A', meta: { smeta: 100, fakt: 5, f2: 4, narxsiz: 2 } }, { id: 'shartnoma:5', tur: 'shartnoma', nom: 'S-1', meta: { summa: 1120, taraf: 'T' } }], bogichlar: [], jamlanma: { smeta_jami: 100, obyekt_soni: 1 } };
 const HODISA = [{ id: 1, modul: 'tolov', amal_turi: 'yaratildi', tafsilot: '700,000 so\'m · tolov', satr: 'To\'lov: 700,000 so\'m · tolov' }, { id: 2, modul: 'zayavka', amal_turi: 'yaratildi', tafsilot: 'Z-1 · Taxta - 5 m3', satr: 'Z-1' }];
 
+const HOLAT = [{ qator_id: 9, obyekt_id: 1, tur: 'mat', nom: 'Beton', smeta_hajm: 10, smeta_summa: 1000, fakt_hajm: 6, fakt_summa: 600, f2_hajm: 4, f2_summa: 440, f2_mumkin_hajm: 2, f2_mumkin_summa: 160, qoldiq_hajm: 6, qoldiq_summa: 560, f2_summa_yoq: 0 }];
+const AI_KONTEKST = { ok: true, bajarish: { fakt_summa: 600, f2_summa: 440, f2_mumkin_summa: 160, fakt_foiz: 60, f2_foiz: 44 }, ogohlantirish: [{ tur: 'narx_yoq', matn: 'x' }, { tur: 'f2_faktdan_oshdi', matn: '1 qatorda' }] };
+const AI_UMUMIY = { ok: true, obyektlar: [{ id: 1, nom: 'A', smeta: 1000, fakt: 600, f2: 440 }] };
+
 /** Dala odamida (usta) avval biriktirilgan obyektlar so'raladi (_shared/dala-doira.ts). */
 const jamiUrl = (url: URL[]) => url.find((u) => u.pathname.endsWith('/t2_obyekt_jami'))!;
 async function yubor(azolar: Azo[], body: Record<string, unknown>, platforma = 'none') {
@@ -31,8 +35,10 @@ async function yubor(azolar: Azo[], body: Record<string, unknown>, platforma = '
     if (yol === 'rpc/t2_veb_seans_holat_v1') return Response.json({ ok: true, faol: true });
     url.push(u);
     if (yol === 'rpc/t2_mindmap_grafi') return Response.json(XARITA);
+    if (yol === 'rpc/t2_ai_kontekst') return Response.json(AI_KONTEKST);
+    if (yol === 'rpc/t2_ai_umumiy') return Response.json(AI_UMUMIY);
     if (yol === 'rpc/t2_hodisa_obyekt_lenta') return Response.json(HODISA);
-    const manba = ({ t2_obyekt_jami: OBYEKTLAR, t2_shartnoma: SHARTNOMA, t2_kadr_royxat: [{ id: 1, kompaniya_id: 17, ism_sharif: 'Sinov Odam', lavozim: 'usta', oylik_maosh: 5000000 }], t2_sklad_harakat: [{ id: 1, kompaniya_id: 17, nomi: 'Taxta', obyomi: 5, narx: 2000 }] } as Record<string, Record<string, unknown>[]>)[yol] ?? [];
+    const manba = ({ t2_obyekt_jami: OBYEKTLAR, t2_shartnoma: SHARTNOMA, t2_kadr_royxat: [{ id: 1, kompaniya_id: 17, ism_sharif: 'Sinov Odam', lavozim: 'usta', oylik_maosh: 5000000 }], t2_qator_holat: HOLAT, t2_sklad_harakat: [{ id: 1, kompaniya_id: 17, nomi: 'Taxta', obyomi: 5, narx: 2000 }] } as Record<string, Record<string, unknown>[]>)[yol] ?? [];
     const sel = u.searchParams.get('select') ?? '*', k = u.searchParams.getAll('kompaniya_id').map((x) => /^eq\.(\d+)$/.exec(x)?.[1]).find(Boolean);
     const rows = manba.filter((x) => !k || String(x.kompaniya_id) === k).map((x) => (sel === '*' ? x : Object.fromEntries(sel.split(',').map((c) => [c, x[c]]))));
     return Response.json(rows, { headers: { 'content-range': `0-${rows.length - 1}/${rows.length}` } });
@@ -110,4 +116,34 @@ describe('RPC javobi', () => {
     expect([hodisaMatniTozala('F2 12 · 1,234,567 so\'m'), hodisaMatniTozala('sorov=1 summa=5000 usul=naqd'), hodisaMatniTozala('S-1 · Hokimlik'), hodisaMatniTozala('F2 7 · -5,000 so\'m · o\'zgargan: summa, sana')]).toEqual(['F2 12', 'sorov=1 summa=— usul=naqd', 'S-1 · Hokimlik', 'F2 7 · o\'zgargan: summa, sana']);
   });
   it.each(['ai_umumiy', 'qarz_svod_v1'])('%s laborantga berilmaydi, bazaga so‘rov bormaydi', async (soro) => { const r = await yubor(bitta('laborant'), { soro, kompaniya_id: 17 }); expect([r.status, r.url]).toEqual([403, []]); });
+});
+
+describe('F-2 yopiq, smeta ochiq odam (ekspert, tender)', () => {
+  const H = { jadval: 't2_qator_holat', filtr: 'obyekt_id=eq.1' };
+  const YOPIQ = { f2_hajm: null, f2_summa: null, f2_mumkin_hajm: null, f2_mumkin_summa: null, qoldiq_hajm: null, qoldiq_summa: null, f2_summa_yoq: null };
+  it.each(['ekspert', 'tender'])('%s: smeta va fakt ko‘rinadi, F-2 va undan chiqadigan qoldiq null + belgi', async (rol) => {
+    const r = await yubor(bitta(rol), H); expect(r.json.qatorlar).toEqual([{ ...HOLAT[0], ...YOPIQ, pul_yashirin: true }]); expect(r.json.yashirin).toContain('f2_summa');
+    const a = await yubor(bitta(rol), { ...H, ustunlar: 'qator_id,f2_summa' }); expect(a.json.qatorlar).toEqual([{ qator_id: 9, f2_summa: null, pul_yashirin: true }]); // kompaniya_id bu jadvalda yo'q - qo'shilmaydi
+    expect(a.url.find((u) => u.pathname.endsWith('/t2_qator_holat'))!.searchParams.get('select')).toBe('qator_id,f2_summa');
+  });
+  it.each(['boss', 'rahbar', 'pto', 'prorab', 'bugalter', 'bosh_muhandis', 'smetachi', 'buyurtmachi'])('%s: javob avvalgidek', async (rol) => {
+    const r = await yubor(bitta(rol), H); expect(r.json.qatorlar).toEqual(HOLAT); expect('yashirin' in r.json).toBe(false);
+  });
+  it.each(['omborchi', 'sifat'])('%s (smeta.read yo‘q): hajm o‘qishi avvalgidek, F-2 hajmi ham, summa so‘ralmaydi', async (rol) => {
+    const r = await yubor(bitta(rol), { ...H, ustunlar: 'qator_id,smeta_hajm,fakt_hajm,f2_hajm,f2_summa' }); expect(r.json.qatorlar).toEqual([{ qator_id: 9, smeta_hajm: 10, fakt_hajm: 6, f2_hajm: 4 }]);
+  });
+  it('yopiq ustun bo‘yicha filtr va tartib rad; PTO ga ochiq; `or` ichida ham o‘tmaydi (shlyuz `or` ni umuman qabul qilmaydi)', async () => {
+    for (const x of [{ filtr: 'obyekt_id=eq.1&f2_summa=gt.400' }, { filtr: 'obyekt_id=eq.1', tartib: 'qoldiq_summa.desc' }]) {
+      const r = await yubor(bitta('ekspert'), { ...H, ...x }); expect([r.status, r.json.code, r.url]).toEqual([403, 'USTUN_YOPIQ', []]); expect((await yubor(bitta('pto'), { ...H, ...x })).status).toBe(200);
+    }
+    const r = await yubor(bitta('ekspert'), { ...H, filtr: 'obyekt_id=eq.1&or=(f2_hajm.neq.0,f2_summa.neq.0)' }); expect([r.json.ok, r.url]).toEqual([false, []]);
+  });
+  it('yordamchi konteksti: F-2 null, F-2 ogohlantirishi olib tashlanadi; PTO ga avvalgidek', async () => {
+    const k = { soro: 'ai_kontekst', obyekt_id: 1 }, u = { soro: 'ai_umumiy', kompaniya_id: 17 };
+    for (const rol of ['ekspert', 'tender']) {
+      expect((await yubor(bitta(rol), k)).json.natija).toEqual({ ok: true, f2_yopiq: true, bajarish: { ...AI_KONTEKST.bajarish, f2_summa: null, f2_mumkin_summa: null, f2_foiz: null }, ogohlantirish: [AI_KONTEKST.ogohlantirish[0]] });
+      expect((await yubor(bitta(rol), u)).json.natija).toEqual({ ok: true, f2_yopiq: true, obyektlar: [{ ...AI_UMUMIY.obyektlar[0], f2: null }] });
+    }
+    expect((await yubor(bitta('pto'), k)).json.natija).toEqual(AI_KONTEKST); expect((await yubor(bitta('pto'), u)).json.natija).toEqual(AI_UMUMIY);
+  });
 });
