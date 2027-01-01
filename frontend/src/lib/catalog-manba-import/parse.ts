@@ -18,6 +18,8 @@ function numberOrNull(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
   const s = CLEAN(v);
   if (!s || DASH.test(s)) return null;
+  // «120 / 150», «120⏎150»: qaysi narx ekani noma'lum, raqamlar bitta songa yopishtirilmaydi.
+  if (/\d[ \t]*[\r\n;/|]\s*\d/.test(String(v))) return null;
   let x = s.replace(/\s/g, '').replace(/₽|сум|сўм/gi, '');
   const comma = x.lastIndexOf(',');
   const dot = x.lastIndexOf('.');

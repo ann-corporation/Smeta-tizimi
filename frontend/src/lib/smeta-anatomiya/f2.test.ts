@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { davrniOqi, f2AktlarniOqi } from './f2';
-import { son } from './matn';
+import { kitobOqishJami } from '../hujjat-tekshir/oqish-jami';
+import { anatomiyadanAktDaraxt } from './akt-daraxt';
+import { aktlarniOqiJavobBilan, davrniOqi, f2AktlarniOqi, type F2Tugun } from './f2';
+import { kitobAnatomiyasi } from './index';
+import { katakSonlari, oqilmaganSon, son } from './matn';
 import type { KirishKitob, Katak } from './turlar';
 
 const SARLAVHA: Katak[][] = [
@@ -307,5 +310,38 @@ describe('shifrsiz va ota-ishsiz qatorlar (egasi 2026-10-23)', () => {
 
   it('jami yo‘q ishsiz jadval (masalan счёт-фактура) F2 deb olinmaydi', () => {
     expect(f2AktlarniOqi(kitob(QATORLAR.slice(0, 2), []))).toEqual([]);
+  });
+});
+
+describe('bitta aniq soni yo‘q katak («120 / 150») taxmin qilinmaydi', () => {
+  it('son: minglik bo‘shliq — bitta son; satr uzilishi, qiya chiziq, noto‘g‘ri guruh — noma’lum', () => {
+    expect(['1 234 567,5', '120 150', '0, 01017', '1.234,56', '1,234.56', '−5', '( 12 )'].map(son)).toEqual([1234567.5, 120150, 0.01017, 1234.56, 1234.56, -5, -12]);
+    expect(['120\n150', '120 / 150', '120/150', '120; 150', '12 5000', '1 200 1 500', '45 м2', '12, 15', '100-120'].map(son)).toEqual(Array(9).fill(null));
+    expect([oqilmaganSon('120\n150'), oqilmaganSon('45 м2'), oqilmaganSon('—'), oqilmaganSon('#DIV/0!'), oqilmaganSon(5), oqilmaganSon('1 200')]).toEqual([true, true, false, false, false, false]);
+    expect([katakSonlari('120\n150'), katakSonlari('1 200 / 1 500,5'), katakSonlari('120/120')]).toEqual([[120, 150], [1200, 1500.5], [120]]);
+  });
+
+  const QATOR = ISHLAR.findIndex((r) => r[0] === 1), RS = QATOR + 1;
+  const buz = (o: Array<[number, number, Katak]>) => { const q = ISHLAR.map((r) => [...r]); for (const [r, c, v] of o) q[r][c] = v; return kitob(q, []); };
+
+  it('F-2: ish va resurs hajmi noma’lum qoladi, qator tushib qolmaydi, katak manzili bilan so‘raladi; javobdan keyin akt aniq', () => {
+    const asl = f2AktlarniOqi(kitob(ISHLAR, []))[0], k = buz([[QATOR, 4, '2.5 / 3'], [RS, 5, '12.5\n15'], [RS, 7, '300 400 / 5']]);
+    const akt = f2AktlarniOqi(k)[0], savol = akt.ogohlantirishlar.filter((o) => o.kod === 'SON_NOANIQ');
+    expect([akt.ishlarSoni, akt.barglarSoni]).toEqual([asl.ishlarSoni, asl.barglarSoni]);
+    expect(savol.map((o) => o.katak!.sonlar)).toEqual([[2.5, 3], [12.5, 15], [300400, 5]]);
+    const ish = (a: typeof akt) => { const y: Array<number | null> = []; const f = (n: F2Tugun) => { if (n.tur === 'bl') y.push(n.hajm); n.bolalar.forEach(f); }; a.daraxt.forEach(f); return y; };
+    expect(ish(akt)[0]).toBeNull();
+    const [a, b, c] = savol.map((o) => o.katak!.kalit), j = aktlarniOqiJavobBilan(k, { [a]: 2.5, [b]: 12.5, [c]: 300 })[0];
+    expect([ish(j), j.qatorlarJami, j.ogohlantirishlar.filter((o) => o.kod === 'SON_NOANIQ').length]).toEqual([ish(asl), asl.qatorlarJami, 0]);
+    expect(j.sonJavoblari).toEqual({ [a]: 2.5, [b]: 12.5, [c]: 300 });
+    expect(k.varaqlar[0].rows.flat()).toContain('2.5 / 3');
+  });
+
+  it('smeta yuklash: ikki sonli hajm norma bilan almashtirilmaydi, daraxtga yopishgan son bo‘lib kirmaydi', () => {
+    const v = kitobAnatomiyasi(buz([[RS, 5, '12.5\n15'], [RS + 2, 5, '25 30']])).varaqlar[0];
+    const hajmlar: number[] = []; const f = (n: { hajm?: number | null; children?: unknown[] }) => { if (n.hajm != null) hajmlar.push(n.hajm); (n.children as typeof n[] | undefined)?.forEach(f); };
+    anatomiyadanAktDaraxt(v).tree.forEach(f);
+    expect(hajmlar.some((h) => [12515, 12.515, 2530, 5, 10].includes(h))).toBe(false);
+    expect(kitobOqishJami([v]).noaniqSonlar).toHaveLength(2);
   });
 });

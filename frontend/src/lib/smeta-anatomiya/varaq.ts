@@ -1,6 +1,6 @@
 ﻿import { IerarxiyaQuruvchi } from './ierarxiya';
 import { varaqNomiRoli } from './nom-rol';
-import { bosh, kalit, son, toliqUstunlar, xom } from './matn';
+import { bosh, kalit, kopSon, oqilmaganSon, son, toliqUstunlar, xom } from './matn';
 import { sarlavhaBlokiniTop, tartibRaqamlariQatorimi, ustunXaritasi, type SarlavhaBloki } from './ustun';
 import { qoshimchaUstunlar, uchlikniMoslashtir } from './ustun-dalil';
 import { varaqProfili } from './profil';
@@ -45,6 +45,9 @@ function ol(row: readonly Katak[], i: number): Katak {
   return i >= 0 ? row[i] : null;
 }
 
+/** Katakda son bor: o'qilgani yoki ikkitasi yozilgani («120⏎150»). Ikkinchisi qiymat bermaydi, lekin qator sarlavhaga aylanib ketmaydi. */
+const sonli = (v: Katak): boolean => son(v) != null || kopSon(v);
+
 const RAZDEL_BELGISI = /^\s*РАЗДЕЛ\s*:\s*\S/i;
 /**
  * «РАЗДЕЛ: …» sarlavhasi turgan ustun (tartib/shifr/nom) yoki -1. Faqat sarlavha qatori: birlik va hajm/narx yo'q,
@@ -54,7 +57,7 @@ function razdelBelgisiUstuni(row: readonly Katak[], u: UstunXaritasi, toliq: rea
   const ustun = [u.tartib, u.shifr, u.nom].find((c) => c >= 0 && typeof row[c] === 'string' && RAZDEL_BELGISI.test(row[c] as string));
   if (ustun == null) return -1;
   if (!bosh(ol(row, u.birlik))) return -1;
-  if ([u.hajmBirlikka, u.hajmLoyiha, u.narx].some((c) => c >= 0 && son(row[c]) != null)) return -1;
+  if ([u.hajmBirlikka, u.hajmLoyiha, u.narx].some((c) => c >= 0 && sonli(row[c]))) return -1;
   return toliq.every((i) => i === ustun || typeof row[i] === 'number' || butunTartib(row[i])) ? ustun : -1;
 }
 
@@ -475,6 +478,13 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     return null;
   };
   const review = (kod: string, izoh: string, r?: number) => natija.review.push({ kod, izoh, ...(r != null ? { manzil: manzil(r) } : {}) });
+  /** Hajm, narx yoki summa katagidagi yozuv bitta son emas: qiymat noma'lum qoladi, katak manzili bilan so'raladi. */
+  const sonTekshir = (row: readonly Katak[], r: number): void => {
+    for (const [c, nom] of [[u.hajmBirlikka, 'hajm'], [u.hajmLoyiha, 'hajm'], [u.narx, 'narx'], [u.summa, 'summa']] as const) {
+      if (c < 0 || !oqilmaganSon(row[c])) continue;
+      natija.review.push({ kod: 'son_noaniq', izoh: `${nom} katagida «${xom(row[c]).replace(/\s+/g, ' ')}» yozilgan: qaysi son ekani noma'lum`, manzil: manzil(r, c) });
+    }
+  };
   /** F2 podvali (prod sinovi 2026-10-23): birligi «СУМ», № va shifrsiz hisob satri — ЗАТРАТЫ ТРУДА…, МАТЕРИАЛЫ,
    *  ПРОЧИЕ … 18%, СТРАХОВАНИЕ, КОЭФФИЦИЕНТ РИСКА, НДС. Ish/resurs emas; summasi narx ustunida turadi (format odati). */
   const sumPodvalmi = (row: readonly Katak[]) => rol === 'lrv' && !vedomostRejimi && /^СУМ\.?$/.test(kalit(ol(row, u.birlik)))
@@ -514,7 +524,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     nom: xom(ol(row, u.nom)) || null,
     kod: xom(ol(row, u.shifr)) || null,
     birlik: xom(ol(row, u.birlik)) || null,
-    miqdorBor: [u.hajmBirlikka, u.hajmLoyiha].some((c) => c >= 0 && son(row[c]) != null),
+    miqdorBor: [u.hajmBirlikka, u.hajmLoyiha].some((c) => c >= 0 && sonli(row[c])),
     tartibRaqam: butunTartib(ol(row, u.tartib)) || ichkiTartib(ol(row, u.tartib)),
   });
   const futerQiymati = (row: readonly Katak[], r: number) => {
@@ -565,16 +575,19 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     const f = son(ol(row, u.hajmLoyiha));
     const narx = son(ol(row, u.narx));
     const summa = son(ol(row, u.summa));
+    sonTekshir(row, r);
+    // F katagida ikki son bo'lsa E uning o'rnini bosmaydi.
+    const fNoaniq = oqilmaganSon(ol(row, u.hajmLoyiha));
     // Tizim1 LRV_PLUS: normasiz material (masalan «ВЕТРО-ВЛАГОЗАЩИТНОЕ МЕМБРАНА», «С …»)
     // miqdori E da, F bo'sh. Faqat arifmetik ISBOT bilan: E × narx ≈ summa — shunda E miqdor,
     // norma emas. Isbot bo'lmasa miqdor bo'sh qoladi (NULL ≠ 0, o'ylab to'qilmaydi).
-    const eMiqdor = !vedomost && f == null && e != null && narx != null && summa != null && summa !== 0
+    const eMiqdor = !vedomost && f == null && !fNoaniq && e != null && narx != null && summa != null && summa !== 0
       && Math.abs(e * narx - summa) <= Math.max(Math.abs(summa) * 0.005, 0.5);
     const mustaqilMat = !vedomost && /^(mat|ob)/i.test(marker ?? '');
     if (mustaqilMat) {
       const mos = (q: number | null) => q != null && narx != null && summa != null && summa !== 0
         && Math.abs(q * narx - summa) <= Math.max(Math.abs(summa) * 0.005, 0.5);
-      const hajm = mos(e) ? e : mos(f) ? f : (e ?? f);
+      const hajm = mos(e) ? e : mos(f) ? f : fNoaniq || oqilmaganSon(ol(row, u.hajmBirlikka)) ? null : (e ?? f);
       return {
         tartib: xom(ol(row, u.tartib)), kod: matnYoki(row, u.shifr), xom: xom(ol(row, u.nom)), birlik: matnYoki(row, u.birlik),
         normaBirlikka: null, hajm, narx, summa, guruh,
@@ -588,7 +601,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
       xom: xom(ol(row, u.nom)),
       birlik: matnYoki(row, u.birlik),
       normaBirlikka: vedomost || eMiqdor ? null : e,
-      hajm: vedomost ? (f ?? e) : eMiqdor ? e : f,
+      hajm: vedomost ? (fNoaniq ? null : f ?? e) : eMiqdor ? e : f,
       narx,
       summa,
       guruh,
@@ -608,7 +621,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     if (VEDOMOST_BOSHI.test(bk)) return false;
     const t = ol(row, u.tartib);
     if (butunTartib(t) || ichkiTartib(t)) return false;
-    return ![u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].some((c) => c >= 0 && son(row[c]) != null);
+    return ![u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].some((c) => c >= 0 && sonli(row[c]));
   };
 
   const lrvPlusTurUstun = lrvPlusTurUstuniniTop(rows, blok);
@@ -647,13 +660,16 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
   };
   const rzQatormi = (row: readonly Katak[]) => qatorTexnikTuri(row)?.tur === 'rz' && rzSarlavhaOl(row) != null;
   const ishYarat = (row: readonly Katak[], r: number, marker?: string | null): Ish => {
-    const hajmL = son(ol(row, u.hajmLoyiha));
+    const hajmL = son(ol(row, u.hajmLoyiha)), hajmB = son(ol(row, u.hajmBirlikka));
+    sonTekshir(row, r);
+    // Birinchi navbatdagi ustunda ikki son bo'lsa, ikkinchisi uning o'rniga tanlanmaydi.
+    const [birinchi, ikkinchi, asosiyUstun] = ishHajmiNormaUstunida ? [hajmB, hajmL, u.hajmBirlikka] : [hajmL, hajmB, u.hajmLoyiha];
     const ish: Ish = {
       tartib: xom(ol(row, u.tartib)),
       shifr: matnYoki(row, u.shifr),
       xom: xom(ol(row, u.nom)),
       birlik: matnYoki(row, u.birlik),
-      hajm: ishHajmiNormaUstunida ? (son(ol(row, u.hajmBirlikka)) ?? hajmL) : (hajmL ?? son(ol(row, u.hajmBirlikka))),
+      hajm: birinchi ?? (oqilmaganSon(ol(row, asosiyUstun)) ? null : ikkinchi),
       narx: son(ol(row, u.narx)),
       summa: son(ol(row, u.summa)),
       sarlavha: iq.joriy,
@@ -839,7 +855,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     // sanaga aylantiradi (46025), ba'zi eksportlar "1,10" ni 1.1 emas matn qiladi.
     // Resurs kodi sof raqam (000001, 3, 1941) — ish shifri hech qachon sof raqam emas.
     if (joriyIsh && nomBor && butunTartib(tartibKatak) && /^\d{1,6}$/.test(xom(ol(row, u.shifr)))
-      && (Number(xom(tartibKatak)) >= 1000 || son(ol(row, u.hajmBirlikka)) != null)) {
+      && (Number(xom(tartibKatak)) >= 1000 || sonli(ol(row, u.hajmBirlikka)))) {
       iq.ishKeldi();
       joriyIsh.resurslar.push(resursOl(row, r, false));
       continue;
@@ -849,7 +865,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     // bo'sh; shifr raqamli, `Кат.` sarlavhali ustunda ЧЕЛ/МАШ/МАТ tur ko'rsatilgan.
     // Bu kombinatsiya resursni tasdiqlaydi; qator pozitsiyasi yoki nom o'xshashligi emas.
     if (joriyIsh && bosh(tartibKatak) && nomBor && !bosh(ol(row, u.birlik))
-      && [u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].some((column) => son(ol(row, column)) != null)
+      && [u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].some((column) => sonli(ol(row, column)))
       && resursKategoriyaAniq(row, resursKategoriyaUstun)) {
       iq.ishKeldi();
       joriyIsh.resurslar.push(resursOl(row, r, false));
@@ -858,7 +874,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
 
     // Asl F2 akt (TN/ABC4): resurs satrida tartib bo'sh, lekin "НА ЕДИНИЦУ" (norma) ustunida son bor — joriy ishning
     // resursi (eski f2-import treeBuild qoidasi yagona yadroga ko'chirildi, 2026-10-09).
-    if (joriyIsh && bosh(tartibKatak) && nomBor && !bosh(ol(row, u.birlik)) && u.hajmBirlikka >= 0 && son(ol(row, u.hajmBirlikka)) != null) {
+    if (joriyIsh && bosh(tartibKatak) && nomBor && !bosh(ol(row, u.birlik)) && u.hajmBirlikka >= 0 && sonli(ol(row, u.hajmBirlikka))) {
       iq.ishKeldi();
       joriyIsh.resurslar.push(resursOl(row, r, false));
       continue;
@@ -874,7 +890,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     // Egasi (2026-10-23): shifr bo'sh qator ham oddiy ish/resurs qatori — № + birlik + son bo'lsa nom bo'lmasa ham o'qiladi
     // (nomsizligi review'da). Ota-ishsiz N.M qatorlar (masalan «РАЗДЕЛ:» siz sarlavha ostidagi uskunalar) tashlab yuborilmaydi —
     // mustaqil resurs sifatida o'qiladi va F2 da nom+birlik bo'yicha moslanadi; topilmasa — smetadan tashqari ish.
-    const raqamli = [u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].some((c) => c >= 0 && son(ol(row, c)) != null);
+    const raqamli = [u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].some((c) => c >= 0 && sonli(ol(row, c)));
     if (ichkiTartib(tartibKatak) && (nomBor || !bosh(ol(row, u.shifr)) || (!bosh(ol(row, u.birlik)) && raqamli))) {
       iq.ishKeldi();
       if (!joriyIsh) {

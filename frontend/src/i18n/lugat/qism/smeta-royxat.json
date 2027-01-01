@@ -63,9 +63,17 @@
     "ru": "Как в единице: {k} × {b}",
     "en": "As the unit says: {k} × {b}"
   },
+  "Bitta maydon bir necha pardozga yozilgan: shu ishning ulushini tekshiring": {
+    "ru": "Одна площадь указана на несколько видов отделки: проверьте долю этой работы",
+    "en": "One area is given for several finishes: check the share of this work"
+  },
   "Boshqa ro‘yxat": {
     "ru": "Другой список",
     "en": "Another list"
+  },
+  "Bu DXF ikkilik (binary) ko‘rinishda saqlangan. AutoCAD’da «Save as» orqali oddiy matnli DXF qilib saqlang va qayta yuklang.": {
+    "ru": "Этот DXF сохранён в двоичном виде. Сохраните его в AutoCAD через «Save as» как обычный текстовый DXF и загрузите снова.",
+    "en": "This DXF is saved in binary form. In AutoCAD use “Save as” to save a plain text DXF and upload it again."
   },
   "Bu fayl rasm (skaner qilingan): ichidagi yozuvni AI’siz o‘qib bo‘lmaydi. Ro‘yxatning Excel yoki Word faylini so‘rab oling.": {
     "ru": "Этот файл — картинка (скан): текст в нём нельзя прочитать без AI. Попросите список в Excel или Word.",
@@ -103,9 +111,9 @@
     "ru": "Эти страницы — картинки, текст на них не прочитан: {s}. Добавьте работы с этих страниц вручную или попросите файл Excel / Word.",
     "en": "These pages are pictures and their text was not read: {s}. Add the works from these pages by hand or ask for an Excel / Word file."
   },
-  "Bu turdagi fayl o‘qilmaydi. Excel (.xlsx, .xls), Word (.docx) yoki PDF tanlang; eski .doc faylni Word’da .docx qilib saqlang.": {
-    "ru": "Файл такого типа не читается. Выберите Excel (.xlsx, .xls), Word (.docx) или PDF; старый .doc сохраните в Word как .docx.",
-    "en": "This file type cannot be read. Choose Excel (.xlsx, .xls), Word (.docx) or PDF; save an old .doc as .docx in Word."
+  "Bu turdagi fayl o‘qilmaydi. Excel (.xlsx, .xls), Word (.docx), PDF yoki DXF tanlang. Eski .doc faylni Word’da .docx, .dwg chizmani AutoCAD’da .dxf qilib saqlang.": {
+    "ru": "Файл такого типа не читается. Выберите Excel (.xlsx, .xls), Word (.docx), PDF или DXF. Старый .doc сохраните в Word как .docx, чертёж .dwg — в AutoCAD как .dxf.",
+    "en": "This file type cannot be read. Choose Excel (.xlsx, .xls), Word (.docx), PDF or DXF. Save an old .doc as .docx in Word, and a .dwg drawing as .dxf in AutoCAD."
   },
   "Bular jami va qismlari, variantlar yoki takror bo‘lishi mumkin. Qaysilari olinsin?": {
     "ru": "Возможно, это итог и его части, варианты или повтор. Какие строки взять?",
@@ -127,6 +135,10 @@
     "ru": "Взято из таблицы чертежа",
     "en": "Taken from the drawing table"
   },
+  "Chizma juda katta: bir qismi o‘qilmadi. Jadvallar turgan varaqni alohida faylga saqlang": {
+    "ru": "Чертёж слишком большой: часть не прочитана. Сохраните лист с таблицами в отдельный файл",
+    "en": "The drawing is too large: part of it was not read. Save the sheet with the tables to a separate file"
+  },
   "Chizmada {n} ta": {
     "ru": "На чертеже {n} шт.",
     "en": "{n} pcs on the drawing"
@@ -147,9 +159,9 @@
     "ru": "Ближайший вариант (уверенность {f}%)",
     "en": "Closest option (confidence {f}%)"
   },
-  "Excel, Word yoki matnli PDF. Bitta satrda ish nomi, birligi va miqdori bo‘lsa yetarli.": {
-    "ru": "Excel, Word или текстовый PDF. Достаточно, чтобы в строке были название работы, единица и количество.",
-    "en": "Excel, Word or a text PDF. A row with the work name, unit and quantity is enough."
+  "Excel, Word, matnli PDF yoki DXF. Bitta satrda ish nomi, birligi va miqdori bo‘lsa yetarli; loyihaning spetsifikatsiya, pardoz va pol jadvallari ham o‘qiladi.": {
+    "ru": "Excel, Word, текстовый PDF или DXF. Достаточно, чтобы в строке были название работы, единица и количество; читаются и таблицы проекта: спецификации, ведомость отделки и экспликация полов.",
+    "en": "Excel, Word, text PDF or DXF. A row needs a work name, unit and quantity; project tables are read too: specifications, finish and floor schedules."
   },
   "Excel’da yashirilgan": {
     "ru": "Скрыто в Excel",
@@ -359,6 +371,10 @@
     "ru": "Каждый столбец таблицы взят как отдельная работа",
     "en": "Each table column was taken as a separate work"
   },
+  "Jadvaldagi jami {j}, o‘qilgan qatorlar yig‘indisi {y}: qator tushib qolgan bo‘lishi mumkin": {
+    "ru": "Итог в таблице {j}, сумма прочитанных строк {y}: возможно, пропущена строка",
+    "en": "Table total is {j}, the read rows add up to {y}: a row may be missing"
+  },
   "Jami va qismi alohida yozilgan": {
     "ru": "Итог и его часть указаны отдельно",
     "en": "The total and its part are listed separately"
@@ -367,9 +383,17 @@
     "ru": "Итог и части или повтор: отметьте нужные строки в вопросе выше.",
     "en": "A total and its parts, or a repeat: tick the rows to use in the question above."
   },
+  "Juda chuqur joylashgan {n} ta blok o‘qilmadi": {
+    "ru": "Не прочитаны слишком глубоко вложенные блоки: {n}",
+    "en": "{n} blocks nested too deeply were not read"
+  },
   "Kasr (1,234)": {
     "ru": "Дробь (1,234)",
     "en": "Decimal (1.234)"
+  },
+  "Katakda bir necha maydon bor: qaysi biri shu ishga tegishli ekanini tekshiring": {
+    "ru": "В ячейке несколько площадей: проверьте, какая относится к этой работе",
+    "en": "The cell holds several areas: check which one belongs to this work"
   },
   "Katalog ishi yuklanmadi": {
     "ru": "Работа каталога не загрузилась",
@@ -503,9 +527,29 @@
     "ru": "Если строка лишняя, снимите отметку.",
     "en": "If the row is extra, untick it."
   },
+  "O‘chirilgan qatlamlardagi {n} ta yozuv o‘qilmadi": {
+    "ru": "Не прочитаны надписи на отключённых слоях: {n}",
+    "en": "{n} texts on switched-off layers were not read"
+  },
   "O‘lchamlar × soni": {
     "ru": "Размеры × количество",
     "en": "Dimensions × count"
+  },
+  "Pardoz vedomosti": {
+    "ru": "Ведомость отделки",
+    "en": "Finish schedule"
+  },
+  "Pol turi": {
+    "ru": "Тип пола",
+    "en": "Floor type"
+  },
+  "Pollar eksplikatsiyasi": {
+    "ru": "Экспликация полов",
+    "en": "Floor schedule"
+  },
+  "Qalinligi {q}: hajmi maydondan hisoblandi": {
+    "ru": "Толщина {q}: объём посчитан по площади",
+    "en": "Thickness {q}: volume calculated from the area"
   },
   "Qalinlik hujjatda {a} mm, normada {n} mm. Qo‘shimchasi hujjatda alohida qator, shuning uchun avtomatik qo‘shilmadi": {
     "ru": "Толщина в документе {a} мм, в норме {n} мм. Добавка есть в документе отдельной строкой, поэтому автоматически не добавлена",
@@ -522,6 +566,10 @@
   "Qalinlik qo‘shimchasi qo‘shilmadi": {
     "ru": "Добавка на толщину не добавлена",
     "en": "The thickness add-on was not added"
+  },
+  "Qatlam qalinligi aniq yozilmagan: normaning birligi м3 bo‘lishi mumkin": {
+    "ru": "Толщина слоя не указана однозначно: единица нормы может быть м3",
+    "en": "Layer thickness is not clearly stated: the norm unit may be m3"
   },
   "Qatorlarini ko‘rish": {
     "ru": "Показать строки",
@@ -655,6 +703,14 @@
     "ru": "Верно: {i}",
     "en": "Correct: {i}"
   },
+  "Xona maydoni": {
+    "ru": "Площадь помещения",
+    "en": "Room area"
+  },
+  "Xonalar eksplikatsiyasi": {
+    "ru": "Экспликация помещений",
+    "en": "Room schedule"
+  },
   "Xuddi shu nomli boshqa norma ham bor: {k}": {
     "ru": "Есть другая норма с таким же названием: {k}",
     "en": "There is another norm with the same name: {k}"
@@ -715,6 +771,10 @@
     "ru": "строка итога",
     "en": "total row"
   },
+  "maydon": {
+    "ru": "площадь",
+    "en": "area"
+  },
   "mingga bo‘lib ko‘rsatilgan": {
     "ru": "показано в тысячах",
     "en": "shown in thousands"
@@ -739,6 +799,10 @@
     "ru": "время",
     "en": "time"
   },
+  "{n} qavat yozilgan: norma bir qavatga bo‘lishi mumkin": {
+    "ru": "Указано слоёв: {n}, норма может быть на один слой",
+    "en": "{n} layers are stated: the norm may be per one layer"
+  },
   "{n} resurs uchun manba nomzodlari ro‘yxatda, tanlang (AI ishlatilmadi)": {
     "ru": "Для {n} ресурсов варианты из источников в списке, выберите (AI не использовался)",
     "en": "Source candidates for {n} resources are in the list, choose (AI was not used)"
@@ -751,6 +815,10 @@
     "ru": "Добавлено работ в смету: {n}. Одно «Отменить» в Studio вернёт всё назад.",
     "en": "{n} works were added to the estimate. One “Undo” in Studio reverses them all."
   },
+  "{n} ta joyda: {x}": {
+    "ru": "В {n} местах: {x}",
+    "en": "In {n} places: {x}"
+  },
   "{n} ta qatorga bitta norma taklif qilindi. To‘g‘rimi?": {
     "ru": "Для {n} строк предложена одна норма. Верно?",
     "en": "One norm is suggested for {n} rows. Correct?"
@@ -758,6 +826,10 @@
   "{n} ta satr ishga o‘xshaydi, lekin o‘qilmadi. Har birini tekshiring, aks holda smeta to‘liq bo‘lmaydi.": {
     "ru": "Похожи на работы, но не прочитаны: {n} строк. Проверьте каждую, иначе смета будет неполной.",
     "en": "{n} rows look like works but were not read. Check each one, otherwise the estimate will be incomplete."
+  },
+  "{n} ta yopiq (proxy) obyekt o‘qilmadi: ularni AutoCAD’da «EXPLODE» qilib, DXF’ni qayta saqlang": {
+    "ru": "Не прочитаны закрытые (proxy) объекты: {n}. Разбейте их в AutoCAD командой EXPLODE и сохраните DXF заново",
+    "en": "{n} closed (proxy) objects were not read: run EXPLODE on them in AutoCAD and save the DXF again"
   },
   "{n}-qator": {
     "ru": "строка {n}",
