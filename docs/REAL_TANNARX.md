@@ -130,3 +130,9 @@ Bekor qilingan (storno yoki omborda tuzatilgan) kirimning narxi solishtirishda i
    ijarada ham shunday qilish mumkin, lekin shubhali hujjatlarda baribir odam qarashi kerak.
 6. **O'z mashinamizning ichki ijara stavkasi** tannarxga kirsinmi? Hozir: ogohlantirish bilan yozsa bo'ladi. Haydovchi oyligi va yoqilg'i
    alohida yozilsa, ichki stavkada faqat eskirish qoladi, aks holda ikki marta sanaladi.
+
+## Rahbar panelidagi «Rentabellik» to'liq emasligini aytadi (20270304110400)
+Panel tannarxni faqat yozilgan xarajatlardan oladi, shuning uchun bitta yozuv bo'lsa ham marja chiqardi. Raqamlar o'zgarmadi, lekin endi javobda `rentabellik.toliqlik` bor:
+olingan, lekin xarajatga yozilmagan material summasi, narxsiz kirimlar soni, topshirilgan F-2 da bor-u xarajati umuman yozilmagan turlar.
+To'liq bo'lmasa karta «N% dan ko'p emas» deydi (xarajat qo'shilsa marja faqat kamayadi), sababini va «Foyda / zarar» havolasini ko'rsatadi. Material qoidasi rahbar pultidagi bilan bir xil: xarajatda material yozuvi bor obyektda ombor kirimi ikkinchi marta sanalmaydi.
+Telefon va kompyuter ilovalari hozircha faqat foizni ko'rsatadi.

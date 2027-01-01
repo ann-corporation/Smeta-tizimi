@@ -28,7 +28,6 @@
   "Akt so‘rash": { "ru": "Запросить акт", "en": "Request the act" },
   "Qancha pul qotganini hozircha aytib bo‘lmaydi: ma’lumot yetishmaydi.": { "ru": "Пока нельзя сказать, сколько денег зависло: не хватает данных.", "en": "Cannot yet tell how much money is stuck: data is missing." },
   "Qotib qolgan pul topilmadi.": { "ru": "Зависших денег не найдено.", "en": "No stuck money found." },
-  "Buyurtmachidan hali olinmagan pul: {pul}.": { "ru": "Ещё не получено от заказчика: {pul}.", "en": "Not yet received from the customer: {pul}." },
   "Buyurtmachida qotgan pul topilmadi.": { "ru": "У заказчика зависших денег не найдено.", "en": "No money is stuck with the customer." },
   "Eng ko‘pi: {joy} — {pul}{kim}.": { "ru": "Больше всего: {joy} — {pul}{kim}.", "en": "Largest: {joy} — {pul}{kim}." },
   "Ombordagi materialda {pul} turibdi.": { "ru": "В материалах на складе лежит {pul}.", "en": "{pul} is sitting in stock." },
