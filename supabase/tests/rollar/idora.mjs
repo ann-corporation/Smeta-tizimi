@@ -80,6 +80,12 @@ await rolSinovi('idora rollari', async ({ S, kim, mumkin, taqiq, radKod, teng, r
     const C = S.ishC.id; const prorab = kim('K', 'prorab'), kuz = kim('K', 'kuzatuvchi'); const fakt = async () => Number((await one('select fakt_hajm n from t2_qator_holat where qator_id = $1', [C])).n);
     const asbob = { asbob_nom: 'Leica TS16', asbob_raqam: '123', asbob_tekshiruv_sana: '2026-06-01', asbob_amal_gacha: '2027-06-01', bajardi_fio: 'Sinov Geodezist' };
     const m = { raqam: 'H-1', sana: '2026-12-10', joy: 'Asos, 1-qism', usul: 'qatlam', ...asbob, kiritma: { uzunlik: '10', eni: '1', nuqtalar: [{ z1: '100', z2: '100,19' }, { h_mm: '210' }] } }; const hy = (k, x = {}) => k.yoz('aosr_ijro_hajm_yoz_v1', { obyekt_id: o, malumot: { ...m, ...x }, operation_id: uuid() });
+    /* Uch yozish amali faqat o'lchov qiladigan lavozimlarga: obyektga yozish huquqi bilan biriktirilgan bo'lsa ham boshqalar rad. */
+    for (const r of ['laborant', 'yurist', 'ekspert', 'loyihachi', 'smetachi', 'mehnat_muhofaza']) {
+      const x = kim('K', r); await boss.yoz('mindmap_masul', { obyekt_id: o, foydalanuvchi_id: x.id, ruxsat: 'write' }); taqiq(`${r}: syomka hajmi yozmaydi`, await hy(x));
+      taqiq(`${r}: hajmni faktga taklif qilmaydi`, await x.yoz('aosr_ijro_hajm_holat_v1', { hajm_id: 1, hajm_amal: 'taklif', malumot: { qator_id: C, olchov: 'tokish' }, operation_id: uuid() }));
+      taqiq(`${r}: cho'kish yozmaydi`, await x.yoz('aosr_ijro_chokish_yoz_v1', { obyekt_id: o, chokish_amal: 'markalar', malumot: { markalar: [{ nom: 'X1' }] }, operation_id: uuid() }));
+    }
     taqiq('kuzatuvchi hajm yozmaydi', await hy(kuz)); radKod('otmetkasi yozilmagan nuqta: hajm chiqarilmaydi', await hy(gd, { kiritma: { ...m.kiritma, nuqtalar: [{ z1: '100' }] } }), 'HISOB_OTMETKA');
     const h = mumkin('geodezist qatlam hajmini yozadi', await hy(gd)); const f0 = await fakt(); teng('10 x 1 x 0,2 = 2 m3 (server hisobi)', Number(h.tokish ?? h.hisob?.tokish), 2);
     const t = (k, x = {}) => k.yoz('aosr_ijro_hajm_holat_v1', { hajm_id: h.id, hajm_amal: 'taklif', malumot: { qator_id: C, olchov: 'tokish' }, operation_id: uuid(), ...x });

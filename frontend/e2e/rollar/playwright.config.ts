@@ -28,8 +28,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     serviceWorkers: 'block',
   },
-  /* `maydon`: prorab -> brigadir -> usta -> ishchi yo'li telefon o'lchamida; boshqa sinovlar tekshiradigan raqamga tegmaydi, shuning uchun birga yuradi. */
-  projects: [{ name: 'rollar', testIgnore: 'maydon.spec.ts' }, { name: 'maydon', testMatch: 'maydon.spec.ts', retries: 0 }],
+  /* `maydon`: prorab -> brigadir -> usta -> ishchi va geodezist -> prorab yo'llari telefon o'lchamida; boshqa sinovlar tekshiradigan raqamga tegmaydi, shuning uchun birga yuradi. */
+  projects: [{ name: 'rollar', testIgnore: /(maydon|geodezist)\.spec\.ts/ }, { name: 'maydon', testMatch: /(maydon|geodezist)\.spec\.ts/, retries: 0 }],
   webServer: {
     command: `node ../supabase/tests/lib/jonli/server.mjs ${PORT}`,
     cwd: '../..',

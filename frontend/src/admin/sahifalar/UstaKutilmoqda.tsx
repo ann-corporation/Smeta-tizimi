@@ -76,7 +76,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi,
   const qaror = async (idlar: number[], q: 'tasdiqlangan' | 'rad') => {
     if (!idlar.length || band) return;
     let sabab: string | null = null;
-    if (q === 'rad') { sabab = await matnSora({ matn: 'Nima uchun rad etasiz? (ustaga ko‘rinadi)', tasdiqMatni: 'Rad etish', xavfli: true }); if (sabab == null) return; }
+    if (q === 'rad') { sabab = await matnSora({ matn: 'Nima uchun rad etasiz? (yuborgan odam ko‘radi)', tasdiqMatni: 'Rad etish', xavfli: true }); if (sabab == null) return; }
     setBand(true);
     const r = await sbUstaQaror({ kompaniyaId, idlar, qaror: q, izoh: sabab, operationId: yangiOperationId() });
     setBand(false);
@@ -101,7 +101,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi,
       <details open={ochiq || undefined}>
       <summary className="cursor-pointer py-0.5 text-[13px] font-semibold text-warn">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</summary>
       {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm my-1">{t('Hammasini tasdiqlash')}</button>}
-      <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
+      <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Usta, brigadir va geodezist yuborgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {naryadlar.map((n) => (
           <li key={`naryad-${n.id}`} data-testid="usta-naryad-kutilmoqda" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-2 px-2.5 py-1.5 text-[13px]">

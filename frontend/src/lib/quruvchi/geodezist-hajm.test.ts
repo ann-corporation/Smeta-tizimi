@@ -1,4 +1,5 @@
 /** Syomkadan hajm va cho'kish: ekrandagi hisob server bilan bir xil, jadval o'qish jimgina yo'qotmaydi, rasmiy ko'rinish. Sintetik otmetkalar. */
+import { hajmMatni, hajmSoni } from '../usta/birlik';
 import { describe, expect, it } from 'vitest';
 import namuna from './geodezist-hajm.namuna.json';
 import { boshKiritma, davomKiritma, hajmHisobla, hajmRoyxatOqi, ishHajmi, ishMosmi, jadvalQatorlari, kiritmaImport, kiritmaOqi, kiritmaYuki, piketMatni, piketOqi, setkaKataklari, sonOqi, type HajmUsul, type HajmYozuv, type Kiritma } from './geodezist-hajm';
@@ -96,5 +97,11 @@ describe('rasmiy ko‘rinish (ruscha, pulsiz)', () => {
   it('yozilmagan hajm «—», 0 emas', () => expect(hajmHujjat({ obyekt: 'X', h: h({ usul: 'dastur', tokish: null }), kiritma: { usul: 'dastur', dastur: 'Boshqa', kesish: '400', tokish: '', maydon: '' } }).qatorlar[1][1]).toBe('—'));
   it('cho‘kish vedomosti: bekor sikl kirmaydi, o‘lchanmagani «—», chegara manbasi bilan', () => {
     const j = chokishHujjat({ obyekt: 'X', c: chokishOqi(J)! }); expect(j.ustunlar).toHaveLength(2 + 3 * 2 + 1); expect(j.qatorlar[0]).toEqual(['M1', '—', '100', '0', '—', '—', '99,988', '12', '10 (KJ-3)']); expect(j.qatorlar[3].at(-1)).toBe('—');
+  });
+});
+
+describe('smeta birligidagi hajm ekranda yaxlitlanib boshqa songa aylanmaydi', () => {
+  it('«1000 m3» birlikda 37,5 m³ = 0,0375 (0,038 emas); noma’lum 0 emas', () => {
+    expect(hajmMatni(0.0375, '1000 m3')).toBe('0,0375 × 1000 m³ = 37,5 m³'); expect(hajmSoni(0.0375)).toBe('0,0375'); expect(hajmSoni(9)).toBe('9'); expect(hajmSoni(null)).toBe('—');
   });
 });

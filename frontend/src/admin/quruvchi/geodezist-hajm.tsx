@@ -15,6 +15,7 @@ import {
   boshKiritma, davomKiritma, hajmHisobla, hajmRoyxatOqi, ishHajmi, ishMosmi, kiritmaImport, OLCHOV_NOMI, piketMatni, piketOqi, setkaOlchami, sonOqi, tugunNomi, USUL_IZOHI, USUL_NOMI,
   type HajmBog, type HajmIsh, type HajmUsul, type HajmYozuv, type Kiritma, type Olchov,
 } from '../../lib/quruvchi/geodezist-hajm';
+import { hajmSoni } from '../../lib/usta/birlik';
 import { Katta } from '../darvoza/qismlar';
 import { belgiAlmash } from './geodezist-qator';
 import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, jadvalAsliniSaqla, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son } from './geodezist-umumiy';
@@ -158,7 +159,7 @@ const BOG_HOLATI: Record<'qoralama' | 'tasdiqlangan' | 'rad', [string, 'warn' | 
 function BogQatori({ b }: { b: HajmBog }) {
   const kop = !b.holat && b.taklifHajm == null && b.faktHajm >= b.olchovHajm;
   return <li className="flex flex-col gap-0.5 border-t border-border pt-2 text-[14px]" data-testid="hajm-bog"><span className="font-semibold text-text">{b.kod ? `${b.kod} · ` : ''}{b.nom}</span>
-    <span className="text-text-dim">{t(OLCHOV_NOMI[b.olchov])}: {son(b.qism)} {birlikM(b.olchov)} = <b className="text-text">{son(b.olchovHajm)} × {b.birlik}</b>{b.faktHajm !== 0 && ` · ${t('faktda bor edi')}: ${son(b.faktHajm)}`}{b.taklifHajm != null && ` · ${t('taklif')}: ${son(b.taklifHajm)}`}</span>
+    <span className="text-text-dim">{t(OLCHOV_NOMI[b.olchov])}: {son(b.qism)} {birlikM(b.olchov)} = <b className="text-text">{hajmSoni(b.olchovHajm)} × {b.birlik}</b>{b.faktHajm !== 0 && ` · ${t('faktda bor edi')}: ${hajmSoni(b.faktHajm)}`}{b.taklifHajm != null && ` · ${t('taklif')}: ${hajmSoni(b.taklifHajm)}`}</span>
     <span className="flex flex-wrap items-center gap-1">{b.holat ? <Belgi rang={BOG_HOLATI[b.holat][1]}>{b.holat === 'tasdiqlangan' ? <CheckCircle2 size={14} className="mr-1" aria-hidden="true" /> : b.holat === 'qoralama' ? <Clock size={14} className="mr-1" aria-hidden="true" /> : null}{t(BOG_HOLATI[b.holat][0])}</Belgi> : <Belgi rang={kop ? 'warn' : 'dim'}>{kop ? t('Faktda o‘lchangandan kam emas: prorab bilan solishtiring') : t('Faqat solishtirilgan')}</Belgi>}{b.qarorIzoh && <span className="text-text-dim">{b.qarorIzoh}</span>}</span></li>;
 }
 function HajmKarta({ y, ishlar, kompaniyaId, obyektId, obyektNom, yozadi, band: tashqiBand, onDavom, onOzgardi }: BolimProps & { y: HajmYozuv; ishlar: readonly HajmIsh[]; band: boolean; onDavom: () => void; onOzgardi: () => void }) {
@@ -203,14 +204,14 @@ function IshgaBoglash({ y, ishlar, kompaniyaId, reja, onTayyor }: { y: HajmYozuv
       {olchovlar.length > 1 && <div role="group" aria-label={t('Qaysi hajm?')} className="flex flex-wrap gap-2">{olchovlar.map((o) => <button key={o} type="button" aria-pressed={o === olchov} className={`fz-chip min-h-11 ${o === olchov ? 'fz-chip--accent' : ''}`} onClick={() => { setOlchov(o); setIsh(null); setQism(''); }}>{t(OLCHOV_NOMI[o])}: {son(y[o])} {birlikM(o)}</button>)}</div>}
       {!ish ? <>
         <label className={lbl}>{t('Qaysi smeta ishi?')}<input type="search" className={inp} placeholder={t('Ish nomi yoki shifri')} value={qidir} onChange={(e) => setQidir(e.target.value)} /></label>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">{mos.slice(0, 20).map((i) => <li key={i.qatorId}><button type="button" onClick={() => setIsh(i)} className="min-h-12 w-full rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 text-left text-[14px] text-text">{i.kod ? `${i.kod} · ` : ''}{i.nom}<span className="block text-[12px] text-text-dim">{[i.bolim, i.birlik, `${t('smetada')} ${son(i.smetaHajm)}`, `${t('faktda')} ${son(i.faktHajm)}`].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">{mos.slice(0, 20).map((i) => <li key={i.qatorId}><button type="button" onClick={() => setIsh(i)} className="min-h-12 w-full rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 text-left text-[14px] text-text">{i.kod ? `${i.kod} · ` : ''}{i.nom}<span className="block text-[12px] text-text-dim">{[i.bolim, i.birlik, `${t('smetada')} ${hajmSoni(i.smetaHajm)}`, `${t('faktda')} ${hajmSoni(i.faktHajm)}`].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
         {mos.length > 20 && <p className="m-0 text-[13px] text-text-dim">{t('Yana {n} ta ish bor, qidiring', { n: mos.length - 20 })}</p>}
         {mos.length === 0 && <p className="m-0 text-[14px] text-text-dim">{t('Birligi mos ish topilmadi (hajm: m³ yoki t, maydon: m²).')}</p>}
       </> : <>
         <div className="flex items-start justify-between gap-2 text-[14px]"><b className="text-text">{ish.kod ? `${ish.kod} · ` : ''}{ish.nom}</b><button type="button" className="min-h-11 shrink-0 font-semibold text-[var(--accent-text)]" onClick={() => setIsh(null)}>{t('O‘zgartirish')}</button></div>
         <Maydon nom={t('Shu ishga tegishli qismi, {b}', { b: birlikM(olchov) })} inputMode="decimal" placeholder={son(jami)} value={qism} onChange={(e) => setQism(e.target.value)} izoh={t('Bo‘sh qolsa hammasi: {n}', { n: `${son(jami)} ${birlikM(olchov)}` })} />
         {ish.asos === 't' && <div className="grid grid-cols-2 gap-2"><Maydon nom={t('Zichlik, t/m³')} inputMode="decimal" value={z} onChange={(e) => setZ(e.target.value)} /><Maydon nom={t('Zichlik manbasi')} placeholder={t('laboratoriya bayonnomasi №')} maxLength={300} value={zm} onChange={(e) => setZm(e.target.value)} /></div>}
-        <dl className="m-0 grid grid-cols-3 gap-2 text-[13px]" data-testid="solishtirish">{([['Syomkada', hajm], ['Smetada', ish.smetaHajm], ['Faktda (jami)', ish.faktHajm]] as const).map(([nom, v]) => <div key={nom}><dt className="text-text-dim">{t(nom)}</dt><dd className="m-0 text-[17px] font-bold text-text">{son(v)}</dd></div>)}</dl>
+        <dl className="m-0 grid grid-cols-3 gap-2 text-[13px]" data-testid="solishtirish">{([['Syomkada', hajm], ['Smetada', ish.smetaHajm], ['Faktda (jami)', ish.faktHajm]] as const).map(([nom, v]) => <div key={nom}><dt className="text-text-dim">{t(nom)}</dt><dd className="m-0 text-[17px] font-bold text-text">{hajmSoni(v)}</dd></div>)}</dl>
         <p className="m-0 text-[13px] text-text-dim">{t('Birlik')}: {ish.birlik}</p>
         {xato && <p role="status" className="m-0 text-[14px] text-text-dim">{t(xato)}</p>}
         <div className="flex flex-wrap gap-2">{!reja && <button type="button" className="fz-btn fz-btn--primary min-h-12 flex-1" disabled={band || !!xato} onClick={() => void yubor('taklif')}>{t('Prorabga fakt deb taklif qilish')}</button>}
