@@ -7,7 +7,7 @@
 import reestrJson from './qobiq-reestr.json';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
 import { NAV_SAHIFALAR } from '../lib/nav/navReestr';
-import { sahifaKorinadi, type NavKontekst } from '../lib/nav/navFiltr';
+import { ruxsatlar, sahifaKorinadi, type NavKontekst } from '../lib/nav/navFiltr';
 import { sozlamaOl, sozlamaYoz } from '../lib/sozlama/foydalanuvchi-sozlama';
 
 /** v3 (Variant A): 7 bo'lim. elgi — lucide nomi (ikonlar.ts / QIcons.kt); kim — ko'rinish qoidasi (bolimKorinish.ts); 	abbar:false — telefon tabbariga chiqmaydi. */
@@ -98,11 +98,15 @@ export function tarmoqSahifalari(nk: NavKontekst): AsbobSahifa[] {
   return QOBIQ_REESTR.tarmoq.flatMap((k) => { const s = sahifaKalitKorinadi(k, nk); return s ? [s] : []; });
 }
 
-/** «+» tugmasi: mavjud oqimi bor bandlar (sahifasi ko'rinmaydigan band yashiriladi). */
+/** Obyekt ocha oladimi (server ham aynan `object.write` so'raydi). Ish joyi tanlanmagan odam — o'zinikini ochadi, to'silmaydi. Faqat ko'rinish. */
+export const obyektOchaOladi = (nk: NavKontekst): boolean => nk.superadmin || !nk.rol || ruxsatlar(nk).includes('object.write');
+
+/** «+» tugmasi: mavjud oqimi bor bandlar (sahifasi ko'rinmaydigan va ruxsati yo'q band yashiriladi). */
 export type QoshishKorinadi = { kod: string; nom: string; qobiqYol: string };
 export function qoshishBandlari(nk: NavKontekst): QoshishKorinadi[] {
   return QOBIQ_REESTR.qoshish.flatMap((b): QoshishKorinadi[] => {
     const s = b.sahifa ? sahifaKalitKorinadi(b.sahifa, nk) : null;
+    if (b.kod === 'obyekt' && !obyektOchaOladi(nk)) return []; // buxgalter, buyurtmachi...: sahifani ko'radi, obyekt ochmaydi
     if (b.sahifa && !s) return []; // sahifa ruxsati/moduli yo'q — band yashiriladi (yol bo'lsa ham)
     if (b.yol) return [{ kod: b.kod, nom: b.nom, qobiqYol: b.yol }];
     return s ? [{ kod: b.kod, nom: b.nom, qobiqYol: s.qobiqYol }] : [];

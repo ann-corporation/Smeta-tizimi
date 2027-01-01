@@ -183,3 +183,33 @@ describe('ulash — faqat mavjud hisobning o‘z sessiyasi bilan', () => {
     expect(s?.kompaniyalar).toHaveLength(2);
   });
 });
+
+describe('korish — qabul qilishdan oldin kim va qaysi lavozimga (kirmasdan)', () => {
+  const kor = (body: unknown, env: Record<string, unknown> = { ...ENV, KIRISH_TAKLIF_YOQILGAN: undefined }, headers: Record<string, string> = {}) =>
+    onRequestPost({ request: new Request(SITE + '/api/kirish-taklif?korish=1', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }), env } as never);
+  it('uch tur ham ishlaydi (telefon taklifi o‘chiq bo‘lsa ham), bazaga ochiq kod emas, xesh boradi; javobda faqat nom va lavozim', async () => {
+    const log = tarmoq({ t2_kirish_taklif_korish_v1: () => ({ ok: true, kompaniya: 'Sinov MChJ', rol: 'pto', telefon: 'bo‘lmasin' }) });
+    for (const [tur, kod] of [['havola', 'ABCD-EFGH-JKMN'], ['kompaniya', 'ABCD-EFGH-JKMN'], ['telefon', TOKEN]]) {
+      const r = await kor({ tur, kod });
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ ok: true, kompaniya: 'Sinov MChJ', rol: 'pto' });
+    }
+    expect(log.map((l) => l.nom)).toEqual(Array(3).fill('t2_kirish_taklif_korish_v1'));
+    for (const l of log) { expect(l.yuk.p_xesh).toMatch(/^[0-9a-f]{64}$/); expect(JSON.stringify(l.yuk)).not.toMatch(/ABCD|TTTT/); }
+    expect(new Set(log.map((l) => l.yuk.p_xesh)).size).toBe(3); // har turning xeshi boshqa
+    expect(log[2].yuk.p_xesh).toBe(await xesh('taklif-token', TOKEN, KALIT));
+  });
+  it('yaroqsiz kirish → bazaga bormaydi; boshqa sayt → 403', async () => {
+    const log = tarmoq({});
+    for (const b of [{ tur: 'boshqa', kod: 'ABCD' }, { tur: 'havola' }, { tur: 'telefon', kod: 'qisqa' }, null, '{x']) expect((await kor(b)).status).toBe(400);
+    expect((await kor({ tur: 'havola', kod: 'ABCD-EFGH-JKMN' }, ENV, { Origin: 'https://evil.example' })).status).toBe(403);
+    expect(log).toHaveLength(0);
+  });
+  it('o‘lik havola sababi bilan; limit 429; baza yangilanmagan → FUNKSIYA_YOQ (sahifa umumiy matn bilan ishlayveradi)', async () => {
+    const k = { tur: 'havola', kod: 'ABCD-EFGH-JKMN' };
+    tarmoq({ t2_kirish_taklif_korish_v1: () => ({ ok: false, code: 'TAKLIF_MUDDATI_OTGAN' }) });
+    let r = await kor(k); expect([r.status, await r.json()]).toEqual([404, { ok: false, code: 'TAKLIF_MUDDATI_OTGAN' }]);
+    tarmoq({ t2_kirish_taklif_korish_v1: () => ({ ok: false, code: 'LIMIT' }) }); r = await kor(k); expect(r.status).toBe(429);
+    tarmoq({}); r = await kor(k); expect([r.status, ((await r.json()) as { code: string }).code]).toEqual([503, 'FUNKSIYA_YOQ']);
+  });
+});
