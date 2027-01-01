@@ -23,11 +23,12 @@ import { bekorQilingan, HOLAT_NOMI, HOLATLAR, holatEslab, holatOl, holatYoz, kor
 import { IshlarRoyxatiQator, type QatorAmallari } from './IshlarRoyxatiQator';
 import { IshlarRoyxatiSavollar, type SavolAmallari } from './IshlarRoyxatiSavollar';
 
-const FAYLLAR = '.xlsx,.xls,.xlsm,.docx,.pdf', OQILADI = /\.(xlsx|xls|xlsm|docx|pdf)$/i;
+const FAYLLAR = '.xlsx,.xls,.xlsm,.docx,.pdf,.dxf', OQILADI = /\.(xlsx|xls|xlsm|docx|pdf|dxf)$/i;
 /** Birdan ko‘rsatiladigan qatorlar: katta ro‘yxatda ham yozish sekinlashmaydi, qolgani tugma bilan ochiladi. */
 const QADAM = 150;
 const XATO: Record<RoyxatXatosi, () => string> = {
-  FAYL_TURI: () => t('Bu turdagi fayl o‘qilmaydi. Excel (.xlsx, .xls), Word (.docx) yoki PDF tanlang; eski .doc faylni Word’da .docx qilib saqlang.'),
+  FAYL_TURI: () => t('Bu turdagi fayl o‘qilmaydi. Excel (.xlsx, .xls), Word (.docx), PDF yoki DXF tanlang. Eski .doc faylni Word’da .docx, .dwg chizmani AutoCAD’da .dxf qilib saqlang.'),
+  DXF_IKKILIK: () => t('Bu DXF ikkilik (binary) ko‘rinishda saqlangan. AutoCAD’da «Save as» orqali oddiy matnli DXF qilib saqlang va qayta yuklang.'),
   FAYL_KATTA: () => t('Fayl juda katta. Ishlar ro‘yxati turgan varaqni alohida faylga saqlab yuklang yoki jadvalni nusxalab pastdagi maydonga qo‘ying.'),
   FAYL_BUZUQ: () => t('Fayl ochilmadi: u buzilgan yoki parol bilan yopilgan. Uni o‘z dasturida ochib, qayta saqlang va yana yuklang.'),
   MATN_QATLAMI_YOQ: () => t('Bu fayl rasm (skaner qilingan): ichidagi yozuvni AI’siz o‘qib bo‘lmaydi. Ro‘yxatning Excel yoki Word faylini so‘rab oling.'),
@@ -299,7 +300,7 @@ function ManbaTanlash({ oqilmoqda, xato, kutgan, eskiSoni, onFayl, onMatn, onXat
       onDrop={e => { e.preventDefault(); setUstida(false); const f = e.dataTransfer.files[0]; if (f && !oqilmoqda) onFayl(f); }}>
       {oqilmoqda ? <p role="status">{t('«{f}» o‘qilmoqda…', { f: oqilmoqda })}</p> : <>
         <strong>{t('Ishlar ro‘yxati faylini shu yerga tashlang')}</strong>
-        <p>{t('Excel, Word yoki matnli PDF. Bitta satrda ish nomi, birligi va miqdori bo‘lsa yetarli.')}</p>
+        <p>{t('Excel, Word, matnli PDF yoki DXF. Bitta satrda ish nomi, birligi va miqdori bo‘lsa yetarli; loyihaning spetsifikatsiya, pardoz va pol jadvallari ham o‘qiladi.')}</p>
         <div className="studio-royxat__tugmalar">
           <label className="fz-btn fz-btn--primary">{t('Fayl tanlash')}
             <input type="file" className="sr-only" accept={FAYLLAR} aria-label={t('Ishlar ro‘yxati fayli')} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFayl(f); }}/></label>

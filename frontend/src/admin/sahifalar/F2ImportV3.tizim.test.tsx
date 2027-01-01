@@ -51,6 +51,20 @@ describe('F2 import — tizimdagi F2 fayldan tanlash', () => {
     expect(m.fetch).not.toHaveBeenCalledWith('/api/hujjat-yukla', expect.anything());
   });
 
+  it('katakda ikki son bo‘lsa so‘raladi, javobdan keyin fayl shu son bilan qayta o‘qiladi', async () => {
+    const akt = { fayl: 'F2 sentabr.xlsx', varaq: 'Akt', davr: '2026-09', davrMatn: 'сентябрь 2026', daraxt: [], jami: { pryamye: null, ranee: null }, qatorlarJami: 0, ishlarSoni: 0, barglarSoni: 0, ogohlantirishlar: [] };
+    m.f2AktlarniOqiFonda.mockResolvedValueOnce([{ ...akt, ogohlantirishlar: [{ kod: 'SON_NOANIQ', izoh: 'x', katak: { kalit: 'Akt!12:5', nom: '1-ish', matn: '120 / 150', sonlar: [120, 150] } }] }]).mockResolvedValueOnce([akt]);
+    render(<F2ImportV3 />);
+    fireEvent.change(await screen.findByLabelText('Obyekt'), { target: { value: '3' } });
+    fireEvent.change(await screen.findByLabelText('Tizimdagi F2 fayl'), { target: { value: '11' } });
+    await screen.findByRole('button', { name: '1-ish: 150' });
+    await waitFor(() => { const b = screen.getByRole('button', { name: '1-ish: 150' }); fireEvent.click(b); expect(b.getAttribute('aria-pressed')).toBe('true'); });
+    fireEvent.click(screen.getByRole('button', { name: 'Sonlarni qabul qilish' }));
+    await waitFor(() => expect(m.f2AktlarniOqiFonda).toHaveBeenCalledTimes(2));
+    expect(m.f2AktlarniOqiFonda.mock.calls[1][2]).toEqual({ 'Akt!12:5': 150 });
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Noaniq sonlar' })).toBeNull());
+  });
+
   it('tizimda F2 fayl bo‘lmasa tanlov ko‘rsatilmaydi', async () => {
     m.faylExplorerOl.mockResolvedValue({ ok: true, rol: 'boss', kompaniya_id: 5, kompaniya: 'NTB', fayllar: [] });
     render(<F2ImportV3 />);

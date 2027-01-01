@@ -82,6 +82,7 @@ export function sanaOqi(v: unknown): string | null {
 /** Katakdagi son → tiyin. Matn bo'lsa («35 810 787 215,57») ham o'qiladi; bo'sh — null. */
 export function pulOqi(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) ? tiyin(v) : null;
+  if (/\d[ \t]*[\r\n]\s*\d/.test(String(v ?? ''))) return null; // «120⏎150»: ikki son
   const t = matn(v).replace(/[\s ]/g, '').replace(',', '.');
   if (!t || !/^-?\d+(\.\d+)?$/.test(t)) return null;
   return tiyin(Number(t));
