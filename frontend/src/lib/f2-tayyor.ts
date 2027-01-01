@@ -614,8 +614,8 @@ export function narxsizNomzodlar(q: F2Qator[]): number[] {
 }
 
 /** Ustamali jami uchun kategoriya kesimi (egasi 2026-10-24): kat - smeta qatoridan; kat'siz qator "kat noma'lum" bo'lib qoladi (yagona qatlam: lib/ustamali-summa). */
-export function f2KatKesim(q: F2Qator[]): KatKesim {
-  return katKesimYigish(q.filter((x) => x.tur !== 'bl' && x.summa != null), (x) => x.kat, (x) => x.summa);
+export function f2KatKesim(q: F2Qator[], /** Qator id → transport usuli (tkm / narx_ichida / ish): transport-% bazasidan chiqariladi. */ transportUsul?: ReadonlyMap<number, string>): KatKesim {
+  return katKesimYigish(q.filter((x) => x.tur !== 'bl' && x.summa != null), (x) => x.kat, (x) => x.summa, undefined, (x) => transportUsul?.get(x.id));
 }
 
 /** Pul bo'yicha chang chegarasi (egasi 2026-11-06): «Barcha / bo'limni to'liq olish» bundan kichik qiymatli ishni olmaydi. */

@@ -19,7 +19,8 @@ const YETISHMAYDI: Record<HujjatYetishmaydi['kalit'], string> = {
 };
 const BOLIM_NOMI: Record<string, string> = { obyekt: 'Obyekt', aosr: 'АОСР', lab: 'Laboratoriya', predpisaniya: 'Predpisaniyalar', tashrif: 'Tashriflar' };
 
-export function DavlatPasportKorinish({ p, aloqaId, obyektId, bugun }: { p: DavlatPasport; aloqaId: number; obyektId: number; bugun: string }) {
+/** `nomidan` — obyektni menga buyurtmachi ochgan (vakolat): `aloqaId` buyurtmachi bilan aloqa, predpisaniya ijrochisi esa obyekt egasi (pudratchi). */
+export function DavlatPasportKorinish({ p, aloqaId, obyektId, bugun, nomidan = null }: { p: DavlatPasport; aloqaId: number; obyektId: number; bugun: string; nomidan?: string | null }) {
   const ochiq = p.predpisaniyalar.filter((x) => x.holat === 'ochiq' || x.holat === 'bajarildi').map((x) => predQator(x, bugun));
   return (
     <div className="mt-2 space-y-3 rounded border border-border p-3 text-[13px]" data-testid="davlat-pasport">
@@ -28,6 +29,7 @@ export function DavlatPasportKorinish({ p, aloqaId, obyektId, bugun }: { p: Davl
       <section aria-label={t('Obyekt pasporti')}>
         <h4 className="font-semibold">{t('Obyekt pasporti')}</h4>
         <p>{p.obyekt ? `${p.obyekt.obyekt_nom} · ${p.obyekt.qarshi_nom}` : '—'}</p>
+        {nomidan && <p data-testid="pasport-nomidan">{t('{nom} nomidan tekshirasiz. Predpisaniya pudratchiga boradi: {pudratchi}.', { nom: nomidan, pudratchi: p.obyekt?.qarshi_nom || '—' })}</p>}
         <p className="text-xs text-text-dim" data-testid="pasport-ruxsat">{t('Ruxsatnomalar va mas‘ul shaxslar: pudratchi reestri sizga hali ochilmagan (alohida ruxsat resursi kerak).')}</p>
       </section>
 
@@ -78,7 +80,7 @@ export function DavlatPasportKorinish({ p, aloqaId, obyektId, bugun }: { p: Davl
   );
 }
 
-export function DavlatObyektPasport({ kompaniyaId, aloqaId, obyektId }: { kompaniyaId: number; aloqaId: number; obyektId: number }) {
+export function DavlatObyektPasport({ kompaniyaId, aloqaId, obyektId, nomidan = null }: { kompaniyaId: number; aloqaId: number; obyektId: number; nomidan?: string | null }) {
   const [p, setP] = useState<DavlatPasport | null>(null);
   useEffect(() => {
     setP(null);
@@ -87,5 +89,5 @@ export function DavlatObyektPasport({ kompaniyaId, aloqaId, obyektId }: { kompan
     return () => { tirik = false; };
   }, [kompaniyaId, obyektId]);
   if (!p) return <div className="skel mt-2 h-24 rounded-xl" aria-label={t('Yuklanmoqda…')} />;
-  return <DavlatPasportKorinish p={p} aloqaId={aloqaId} obyektId={obyektId} bugun={bugunToshkent()} />;
+  return <DavlatPasportKorinish p={p} aloqaId={aloqaId} obyektId={obyektId} bugun={bugunToshkent()} nomidan={nomidan} />;
 }

@@ -9,6 +9,8 @@ import { cashflowHisobla, grafikHisobla, type GrafikMalumot, type GrafikQator } 
 import { GrafikGantt } from '../../components/grafik/GrafikGantt';
 import { HOLAT_NOMI, foizMatni } from '../../lib/grafik/gantt';
 import { GrafikPulOqimi } from '../../components/grafik/GrafikPulOqimi';
+import { pulHuquqiYoq } from '../zakazchik/pul-yopiq';
+import { PulsizIzoh } from '../zakazchik/tomon-ui';
 import { KalendarReja } from '../../components/kalendar-reja/KalendarReja';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
@@ -58,6 +60,8 @@ export default function GrafikSahifa() {
   const g = useMemo(() => (m ? grafikHisobla(m) : null), [m]);
   const cf = useMemo(() => (m && g ? cashflowHisobla(m, g) : null), [m, g]);
   const nega = useMemo(() => (g && !tomon ? negaGrafik(g, obyektId) : null), [g, tomon, obyektId]);
+  // Pul huquqi yo'q a'zoga server pulni bermaydi: bo'sh ro'yxatdan «0» yoki «Smeta kiritilmagan» chiqmasin (eski server pulni bersa — avvalgidek).
+  const pulsiz = tomon && !!m && pulHuquqiYoq(joriy?.permissions) && !m.paketSmeta && !m.paketFakt && !m.f2Oylik.length && !m.tolovOylik.length;
   const sozOb = m?.sozlama.find((s) => s.razdel_id === 0);
 
   const saqla = async (razdelId: number, p: { brigada?: number | null; smenaSoat?: number | null; boshlanishSana?: string | null; kun?: number | null }, tozala = false) => {
@@ -163,7 +167,7 @@ export default function GrafikSahifa() {
               </>
             )}
 
-            {tab === 'pul' && <GrafikPulOqimi malumot={m} cf={cf} />}
+            {tab === 'pul' && (pulsiz ? <PulsizIzoh /> : <GrafikPulOqimi malumot={m} cf={cf} />)}
 
             {tab === 'kalendar' && kompaniyaId != null && <KalendarReja malumot={m} kompaniyaId={kompaniyaId} obyektId={obyektId} tahrir={tahrirlanadigan} onSozlama={(id, p) => saqla(id, p)} />}
           </>

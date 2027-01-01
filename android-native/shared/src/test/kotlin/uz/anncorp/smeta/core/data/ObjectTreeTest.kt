@@ -41,7 +41,7 @@ class ObjectTreeTest {
             }
         }
         val s = parseHierarchyBody(fetchIyerarxiya(api, 7).body)!!
-        assertEquals("P", s.loyihalar.single().nom); assertTrue(s.razdellar.isEmpty()); assertEquals(5, paths.size)
+        assertEquals("P", s.loyihalar.single().nom); assertTrue(s.razdellar.isEmpty()); assertEquals(6, paths.size) // the single read, the four older reads and the sample mark (Namuna.kt)
     }
 
     @Test fun okWithoutListsIsNotAnEmptyTree() {

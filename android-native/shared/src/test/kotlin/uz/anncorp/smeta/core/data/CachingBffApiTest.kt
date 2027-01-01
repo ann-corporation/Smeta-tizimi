@@ -17,10 +17,11 @@ class CachingBffApiTest {
         override fun encrypt(plain: ByteArray) = ByteArray(plain.size) { (plain[it].toInt() xor 0x5A).toByte() }
         override fun decrypt(data: ByteArray) = encrypt(data)
     }
-    private class Fake(var online: Boolean = true) : BffApi {
+    private class Fake(var online: Boolean = true, var rad: Int? = null) : BffApi {
         var calls = 0
         override suspend fun bff(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
             calls++
+            rad?.let { return ApiResult(it, buildJsonObject { put("ok", false) }) }
             return if (online) ApiResult(200, buildJsonObject { put("ok", true); put("v", "live") }) else ApiResult(0, null)
         }
         override suspend fun upload(companyId: Long, obyektId: Long, body: okhttp3.RequestBody) = ApiResult(0, null)
@@ -54,6 +55,16 @@ class CachingBffApiTest {
         assertTrue(c.bff("/api/sb", "POST", q).networkError)
         t = 0; f.online = true; c.bff("/api/sb", "POST", q); f.online = false; c.wipe()
         assertTrue(c.bff("/api/sb", "POST", q).networkError)
+    }
+
+    @Test fun aRefusalDropsTheCopyAndAServerErrorKeepsIt() = runBlocking<Unit> {
+        for (kod in listOf(401, 403, 500)) {
+            val f = Fake(); val c = make(f)
+            c.bff("/api/sb", "POST", q)
+            f.rad = kod; assertEquals(kod, c.bff("/api/sb", "POST", q).status)
+            f.rad = null; f.online = false
+            assertEquals("$kod", kod == 500, c.bff("/api/sb", "POST", q).ok)
+        }
     }
 
     @Test fun perUserScope() = runBlocking<Unit> {

@@ -74,6 +74,11 @@ describe('maydon_* yozish shlyuzi', () => {
     const { res, rpc } = await chaqir({ amal: 'maydon_davomat_yoz_v1', kompaniya_id: 17, operation_id: OP, obyekt_id: 5, sana: '2026-12-20', qatorlar: [{ kadr_id: 501, soat: 8 }] }, { rol: 'usta' });
     expect(rpc).toHaveLength(0); expect(res.status).toBeGreaterThanOrEqual(400);
   });
+  it('imzo: ko\'rilgan versiya bo\'lsa uzatiladi, bo\'lmasa parametr umuman ketmaydi (eski baza)', async () => {
+    const so = { amal: 'maydon_naryad_imzo_v1', kompaniya_id: 17, operation_id: OP, naryad_id: 9, rol: 'master' };
+    const a = await chaqir({ ...so, versiya: 4 }, { rol: 'usta' }); const b = await chaqir(so, { rol: 'usta' });
+    expect(a.rpc[0].body).toMatchObject({ p_naryad_id: 9, p_versiya: 4 }); expect('p_versiya' in b.rpc[0].body).toBe(false);
+  });
   it('kuzatuvchi to\'xtalish ham, imzo ham yoza olmaydi', async () => {
     const a = await chaqir({ amal: 'maydon_prostoy_yoz_v1', kompaniya_id: 17, operation_id: OP, obyekt_id: 5, sana: '2026-12-20', soat: 1, sabab: 'texnika' }, { rol: 'kuzatuvchi' });
     const b = await chaqir({ amal: 'maydon_naryad_imzo_v1', kompaniya_id: 17, operation_id: OP, naryad_id: 9, rol: 'master' }, { rol: 'kuzatuvchi' });
@@ -83,6 +88,7 @@ describe('maydon_* yozish shlyuzi', () => {
     ['operation_id yo\'q', { amal: 'maydon_prostoy_bekor_v1', kompaniya_id: 17, operation_id: 'x', prostoy_id: 3, sabab: 'xato' }],
     ['soat 25', { amal: 'maydon_prostoy_yoz_v1', kompaniya_id: 17, operation_id: OP, obyekt_id: 5, sana: '2026-12-20', soat: 25, sabab: 'texnika' }],
     ['imzo roli noma\'lum', { amal: 'maydon_naryad_imzo_v1', kompaniya_id: 17, operation_id: OP, naryad_id: 9, rol: 'direktor' }],
+    ['imzo versiyasi noto\'g\'ri', { amal: 'maydon_naryad_imzo_v1', kompaniya_id: 17, operation_id: OP, naryad_id: 9, rol: 'master', versiya: 'x' }],
     ['tabel qatorsiz', { amal: 'maydon_davomat_yoz_v1', kompaniya_id: 17, operation_id: OP, obyekt_id: 5, sana: '2026-12-20', qatorlar: [] }],
   ])('%s вЂ” 400, RPC yo\'q', async (_n, body) => {
     const { res, rpc } = await chaqir(body);

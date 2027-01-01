@@ -40,6 +40,15 @@ Jadvalni test o'zi tuzadi: `WindowsParitetInventarTest` → `android-native/desk
 * **Hujjatlar → Skaner / QR**: havola yoki hujjat kodi tekshiruvi; PDF yoki rasm fayli uchun «Nima qilamiz?».
   Rasm faylidagi QR o'qilmaydi (JVM QR kutubxonasi, `com.google.zxing:core`, qo'shilmagan).
 
+### 2026-12-30: qolgan asboblar
+
+* Katalogdagi 52 asbobdan 46 tasi o'z ekranida (3 tasi AI), 3 tasi saytda (smeta studiyasi, darvoza, yuk dispetcheri), 3 tasi «keyin».
+* Umumiy ekranlar (`AsbobBolim.kt`): versiya, ish ajratish, chizmalar, F-3, kontragentlar, ta'minot nazorati, ko'chirish; `dala`: akt-sverka, F-2 izohlari, kassa, narx chegarasi (keng ko'rinish); «Keyingi qadam» Bosh → Bugun da.
+* `SotuvBuxg.kt`: uy sotish va buxgalteriya (o'qish, CSV, chop; yozuv faqat kassa orderi).
+* Ctrl+S: Svod shartnoma va DS formalari, ish ajratish (tasdiq oynasini ochadi).
+* Oflayn o'qish: kabinetlar, umumiy ekranlar, AOSR, Qurilish maydoni (kunlik hisobotdan tashqari). Naryad qabuli Windows'da hali yo'q.
+* Ekranlar CI'da namunaviy ma'lumot bilan chiziladi (`YangiEkranlarTest` → `desktop/build/yangi-ekranlar`); haqiqiy oynada ko'rilmagan.
+
 ### «Yo'q» 4 joy — aniq to'siq
 
 | Joy | To'siq |
@@ -60,7 +69,7 @@ Veb qolganlar va sababi:
 | Men → kirish (xavfsizlik), imzo, xizmatlar | qurilma tokeni uchun BFF'da yozuv yo'li yo'q / imzolangan veb oqim |
 | Men → pin | faqat Android qurilma qulfi |
 | Men → korzinka | mobil shlyuzda o'qish yo'li yo'q |
-| Asboblar: smeta-studiya, versiya, sverka, f3, kontragent, sotuv, buxg, transport, tabel, ishhaqi | murakkab muharrir yoki ish haqi/pul hisobi — nativda qayta yozilmaydi; buxg Android nativi `:app` ichida, ko'chirish katta |
+| Asboblar: smeta-studiya, darvoza, yuk-dispetcher (qolganlari 2026-12-30 da o'z ekraniga o'tdi) | murakkab muharrir yoki ish haqi/pul hisobi — nativda qayta yozilmaydi; buxg Android nativi `:app` ichida, ko'chirish katta |
 | Hujjat tugmalari / sahifa kalitlari: chizmalar, hujjat-nazorat, smeta-studio, solishtiruv | murakkab veb ekranlar |
 
 **Oldin:** 28 ta «veb» joy ilovada ochilmasdi — «Bu bo'lim saytda ochiladi» kartasi chiqardi va tugma tashqi

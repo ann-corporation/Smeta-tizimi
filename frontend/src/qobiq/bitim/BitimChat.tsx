@@ -54,11 +54,12 @@ export function BitimSarlavha({ b, orqaga }: { b: BitimTafsilot; orqaga: string 
           </li>
         ))}
       </ul>
-      {(shartnoma || summa != null) && (
+      {(shartnoma || summa != null || b.summa_yashirin) && (
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface-2 px-3 py-1.5 text-[13px]" data-testid="bitim-shartnoma">
           <FileText size={15} aria-hidden="true" className="text-text-dim" />
           {shartnoma && <span className="font-medium">{shartnoma}</span>}
           {summa != null && <span data-testid="bitim-summa">{t('Summa (QQS siz)')}: <b>{pulMatni(summa, 0)}</b></span>}
+          {summa == null && b.summa_yashirin && <span data-testid="bitim-summa-yopiq" className="text-text-dim">{t('Summa sizga yopiq')}</span>}
         </p>
       )}
       <ol ref={holatRef} className="qb-aylanma mt-2 flex gap-x-3 overflow-x-auto whitespace-nowrap text-[13px]" data-testid="holat-chizigi" aria-label={t('Holat')}>

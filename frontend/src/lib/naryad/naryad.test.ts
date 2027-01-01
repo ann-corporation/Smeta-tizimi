@@ -46,6 +46,9 @@ describe('smeta resursidan mehnat va chel-soat', () => {
     expect(m.mehnatBirlik).toBe(500); expect(m.chelSoatBirlik).toBe(10);
     expect(qatorSurati(qator, 4)).toEqual({ norma_chel_soat: 40, smeta_mehnat_birlik: 500 });
   });
+  it('qo‘shimcha ish ham o‘z mehnati bilan: naryad taklifidan tushib qolmaydi', () => {
+    expect(qatorSurati({ ...qator, qoshimcha: true } as SmetaQator, 4)).toEqual({ norma_chel_soat: 40, smeta_mehnat_birlik: 500 });
+  });
   it('mehnat resursi yo‘q — null (0 emas)', () => {
     expect(qatorMehnat({ ...qator, bolalar: [{ kat: 'МАТ', nom: 'Кирпич', birlik: 'шт', hajm: 1, summa: 500 }] }).mehnatBirlik).toBeNull();
     expect(qatorMehnat({ ...qator, hajm: 0 }).mehnatBirlik).toBeNull();

@@ -62,7 +62,7 @@ export async function rasmKichraytir(file: File, maxTomon = FOTO_MAX_TOMON): Pro
   } finally { bmp.close?.(); }
 }
 
-export type FotoYuklaNatija = { ok: true; fotoId: number; documentId: number; file: File } | { ok: false; code: string; xato?: string };
+export type FotoYuklaNatija = { ok: true; fotoId: number; documentId: number; file: File } | { ok: false; code: string; xato?: string; status?: number };
 
 export async function fotoYukla(p: {
   file: File; kompaniyaId: number; loyihaId?: number | null; obyektId: number; manba?: FotoManba; izoh?: string | null;
@@ -71,7 +71,7 @@ export async function fotoYukla(p: {
   let kichik: File;
   try { kichik = await rasmKichraytir(p.file); } catch (e) { return { ok: false, code: 'RASM', xato: (e as Error).message }; }
   const u = await hujjatYukla({ file: kichik, kompaniyaId: p.kompaniyaId, loyihaId: p.loyihaId ?? null, obyektId: p.obyektId, documentType: FOTO_DOCUMENT_TURI, operationId: p.operationId });
-  if (!u.ok) return { ok: false, code: u.code, xato: u.xato };
+  if (!u.ok) return { ok: false, code: u.code, xato: u.xato, status: u.status };
   const b = await yoz({ amal: 'bogla', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, document_id: u.data.document_id, manba_turi: p.manba?.turi ?? 'umumiy', manba_id: p.manba?.id ?? null,
     sana: faylSanasi(p.file.lastModified), lat: p.lat ?? null, lng: p.lng ?? null, izoh: p.izoh ?? null, operation_id: yangiOperationId() });
   if (!b.ok || b.id == null) return { ok: false, code: b.code || 'BOGLASH', xato: b.error || 'Foto biriktirilmadi' };

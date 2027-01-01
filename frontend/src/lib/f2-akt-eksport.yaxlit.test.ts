@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { T2Qator } from '../api/supabase';
 import type { F2Tafsilot } from '../api/t2-narx';
 import type { F2HujjatKonteksti } from '../api/f2-hujjat-kontekst';
-import { bahoMoliya, f2AktBaho, f2AktTayyorla } from './f2-akt-eksport';
+import { bahoMoliya, f2AktBaho, f2AktTayyorla, f2YaxlitQator } from './f2-akt-eksport';
 import { f2Hujjat } from './f2-hujjat';
 import { hujjatTekshir, summaSozBilan } from './hujjat-yozuvchi';
+import { svodKorinishKesimi, yaxlitQatorIdlari, yaxlitQatorIdlariAkt } from './svod-yaxlit';
 
 /**
  * Sinov (bronza VIP ART kabi): svod yaxlit belgili bo'lim ichidagi OB qatori. Imzolangan hujjat: ustama YO'Q, faqat QQS;
@@ -87,5 +88,47 @@ describe('F2 akti: svod yaxlit bo‘lim ichidagi qator ustamasiz (faqat QQS) —
     const h = f2Hujjat(t.bolimlar, t.qatorlar, { ...t.opsiya, formulasiz: false });
     const vs = hujjatTekshir(h.bytes).varaqlar[0].kataklar.map((k) => Number(k.v)).filter((x) => Number.isFinite(x));
     expect(vs).toContain(6500000);
+  });
+});
+
+describe('F2 akti: imzolangan faylning o‘z podvali bo‘lsa svod bo‘limi ham hujjat foizlarida (SQL `tekshiruv.svod_qoida`, 20270303150300)', () => {
+  const pv = (akt: number, blok: string, qoida: string | null) => [`${akt}:${blok}`, { akt_id: akt, blok, nk: NK, ishora: 1 as const, tekshiruv: qoida ? { svod_qoida: qoida } : {} }] as const;
+  const qur = (podvallar: ReadonlyArray<ReturnType<typeof pv>>, ctx = CTX, storno?: number) => f2AktTayyorla({ smeta: SMETA, lines: [line(11, 1, 5803571.43, 0), line(21, 10, 1000, 1)],
+    aktQatorlar: (storno ? [{ qator_id: 11, certified_quantity: -1, certified_unit_price: 5803571.43, certified_amount: -5803571.43, raw_snapshot: { source: 'storno', stornoOf: storno } }] : []) as never,
+    podvallar: new Map(podvallar), kontekst: ctx, akt: { id: 1, oy: '2026-03-01', raqam: '1', holat: 'tasdiqlangan' }, obyektNom: 'T', raqamlar: new Map([[7, '7']]) })!;
+  const belgisiz: F2HujjatKonteksti = { ...CTX, svodYaxlit: null };
+
+  it('hujjat qoidasi: svod belgisi yo‘qdek hisoblanadi, Excel ham shu summa', () => {
+    const t = qur([pv(1, '', 'hujjat')]), n = qur([pv(1, '', null)], belgisiz);
+    expect(f2AktBaho(t, CTX).qqsBilan).toBe(f2AktBaho(n, belgisiz).qqsBilan);
+    const vs = hujjatTekshir(f2Hujjat(t.bolimlar, t.qatorlar, t.opsiya).bytes).varaqlar[0].kataklar.map((k) => Number(k.v));
+    expect(vs).toContain(f2AktBaho(t, CTX).qqsBilan);
+  });
+  it('belgisiz (eski, muzlagan) va smeta qoidasi: avvalgidek ustamasiz', () => {
+    const eski = f2AktBaho(qur([pv(1, '', null)]), CTX).qqsBilan as number;
+    expect(f2AktBaho(qur([pv(1, '', 'smeta')]), CTX).qqsBilan).toBe(eski);
+    expect(eski).toBeLessThan(f2AktBaho(qur([pv(1, '', 'hujjat')]), CTX).qqsBilan as number);
+  });
+  it('storno bloki manba aktning qoidasida, hujjatda ham o‘z belgisi bilan', () => {
+    const h = qur([pv(7, '', 'hujjat')], CTX, 7), e = qur([pv(7, '', null)], CTX, 7);
+    expect(h.eskiBloklar[0].kesim.summalar.ОБ).toBeCloseTo(-5803571.43, 2);
+    expect(e.eskiBloklar[0].kesim.yaxlitQator).toBeCloseTo(-5803571.43, 2);
+    expect([h.opsiya.eskiBloklar![0].yaxlitIds!.size, e.opsiya.eskiBloklar![0].yaxlitIds!.has(11)]).toEqual([0, true]);
+  });
+  it('«ustamasiz» va subpudrat bo‘limi hujjat qoidasida ham ustamasiz; ichma-ich belgida birinchisi hal qiladi', () => {
+    const q = [{ id: 1, ota_id: null }, { id: 2, ota_id: 1 }, { id: 3, ota_id: null }, { id: 4, ota_id: 3 }, { id: 5, ota_id: 2 }];
+    const b = (id: number, qator_id: number, turi: 'svod' | 'subpudrat' | 'ustamasiz') => ({ ...SVOD.bolimlar[0], id, qator_id, turi });
+    const svod = { ...SVOD, bolimlar: [b(9, 2, 'ustamasiz'), b(1, 1, 'svod'), b(2, 3, 'subpudrat')] };
+    expect([...yaxlitQatorIdlariAkt(q, svod, true)].sort()).toEqual([3, 4]);
+    expect([...yaxlitQatorIdlariAkt(q, svod, false)].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('mehnat (ЧЕЛ/МАШ) istisnosi faqat «svod» belgisida: subpudrat va «ustamasiz» bo‘limda u ham ustamasiz (server b.turi = svod)', () => {
+    const qator = [{ id: 1, ota_id: null }, { id: 2, ota_id: 1 }];
+    for (const [turi, kut] of [['svod', false], [undefined, false], ['ustamasiz', true], ['subpudrat', true]] as const) {
+      const svod = { ...SVOD, bolimlar: [{ ...SVOD.bolimlar[0], id: 1, qator_id: 1, turi }] }, ids = yaxlitQatorIdlari(qator, svod);
+      expect([turi, f2YaxlitQator(ids, { id: 2, kat: 'ЧЕЛ' }), f2YaxlitQator(ids, { id: 2, kat: 'МАШ' }), f2YaxlitQator(ids, { id: 2, kat: 'МАТ' })]).toEqual([turi, kut, kut, true]);
+      const ks = svodKorinishKesimi(qator, [{ id: 2, kat: 'ЧЕЛ', s: 100 }], { id: (x) => x.id, kat: (x) => x.kat, summa: (x) => x.s, smeta: (x) => x.s }, svod, { f2: true, masshtab: false });
+      expect([turi, ks.yaxlit?.qqssiz ?? 0, ks.summalar.ЧЕЛ ?? 0]).toEqual([turi, kut ? 100 : 0, kut ? 0 : 100]);
+    }
   });
 });

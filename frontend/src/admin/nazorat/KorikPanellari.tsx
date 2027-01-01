@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { aosrKorikOl, f2TekshiruvOl, type AosrKorik, type F2Muammo, type F2Tekshiruv } from '../../api/t2-nazorat';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
+import { VaraqHavolalari } from '../laboratoriya/VaraqHavolalari';
 import { t } from '../../i18n/til';
 
 const NATIJA_NOM: Record<string, string> = { mos: 'mos', mos_emas: 'mos emas', kutilmoqda: 'kutilmoqda' };
@@ -35,7 +36,7 @@ export function AosrDalillari({ kompaniyaId, taqdimId }: { kompaniyaId: number; 
               <span className="font-medium">№ {p.raqam ?? '—'}</span>
               <span className="text-text-dim">{kun(p.sana)} · {p.sinov_turi ?? '—'} · {[p.konstruksiya, p.marka].filter(Boolean).join(' ') || '—'}</span>
               <span className={p.natija === 'mos_emas' ? 'fz-chip fz-chip--danger' : 'fz-chip'}>{t(NATIJA_NOM[p.natija ?? ''] ?? '—')}</span>
-              {p.document_id != null
+              {(p.varaqlar?.length ?? 0) > 1 ? <span className="ml-auto"><VaraqHavolalari varaqlar={p.varaqlar} /></span> : p.document_id != null
                 ? <KorishHavola className="ml-auto text-accent underline" url={hujjatYuklabOlishUrl(p.document_id)} nom={p.fayl} kalit={`doc:${p.document_id}`} target="_blank" rel="noreferrer">{p.fayl || t('Faylni ochish')}</KorishHavola>
                 : <span className="ml-auto text-text-mute">{t('fayl yuklanmagan')}</span>}
             </li>))}</ul>}

@@ -1,0 +1,21 @@
+{
+  "id": "ILOVALAR-QOLGAN-EKRANLAR-20261230",
+  "title": "Windows va Android: qolgan veb asboblar o'z ekranida; egasi ruxsat bergan olti server amali; oflayn o'qish",
+  "owner": "claude",
+  "branch": "claude/ilovalar-qolgan-ekranlar",
+  "base_sha": "f4f368b1",
+  "status": "in_progress",
+  "owns": [
+    "android-native/**",
+    "frontend/functions/api/mobil-amallar.test.ts",
+    "frontend/functions/_shared/oz-ish-surati.ts",
+    "frontend/src/i18n/lugat/qism/ilova-*.json",
+    "docs/ANDROID_PARITET.md",
+    "docs/WINDOWS_PARITET.md",
+    "docs/NATIVE_VEB_QOLDIQ.md",
+    "ops/tasks/ILOVALAR-QOLGAN-EKRANLAR-20261230.json"
+  ],
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "ops/tasks/KESH-POST-20261209.json", "docs/NATIVE_VEB_QOLDIQ.md"],
+  "production_write_allowed": false
+}

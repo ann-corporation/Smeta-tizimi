@@ -270,6 +270,7 @@ export default function F2Reestr() {
   /* Tezlik: og'ir rahbar paketi reestr jadvali (asosiy ko'rinish) kelgach so'raladi - u bilan raqobatlashmaydi (prod: reestr ~16 s -> 21 s edi). */
   /* Moliya ruxsati yo'q (PTO): rahbar paneli so'ralmaydi (403 edi), rekvizit va F-3 bog'lash bo'limlari ko'rsatilmaydi. */
   const moliyaOqiydi = useRuxsat('financial.read');
+  const importOladi = useRuxsat('f2.import');
   const moliyaYozadi = useRuxsat('financial.write');
   const rekvizitYozadi = useRekvizitYozadi();
   const rp = useRahbarPanel(reestr ? kompaniyaId : null, undefined, null, moliyaOqiydi);
@@ -329,7 +330,7 @@ export default function F2Reestr() {
   }
 
   return <Sahifa sarlavha={t('F2 reestri')} tavsif={t('Kompaniyaning barcha obyektlari bo‘yicha F2: shartnoma, import qilingan va tizimda yasalgan aktlar, summalar va holat')}
-    amallar={<><Link to="/admin/f2" data-testid="f2-import-kirish" className="fz-btn">{t('F2 import')}</Link>
+    amallar={<>{importOladi && <Link to="/admin/f2" data-testid="f2-import-kirish" className="fz-btn">{t('F2 import')}</Link>}
       <button type="button" onClick={() => void yukla()} disabled={yuklanmoqda || kompaniyaId == null} className="fz-btn fz-btn--ghost">
       <RefreshCw className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button></>}>
     <div className="flex flex-col gap-3">

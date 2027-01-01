@@ -21,7 +21,7 @@ Holat: **ishlaydi** / **chala** (qisman yoki noqulay) / **yo'q** (odam ishini tu
 | Naryad: «Bajardim» | ishlaydi | ishlaydi | `UstaNaryad.tsx`; ruxsat `permission-policy.ts:49` |
 | Material so'rash | chala: ro'yxat ochilmasa ekran bo'm-bo'sh | ishlaydi: sabab va «Qayta urinish» | `UstaBugun.tsx` (zayavka ekrani) |
 | So'rovining taqdiri | chala: ko'rinadigan joy `/admin/xarid`, menyuda ustaga chiqmaydi | chala | `src/admin/sahifalar/Xarid.tsx:125` |
-| Brigadir: davomat (tabel) | **yo'q**: huquqi bor, xodimlar ro'yxati rad etilardi | ishlaydi (migratsiyadan keyin): faqat o'z obyektidagilar, maoshsiz | `20270220130000` (OBT-1); PGlite |
+| Brigadir: davomat (tabel) | **yo'q**: huquqi bor, xodimlar ro'yxati rad etilardi | ishlaydi: faqat o'z obyektidagilar, maoshsiz, internetsiz ham. Avval bazada sinalgan, lekin sayt shlyuzi (`sb-yoz`) yozishni rad etardi; `20270303200000` bilan birga tuzatildi. Kadrlar tuzatgan belgi kechikkan yozuv bilan bosilmaydi; ko'chgan yoki o'zgartirilgan odam qolganlarni to'xtatmaydi, ismi va sababi bilan aytiladi. Biriktirilgan prorab ham faqat o'z obyekti odamlarini ko'radi va yozadi | `20270220130000` (OBT-1), `20270303200000` (DD-3..DD-9); PGlite, `dala-doira.test.ts`, `UstaBugun.dala.test.tsx` |
 | O'z ishlab topgani | ishlaydi (naryad ichida) | ishlaydi | `UstaNaryad.tsx` (`hrMenOl`) |
 
 ## 2. Prorab
@@ -77,7 +77,7 @@ Holat: **ishlaydi** / **chala** (qisman yoki noqulay) / **yo'q** (odam ishini tu
 | 9 | Katta smetada ustaning ishi ro'yxatda yo'q edi | tuzatildi |
 | 10 | Prorab o'z odamini obyektga biriktira olmaydi | **qoldi**: egasi qarori |
 
-Kichikroq qolganlar: usta o'z so'rovining taqdirini menyudan topa olmaydi; prorab «Ish stoli»da ombor chiqimi taklif qilinadi, huquqi esa yo'q;
+Kichikroq qolganlar: usta o'z so'rovining taqdirini menyudan topa olmaydi; prorab «Ish stoli»da ombor chiqimi haqiqiy ruxsat bilan taklif qilinmaydi (tekshirildi, `functions/api/maydon-hse-ishchi-ruxsat.test.ts`);
 telefonda sahifa yuqorisidagi bo'limlar ikki-uch qatorni egallaydi.
 
 ## 6. Egasi hal qiladigan savollar (tavsiya bilan)

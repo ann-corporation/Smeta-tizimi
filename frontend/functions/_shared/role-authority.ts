@@ -9,7 +9,8 @@ const WRITERS = new Set(['superadmin', 'admin', 'boss', 'pto', 'prorab', 'bugalt
 /** All resolved target companies must authorize the write, even without a body company_id. */
 export function mayWriteCompanies(sess: Sess, companyIds: readonly number[], permission?: string): boolean {
   if (!sess.kompaniyalar) return false;
-  if (!companyIds.length) return sess.kompaniyalar.some(a => WRITERS.has(a.rol));
+  /* Nishonsiz buyruq (masalan shaxsiy taklif kodi): aniq ruxsat berilgan bo'lsa rol nomi emas, shu ruxsat hal qiladi. */
+  if (!companyIds.length) return sess.kompaniyalar.some(a => permission && sess.permissionsByCompany ? ruxsatBormi(sess.permissionsByCompany[a.kompaniya_id], permission) : WRITERS.has(a.rol));
   return companyIds.every(id => sess.kompaniyalar!.some(a => a.kompaniya_id === id && (permission && sess.permissionsByCompany ? ruxsatBormi(sess.permissionsByCompany[id], permission) : WRITERS.has(a.rol))));
 }
 

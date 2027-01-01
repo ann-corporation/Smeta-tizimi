@@ -8,10 +8,10 @@
     "p_davr_boshi": "2026-11-01",
     "p_davr_oxiri": "2026-11-30",
     "p_akt_ids": [
-      5
+      3
     ],
     "p_raqam": "F3-11",
-    "p_operation_id": "00000000-0000-4000-8000-378400000063"
+    "p_operation_id": "00000000-0000-4000-8000-378400000061"
   },
   "v": {
     "ok": true,
@@ -22,7 +22,7 @@
     "forma3_id": 1,
     "qoida_holat": "FORMA3_RULE_MAPPED",
     "qoida_manba": "EGA_QAROR_B_NAKRUTKA_KASKAD_V1",
-    "f2_summa_nomalum": 0,
+    "f2_summa_nomalum": 1,
     "ogohlantirishlar": [],
     "bajarilgan_f2_summa": 22560000
   }

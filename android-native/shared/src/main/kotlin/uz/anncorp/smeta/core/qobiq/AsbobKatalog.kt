@@ -40,8 +40,8 @@ object AsbobKatalog {
         "nakop" to Nativ("nakop", "nakop"),
         "paket" to Nativ("hujjat", "f2reestr"),     // Android: F-2 reestri (paket shu ekrandan yig'iladi)
         "disk" to Nativ(ilovaId = "hujjat", androidModul = "hujjat"),    // Disk o'z ekrani: Android va Windows (Hujjatlar ichidagi DiskScreen, /api/hujjat-maydoni)
-        "buxg" to Nativ(androidModul = "buxgalteriya"),
-        "sotuv" to Nativ(androidModul = "sotuv"),
+        "buxg" to Nativ("buxg", "buxgalteriya"),
+        "sotuv" to Nativ("sotuv", "sotuv"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
         "naryad" to Nativ("naryad", "naryad"),
         "maydon" to Nativ("maydon", "maydon"),     // Bugun / Hafta / Brigada / Remark / Jurnal
@@ -55,7 +55,48 @@ object AsbobKatalog {
         "xodim" to Nativ("xodim", "xodim"),
         "tabel" to Nativ("tabel", "tabel"),         // Xodimlar ekranining Tabel bo'limi (ui-common KadrBolimi)
         "ishhaqi" to Nativ("ishhaqi", "ishhaqi"),   // o'sha ekranning Ish haqi bo'limi
+        // Umumiy ekranlar (ui-common `asbob`, `dala`, `kabinet`, `bitim`): Windows'da `Mod`, Android'da [ANDROID_YOL] marshruti.
+        "versiya" to Nativ("versiya"),
+        "sub-ajratish" to Nativ("sub-ajratish"),
+        "subchilar" to Nativ("subpudrat"),          // bosh pudratchi tomoni
+        "subpudrat" to Nativ("subpudratchi"),       // subpudratchining o'z ishi
+        "loyihachi" to Nativ("loyihachi"),
+        "chizma" to Nativ("chizma"),
+        "qabul" to Nativ("taqdimlar"),
+        "murojaat" to Nativ("murojaatlar"),
+        "sverka" to Nativ("sverka"),
+        "f3" to Nativ("f3"),
+        "kontragent" to Nativ("kontragent"),
+        "bitimlar" to Nativ("bitimlar"),
+        "taminot-nazorat" to Nativ("taminot-nazorat"),
+        "transport" to Nativ("transport"),
     )
+
+    /**
+     * Android: moduli yo'q, lekin ilovada o'z ekrani bor asbob -> NavHost marshruti (`/` bilan boshlanmaydi). Sahifa havolasi orqali ochiladiganlari
+     * [nativMarshrut] da; bu yerdagilar asbob KODI bilan ochiladi, chunki sayt sahifasi bir nechta asbobga umumiy yoki so'rovli.
+     */
+    val ANDROID_YOL: Map<String, String> = linkedMapOf(
+        "versiya" to "asbob/versiya",
+        "sub-ajratish" to "asbob/sub-ajratish",
+        "subchilar" to "bitim-kabinet/subpudrat",
+        "chizma" to "asbob/chizma",
+        "sverka" to "dala/sverka",
+        "f3" to "asbob/f3",
+        "kontragent" to "asbob/kontragent",
+        "taminot-nazorat" to "asbob/taminot-nazorat",
+    )
+
+    /** Umumiy qoidaning ([QobiqNav.asbobNishoni], [asosiy]) Android'dagi oxirgi qadami: modul ekrani, umumiy ekran marshruti, bitimlar ro'yxati yoki sayt sahifasi. Plitka, qidiruv va «Oxirgi» bitta shu qoidada. */
+    fun androidNishoni(a: AsbobTavsif, asosiy: QobiqNishon): QobiqNishon =
+        ANDROID_YOL[a.id]?.let { QobiqNishon.Veb(it, a.nom) } ?: if (a.id == "bitimlar") QobiqNishon.Bitim(null) else asosiy
+
+    /** Android'da asbob o'z ekranida ochiladimi («Veb» belgisi shunga qarab qo'yiladi). */
+    fun androidNativmi(a: AsbobTavsif, korinadiganModul: Set<String>): Boolean = when (val n = androidNishoni(a, QobiqNav.asbobNishoni(a, korinadiganModul))) {
+        is QobiqNishon.Modul, is QobiqNishon.Bitim -> true
+        is QobiqNishon.Veb -> !n.biletYol.startsWith("/") || nativMarshrut(n.biletYol) != null
+        else -> a.ai
+    }
 
     const val AI_GURUH = "ai"
 

@@ -558,6 +558,28 @@
   "pglite": "SINALDI_OK"
  },
  {
+  "rpc": "t2_shartnoma_saqla_v3",
+  "imzo": "t2_shartnoma_saqla_v3(bigint,text,text,text,numeric,numeric,numeric,numeric,text,integer,bigint,text,text,text,text,text,text,text,text,text,text,bigint,uuid)",
+  "command": null,
+  "natija_kalitlari": [
+   "code",
+   "ok",
+   "operation_id",
+   "sabab",
+   "shartnoma",
+   "shartnoma_id",
+   "takror",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "takror so'rov yozish-darvoza-pglite.mjs da haqiqiy bazada sinalgan"
+ },
+ {
   "rpc": "t2_resurs_ish_zamena_v1",
   "imzo": "t2_resurs_ish_zamena_v1(bigint,bigint,bigint,bigint,jsonb,text,uuid,bigint,integer)",
   "command": "resurs_ish_zamena",
@@ -3909,5 +3931,31 @@
   "holat": "xavfli",
   "sabab": "buxgalteriya jurnali: qayta o'tkazish, arxivlanmaydi",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_muddat_yoz_v1",
+  "imzo": "t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid)",
+  "command": "shartnoma_muddat",
+  "natija_kalitlari": [
+   "boshlanish",
+   "code",
+   "error",
+   "ok",
+   "qolgan_kun",
+   "ring",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_muddat",
+   "tugash"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/tomon.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "argument of OR must be type boolean, not type jsonb; takror supabase/tests/tashqi-tomon-pglite.mjs da haqiqiy ruxsat funksiyasi bilan sinaladi"
  }
 ]

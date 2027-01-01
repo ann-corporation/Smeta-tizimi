@@ -41,8 +41,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.data.formatMoney
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.ui.TouchTarget
 import uz.anncorp.smeta.core.ui.WorkCard
+import uz.anncorp.smeta.feature.home.til
 import androidx.compose.runtime.collectAsState
 import java.time.LocalDate
 
@@ -51,7 +53,7 @@ import java.time.LocalDate
  * Order: section tabs, title, warehouse picker + BERDIM / KELDI, 4 KPI cards, 7 tabs; «Omborchi» holds the sub-tabs.
  */
 @Composable
-fun OmborSkladScreen(onZayavka: () -> Unit, onM29: () -> Unit = {}, vm: OmborSkladViewModel = hiltViewModel(), omborVm: OmborViewModel = hiltViewModel()) {
+fun OmborSkladScreen(onZayavka: () -> Unit, onM29: () -> Unit = {}, onKochirish: () -> Unit = {}, vm: OmborSkladViewModel = hiltViewModel(), omborVm: OmborViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -86,6 +88,8 @@ fun OmborSkladScreen(onZayavka: () -> Unit, onM29: () -> Unit = {}, vm: OmborSkl
                 }
                 OutlinedButton(onClick = { vm.open(SkladSub.BERDIM) }, enabled = ui.access.write, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.sk_berdim_btn)) }
                 Button(onClick = { vm.open(SkladSub.IN) }, enabled = ui.access.write, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.sk_keldi_btn)) }
+                // Object-to-object transfer: the shared screen (the server checks warehouse.read / warehouse.write).
+                OutlinedButton(onClick = onKochirish, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(SiteI18n.t("Boshqa obyektga ko‘chirish", context.til)) }
                 if (ui.hint) Text(stringResource(R.string.sk_pick_first), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                 // «ombor yo'q» only AFTER the list has loaded (the site shows it while loading: a bug that is not repeated here).
                 if (ui.loaded && ui.warehouses.isEmpty()) Text(stringResource(R.string.sk_no_wh), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -41,11 +41,12 @@ class KabCtx(
 /** Bitim kabinetlari: reestr `kod` (sayt sahifasi) -> ekran. Platformalar shu ro'yxat bilan "native bormi" ni hal qiladi. */
 val KABINET_NATIV: Set<String> = setOf("subpudratchi", "subpudrat", "yetkazuvchi", "tender", "tender-ochiq")
 
+/** [ajratish]: «Ishlarni ajratish» shown inside the general contractor's cabinet; null = the site button. */
 @Composable
-fun KabinetEkrani(kod: String, ctx: KabCtx) {
+fun KabinetEkrani(kod: String, ctx: KabCtx, ajratish: (@Composable (obyektlar: List<Obyekt>, obyektId: Long?) -> Unit)? = null) {
     when (kod) {
         "subpudratchi" -> SubpudratchiEkran(ctx)
-        "subpudrat" -> SubpudratEkran(ctx)
+        "subpudrat" -> SubpudratEkran(ctx, ajratish)
         "yetkazuvchi" -> YetkazuvchiEkran(ctx)
         "tender" -> TenderEkran(ctx, ochiq = false)
         "tender-ochiq" -> TenderEkran(ctx, ochiq = true)

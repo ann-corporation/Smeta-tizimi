@@ -59,7 +59,8 @@ describe('AOSR', () => {
   });
   it('dalil faqat bog‘lanish bor bo‘lsa biriktiriladi', () => {
     const m = { fotolar: [{ document_id: 100, manba_turi: 'qator', manba_id: 10 }, { document_id: 101, manba_turi: 'qator', manba_id: 99 }, { document_id: 102, manba_turi: 'umumiy', manba_id: null }],
-      protokollar: [{ id: 1, qator_ids: [10], aosr_ids: [] }, { id: 2, qator_ids: [99], aosr_ids: [] }] } as unknown as DalilManba;
+      protokollar: [{ id: 1, natija: 'mos', qator_ids: [10], aosr_ids: [] }, { id: 2, natija: 'mos', qator_ids: [99], aosr_ids: [] },
+        ...['mos_emas', 'kutilmoqda', 'nomalum', null].map((natija, i) => ({ id: 3 + i, natija, qator_ids: [10], aosr_ids: [] }))] } as unknown as DalilManba;
     const r = dalilReja([10], m);
     expect(r.fotoDocIdlar).toEqual([100]);
     expect(r.protokollar.map((p) => p.id)).toEqual([1]);

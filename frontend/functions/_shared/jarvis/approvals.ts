@@ -7,7 +7,7 @@ const source = 't2_hujjat_kiruvchi_v1';
 const detail = 't2_hujjat_zanjir_tafsilot_v1';
 const path = '/admin/hujjat-aylanish';
 // Matches _t2_hujjat_azo(..., 'qaror'). The step's nominal role is a workflow label.
-const decisionRoles = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director', 'pto', 'buyurtmachi', 'inspektor']);
+const decisionRoles = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director', 'bosh_muhandis', 'pto', 'buyurtmachi', 'inspektor']);
 const id = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 const clean = (v: string) => v.replace(/[\r\n<>\[\]*_\x60]/g, ' ').trim().slice(0, 160);
 

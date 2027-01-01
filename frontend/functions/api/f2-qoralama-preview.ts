@@ -47,10 +47,12 @@ export function qatorlarTozala(xom: unknown): Qator[] | null {
     const id = Number(r?.qatorId ?? r?.qator_id);
     const miqdor = num(r?.certifiedQuantity ?? r?.certified_quantity), narx = num(r?.certifiedUnitPrice ?? r?.certified_unit_price), summa = num(r?.certifiedAmount ?? r?.certified_amount);
     if (!Number.isSafeInteger(id) || id <= 0 || miqdor == null || Number.isNaN(miqdor) || Number.isNaN(narx) || Number.isNaN(summa)) return null;
-    const raw = (r?.rawSnapshot ?? r?.raw_snapshot) as { stornoOf?: unknown } | null | undefined;
+    /* Storno belgilari saqlash bilan bir xil o'tadi: usiz storno va yangi hajm bir ishda «takror qator» bo'lib ko'rinardi. */
+    const raw = (r?.rawSnapshot ?? r?.raw_snapshot) as { stornoOf?: unknown; source?: unknown; manba_akt_qator_id?: unknown } | null | undefined;
     out.push({ qator_id: id, certified_quantity: miqdor, certified_unit_price: narx, certified_amount: summa,
       price_intentionally_absent: (r?.priceIntentionallyAbsent ?? r?.price_intentionally_absent) === true,
-      ...(raw && raw.stornoOf != null ? { raw_snapshot: { stornoOf: String(raw.stornoOf) } } : {}) });
+      ...(raw && raw.stornoOf != null ? { raw_snapshot: { stornoOf: String(raw.stornoOf), ...(raw.source === 'storno' ? { source: 'storno' } : {}),
+        ...(raw.manba_akt_qator_id != null ? { manba_akt_qator_id: String(raw.manba_akt_qator_id) } : {}) } } : {}) });
   }
   return out;
 }

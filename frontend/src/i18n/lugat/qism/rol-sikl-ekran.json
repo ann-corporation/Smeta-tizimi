@@ -1,0 +1,58 @@
+{
+  "Norma — bajarilgan ish bo‘yicha; kelgan va sarflangan — obyekt skladi yozuvidan, «—» yozuv yo‘qligini bildiradi": {
+    "ru": "Норма — по выполненной работе; поступило и израсходовано — по записям склада объекта, «—» означает, что записи нет",
+    "en": "Norm is based on completed work; received and used come from the site store records, “—” means there is no record"
+  },
+  "obyektga kelgan": {
+    "ru": "поступило на объект",
+    "en": "received on site"
+  },
+  "sarflangan": {
+    "ru": "израсходовано",
+    "en": "used"
+  },
+  "Fakt va F2 ustamasiz ko‘rsatilmoqda.": {
+    "ru": "Факт и Ф2 показаны без наценки.",
+    "en": "Fact and F2 are shown without markup."
+  },
+  "Material hajmlari o‘qilmadi.": {
+    "ru": "Объёмы материалов не прочитаны.",
+    "en": "Material quantities could not be read."
+  },
+  "Rasmiy M-29 hujjati tasdiqlangan F-2 asosida tuziladi, uni PTO yoki prorab chiqaradi.": {
+    "ru": "Официальная М-29 составляется по утверждённой Ф-2, её выпускает ПТО или прораб.",
+    "en": "The official M-29 is based on the approved F-2 and is issued by the PTO or the foreman."
+  },
+  "Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.": {
+    "ru": "Вам открыт не весь проект: укажите подписанта на уровне объекта.",
+    "en": "The whole project is not open to you: set the signatory at object level."
+  },
+  "Tasdiqlangan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.": {
+    "ru": "Сумма утверждённой Ф-2 не меняется. Для исправления составьте сторно или корректировочную Ф-2.",
+    "en": "The amount of an approved F-2 does not change. To correct it, issue a reversal or a correction F-2."
+  },
+  "Tasdiqlangan F-2 faqat reestrda qo‘lda yozilgan imzolangan summaga teng chiqsa tiklanadi. Reestrdagi raqamni tekshiring.": {
+    "ru": "Утверждённая Ф-2 восстанавливается, только если итог равен подписанной сумме, внесённой в реестр вручную. Проверьте сумму в реестре.",
+    "en": "An approved F-2 is restored only if the total equals the signed amount entered by hand in the register. Check the amount in the register."
+  },
+  "hujjatda {a}, hajm × narx {b}, farq {c}": {
+    "ru": "в документе {a}, объём × цена {b}, разница {c}",
+    "en": "document {a}, quantity × price {b}, difference {c}"
+  },
+  "{n} ta qatorda summa hajm × narxga teng emas: ": {
+    "ru": "В {n} строках сумма не равна объём × цена: ",
+    "en": "In {n} rows the amount does not equal quantity × price: "
+  },
+  "Tasdiqlash to‘xtatilmaydi: summa hujjatdagidek qoladi. Xato bo‘lsa, avval qatorni tuzating.": {
+    "ru": "Утверждение не блокируется: сумма останется как в документе. Если это ошибка, сначала исправьте строку.",
+    "en": "Approval is not blocked: the amount stays as in the document. If it is a mistake, correct the row first."
+  },
+  "Qatorlar o‘qilmadi: summa hajm × narxga tengligi tekshirilmadi.": {
+    "ru": "Строки не прочитаны: равенство суммы объёму × цене не проверено.",
+    "en": "Rows were not read: whether the amount equals quantity × price was not checked."
+  },
+  "Diqqat:": {
+    "ru": "Внимание:",
+    "en": "Attention:"
+  }
+}

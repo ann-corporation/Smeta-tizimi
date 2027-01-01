@@ -3,17 +3,18 @@
  * (7 va 28 kunlik sinov kuni navbatga o'zi tushadi). Namuna o'zi yaratilmaydi: kub olinganini faqat odam tasdiqlaydi.
  */
 import { useEffect, useState } from 'react';
-import { labBetonFaktOl, namunaYoz, type BetonFakt } from '../../api/t2-lab-namuna';
+import { labBetonFaktOl, type BetonFakt } from '../../api/t2-lab-namuna';
 import { klassTop } from '../../lib/laboratoriya/kub-statistika';
-import { toast } from '../../umumiy/ui/Toast';
 import { DateText } from '../../umumiy/ui/tizim';
 import { t } from '../../i18n/til';
+import { namunaXabari } from './namuna-xabar';
+import type { NamunaSaqla } from './useLabNavbat';
 
 /** Kublar soni: forma sukuti bilan bir xil (boshqa son bo'lsa «O'zgartirish»). */
 const KUB_SONI = 3;
 
-export function BetonFaktKarta({ kompaniyaId, belgi, onYozildi, onOzgartir }: {
-  kompaniyaId: number; belgi: number; onYozildi: () => void; onOzgartir: (f: BetonFakt, klass: string) => void;
+export function BetonFaktKarta({ kompaniyaId, belgi, saqla, onYozildi, onOzgartir }: {
+  kompaniyaId: number; belgi: number; saqla: NamunaSaqla; onYozildi: () => void; onOzgartir: (f: BetonFakt, klass: string) => void;
 }) {
   const [royxat, setRoyxat] = useState<BetonFakt[]>([]);
   const [band, setBand] = useState(false);
@@ -27,10 +28,9 @@ export function BetonFaktKarta({ kompaniyaId, belgi, onYozildi, onOzgartir }: {
 
   const yoz = async (f: BetonFakt) => {
     setBand(true);
-    const r = await namunaYoz(kompaniyaId, { aloqaId: f.aloqa_id, obyektId: f.obyekt_id, obyektNom: f.obyekt_nom ?? undefined, konstruksiya: f.ish_nomi, klass: klassTop([['', f.ish_nomi]])?.klass, quyishSana: f.sana, kubSoni: KUB_SONI });
+    const ok = await namunaXabari(saqla, { aloqaId: f.aloqa_id, qatorId: f.qator_id, obyektId: f.obyekt_id, obyektNom: f.obyekt_nom ?? undefined, konstruksiya: f.ish_nomi, klass: klassTop([['', f.ish_nomi]])?.klass, quyishSana: f.sana, kubSoni: KUB_SONI });
     setBand(false);
-    if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Namuna yozildi — sinov kuni navbatda ko‘rinadi'), 'ok');
+    if (!ok) return;
     setRoyxat((x) => x.filter((y) => !(y.obyekt_id === f.obyekt_id && y.sana === f.sana && y.ish_nomi === f.ish_nomi)));
     onYozildi();
   };

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useMemo } from 'react';
 import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query';
 import { aktPodvallariniOl } from '../../api/t2-akt-podval';
-import { aktPodvalXaritasi, type AktPodvalQator } from '../../lib/akt-podval';
+import { aktPodvalImzoOl, aktPodvalXaritasi, type AktPodvalQator } from '../../lib/akt-podval';
 import type { AktPodvalNk } from '../../lib/hisob-yadro';
 
 const BOSH_KLIENT = new QueryClient();
@@ -22,6 +22,8 @@ export function useAktPodvallar(obyektId: number | null | undefined) {
   const xarita = useMemo(() => aktPodvalXaritasi(q.data ?? []), [q.data]);
   const nkOl = useCallback((aktId: number, blok = ''): AktPodvalNk | null => xarita.get(`${aktId}:${blok}`)?.nk ?? null, [xarita]);
   const qatorOl = useCallback((aktId: number, blok = ''): AktPodvalQator | null => xarita.get(`${aktId}:${blok}`) ?? null, [xarita]);
+  /** Storno bloki uchun imzolangan jami (shu akt bloki, yo'q bo'lsa manba aktniki teskari ishorada). */
+  const blokImzoOl = useCallback((aktId: number, manbaId: number) => aktPodvalImzoOl(xarita, aktId).blok(manbaId), [xarita]);
   const holat: 'yuklanmoqda' | 'tayyor' | 'xato' = !ctx ? 'yuklanmoqda' : q.isError ? 'xato' : q.isSuccess ? 'tayyor' : 'yuklanmoqda';
-  return { holat, podvallar: q.data ?? [], nkOl, qatorOl, qayta: () => { void q.refetch(); } };
+  return { holat, podvallar: q.data ?? [], nkOl, qatorOl, blokImzoOl, qayta: () => { void q.refetch(); } };
 }
