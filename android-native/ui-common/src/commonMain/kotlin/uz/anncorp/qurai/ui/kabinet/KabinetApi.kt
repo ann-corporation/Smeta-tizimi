@@ -180,6 +180,17 @@ fun kbPul(v: Double?): String {
     return (if (v < 0 && c != 0L) "-" else "") + guruh + (if (kasr == 0) "" else "," + kasr.toString().padStart(2, '0').trimEnd('0'))
 }
 
+/** A volume or a quantity: thousands with a space, up to [kasr] decimals, unknown = «—». Never the money format: it cuts 0.004 t to 0. */
+fun kbHajm(v: Double?, kasr: Int = 6): String {
+    if (v == null || v.isNaN() || v.isInfinite()) return "—"
+    var birlik = 1L
+    repeat(kasr) { birlik *= 10 }
+    val c = (abs(v) * birlik).roundToLong()
+    val butun = (c / birlik).toString().reversed().chunked(3).joinToString(" ").reversed()
+    val qoldiq = (c % birlik).toString().padStart(kasr, '0').trimEnd('0')
+    return (if (v < 0 && c != 0L) "-" else "") + butun + (if (qoldiq.isEmpty() || c % birlik == 0L) "" else ",$qoldiq")
+}
+
 // ---------------------------------------------------------------- so'rov tanalari (sayt bilan bir xil)
 object KbBody {
     private fun band(b: KbBand) = buildJsonObject {

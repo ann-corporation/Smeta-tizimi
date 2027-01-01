@@ -5,6 +5,7 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { niqobJavob, oynaNarxCheklov, oynaTorayt } from '../_shared/oyna-narx';
 import { oynaErkin } from '../_shared/oyna-narx-royxat';
 import { webGate } from '../_shared/mobil-bilet';
+import { ozSuratmi } from '../_shared/oz-ish-surati';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
@@ -143,6 +144,12 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   // |b (masalan naryad «bajarildi»: self.work.write YOKI smeta.write): bitta ruxsat tanlanadi — hamma nishon kompaniyada bor bo'lgani, aks holda birinchisi (rad).
   if (permission.includes('|')) { const alt=permission.split('|'); const talab=permission; const yopiq=candidates.some(id=>muqobilRadmi(talab,authority.explicitDenialsByCompany?.[id])); permission=(yopiq?undefined:alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p))))??alt[0]; }
   // Missing scope may never pick a more privileged company. All possible targets must permit it.
+  /* Yagona istisno: haydovchi (bu ruxsati yo'q) O'ZI yuklagan ish suratini qayta ochadi — faqat shu hujjat, rol granti emas (_shared/oz-ish-surati.ts). Qolganini keyingi qator hal qiladi. */
+  if (api==='hujjat-ol' && ctx.request.method==='GET' && !(candidates.length && candidates.every(id=>authority.permissionsByCompany![id]?.includes(permission)))) {
+    const oz = await ozSuratmi(ctx.env,authority,Number(url.searchParams.get('id')));
+    if (oz===null) return fail('SCOPE_UNAVAILABLE',503);
+    if (oz) return ctx.next();
+  }
   if (!candidates.length || !candidates.every(id=>authority.permissionsByCompany![id]?.includes('company.read')&&authority.permissionsByCompany![id]?.includes(permission))) return fail('PERMISSION_DENIED');
   // T4: modul holati keshlangan vakolat ichida (qo'shimcha so'rov yo'q). Faqat yozish; o'qish va PTO yadrosi ochiq.
   const modul=yopiqModul(permission,candidates,authority.modullarOffByCompany);

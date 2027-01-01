@@ -53,3 +53,25 @@ export async function ozIshTekshir(env: { SUPABASE_URL: string; SUPABASE_KEY: st
   if (!Array.isArray(qator) || qator.length === 0) return rad('OBYEKT_BIRIKTIRILMAGAN', 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.');
   return null;
 }
+
+/** Ko'rish uchun ham faqat shu rastr turlar (yuklash qoidasi `rasmmi` bilan bir xil). */
+const KORISH_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+/**
+ * O'ZI YUKLAGAN SURAT (egasi ruxsati 2026-12-28): document.read YO'Q (haydovchi), self.work.write BOR odam /api/hujjat-ol dan faqat O'ZI yuklagan
+ * ish suratini qayta ochadi. Bu rol granti EMAS: ro'yxat, boshqa odamning yoki boshqa turdagi hujjat ochilmaydi. Yuklovchi — registrdagi actor_id
+ * (reserve RPC sessiyadan yozadi). document.read shaxsan yopilgan bo'lsa yopiq qoladi. null — baza javob bermadi.
+ */
+export async function ozSuratmi(env: { SUPABASE_URL: string; SUPABASE_KEY: string }, sess: Sess, documentId: number): Promise<boolean | null> {
+  const uid = Number(sess.foydalanuvchi_id);
+  if (!Number.isSafeInteger(uid) || uid <= 0 || !Number.isSafeInteger(documentId) || documentId <= 0) return false;
+  try {
+    const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + `/rest/v1/t2_document_registry?id=eq.${documentId}&actor_id=eq.${uid}&select=kompaniya_id,actor_id,document_type,mime_type&limit=1`,
+      { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } });
+    if (!r.ok) return null;
+    const d = (await r.json() as { kompaniya_id?: number; actor_id?: number; document_type?: string; mime_type?: string }[])[0];
+    if (!d || Number(d.actor_id) !== uid || !TURLAR.has(String(d.document_type)) || !KORISH_MIME.has(String(d.mime_type).toLowerCase())) return false;
+    const kid = Number(d.kompaniya_id), ruxsat = sess.permissionsByCompany?.[kid];
+    return !!ruxsat?.includes('company.read') && ruxsat.includes('self.work.write') && !sess.explicitDenialsByCompany?.[kid]?.includes('document.read');
+  } catch { return null; }
+}

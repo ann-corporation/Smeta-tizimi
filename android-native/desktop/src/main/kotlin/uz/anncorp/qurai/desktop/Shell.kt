@@ -66,6 +66,7 @@ import uz.anncorp.smeta.core.data.WorkScope
 import uz.anncorp.smeta.core.data.scopedLeaves
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.arr
+import uz.anncorp.qurai.ui.dala.DalaBolim
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
 import uz.anncorp.smeta.core.qobiq.QobiqBalans
@@ -108,7 +109,13 @@ enum class Mod(val id: String, val needsObject: Boolean) {
     Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false), Tabel("tabel", false), IshHaqi("ishhaqi", false),
     // Bitim kabinetlari (QobiqIlova.BITIM_KABINET_IDLARI): Bitim tabidan (va Texnik nazorat nav bandidan) ochiladi, ekran — KabinetBolim (ui-common `kabinet`).
     Nazorat("nazorat", false), NazoratTekshiruv("nazorat-tekshiruv", false), NazoratJurnal("nazorat-jurnal", false), Zakazchik("zakazchik", false), Laboratoriya("laboratoriya", false),
-    Subpudratchi("subpudratchi", false), Subpudrat("subpudrat", false), Yetkazuvchi("yetkazuvchi", false), Tender("tender", false), TenderOchiq("tender-ochiq", false);
+    Subpudratchi("subpudratchi", false), Subpudrat("subpudrat", false), Yetkazuvchi("yetkazuvchi", false), Tender("tender", false), TenderOchiq("tender-ochiq", false),
+    // Tools that used to open the website: screens shared with Android (ui-common `asbob`, `dala`, `bitim`: AsbobBolim.kt) and the Windows tables of SotuvBuxg.kt.
+    Versiya("versiya", false), SubAjratish("sub-ajratish", false), Chizma("chizma", false), F3("f3", false), Kontragent("kontragent", false), TaminotNazorat("taminot-nazorat", false),
+    Sverka("sverka", false), Taqdimlar("taqdimlar", false), Murojaatlar("murojaatlar", false), Loyihachi("loyihachi", false), Bitimlar("bitimlar", false), Transport("transport", false),
+    Sotuv("sotuv", false), Buxg("buxg", false),
+    // Not catalogue tools: opened from Ombor, «Keyingi qadam» and the «Boshqa» group.
+    Kochirish("kochirish", false), F2Izoh("f2-izoh", false), Kassa("kassa", false), Chegara("chegara", false);
     companion object { val ids: Set<String> = entries.map { it.id }.toSet(); fun of(id: String): Mod = entries.first { it.id == id } }
 }
 
@@ -278,6 +285,8 @@ fun MainScreen(
             Mod.Objects -> { bolimga("bosh"); boshOyna = BoshOyna.Barcha }
             Mod.Notif -> { bolimga("men"); menBolim = "bildirish" }
             Mod.Settings -> bolimga("men")
+            // The deals live in the chat section, as from every other link to them.
+            Mod.Bitimlar -> { bolim = QobiqNav.bolim("suhbat", kontekst, WIN); oyna = Oyna.Bitim(null) }
             else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.ekranNomi(id) ?: id)) }
         }
     }
@@ -384,6 +393,8 @@ fun MainScreen(
 
     val jarvisPanel: @Composable () -> Unit = { if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { bolimga(QobiqNav.uy(kontekst, WIN)) } else QLoading() }
     /** The own screen of a module, exactly as before (business screens are not touched by the shell). */
+    // The freight map stays on the site; the key itself now opens the own screen, so the page is named exactly.
+    val yukBirjasi: () -> Unit = { openNishon(QobiqNishon.Veb(QobiqIlova.biletYol("yuk-birjasi"), "Transport"), st("Transport")) }
     val modEkran: @Composable (Mod) -> Unit = { mod ->
         if (p == null || objects == null) QLoading() else {
             val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
@@ -416,6 +427,16 @@ fun MainScreen(
                 Mod.IshHaqi -> XodimScreen(ctx, "oylik")
                 Mod.Nazorat, Mod.NazoratTekshiruv, Mod.NazoratJurnal, Mod.Zakazchik, Mod.Laboratoriya,
                 Mod.Subpudratchi, Mod.Subpudrat, Mod.Yetkazuvchi, Mod.Tender, Mod.TenderOchiq -> KabinetBolim(sv, p, tick, mod.id)
+                Mod.Versiya, Mod.SubAjratish, Mod.Chizma, Mod.F3, Mod.Kontragent, Mod.TaminotNazorat, Mod.Kochirish -> AsbobBolim(ctx, mod.id)
+                Mod.Taqdimlar, Mod.Murojaatlar, Mod.Loyihachi -> BitimKabinetBolim(ctx, mod.id)
+                Mod.Sverka -> DalaBolimi(ctx, DalaBolim.SVERKA)
+                Mod.F2Izoh -> DalaBolimi(ctx, DalaBolim.F2_IZOH)
+                Mod.Kassa -> DalaBolimi(ctx, DalaBolim.KASSA)
+                Mod.Chegara -> DalaBolimi(ctx, DalaBolim.CHEGARA)
+                Mod.Bitimlar -> BitimBolim(sv, p.companyId, null, tick, onNativ = { openMod(it) }, onOrqaga = { oyna = null })
+                Mod.Transport -> LogistikaBolim(sv.api, p.companyId, nazoratTil(), tick, yukBirjasi)
+                Mod.Sotuv -> SotuvScreen(ctx)
+                Mod.Buxg -> BuxgScreen(ctx)
             }
         }
     }
@@ -481,7 +502,7 @@ fun MainScreen(
                         }
                         "asboblar" -> AsboblarBolim(oxirgi, boshqa, ::openAsbob) { id -> openMod(id) }
                         "ai" -> jarvisPanel()
-                        "logistika" -> if (p == null) QLoading() else LogistikaBolim(sv.api, p.companyId, nazoratTil(), tick) { openSahifa("yuk-birjasi") }
+                        "logistika" -> if (p == null) QLoading() else LogistikaBolim(sv.api, p.companyId, nazoratTil(), tick, yukBirjasi)
                         "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
                         "men" -> MenBolim(
                             st("Men"), QobiqNav.menBolimlari(), menBolim, { menBolim = it },
@@ -518,7 +539,12 @@ fun MainScreen(
                                             onOxirgi = { x -> if (x.tur == QobiqBoshTarkib.OBYEKT) x.kalit.toLongOrNull()?.let { openObyekt(it) } else AsbobKatalog.asboblar.firstOrNull { it.id == x.kalit }?.let(::openAsbob) },
                                             onNishon = ::openNishon,
                                             // The app's own «today» list (deadlines, approvals of the day) stays under the site's blocks.
-                                            qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { modEkran(Mod.Today) } },
+                                            qoshimcha = {
+                                                Column {
+                                                    if (p != null) KeyingiQadamBosh(sv, p) { b -> openMod(b.kod) }
+                                                    Box(Modifier.fillMaxWidth().height(560.dp)) { modEkran(Mod.Today) }
+                                                }
+                                            },
                                         )
                                     }
                                     BoshOyna.Kutilmoqda -> Column(Modifier.fillMaxSize()) { if (orqaga != null) PaneSarlavha(st("Sizdan kutilmoqda"), orqaga); KutilmoqdaOyna(qTop, ::openKarta) }

@@ -45,6 +45,10 @@ class EncryptedCache(private val root: File, private val cipher: SecretCipher, p
         } catch (e: Exception) { file.delete(); null }
     }
 
+    /** Drops one copy (the server now refuses this read). */
+    @Synchronized
+    fun remove(key: String) { f(key).delete() }
+
     @Synchronized
     fun wipe() { root.deleteRecursively(); root.mkdirs(); dir = File(root, "anon") }
 }
@@ -75,7 +79,7 @@ private val CACHE_GET = setOf("/api/ish-joyi", "/api/modullarim", "/api/company"
 private val OMBOR_READS = setOf("qoldiq", "royxat", "tarix", "hisobot")
 
 /**
- * [BffApi] decorator: every successful cacheable read is stored encrypted; when the network is down the stored copy (max 72 h) answers instead,
+ * [BffApi] decorator: every successful cacheable read is stored encrypted, a refused one (401 / 403) drops its copy; when the network is down the stored copy (max 72 h) answers instead,
  * and [staleSince] says so (the apps show an "offline copy" banner). Writes pass through untouched: offline they fail with status 0 and the
  * caller shows its own "online only" message (never silently queued here).
  */
@@ -97,6 +101,8 @@ class CachingBffApi(
         if (scoped == null) return r
         val key = "$method $path ${body ?: ""}"
         if (r.ok) { r.body?.let { cache.put(key, it.toString(), now()) }; _staleSince.value = null; return r }
+        // Who lost the access must not go on seeing the old answer offline.
+        if (r.status == 401 || r.status == 403) { cache.remove(key); return r }
         if (r.networkError) {
             val c = cache.get(key, now()) ?: return r
             val parsed = runCatching { Json.parseToJsonElement(c.second) }.getOrNull() ?: return r
