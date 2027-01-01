@@ -52,6 +52,12 @@ const run = async (savol: string, extra: Tana = { kompaniya_id: 17 }) => {
 };
 
 describe('ai-savol: tokensiz sonli javob', () => {
+  it('namuna (uydirma) obyekt obyektlar soniga kirmaydi', async () => {
+    javoblar = (api, tana) => tana.jadval === 't2_obyekt' && String(tana.filtr).includes('namuna=is.true') ? { ok: true, qatorlar: [{ id: 3 }] }
+      : tana.jadval === 't2_obyekt_jami' ? { ok: true, jamiServerda: 3, qatorlar: [{ id: 1, nom: 'A' }, { id: 2, nom: 'B' }, { id: 3, nom: 'Namuna obyekt' }] } : ombor(api, tana);
+    const { body } = await run('nechta obyekt bor?');
+    expect(body.javob).toContain('**2**'); expect(body.javob).not.toContain('Namuna');
+  });
   it.each<[string, string, string]>([
     ['kassa va bankda qancha pul bor', '**125', '/admin/buxgalteriya?tab=kassa'],
     ['buyurtmachi qarzi qancha', '**700', '/admin/qarzdorlik'],

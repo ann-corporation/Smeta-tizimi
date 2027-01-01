@@ -1,5 +1,5 @@
 /** /api/profil (rozilik amallari) mijozi: huquqiy rozilik holati, qabul qilish va qaytarib olish (server: functions/_shared/rozilik-api.ts). */
-import { yangiOperationId } from './supabase';
+import { yangiUid } from '../_shared/idempotent'; // `./supabase` EMAS: u hisob yadrosi bilan birga har kirmagan odamga ham yuklanardi
 import { hujjatVersiyalari, type HujjatKodi } from '../lib/huquqiy/rozilik-yuk';
 
 export type RozilikHolat =
@@ -22,7 +22,7 @@ export async function rozilikHolatOl(): Promise<RozilikHolat> {
 export async function rozilikQabul(): Promise<{ ok: boolean; code?: string }> {
   try {
     const r = await fetch('/api/profil', { method: 'POST', credentials: 'same-origin', headers: JSON_SARL,
-      body: JSON.stringify({ amal: 'rozilik_qabul', operation_id: yangiOperationId(), rozilik: { shartlar: true, maxfiylik: true, shaxsiy_malumot: true, versiyalar: hujjatVersiyalari() } }) });
+      body: JSON.stringify({ amal: 'rozilik_qabul', operation_id: yangiUid(), rozilik: { shartlar: true, maxfiylik: true, shaxsiy_malumot: true, versiyalar: hujjatVersiyalari() } }) });
     const j = await r.json().catch(() => null) as { ok?: boolean; code?: string } | null;
     return { ok: !!j?.ok, code: j?.code };
   } catch { return { ok: false, code: 'TARMOQ' }; }
@@ -30,7 +30,7 @@ export async function rozilikQabul(): Promise<{ ok: boolean; code?: string }> {
 
 export async function rozilikQaytar(): Promise<{ ok: boolean }> {
   try {
-    const r = await fetch('/api/profil', { method: 'POST', credentials: 'same-origin', headers: JSON_SARL, body: JSON.stringify({ amal: 'rozilik_qaytar', operation_id: yangiOperationId() }) });
+    const r = await fetch('/api/profil', { method: 'POST', credentials: 'same-origin', headers: JSON_SARL, body: JSON.stringify({ amal: 'rozilik_qaytar', operation_id: yangiUid() }) });
     const j = await r.json().catch(() => null) as { ok?: boolean } | null;
     return { ok: !!j?.ok };
   } catch { return { ok: false }; }

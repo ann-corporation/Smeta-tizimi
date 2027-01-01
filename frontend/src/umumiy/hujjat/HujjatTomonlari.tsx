@@ -17,7 +17,7 @@ import { IMZO_TOMONLARI, obyektImzoNomlari, shartnomaImzoNomlari } from '../../l
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { t } from '../../i18n/til';
 import { Tanlov } from '../ui/Tanlov';
-import { KASB_MANBA } from '../../lib/tanlov/manba';
+import { KASB_MANBA } from '../../lib/tanlov/kasb-manba';
 import './hujjat-korinish.css';
 
 const kalit = (kompaniyaId: number | null | undefined) => `hujjat-tomonlari:${kompaniyaId ?? 'umumiy'}`;

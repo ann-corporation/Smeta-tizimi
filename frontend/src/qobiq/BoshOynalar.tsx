@@ -3,7 +3,7 @@
  * (iframe o'rniga A kartalari). Ma'lumot MAVJUD manbalardan (useKutilmoqda, obyektlar ro'yxati, push o'qilmagan) — yangi og'ir so'rov yo'q.
  * Kutilmoqda kartasi hech narsani qaror qilmaydi: «Ochish» qaror chiqariladigan mavjud oqimga olib boradi (kartaHavolasi).
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import { useAylanma } from './useAylanma';
 import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, Clock, HardHat, Inbox, MessageSquare, PenLine, Upload, type LucideIcon } from 'lucide-react';
@@ -16,8 +16,11 @@ import { useBoshKutilmoqda } from './useBoshKutilmoqda';
 import { qobiqYoliga, sahifaKalitKorinadi, type Oxirgi } from './reestr';
 import { rangUslubi, type AsbobRang } from './asbobKatalog';
 import { rolTugmalari } from '../lib/reestr/tomonProfil';
-import { RahbarKartalari, type KartaId } from '../components/vizual/RahbarKartalari';
+import type { KartaId } from '../components/vizual/RahbarKartalari';
 import { KeyingiQadamQatori } from '../admin/components/KeyingiQadamQatori';
+
+/* Grafik kutubxonasi bilan og'ir: Bosh ro'yxati uni kutmaydi. */
+const RahbarKartalari = lazy(() => import('../components/vizual/RahbarKartalari').then((m) => ({ default: m.RahbarKartalari })));
 
 /** Rahbarning uch savoli birinchi ekranda: pulim qayerda, kim kechiktiryapti, qaysi obyekt zararda. */
 const RAHBAR_ROLLARI = new Set(['boss', 'rahbar', 'director']);
@@ -151,7 +154,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
       <div className="mx-auto max-w-[760px] p-4 md:p-6">
         <h2 className="mb-4 text-[24px] font-bold leading-tight">{t('Bugun')}</h2>
         <KeyingiQadamQatori yol={qobiqYoliga} className="mb-4" />
-        {birinchi && <div className="mb-6">{birinchi}</div>}
+        {birinchi && <div className="mb-6 empty:mb-0 has-[>:empty]:mb-0">{birinchi}</div>}
         <section className="mb-6" data-testid="bugun-holat">
           <h3 className={h2}>{t('Holat')}</h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -164,7 +167,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
         {kid != null && !nk.superadmin && RAHBAR_ROLLARI.has(nk.rol) && nk.permissions?.includes('financial.read') && (
           <section className="mb-6" data-testid="bugun-rahbar">
             <h3 className={h2}>{t('Pul va kechikish')}</h3>
-            <RahbarKartalari kid={kid} kartalar={RAHBAR_KARTALARI} yol={(id) => qobiqYoliga(`/admin/moliya?tab=${id}`)} />
+            <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-surface-2" />}><RahbarKartalari kid={kid} kartalar={RAHBAR_KARTALARI} yol={(id) => qobiqYoliga(`/admin/moliya?tab=${id}`)} /></Suspense>
           </section>
         )}
         <section className="mb-6" data-testid="bugun-kutilmoqda">

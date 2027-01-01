@@ -126,7 +126,7 @@ const IMPORTLAR: Record<string, Parameters<typeof lazy>[0]> = {
    yuklana boshlaydi (avval: ruxsat, keyin bo'lak, keyin sahifa so'rovlari — ketma-ket). Modul keshi bir marta yuklaydi. */
 const KOMPONENT: Record<string, Komp> = Object.fromEntries(Object.entries(IMPORTLAR).map(([k, f]) => [k, lazy(f)]));
 /** Joriy yo'l asbobining bo'lagini oldindan yuklaydi (xato bo'lsa jim — lazy o'zi qayta urinadi va xatoni ko'rsatadi). */
-function asbobBolaginiYukla(yol: string): void {
+export function asbobBolaginiYukla(yol: string): void {
   const k = nativKalit(yol);
   const f = k ? IMPORTLAR[k] : undefined;
   if (f) void f().catch(() => undefined);

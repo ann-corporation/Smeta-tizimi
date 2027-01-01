@@ -5,7 +5,7 @@
  */
 import { GURUHLAR, HUJJAT_TURLARI_KATALOG, hujjatKodi, hujjatNomi, type HujjatGuruh } from '../hujjat-katalog/turlar';
 import { MATERIAL_DARAXT, materialKodi, materialNomi } from '../material-katalog/daraxt';
-import { KASBLAR, KASB_GURUHLAR, kasbMatndan } from '../kasb/reestr';
+import { guruhOl } from './kasb-manba';
 import { TEXNIKALAR, TEXNIKA_GURUHLAR, ERP_ESKI_NOM, texnikaTopish } from '../texnika/reestr';
 import { BIRLIKLAR, BIRLIK_OILALAR, ESKI_BIRLIK_KODLARI, AMALIY_KOD, birlikTopish } from '../birlik/reestr';
 import type { Til3 } from '../variant/turi';
@@ -28,8 +28,6 @@ export type TanlovManba = {
   /** Doim ko'rsatiladigan «Ko'p ishlatiladigan» kodlar (oxirgilardan keyin). */
   odatiy?: readonly string[];
 };
-
-const guruhOl = <T extends { kod: string } & Til3>(g: readonly T[]): TanlovGuruhi[] => g.map((x) => ({ kod: x.kod, uz: x.uz, ru: x.ru, en: x.en }));
 
 const hujjatKesh = new Map<string, TanlovManba>();
 /** Hujjat turlari manbai; `guruhlar` bilan cheklash mumkin (bo'sh = hammasi). */
@@ -57,11 +55,7 @@ export const MATERIAL_MANBA: TanlovManba = {
   nomOl: (q, til) => materialNomi(q, til),
 };
 
-/** Kasb/lavozim. Saqlangan qiymat kod YOKI o'zbekcha nom YOKI eski erkin matn (kasbMatndan hal qiladi). */
-export const KASB_MANBA: TanlovManba = {
-  royxat: KASBLAR, guruhlar: guruhOl(KASB_GURUHLAR),
-  kodHal: (q) => kasbMatndan(q)?.kod ?? null,
-};
+export { KASB_MANBA } from './kasb-manba';
 
 /** Texnika/mashina turi. Eski ERP nomlari (Ekskavator, Kran ...) ham hal bo'ladi. */
 export const TEXNIKA_MANBA: TanlovManba = {

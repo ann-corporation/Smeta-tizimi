@@ -45,12 +45,14 @@ import { readXlsxFonda } from '../../lib/f2-import-parse/xlsxFonda';
 import { t } from '../../i18n/til';
 import { IshVarogiTopilmadi, JamiKorinish, MuammolarRoyxati, NatijaEkrani, SanoqQatori, VaraqTanlagich, YopishqoqPanel, YuklashQadamlari } from './smeta-yuklash/Bosqichlar';
 import { bosqichIndeksi, daraxtSanoq, muammolarRoyxati, qaytaYuklashMatni, type ExcelTizimXulosa, type Muammo, type YuklashSanoq } from './smeta-yuklash/xulosa';
-import { faylOqishXatosi, importXatoMatni, oldindanKorinish } from './smeta-yuklash/korinish';
+import { faylOqishXatosi, faylXatosi, httpXatoKodi, ImportXato, importXato, oldindanKorinish, paketTanlovMatni, ushlanganXato, type FaylBelgisi, type XatoAmal } from './smeta-yuklash/korinish';
 import { keshsizFormulalarniToldir, type ToldirNatija, type ToldirVaraq } from '../../lib/hujjat-tekshir/toldir';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 /** Yuklash ustasidan tashqi sahifaga (HolatNative) chiqish: tab almashtirish, fakt sahifasi, versiya sifatida saqlash. */
 export type YuklashYonaltirish = {
+  /** Natija ekranidagi asosiy qadam: F-2 tayyorlash (faqat `f2.prepare` ruxsati borga beriladi). */
+  onF2Tayyorlash?: () => void;
   onSmetaOchish?: () => void;
   onFaktgaOtish?: () => void;
   /** Natija ekranidagi «Narxlashga o‘tish» (narxsiz resurs qolgan bo‘lsa). */
@@ -70,6 +72,7 @@ export type YuklashYonaltirish = {
  * writes it once, or it already has a smeta and this is refused untouched.
  */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_FILE_MB = MAX_FILE_BYTES / 1024 / 1024;
 
 /** Bitta so'rovda yuboriladigan qatorlar soni. 4000 qator ~ 800 KB JSON --
  *  Pages Function uchun ham, Postgres uchun ham arzon (o'lchandi: bitta
@@ -125,15 +128,9 @@ function safeSheetRows(rows: unknown): SheetGrid {
     : []);
 }
 
-export function spreadsheetReadError(fileName: string, error: unknown): Error {
-  const message = error instanceof Error ? error.message : '';
-  if (/Cannot read properties of undefined \(reading ['"]length['"]\)/i.test(message)) {
-    return new Error(`«${fileName}» jadval tuzilmasi o‘qilmadi. Faylni Excelda ochib, yangi .xlsx sifatida saqlang va qayta tanlang.`);
-  }
-  if (/XLSX_NOT_A_ZIP|End-of-central-directory|not a zip/i.test(message)) {
-    return new Error(`«${fileName}» haqiqiy Excel workbook emas yoki hali Excel tomonidan band qilingan. Faylni yopib, asosiy .xlsx/.xlsm faylni tanlang.`);
-  }
-  return new Error(`«${fileName}» o‘qilmadi. Faylni Excelda ochib, yangi .xlsx sifatida saqlang va qayta tanlang.`);
+/** Ko'p faylli paketda qaysi fayl o'qilmagani ham aytiladi; sabab matni yagona `faylOqishXatosi` dan. */
+export function spreadsheetReadError(fileName: string, error: unknown, fayl?: Omit<FaylBelgisi, 'nom'>): Error {
+  return new ImportXato(`«${fileName}»: ${faylOqishXatosi(error, MAX_FILE_MB, { nom: fileName, ...fayl })}`);
 }
 
 /** Excel ochiq turganda yonida yaratiladigan `~$...xlsx` lock fayli
@@ -163,19 +160,20 @@ async function smetaSorov(yuk: Record<string, unknown>): Promise<SmetaYuklaJavob
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(yuk),
     });
-    const j = await r.json().catch(() => null) as SmetaYuklaJavob | null;
-    if (!j) return { ok: false, code: 'BAD_RESPONSE', xato: 'Server javobi o‘qilmadi.' };
-    if (j.ok) obyektlarEskirdi(); // smeta yuklash obyekt jami/qator sonini o'zgartiradi
+    const j = await r.json().catch(() => null) as (SmetaYuklaJavob & { error?: string }) | null;
+    if (!j || typeof j !== 'object') return { ok: false, code: httpXatoKodi(r.status) };
+    if (!j.ok) return { ...j, code: j.code || httpXatoKodi(r.status), xato: j.xato ?? j.error };
+    obyektlarEskirdi(); // smeta yuklash obyekt jami/qator sonini o'zgartiradi
     return j;
   } catch {
-    return { ok: false, code: 'NETWORK', xato: 'Tarmoq uzildi. Qayta urinib ko‘ring.' };
+    return { ok: false, code: 'NETWORK' };
   }
 }
 
 /** Vaqtinchalik (tarmoq/uzilish) xatolar — qayta urinish xavfsiz, chunki
  *  server bo‘lakni (sessiya, bo‘lak) bo‘yicha upsert qiladi
  *  (t2_smeta_import_bolak_v1): takror yuborish ikkinchi nusxa yaratmaydi. */
-const VAQTINCHALIK_KODLAR = new Set(['NETWORK', 'BAD_RESPONSE']);
+const VAQTINCHALIK_KODLAR = new Set(['NETWORK', 'BAD_RESPONSE', 'KOP_SOROV']);
 const QAYTA_KUTISH_MS = [2000, 5000, 10000, 20000];
 
 export async function bolakniQaytaUrinibYubor(
@@ -982,7 +980,7 @@ export function narxsizImportHisobi(tree: AktNode[]): { jami: number; narxsiz: n
 
 /** Narxsiz import ogohlantirishi matni (foydalanuvchi tasdiqlashi uchun). */
 export function narxsizImportOgohlantirishi(h: { jami: number; narxsiz: number }): string {
-  return t('{n} ta qatorda narx yo‘q yoki 0 ({jami} resursdan) — bu LRV smeta, narxlash kerak (RES bilan). Narxsiz qatorlar summaga 0 bo‘lib kiradi. Baribir import qilinsinmi?', { n: h.narxsiz, jami: h.jami });
+  return t('{jami} ta resursdan {n} tasida narx yo‘q. Smeta narxsiz ham yuklanadi: bu resurslar jami summaga qo‘shilmaydi, narxini keyin qo‘yish mumkin. Davom etilsinmi?', { n: h.narxsiz, jami: h.jami });
 }
 
 /**
@@ -1145,6 +1143,18 @@ export function ImportQadamlarPaneli({ qadamlar }: { qadamlar: ImportQadam[] }) 
   );
 }
 
+/** Yuboriladigan qatorlarning xeshi: qayta urinish aynan shu mazmunmi (T2 import sessiyasi bo'laklarni birlashtiradi). */
+export async function qatorlarImzosi(qatorlar: readonly unknown[]): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(qatorlar)));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** To'xtatilgan/yiqilgan importda oxirgi qadam «ishlamoqda» bo'lib aylanib qolmasin. */
+export function osilganQadamniYop(qadamlar: ImportQadam[]): ImportQadam[] {
+  const oxirgi = qadamlar[qadamlar.length - 1];
+  return oxirgi?.holat === 'ishlamoqda' ? [...qadamlar.slice(0, -1), { ...oxirgi, holat: 'xato' }] : qadamlar;
+}
+
 /* ---------- Firuza: yo'naltirilgan yuklash oqimi (egasi 2026-10-25) ---------- */
 
 /** Fayl tashlash maydoni: bosib tanlash ham, sudrab tashlash ham. Ichidagi `<input>` aria-label bilan qoladi. */
@@ -1162,7 +1172,7 @@ function YuklashZona({ ariaLabel, sarlavha, izoh, onFile, kichik = false }: {
       <UploadCloud size={kichik ? 20 : 30} aria-hidden="true" className="text-[var(--accent-text)]" />
       <span className="text-[14px] font-semibold text-text" style={{ fontFamily: 'var(--font-display)' }}>{sarlavha}</span>
       {izoh && <span className="max-w-xl text-[12px] text-text-mute">{izoh}</span>}
-      <input aria-label={ariaLabel} type="file" accept=".xlsx,.xlsm,.xls" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); }} />
+      <input aria-label={ariaLabel} type="file" accept=".xlsx,.xlsm,.xls" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; /* shu nomli tuzatilgan fayl qayta tanlansa ham ishlasin */ if (f) onFile(f); }} />
     </label>
   );
 }
@@ -1180,7 +1190,10 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   const [preview, setPreview] = useState<Array<{ r: number; cells: string[] }>>([]);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState('');
-  const [error, setError] = useState('');
+  /** Xato matni va uning yonidagi bitta amal (`ImportXato.amal`). */
+  const [xatoHolat, setXatoHolat] = useState<{ matn: string; amal?: XatoAmal } | null>(null);
+  const error = xatoHolat?.matn ?? '';
+  const setError = (x: string | ImportXato) => setXatoHolat(!x ? null : typeof x === 'string' ? { matn: x } : { matn: x.message, amal: x.amal });
   const [result, setResult] = useState<{ qator_soni: number } | null>(null);
   /** Fayldagi «Расчёт затрат транспорта» varag'idan tayyorlangan t·km taklifi (Transport panelida ochiladi); hamroh — perevozka qatorlari ham qo'shilgan (ikki marta xavfi). */
   const [transportTaklif, setTransportTaklif] = useState<{ varaq: string; soni: number; hamroh: boolean } | null>(null);
@@ -1188,15 +1201,14 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   const smetaOldinBor = useRef<boolean | null>(null);
   /** Import tugashi bilan fayl podvali obyektga yozildi (sahifa qayta chizilsa ham podval yo'qolmaydi) — ichki avto-yozuv takrorlanmasin. */
   const podvalYozildi = useRef(false);
-  /** Import 0 qator bilan tugadi / fayldan qator o'qilmadi: xato yonida «Kamchilik ayting» amali ko'rsatiladi. */
-  const [bosXato, setBosXato] = useState(false);
   /** Tahlil LRV daraxtini qurdi, lekin u bo'sh (format tushunilmadi). */
   const bosDaraxtRef = useRef(false);
   /** Import tugagach: fayl jami ↔ tizim jami (Tekshiruv/natija xulosasiga qo'shiladi). */
   const [excelTizim, setExcelTizim] = useState<ExcelTizimXulosa | null>(null);
   // JONLI_SINOV_TOPILMALARI #15: yakunlash yiqilsa sessiya «ochiq» qoladi (bo'laklar bazada) — qayta yubormasdan
   // shu sessiyani yakunlash yoki toza bekor qilish; katta importda rollup yiqilsa — faqat rollupni qayta chaqirish.
-  const [ochiqImport, setOchiqImport] = useState<{ sessiyaId: number; paket: boolean; obyektId: number } | null>(null);
+  // `toliq` — hamma bo'lak serverga yetgan. Yetmagan bo'lsa yakunlash taklif qilinmaydi: server bor qatorlarnigina yozib, smeta CHALA qolardi.
+  const [ochiqImport, setOchiqImport] = useState<{ sessiyaId: number; paket: boolean; obyektId: number; toliq: boolean } | null>(null);
   const [rollupObyekt, setRollupObyekt] = useState<number | null>(null);
   const [tiklashBand, setTiklashBand] = useState(false);
   const [resBook, setResBook] = useState<XlsxWorkbook | null>(null);
@@ -1255,6 +1267,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   const sourceDocumentId = useRef<number | undefined>(undefined);
   const sourceOperationId = useRef('');
   const importOperationId = useRef('');
+  /** Shu amal ID bilan yuborilgan qatorlarning xeshi. */
+  const importImzo = useRef('');
   const paketImportOperationId = useRef('');
   const generation = useRef(0);
 
@@ -1263,6 +1277,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     void sbT2ObyektlarOlKomp(companyId).then(r => {
       if (!active) return;
       setObjects(r.ok ? (r.qatorlar || []) as T2Obyekt[] : []);
+      if (!r.ok) setError(importXato(r.code, r.error, t('Obyektlar ro‘yxati ochilmadi')));
     });
     return () => { active = false; };
   }, [companyId]);
@@ -1282,7 +1297,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   }, [fixedObjectId, objects, workspace, workspace.scope.objectId, workspace.setObjectId]);
 
   function reset() {
-    generation.current++; setError(''); setResult(null); setCols(null); setPreview([]);
+    generation.current++; setError(''); setResult(null); setOchiqImport(null); /* eski faylning sessiyasi yangi fayl yonida yakunlanmasin */ setCols(null); setPreview([]);
     setResBook(null); setResSheetNames([]); setResColsBySheet({}); setResIndex(null); setResIndexSize(0); setResError('');
     setVaraqTeglari({}); setInFileLrvCols({}); setInFileResCols({}); setKatKorib([]); setReimportDiff(null);
     operatorTeglari.current = new Set();
@@ -1331,9 +1346,9 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     manbalar: ReadonlyArray<{ name: string; rows: SheetGrid; cols: F2ColumnConfig }>, token: number,
   ) {
     const daraxt = tanlanganLrvVaraqlaridanDaraxtQur(manbalar);
-    if (!daraxt.length) throw new Error('Qayta import daraxti bo‘sh chiqdi.');
+    if (!daraxt.length) throw new ImportXato(bosDaraxtXabari(), 'kamchilik');
     const current = await sbT2DaraxtOl(Number(objectId));
-    if (!current.ok) throw new Error('Mavjud smeta qatorlari o‘qilmadi. Diff tuzilmadi.');
+    if (!current.ok) throw importXato(current.code, current.error, t('Joriy smeta bilan solishtirilmadi'));
     if (generation.current !== token) return;
     const before: SmetaReimportLine[] = ((current.qatorlar || []) as T2Qator[]).map((row) => ({
       canonicalId: row.id, sourceKey: null, kod: row.kod ?? null, nom: row.nom ?? null,
@@ -1353,7 +1368,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     sourceOperationId.current = yangiOperationId(); importOperationId.current = yangiOperationId();
     const token = generation.current;
     try {
-      if (file.size > MAX_FILE_BYTES) throw new Error(`Fayl ${MAX_FILE_BYTES / 1024 / 1024} MB dan katta.`);
+      if (file.size > MAX_FILE_BYTES) throw new Error(`Fayl ${MAX_FILE_MB} MB dan katta.`);
       const workbook = await readXlsxFonda(await file.arrayBuffer());
       if (generation.current !== token) return;
       // Formulasi bor, lekin natijasi (kesh) yozilmagan kataklar (openpyxl va h.k.) — jami 0 chiqmasin: o‘zimiz hisoblaymiz.
@@ -1410,7 +1425,10 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         });
         await reimportPreview(lrvManbalar, token);
       }
-    } catch (e) { if (generation.current === token) setError(faylOqishXatosi(e, MAX_FILE_BYTES / 1024 / 1024)); }
+    } catch (e) {
+      const xato = e instanceof ImportXato ? e : await faylXatosi(e, MAX_FILE_MB, file);
+      if (generation.current === token) setError(xato);
+    }
     finally { setBusy(false); }
   }
 
@@ -1433,15 +1451,14 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       const documentId = j && j.ok ? Number(j.document_id) : NaN;
       if (!r.ok || !Number.isSafeInteger(documentId) || documentId <= 0) {
         // Sabab ko'rinsin (masalan tenant/loyiha mosligi) — «qabul qilinmadi» yolg'iz o'zi foydalanuvchiga hech narsa demaydi.
-        const sabab = j?.xato || j?.code || `HTTP ${r.status}`;
-        console.warn('manba fayl saqlash rad etildi', sabab);
-        throw new Error(`Faylni saqlab bo‘lmadi (${sabab}). Qayta urinib ko‘ring.`);
+        console.warn('manba fayl saqlash rad etildi', j?.code || r.status);
+        throw importXato(j?.code || httpXatoKodi(r.status), j?.xato ?? j?.error, t('Fayl saqlanmadi'));
       }
       sourceDocumentId.current = documentId;
       return documentId;
     } catch (e) {
-      if (e instanceof Error && e.message.startsWith('Faylni saqlab bo‘lmadi')) throw e;
-      throw new Error('Faylni saqlab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.');
+      if (e instanceof ImportXato) throw e;
+      throw importXato('NETWORK', undefined, t('Fayl saqlanmadi'));
     }
   }
 
@@ -1452,6 +1469,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   async function uploadRes(file: File) {
     setResError(''); setResIndex(null); setResIndexSize(0); setKatKorib([]); setResBusy(true);
     try {
+      if (file.size > MAX_FILE_BYTES) throw new Error(`Fayl ${MAX_FILE_MB} MB dan katta.`);
       const workbook = await readXlsxFonda(await file.arrayBuffer());
       setResBook(workbook);
       const detected: Record<string, F2ColumnConfig> = {};
@@ -1471,7 +1489,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       }
       setResSheetNames(tanlangan);
       setResColsBySheet(detected);
-    } catch { setResError('RES fayli o‘qilmadi. XLSX faylni tekshiring.'); }
+    } catch (e) { setResError(await faylXatosi(e, MAX_FILE_MB, file)); }
     finally { setResBusy(false); }
   }
 
@@ -1481,35 +1499,35 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
    * aniq tasdiqlamaguncha import yo'liga kiritmaymiz.
    */
   async function paketFayllariniTahlilQil(files: FileList | File[]) {
-    if (!objectId) { setError('Avval obyektni tanlang.'); return; }
+    if (!objectId) { setError(t('Avval obyektni tanlang.')); return; }
     const fileSelection = paketImportFayllariniSarala(files);
     const incoming = fileSelection.accepted;
     if (!incoming.length) {
       setError(fileSelection.ignoredExcelLocks.length
-        ? 'Faqat Excel vaqtinchalik lock fayli (`~$...`) tanlandi. Excel faylini yopib, asosiy .xlsx yoki .xlsm faylni tanlang.'
-        : 'XLSX/XLSM/XLS fayl topilmadi.');
+        ? t('Bu Excelning vaqtinchalik fayli (~$). Excelni yopib, asosiy .xlsx faylni tanlang.')
+        : t('Tanlanganlar ichida Excel fayl yo‘q. .xlsx, .xlsm yoki .xls smeta fayllarini tanlang.'));
       return;
     }
     setError(''); setPaketBand(true); setPhase('Paket varaqlari tahlil qilinmoqda');
     try {
       const fresh: PaketVaraq[] = [];
       for (const file of incoming) {
-        if (file.size > MAX_FILE_BYTES) throw new Error(`«${file.name}» ${MAX_FILE_BYTES / 1024 / 1024} MB dan katta.`);
+        if (file.size > MAX_FILE_BYTES) throw spreadsheetReadError(file.name, new Error(`Fayl ${MAX_FILE_MB} MB dan katta.`));
         let workbook: XlsxWorkbook;
         try {
           workbook = await readXlsxFonda(await file.arrayBuffer());
         } catch (e) {
-          throw spreadsheetReadError(file.name, e);
+          throw new ImportXato(`«${file.name}»: ${await faylXatosi(e, MAX_FILE_MB, file)}`);
         }
         const sheets = Array.isArray(workbook.sheets) ? workbook.sheets : [];
-        if (!sheets.length) throw new Error(`«${file.name}» ichida o‘qiladigan varaq topilmadi.`);
+        if (!sheets.length) throw spreadsheetReadError(file.name, new Error('XLSX_NO_SHEETS'));
         const workbookId = `workbook-${yangiOperationId()}`;
         for (const sheetInfo of sheets) {
           if (!sheetInfo || typeof sheetInfo.name !== 'string' || !sheetInfo.name.trim()) {
-            throw new Error(`«${file.name}» ichida nomi aniqlanmagan varaq bor — xavfsizlik uchun paket tahlili to‘xtatildi.`);
+            throw new ImportXato(t('«{fayl}» ichida nomsiz varaq bor. Excelda varaqqa nom berib saqlang va faylni qayta tanlang.', { fayl: file.name }));
           }
           const sheet = workbook.sheet(sheetInfo.name);
-          if (!sheet) throw new Error(`«${file.name} / ${sheetInfo.name}» varag‘i o‘qilmadi.`);
+          if (!sheet) throw spreadsheetReadError(file.name, new Error('XLSX_SHEET_XML_MISSING'));
           // Bo'sh yoki nostandart satrlar `unknown` review qatori bo'ladi;
           // tashqi XLSX strukturasining `undefined.length` xatosi UIga chiqmaydi.
           const rows = safeSheetRows(sheet.rows);
@@ -1532,7 +1550,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           });
         }
       }
-      if (!fresh.length) throw new Error('Tanlangan fayllarda o‘qiladigan varaq topilmadi.');
+      if (!fresh.length) throw new ImportXato(t('Faylda o‘qiladigan varaq yo‘q. Uni Excelda ochib tekshiring va to‘g‘ri faylni tanlang.'));
       const freshWithResTargets = smetaPaketResTargetlariniTaklifQil(fresh);
       setPaketVaraqlar((prev) => [...prev, ...freshWithResTargets]);
       setPaketTasdiqImzosi(null); paketImportOperationId.current = '';
@@ -1542,7 +1560,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         ? ` ${fileSelection.ignoredExcelLocks.length} ta vaqtinchalik Excel fayli e’tiborsiz qoldirildi.`
         : '';
       setPhase(`${fresh.length} ta varaq tahlil qilindi — rol va RES bog‘lanishini tasdiqlang.${lockNote}`);
-    } catch (e) { setError(importXatoMatni(undefined, e instanceof Error ? e.message : undefined, t('Paket fayllari o‘qilmadi'))); }
+    } catch (e) { setError(ushlanganXato(e, t('Paket fayllari o‘qilmadi'))); }
     finally { setPaketBand(false); }
   }
 
@@ -1562,10 +1580,10 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     fd.append('obyekt_id', String(objId)); fd.append('turi', turi); fd.append('source_slot_key', sourceSlotKey);
     fd.append('operation_id', yangiOperationId()); fd.append('sha256', sha256); fd.append('size', String(file.size));
     const response = await fetch('/api/hujjat-yukla', { method: 'POST', body: fd });
-    const body = await response.json().catch(() => null) as { ok?: boolean; document_id?: number; code?: string } | null;
+    const body = await response.json().catch(() => null) as { ok?: boolean; document_id?: number; code?: string; xato?: string; error?: string } | null;
     const documentId = body?.ok ? Number(body.document_id) : NaN;
     if (!response.ok || !Number.isSafeInteger(documentId) || documentId <= 0) {
-      throw new Error('«' + file.name + '» faylini saqlab bo‘lmadi (' + (body?.code || 'xato') + ').');
+      throw importXato(body?.code || httpXatoKodi(response.status), body?.xato ?? body?.error, t('«{fayl}» saqlanmadi', { fayl: file.name }));
     }
     return documentId;
   }
@@ -1575,11 +1593,13 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     setPaketTasdiqImzosi(null); paketImportOperationId.current = '';
   }
 
+  const paketTanlovXatosi = (x: { code: string; sheetId?: string }) => paketTanlovMatni(x.code, paketVaraqlar.find((v) => v.id === x.sheetId)?.sheetName);
+
   function paketTahliliniTasdiqla() {
     const signature = smetaPaketTasdiqImzosi(paketVaraqlar);
     const check = smetaPaketTanloviniTekshir(paketVaraqlar, signature);
     if (!check.ok) {
-      setError(`${t('Paket tahlili tasdiqlanmadi. Varaqlar turi va rolini tekshirib, qayta tasdiqlang.')} (${check.code}${check.sheetId ? `, ${check.sheetId}` : ''})`);
+      setError(paketTanlovXatosi(check));
       return;
     }
     setError(''); setPaketTasdiqImzosi(signature);
@@ -1588,14 +1608,14 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
 
   async function paketImportQil() {
     if (!objectId || !paketVaraqlar.length || paketBand) return;
-    if (selectedObject?.qator_soni) { setError('Bu obyektda smeta bor; paket faqat boshlang‘ich import uchun. Qayta revision alohida nazorat oqimi bilan qilinadi.'); return; }
-    if (!paketKalit || !paketNom.trim()) { setError('Paket nomi va identifikatori bo‘sh bo‘lmasligi kerak.'); return; }
+    if (selectedObject?.qator_soni) { setError(importXato('SMETA_ALREADY_EXISTS')); return; }
+    if (!paketKalit || !paketNom.trim()) { setError(t('Paket nomini yozing.')); return; }
     const selection = smetaPaketTanloviniTekshir(paketVaraqlar, paketTasdiqImzosi);
-    if (!selection.ok) { setError(`${t('Import to‘xtatildi. Varaqlar tahlili, roli va bog‘lanishini qayta tekshirib tasdiqlang.')} (${selection.code})`); return; }
+    if (!selection.ok) { setError(paketTanlovXatosi(selection)); return; }
     const lrvs = paketVaraqlar.filter((sheet) => sheet.selectedRole === 'lrv');
     const reses = paketVaraqlar.filter((sheet) => sheet.selectedRole === 'res');
-    if (lrvs.some((sheet) => !sheet.lrvCols)) { setError('LRV deb tanlangan varaqdan ish/hajm ustunlari aniqlanmadi. Ustunlarni tuzating yoki rolini o‘zgartiring.'); return; }
-    smetaOldinBor.current = alreadyHasSmeta; setError(''); setBosXato(false); setResult(null); setPaketBand(true); setBusy(true); setPhase('Tasdiqlangan smeta paketi tayyorlanmoqda');
+    if (lrvs.some((sheet) => !sheet.lrvCols)) { setError(t('LRV deb belgilangan varaqda ish va hajm jadvali topilmadi. Shu varaqning turini o‘zgartiring yoki boshqa faylni tanlang.')); return; }
+    smetaOldinBor.current = alreadyHasSmeta; setError(''); setResult(null); setPaketBand(true); setBusy(true); setPhase('Tasdiqlangan smeta paketi tayyorlanmoqda');
     try {
       const objId = Number(objectId);
       const pricedTrees: Array<{ sourceKey: string; tree: AktNode[] }> = [];
@@ -1607,7 +1627,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           rows: split.lrvRows,
           cols: lrv.lrvCols!,
         }], { harManbagaRz: true });
-        if (!tree.length) throw new Error(`«${lrv.file.name} / ${lrv.sheetName}» LRV daraxti bo‘sh chiqdi.`);
+        if (!tree.length) throw new ImportXato(`«${lrv.file.name} / ${lrv.sheetName}»: ${bosDaraxtXabari()}`, 'kamchilik');
         const tashqiManbalar = reses
           .filter((res) => res.targetLrvSourceKeys?.includes(lrv.sourceKey))
           .map((res) => ({ rows: res.rows, cols: res.resCols }));
@@ -1662,34 +1682,36 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         resDocumentIds: reses.filter((res) => res.targetLrvSourceKeys?.includes(lrv.sourceKey)).map((res) => resDocByTarget.get(res.id)![lrv.sourceKey]),
       }));
       const check = smetaPaketRejasiniTekshir(paketKalit, paketNom, plan);
-      if (!check.ok) throw new Error('Smeta paketi manba kontrakti bajarilmadi: ' + check.code + (check.sourceKey ? ` (${check.sourceKey})` : '') + '.');
+      if (!check.ok) throw new ImportXato(paketTanlovMatni(check.code));
       const flatRows = smetaPaketQatorlariniYoy(pricedTrees);
-      if (!flatRows.length) throw new Error('Paket qatorlari bo‘sh chiqdi.');
+      if (!flatRows.length) throw new ImportXato(bosDaraxtXabari(), 'kamchilik');
 
       const operationId = paketImportOperationId.current || (paketImportOperationId.current = yangiOperationId());
       const start = await smetaSorov({ amal: 'paket_import_boshla', kompaniyaId: companyId, obyektId: objId,
         operationId, paketKalit, paketNom, manbalar: plan });
-      if (!start.ok || !start.sessiya_id) throw new Error('Paket import sessiyasi ochilmadi (' + (start.code || 'xato') + ').');
+      if (!start.ok || !start.sessiya_id) throw sessiyaXatosi(start, t('Import boshlanmadi'));
       const sessiyaId = Number(start.sessiya_id);
-      setOchiqImport({ sessiyaId, paket: true, obyektId: objId });
+      setOchiqImport({ sessiyaId, paket: true, obyektId: objId, toliq: false });
       const chunks = bolaklarga(flatRows, BOLAK_HAJMI);
       for (let i = 0; i < chunks.length; i++) {
         setPhase(`Paket qatorlari yuborilmoqda: ${i + 1}/${chunks.length}`);
         const part = await bolakniQaytaUrinibYubor({ amal: 'paket_import_bolak', kompaniyaId: companyId, sessiyaId, bolak: i, qatorlar: chunks[i] },
           (n, jami) => setPhase(`Paket qatorlari yuborilmoqda: ${i + 1}/${chunks.length} — tarmoq uzildi, qayta urinish ${n}/${jami}`));
-        if (!part.ok) throw new Error('Paketning ' + (i + 1) + '-bo‘lagi qabul qilinmadi (' + (part.code || 'xato') + ').');
+        if (!part.ok) throw sessiyaXatosi(part, t('{n}-qism yuborilmadi', { n: i + 1 }));
       }
+      setOchiqImport({ sessiyaId, paket: true, obyektId: objId, toliq: true });
       setPhase('Paket saqlanmoqda');
       const done = await smetaSorov({ amal: 'paket_import_yakunla', kompaniyaId: companyId, sessiyaId });
-      if (!done.ok) throw new Error('Smeta paketi yozilmadi (' + (done.code || 'xato') + ').');
+      if (!done.ok) throw sessiyaXatosi(done, t('Import bajarilmadi'));
       setOchiqImport(null);
+      if (nolQatorMi(done.qator_soni)) { paketImportOperationId.current = ''; throw new ImportXato(nolQatorXabari(), 'kamchilik'); }
       if (done.rollup_xato) setRollupObyekt(objId);
       setResult({ qator_soni: done.qator_soni || 0 });
       setObjects((prev) => prev.map((o) => o.id === objId ? { ...o, qator_soni: done.qator_soni ?? o.qator_soni } : o));
       const pvP = await podvalniAvtoYoz({ kompaniyaId: companyId, obyektId: objId, oqish: nakrutkaOqish, fayl: rawFile.current?.name, mavjudSmeta: smetaOldinBor.current === true });
       podvalYozildi.current = pvP.holat === 'yozildi'; setExcelTizim(pvP.taqqos ?? null);
       setPhase(pvP.holat === 'yozildi' ? 'Smeta paketi tayyor — smeta podvali obyektga yozildi' : 'Smeta paketi tayyor'); onImportlandi?.();
-    } catch (e) { setError(importXatoMatni(undefined, e instanceof Error ? e.message : undefined, t('Smeta paketi import qilinmadi'))); }
+    } catch (e) { setError(ushlanganXato(e, t('Smeta paketi import qilinmadi'))); }
     finally { setBusy(false); setPaketBand(false); }
   }
   function resVaraqBelgila(workbook: XlsxWorkbook, name: string, tanlandi: boolean) {
@@ -1765,14 +1787,23 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     } finally { setKatSaqlanmoqda(false); }
   }
 
+  /** Server xatosi. Sessiya yopilgan bo'lsa amal ID yangilanadi: aks holda keyingi urinish yana o'sha yopiq sessiyaga tushib, chiqib bo'lmasdi. */
+  function sessiyaXatosi(j: SmetaYuklaJavob, qadam: string): ImportXato {
+    if (j.code === 'IMPORT_SESSION_CLOSED' || j.code === 'IMPORT_SESSION_NOT_FOUND') {
+      importOperationId.current = ''; paketImportOperationId.current = ''; setOchiqImport(null);
+    }
+    return importXato(j.code, j.xato, qadam);
+  }
+
   async function yakunlashniQaytaUrin() {
-    if (!ochiqImport || tiklashBand) return;
+    if (!ochiqImport?.toliq || tiklashBand) return;
     setTiklashBand(true); setError(''); setPhase('Smeta saqlanmoqda (qayta urinish)');
     try {
       const j = await smetaSorov({ amal: ochiqImport.paket ? 'paket_import_yakunla' : 'import_yakunla', kompaniyaId: companyId, sessiyaId: ochiqImport.sessiyaId });
-      if (!j.ok) { setError(importXatoMatni(j.code, j.xato, t('Yakunlash bajarilmadi')) + ' ' + t('Qayta urining yoki importni bekor qiling.')); return; }
+      if (!j.ok) { setError(sessiyaXatosi(j, t('Yakunlash bajarilmadi'))); return; }
       const objId = ochiqImport.obyektId;
       setOchiqImport(null);
+      if (nolQatorMi(j.qator_soni)) { importOperationId.current = ''; paketImportOperationId.current = ''; setError(new ImportXato(nolQatorXabari(), 'kamchilik')); return; }
       if (j.rollup_xato) setRollupObyekt(objId);
       setResult({ qator_soni: j.qator_soni || 0 }); setPhase('Tayyor');
       setObjects((prev) => prev.map((o) => o.id === objId ? { ...o, qator_soni: j.qator_soni ?? o.qator_soni } : o));
@@ -1782,12 +1813,13 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
 
   async function importniBekorQil() {
     if (!ochiqImport || ochiqImport.paket || tiklashBand) return;
-    if (!(await tasdiqSora({ matn: 'Ochiq import sessiyasi bekor qilinsinmi? Yuborilgan bo‘laklar o‘chiriladi, smeta yozilmaydi.', xavfli: true, tasdiqMatni: 'Bekor qilish' }))) return;
+    if (!(await tasdiqSora({ matn: t('Yuklash bekor qilinsinmi? Smeta yozilmaydi, keyin qaytadan yuklash mumkin.'), xavfli: true, tasdiqMatni: 'Bekor qilish' }))) return;
     setTiklashBand(true); setError('');
     try {
       const j = await smetaSorov({ amal: 'import_bekor', kompaniyaId: companyId, sessiyaId: ochiqImport.sessiyaId });
-      if (!j.ok) { setError(importXatoMatni(j.code, j.xato, t('Bekor qilib bo‘lmadi'))); return; }
-      setOchiqImport(null); setPhase(t('Import bekor qilindi.'));
+      if (!j.ok) { setError(sessiyaXatosi(j, t('Bekor qilib bo‘lmadi'))); return; }
+      setOchiqImport(null); importOperationId.current = ''; // yopilgan sessiya ID si bilan qayta yuklab bo'lmaydi
+      setPhase(t('Import bekor qilindi.'));
     } finally { setTiklashBand(false); }
   }
 
@@ -1796,14 +1828,14 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     setTiklashBand(true); setError('');
     try {
       const j = await smetaSorov({ amal: 'import_rollup', kompaniyaId: companyId, obyektId: rollupObyekt });
-      if (!j.ok) { setError(importXatoMatni(j.code, j.xato, t('Jamlar hisoblanmadi'))); return; }
+      if (!j.ok) { setError(importXato(j.code, j.xato, t('Jamlar hisoblanmadi'))); return; }
       setRollupObyekt(null); setPhase(t('Jamlar hisoblandi.')); onImportlandi?.();
     } finally { setTiklashBand(false); }
   }
 
   async function importQil() {
     if (!book || !cols || !objectId) return;
-    smetaOldinBor.current = alreadyHasSmeta; setError(''); setBosXato(false); setResult(null); const token = generation.current; setBusy(true); setPhase('Import qilinmoqda');
+    smetaOldinBor.current = alreadyHasSmeta; setError(''); setResult(null); const token = generation.current; setBusy(true); setPhase('Import qilinmoqda');
     setImportQadamlari([]);
     const jonli = () => generation.current === token;
     /** Yangi qadam boshlanganini ko'rsatadi -- ro'yxatga qo'shiladi, holati "ishlamoqda". */
@@ -1853,8 +1885,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       const ierHisobot: AnatomiyaHisobot[] = [];
       const lrvTree = tanlanganLrvVaraqlaridanDaraxtQur(lrvManbalar, { hisobot: (h) => ierHisobot.push(h) });
       if (!lrvTree.length) {
-        yakunla('xato', 'daraxt bo‘sh chiqdi');
-        throw new Error('Kamida bitta LRV varag‘i va uning ustunlari tanlangan bo‘lishi kerak.');
+        yakunla('xato');
+        throw new ImportXato(bosDaraxtXabari(), 'kamchilik');
       }
       yakunla('tayyor', lrvManbalar.length + ' ta LRV varag‘i, ' + lrvTree.length + ' ta yuqori bo‘lim topildi');
       for (const h of ierHisobot) {
@@ -1909,7 +1941,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         setPhase(t('Import to‘xtatildi: fayl jamidan farq katta')); return;
       }
 
-      if (!rawFile.current) throw new Error('Smeta manba fayli topilmadi. XLSX faylni qayta tanlang.');
+      if (!rawFile.current) throw new ImportXato(t('Tanlangan fayl topilmadi. Smeta faylini qayta tanlang.'));
       qadam('Fayl saqlanmoqda');
       const sourceDocumentId = await sourceniR2gaYukla(rawFile.current, Number(objectId));
       if (!jonli()) return;
@@ -1925,9 +1957,21 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
          ustida bajariladi. */
       const flatRows = smetaDaraxtniYoy(importTree);
       if (!flatRows.length) { // 0 qatorli import hech qachon jim muvaffaqiyat emas (sessiya ham, podval ham ochilmaydi)
-        setBosXato(true);
-        throw new Error(bosDaraxtXabari());
+        throw new ImportXato(bosDaraxtXabari(), 'kamchilik');
       }
+      /* Qayta urinish FAQAT aynan shu qatorlar uchun: varaq, ustun yoki narx tanlovi o'zgargan bo'lsa eski sessiyadagi ortiqcha bo'laklar
+         smetaga aralashib ketardi (server hamma bo'lakni birlashtiradi) — eski sessiya bekor qilinadi, yangisi ochiladi. */
+      const imzo = await qatorlarImzosi(flatRows);
+      if (importOperationId.current && importImzo.current && importImzo.current !== imzo) {
+        if (ochiqImport && !ochiqImport.paket) {
+          const eski = await smetaSorov({ amal: 'import_bekor', kompaniyaId: companyId, sessiyaId: ochiqImport.sessiyaId });
+          if (!jonli()) return;
+          if (!eski.ok && eski.code !== 'IMPORT_SESSION_NOT_FOUND') throw sessiyaXatosi(eski, t('Oldingi yuklash yopilmadi'));
+          setOchiqImport(null);
+        }
+        importOperationId.current = '';
+      }
+      importImzo.current = imzo;
       const opId = importOperationId.current || (importOperationId.current = yangiOperationId());
 
       qadam('Import sessiyasi ochilmoqda');
@@ -1937,12 +1981,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       });
       if (!jonli()) return;
       if (!bosh.ok) {
-        if (bosh.code === 'SMETA_ALREADY_EXISTS') {
-          yakunla('xato', 'smeta allaqachon mavjud');
-          throw new Error('Bu obyektda smeta allaqachon mavjud — ustidan yozilmaydi (xavfsizlik uchun).');
-        }
-        yakunla('xato', bosh.xato || bosh.code || 'noma’lum xato');
-        throw new Error(importXatoMatni(bosh.code, bosh.xato, t('Import boshlanmadi')));
+        yakunla('xato');
+        throw sessiyaXatosi(bosh, t('Import boshlanmadi'));
       }
       /* Allaqachon yakunlangan sessiya (masalan tarmoq uzilib, javob
          yetib kelmagan holat) -- ikkinchi smeta yaratilmaydi. */
@@ -1953,41 +1993,46 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         return;
       }
       const sessiyaId = Number(bosh.sessiya_id);
-      setOchiqImport({ sessiyaId, paket: false, obyektId: Number(objectId) });
+      setOchiqImport({ sessiyaId, paket: false, obyektId: Number(objectId), toliq: false });
       yakunla('tayyor', 'sessiya №' + sessiyaId);
 
       const bolaklar = bolaklarga(flatRows, BOLAK_HAJMI);
       qadam(`Qatorlar yuborilmoqda (${flatRows.length} ta, ${bolaklar.length} bo‘lak)`);
+      let qabulJami: number | null = null;
       for (let i = 0; i < bolaklar.length; i++) {
         const b = await bolakniQaytaUrinibYubor({
           amal: 'import_bolak', kompaniyaId: companyId, sessiyaId, bolak: i, qatorlar: bolaklar[i],
         }, (n, jami) => tafsilotYangila(`${i + 1}/${bolaklar.length} bo‘lak — tarmoq uzildi, qayta urinish ${n}/${jami}…`));
         if (!jonli()) return;
         if (!b.ok) {
-          yakunla('xato', `${i + 1}-bo‘lak: ` + (b.xato || b.code || 'noma’lum xato'));
-          throw new Error(importXatoMatni(b.code, b.xato, t('{n}-qism yuborilmadi', { n: i + 1 })));
+          yakunla('xato');
+          throw sessiyaXatosi(b, t('{n}-qism yuborilmadi', { n: i + 1 }));
         }
+        qabulJami = typeof b.jami === 'number' ? b.jami : null;
         tafsilotYangila(`${i + 1}/${bolaklar.length} bo‘lak — ${b.jami ?? 0} qator qabul qilindi`);
+      }
+      /* Serverdagi jami yuborilganidan farq qilsa smeta chala yoki ortiqcha bo'lardi — yakunlanmaydi. */
+      if (qabulJami != null && qabulJami !== flatRows.length) {
+        yakunla('xato');
+        await smetaSorov({ amal: 'import_bekor', kompaniyaId: companyId, sessiyaId });
+        importOperationId.current = ''; setOchiqImport(null);
+        throw new ImportXato(t('Serverga yetgan qatorlar soni fayldagiga teng chiqmadi, smeta yozilmadi. Yuklash tugmasini yana bosing.'));
       }
       yakunla('tayyor', `${bolaklar.length} bo‘lak, ${flatRows.length} qator qabul qilindi`);
 
+      setOchiqImport({ sessiyaId, paket: false, obyektId: Number(objectId), toliq: true });
       qadam('Smeta saqlanmoqda');
       const j = await smetaSorov({ amal: 'import_yakunla', kompaniyaId: companyId, sessiyaId });
       if (!jonli()) return;
       if (!j.ok) {
-        if (j.code === 'SMETA_ALREADY_EXISTS') {
-          yakunla('xato', 'smeta allaqachon mavjud');
-          throw new Error('Bu obyektda smeta allaqachon mavjud — ustidan yozilmaydi (xavfsizlik uchun).');
-        }
-        yakunla('xato', j.xato || j.code || 'noma’lum xato');
-        throw new Error(importXatoMatni(j.code, j.xato, t('Import bajarilmadi')));
-      }
-      if (nolQatorMi(j.qator_soni)) { // server 0 qator yozgan: natija ekrani ham, podval ham yo'q
-        yakunla('xato', '0 qator yozildi');
-        setBosXato(true);
-        throw new Error(nolQatorXabari());
+        yakunla('xato');
+        throw sessiyaXatosi(j, t('Import bajarilmadi'));
       }
       setOchiqImport(null);
+      if (nolQatorMi(j.qator_soni)) { // server 0 qator yozgan: natija ekrani ham, podval ham yo'q
+        yakunla('xato'); importOperationId.current = '';
+        throw new ImportXato(nolQatorXabari(), 'kamchilik');
+      }
       if (j.rollup_xato) setRollupObyekt(Number(objectId));
       yakunla('tayyor', (j.qator_soni || 0) + ' qator yozildi' + (j.rollup_xato ? ' — jamlar hisoblanmadi, «Jamlarni qayta hisoblash» ni bosing' : ''));
       setResult({ qator_soni: j.qator_soni || 0 }); setPhase('Tayyor');
@@ -2013,14 +2058,11 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         // Agar biror qadam "ishlamoqda" holatida to'xtab qolgan bo'lsa
         // (masalan kutilmagan istisno, yuqoridagi yakunla() chaqirilmagan
         // joyda) -- uni ham "xato" deb yakunlaymiz, osilib qolmasin.
-        setImportQadamlari(prev => {
-          if (!prev.length || prev[prev.length - 1].holat !== 'ishlamoqda') return prev;
-          const c = prev.slice(); c[c.length - 1] = { ...c[c.length - 1], holat: 'xato' }; return c;
-        });
-        setError(e instanceof Error ? e.message : 'Import bajarilmadi.');
+        setImportQadamlari(osilganQadamniYop);
+        setError(ushlanganXato(e, t('Import bajarilmadi')));
       }
     }
-    finally { setBusy(false); }
+    finally { if (jonli()) setBusy(false); /* to'xtatilgan eski yurish yangisining band belgisini o'chirmasin */ }
   }
 
   const selectedObject = objects.find(o => o.id === Number(objectId));
@@ -2042,7 +2084,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     setTozalashBand(true); setError('');
     try {
       const j = await smetaSorov({ amal: 'smeta_tozala', kompaniyaId: companyId, obyektId: Number(objectId), operationId: yangiOperationId() });
-      if (!j.ok) { setError(importXatoMatni(j.code, j.xato, t('O‘chirib bo‘lmadi'))); return; }
+      if (!j.ok) { setError(importXato(j.code, j.xato, t('O‘chirib bo‘lmadi'))); return; }
       const id = Number(objectId);
       reset(); rawFile.current = null; sourceDocumentId.current = undefined; sourceOperationId.current = ''; importOperationId.current = '';
       setObjects(prev => prev.map(o => o.id === id ? { ...o, qator_soni: 0 } : o));
@@ -2151,6 +2193,9 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   const oqimQadami = bosqichIndeksi({ natija: !!result, band: busy || importQadamlari.length > 0, kitob: !!book, ustunlar: !!cols, tahlil: !!xulosa });
   const yanaFayl = () => { reset(); setTransportTaklif(null); setBook(null); rawFile.current = null; natijaKorinish.current = null; setImportQadamlari([]); setPhase(''); setError(''); };
   const natijaRejimi = !!result;
+  /** Tahlil qurilmaganda sabab: varaq belgilanmagan yoki varaq smeta emas. Belgilangan varaqdan qator chiqmasa — alohida «bos-daraxt» xabari. */
+  const radYokiLrvsiz = xulosa ? [] : muammolarRoyxati({ lrvTanlanmagan: !bosDaraxtRef.current, narxsiz: 0, resursJami: 0, vedomostChiqarildi: 0, tekisVaraqlar: [], tushunilmadiVaraq: 0, rad: (hamroh?.review ?? []).filter((r) => r.kod === 'ombor_harakat_hisoboti').map((r) => r.izoh) });
+  const kitobBosh = !!book && book.sheets.every((s) => !safeSheetRows(book.sheet(s.name)?.rows).some((r) => r.some((c) => String(c ?? '').trim() !== '')));
   const varaqQatorlari = book ? book.sheets.map((s) => {
     const teg = varaqTeglari[s.name] ?? 'etibor_bermaslik';
     const taxmin = teg === 'lrv' ? t('Ish va hajm') : teg === 'res' ? t('Narxlar') : teg === 'hamroh' ? t('Svod / perevozka') : t('Kerak emas (taxmin)');
@@ -2214,6 +2259,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           sanoq={natijaKorinish.current?.sanoq ?? null}
           muammolar={natijaKorinish.current?.muammolar ?? []}
           rollupXato={rollupObyekt != null}
+          onF2={yonaltirish?.onF2Tayyorlash}
           onSmeta={yonaltirish?.onSmetaOchish}
           onFakt={yonaltirish?.onFaktgaOtish}
           narxsizSoni={natijaKorinish.current?.narxsizSoni ?? 0}
@@ -2367,26 +2413,35 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       {busy && importQadamlari.length > 0 && !natijaRejimi && (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
           <button type="button" className="fz-btn" data-testid="import-toxtat"
-            onClick={() => { generation.current++; setBusy(false); setPhase(t('Import to‘xtatildi.')); setError(t('Import to‘xtatildi. Serverga yuborilgan qismlar saqlangan — davom ettirish yoki bekor qilish mumkin.')); }}>
+            onClick={() => { generation.current++; setBusy(false); setImportQadamlari(osilganQadamniYop); setPhase(t('Import to‘xtatildi.')); setError(ochiqImport?.toliq
+              ? t('To‘xtatildi, lekin smeta shu payt saqlanayotgan edi. Sahifani yangilab, smeta yozilganini tekshiring.')
+              : t('Import to‘xtatildi, smeta hali yozilmadi. Davom ettirishingiz yoki bekor qilishingiz mumkin.')); }}>
             {t('To‘xtatish')}
           </button>
           <span className="text-text-mute">{t('Katta fayl bir necha daqiqa olishi mumkin. Smeta eng oxirgi qadamda yoziladi — undan oldin to‘xtatsangiz, hech narsa yarim yozilmaydi.')}</span>
         </div>
       )}
       {error && <div role="alert" className="fz-note fz-note--danger"><XCircle aria-hidden="true" /><span>{error}</span>
-        {bosXato && <button type="button" className="fz-btn fz-btn--sm" data-testid="bos-import-kamchilik"
+        {xatoHolat?.amal === 'versiya' && rawFile.current && yonaltirish?.onVersiyaSaqla && (
+          <button type="button" className="fz-btn fz-btn--sm" data-testid="xato-versiya" onClick={versiyaSifatidaSaqla}>{t('Yangi versiya sifatida saqlash')}</button>
+        )}
+        {xatoHolat?.amal === 'kamchilik' && <button type="button" className="fz-btn fz-btn--sm" data-testid="bos-import-kamchilik"
           onClick={() => kamchilikOynasiniOch(bosImportKamchilikMatni({ fayl: rawFile.current?.name, varaqlar: book?.sheets.map((s) => s.name), sabab: error.slice(0, 120) }))}>{t('Kamchilik ayting')}</button>}
       </div>}
       {!busy && (ochiqImport || rollupObyekt != null) && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          {ochiqImport && <span className="text-text-mute">{t('Import sessiyasi №{id} ochiq qoldi — qatorlar serverda saqlangan, qayta yuborish shart emas.', { id: ochiqImport.sessiyaId })}</span>}
-          {ochiqImport && <button type="button" disabled={tiklashBand} className="fz-btn fz-btn--primary" onClick={() => void yakunlashniQaytaUrin()}>{t('Yakunlashni qayta urinish')}</button>}
+          {ochiqImport && <span className="text-text-mute">{ochiqImport.toliq
+            ? t('Fayl serverga to‘liq yetib borgan, faqat oxirgi saqlash qoldi. Faylni qayta yuklash shart emas.')
+            : t('Faylning bir qismi yuborildi, smeta hali yozilmadi. Davom ettirsangiz, hech narsa ikki marta yozilmaydi.')}</span>}
+          {ochiqImport?.toliq && <button type="button" disabled={tiklashBand} className="fz-btn fz-btn--primary" onClick={() => void yakunlashniQaytaUrin()}>{t('Yakunlashni qayta urinish')}</button>}
+          {ochiqImport && !ochiqImport.toliq && (!ochiqImport.paket || paketVaraqlar.length > 0) && <button type="button" disabled={tiklashBand || paketBand} className="fz-btn fz-btn--primary" data-testid="import-davom"
+            onClick={() => void (ochiqImport.paket ? paketImportQil() : importQil())}>{t('Yuklashni davom ettirish')}</button>}
           {ochiqImport && !ochiqImport.paket && <button type="button" disabled={tiklashBand} className="fz-btn" onClick={() => void importniBekorQil()}>{t('Importni bekor qilish')}</button>}
           {rollupObyekt != null && <button type="button" disabled={tiklashBand} className="fz-btn fz-btn--primary" onClick={() => void rollupniQaytaUrin()}>{t('Jamlarni qayta hisoblash')}</button>}
         </div>
       )}
       {!natijaRejimi && book && !cols && !busy && !alreadyHasSmeta && objectId && (
-        <IshVarogiTopilmadi varaqlar={book.sheets.map((s) => s.name)} onYana={yanaFayl}>
+        <IshVarogiTopilmadi varaqlar={book.sheets.map((s) => s.name)} bosh={kitobBosh} onYana={yanaFayl}>
           {book.sheets.length > 0 && <VaraqTanlagich varaqlar={varaqQatorlari} onTanla={(nom, teg) => varaqTegBelgila(book, nom, teg)} bosh={busy} />}
         </IshVarogiTopilmadi>
       )}
@@ -2395,6 +2450,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           <div className="fz-note fz-note--info items-center">
             <FileSpreadsheet aria-hidden="true" />
             <span className="flex-1"><b>{rawFile.current?.name ?? t('Fayl')}</b> — {t('{n} ta varaq o‘qildi. Hozircha hech narsa saqlanmadi; saqlash «Smetani yuklash» bosilganda.', { n: book.sheets.length })}</span>
+            {!bosDaraxtRef.current && <button type="button" className="fz-btn fz-btn--sm" disabled={busy} onClick={yanaFayl}>{t('Boshqa fayl tanlash')}</button>}
           </div>
           <section className="fz-panel" aria-label={t('Tekshiruv natijasi')} data-testid="smeta-tahlil">
             <div className="fz-panel__h"><span>{t('Tekshiruv natijasi')}</span></div>
@@ -2402,7 +2458,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             {korinish ? <JamiKorinish k={korinish} /> : null}
             {xulosa
               ? <MuammolarRoyxati muammolar={xulosa.muammolar} bosh={t('Muammo topilmadi — yuklashga tayyor.')} />
-              : <MuammolarRoyxati muammolar={muammolarRoyxati({ lrvTanlanmagan: true, narxsiz: 0, resursJami: 0, vedomostChiqarildi: 0, tekisVaraqlar: [], tushunilmadiVaraq: 0, rad: (hamroh?.review ?? []).filter((r) => r.kod === 'ombor_harakat_hisoboti').map((r) => r.izoh) })} />}
+              : null}
+            {!xulosa && radYokiLrvsiz.length > 0 && <MuammolarRoyxati muammolar={radYokiLrvsiz} />}
             {narxsizlar.length > 0 && (
               <button type="button" className="fz-btn fz-btn--sm" onClick={() => setTexnikOchiq(true)}>{t('Narxsiz qatorlar ro‘yxatini ko‘rish')}</button>
             )}
@@ -2410,6 +2467,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           {bosDaraxtRef.current && (
             <div role="alert" className="fz-note fz-note--danger" data-testid="bos-daraxt">
               <XCircle aria-hidden="true" /><span className="flex-1">{bosDaraxtXabari()}</span>
+              <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={busy} onClick={yanaFayl}>{t('Boshqa fayl tanlash')}</button>
               <button type="button" className="fz-btn fz-btn--sm" data-testid="bos-import-kamchilik"
                 onClick={() => kamchilikOynasiniOch(bosImportKamchilikMatni({ fayl: rawFile.current?.name, varaqlar: book.sheets.map((s) => s.name), sabab: 'LRV varag‘idan qator o‘qilmadi' }))}>{t('Kamchilik ayting')}</button>
             </div>
@@ -2494,7 +2552,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             </p>
             <label className="block text-sm">Alohida RES fayli (XLSX, ixtiyoriy)
               <input aria-label="RES fayli" type="file" accept=".xlsx,.xlsm,.xls" className="ml-2"
-                onChange={e => { const f = e.target.files?.[0]; if (f) void uploadRes(f); }} />
+                onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadRes(f); }} />
             </label>
             {resBusy && <p role="status" className="text-[12px]">RES fayli o‘qilmoqda…</p>}
             {resError && <p role="alert" className="text-danger text-[12px]">{resError}</p>}

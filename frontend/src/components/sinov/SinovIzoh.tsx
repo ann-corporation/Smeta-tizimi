@@ -8,7 +8,7 @@ export function SinovIzoh({ className = '' }: { className?: string }) {
   const tg = REKVIZIT.aloqa.telegram ? `@${REKVIZIT.aloqa.telegram}` : REKVIZIT.aloqa.email ?? '';
   const h = adminHavola();
   // Belgi raqam: o'zbek kirill o'girmasi harflarni o'zgartiradi, boshqaruv belgisini emas.
-  const bolak = t("Sinov rejimida: {n} bepul token; qo'shimcha token — administrator orqali qo'lda (Telegram: {tg})", { n: sonFormat(BONUS_TOKEN), tg: '\u0001' }).split('\u0001');
+  const bolak = t("Sinov rejimida: telefon raqamingiz tasdiqlangach {n} bepul token; qo'shimcha tokenni administrator qo'lda beradi (Telegram: {tg})", { n: sonFormat(BONUS_TOKEN), tg: '\u0001' }).split('\u0001');
   return <p className={className} data-testid="sinov-izoh">
     {bolak.map((b, i) => <span key={i}>{b}{i < bolak.length - 1 && (h ? <a className="underline" href={h} target="_blank" rel="noopener">{tg}</a> : <b>{tg || '—'}</b>)}</span>)}
   </p>;

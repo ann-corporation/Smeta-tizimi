@@ -26,5 +26,8 @@
   "dan {n} token": { "ru": "от {n} токенов", "en": "from {n} tokens" },
   "Namunani ko‘rish": { "ru": "Открыть образец", "en": "Open sample" },
   "Namuna — o‘chirish": { "ru": "Образец — удалить", "en": "Sample — delete" },
-  "Menyuni soddalashtirish (asosiy oqim)": { "ru": "Упростить меню (основной поток)", "en": "Simplify the menu (core flow)" }
+  "Menyuni soddalashtirish (asosiy oqim)": { "ru": "Упростить меню (основной поток)", "en": "Simplify the menu (core flow)" },
+  "Namuna": { "ru": "Образец", "en": "Sample" },
+  "Namuna obyekt jamiga kirmaydi.": { "ru": "Образец в итоги не входит.", "en": "The sample site is not included in totals." },
+  "Bu namuna obyektning F-2 si: ko‘rish va tahrirlash mumkin, lekin yuborilmaydi va tasdiqlanmaydi. Haqiqiy F-2 uchun o‘z smetangizni yuklang.": { "ru": "Это Ф-2 образца: его можно смотреть и править, но нельзя отправить или утвердить. Для настоящей Ф-2 загрузите свою смету.", "en": "This is the sample site’s F-2: you can view and edit it, but not submit or approve it. Upload your own estimate for a real F-2." }
 }

@@ -207,9 +207,9 @@
     "ru": "Откройте бота в Telegram, сверьте контрольное число и нажмите «Отправить мой номер»:",
     "en": "Open the bot in Telegram, compare the match number and tap “Share my number”:"
   },
-  "Xush kelibsiz! Hisobingiz tayyor. {n} token olish uchun telefonni tasdiqlang — «Bugun» sahifasida.": {
-    "ru": "Добро пожаловать! Аккаунт готов. Чтобы получить {n} токенов, подтвердите телефон на странице «Сегодня».",
-    "en": "Welcome! Your account is ready. Verify your phone on the “Today” page to get {n} tokens."
+  "Xush kelibsiz! Hisobingiz tayyor. {n} token olish uchun telefonni tasdiqlang: karta bosh sahifada.": {
+    "ru": "Добро пожаловать! Аккаунт готов. Чтобы получить {n} токенов, подтвердите телефон: карточка на главной.",
+    "en": "Welcome! Your account is ready. Verify your phone to get {n} tokens: the card is on the home page."
   },
   "Xush kelibsiz! Hisobingiz tayyor. Birinchi obyektingizni oching.": {
     "ru": "Добро пожаловать! Аккаунт готов. Создайте свой первый объект.",

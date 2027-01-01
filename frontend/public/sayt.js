@@ -49,7 +49,7 @@
     var fmt = function (n) { return new Intl.NumberFormat('ru-RU').format(n); };
     var som = til === 'ru' ? 'сум' : "so'm"; var tok = til === 'ru' ? 'токенов' : 'token';
     fetch('/api/narx-ochiq', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || j.ok !== true || j.placeholder !== false || !Array.isArray(j.paketlar) || !j.paketlar.length || !jadval) return; // tez orada xabari qoladi
+      if (!j || j.ok !== true || j.placeholder !== false || !Array.isArray(j.paketlar) || !j.paketlar.length || !jadval) return; // bosh sahifaga havola qoladi
       jadval.innerHTML = '';
       j.paketlar.forEach(function (p) {
         var li = document.createElement('li');
@@ -58,7 +58,7 @@
         li.appendChild(b); li.appendChild(s); jadval.appendChild(li);
       });
       jadval.hidden = false; if (soon) soon.hidden = true;
-    }).catch(function () { /* tarmoq xatosi: "tez orada" xabari qoladi, raqam ko'rsatilmaydi */ });
+    }).catch(function () { /* tarmoq xatosi: bosh sahifaga havola qoladi, raqam ko'rsatilmaydi */ });
   }
   narx();
   fetch('/kompaniya-rekvizit.json', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { if (c && typeof c === 'object') qoy(c); }).catch(function () { /* statik qiymatlar qoladi */ });

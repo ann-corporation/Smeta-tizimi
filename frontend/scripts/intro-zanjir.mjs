@@ -18,6 +18,7 @@ export const TAQIQ_MANBA = [/^src\/(admin|test02|boss|erp)\//, /^src\/umumiy\/ui
 /** Shared chunk nomlari: ma'lumot qatlami (supabase, hisob yadrosi) intro'ga tushmasligi kerak. */
 export const TAQIQ_NOM = ['supabase', 'hisob-yadro'];
 const APP_KALIT = 'src/App.tsx';
+const KIRISH_KALIT = 'src/kirish/KirishSahifa.tsx';
 
 /** @param {Record<string, any>} manifest Vite manifest.json */
 export function introZanjir(manifest) {
@@ -27,6 +28,7 @@ export function introZanjir(manifest) {
   const yur = (k) => { if (!k || korildi.has(k) || !manifest[k]) return; korildi.add(k); for (const i of manifest[k].imports ?? []) yur(i); };
   yur(kirish);
   yur(APP_KALIT); // main.tsx: `import('./App.tsx')` — doim yuklanadi
+  yur(KIRISH_KALIT); // `/` da main.tsx uni App bilan birga yuklaydi (kirish-yuklagich)
   const chunklar = [...korildi];
   const taqiqli = chunklar.filter((k) => TAQIQ_MANBA.some((r) => r.test(k)) || TAQIQ_NOM.includes(manifest[k].name));
   return { chunklar, taqiqli };

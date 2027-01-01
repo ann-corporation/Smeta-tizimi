@@ -1,0 +1,9 @@
+{
+  "Bajarilgan hajmlarni yozing, qoralama bepul. Fakt kiritilgan bo‘lsa, hajm o‘zi olinadi": { "ru": "Введите выполненные объёмы, черновик бесплатный. Если факт внесён, объёмы подставятся сами", "en": "Enter the completed quantities; the draft is free. If progress is recorded, quantities fill in by themselves" },
+  "Bepul tokenlar shundan keyin tushadi: F-2 ni Excelda olish uchun kerak": { "ru": "После этого придут бесплатные токены: они нужны, чтобы скачать Ф-2 в Excel", "en": "Your free tokens arrive after this: you need them to download the F-2 in Excel" },
+  "Smetangiz hozir yoningizda emasmi? Tayyor namunada F-2 qanday chiqishini ko‘ring.": { "ru": "Сметы сейчас нет под рукой? Посмотрите на готовом примере, как получается Ф-2.", "en": "No estimate at hand? See how an F-2 comes out on a ready sample." },
+  "Namuna F-2 ni ko‘rish": { "ru": "Посмотреть пример Ф-2", "en": "See a sample F-2" },
+  "Hisobingizda {n} token: 43 qatorli F-2 dan taxminan {m} tasini Excelda olishga yetadi.": { "ru": "На счету {n} токенов: хватит примерно на {m} акта Ф-2 по 43 строки в Excel.", "en": "You have {n} tokens: enough to download about {m} F-2 acts of 43 lines each in Excel." },
+  "Fakt yo‘q: hajmni F-2 da qo‘lda yozasiz": { "ru": "Факта нет: объём вводите вручную в Ф-2", "en": "No progress yet: enter quantities by hand in the F-2" },
+  "QQS yo‘q bo‘lsa 0": { "ru": "без НДС — 0", "en": "no VAT: 0" }
+}

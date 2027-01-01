@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, FolderKanban, FileSignature, ChevronRight, Search, Settings, Upload, Edit3, Archive, Share2 } from 'lucide-react';
 import type { T2Obyekt } from '../../api/supabase';
@@ -19,11 +19,15 @@ import { QiymatUchlik, SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { useRahbarPanel } from '../../api/t2-rahbar-panel';
 import { paketUchligi, type SummaPaket } from '../../lib/summa-paket';
 import { paketlarJami } from '../../lib/summa-tafsilot';
-import { KatTaqsimot, LoyihaStack, ProgressQadam, type StackQator } from './ObyektGrafik';
+import { haqiqiyObyektlar, namunami, namunasizIdlar } from '../../lib/namuna';
+import { KatTaqsimot, ProgressQadam } from './ObyektProgress';
+import type { StackQator } from './ObyektGrafik';
 import { LoyihasizObyektlar } from './LoyihasizObyektlar';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
+/* Grafik (recharts, ~100 KB gzip) faqat chiziladigan ma'lumot bo'lganda yuklanadi — obyekti yo'q yangi odamga umuman kelmaydi. */
+const LoyihaStack = lazy(() => import('./ObyektGrafik').then((m) => ({ default: m.LoyihaStack })));
 const financialLabels: Record<FinancialMetric, string> = { smeta: 'Smeta', fakt: 'Fakt', f2: 'Tasdiqlangan F2', ostatka: 'Ostatka' };
 const technicalMetrics = ['razdel', 'ish', 'resurs', 'narxsiz', 'qator_soni'] as const;
 const contractBasis = 'Shartnoma summalari — bog‘langan obyektlarning to‘liq ko‘rsatkichlari; aktlar shartnomalar bo‘yicha taqsimlanmagan. Umumiy obyekt har shartnoma qatorida ko‘rinadi, loyiha va kompaniya jamida bir marta hisoblanadi.';
@@ -125,9 +129,12 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   }
   const projectName = project?.nom ?? t('Loyihaga biriktirilmagan');
   const projectIds = projectId !== undefined ? projectObjects(line, projectId) : line.obyektlar.map(o => o.id);
-  const ids = contractRaw === 'biriktirilmagan' ? unassignedObjects(line, projectId ?? null) : contract ? contractObjects(line, contract.id) : projectIds;
+  const scopeIds = contractRaw === 'biriktirilmagan' ? unassignedObjects(line, projectId ?? null) : contract ? contractObjects(line, contract.id) : projectIds;
+  /* Namuna obyekt kartasi ko'rinadi, lekin hech bir jami va sanoqqa kirmaydi. */
+  const jamIds = (x: number[]) => namunasizIdlar(x, objects);
+  const ids = jamIds(scopeIds);
   const contracts = line.shartnomalar.filter(s => s.loyiha_id === projectId);
-  const idSet = new Set(ids);
+  const idSet = new Set(scopeIds);
   const objectList = objects.filter(o => idSet.has(o.id) && matches(o.nom));
   const amount = (objectIds: number[], metric: FinancialMetric, sid?: number, kartada = false) => {
     // Kartada (KPI) barcha 3 qiymat bir xil CHAP tekislanadi; jadval katagida o'ng (raqam ustuni).
@@ -160,8 +167,8 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
     return <><Value value={agg} money /><SummaYorliq tur="ustamasiz" /></>;
   };
   const stackQatorlar: StackQator[] = projectId === undefined && !contractRaw
-    ? line.loyihalar.map(p => ({ kalit: `p${p.id}`, nom: p.nom, fin: financials.sum(projectObjects(line, p.id)) }))
-    : projectId !== undefined && !contractRaw ? contracts.map(s => ({ kalit: `s${s.id}`, nom: `№ ${raqamTozala(s.raqam)} · ${s.nom ?? ''}`, fin: financials.sum(contractObjects(line, s.id)) })) : [];
+    ? line.loyihalar.map(p => ({ kalit: `p${p.id}`, nom: p.nom, fin: financials.sum(jamIds(projectObjects(line, p.id))) }))
+    : projectId !== undefined && !contractRaw ? contracts.map(s => ({ kalit: `s${s.id}`, nom: `№ ${raqamTozala(s.raqam)} · ${s.nom ?? ''}`, fin: financials.sum(jamIds(contractObjects(line, s.id))) })) : [];
   const technicalDetails = (objectIds: number[], name: string) => {
     const counts = summarize(objectIds);
     const financial = financials.sum(objectIds);
@@ -181,16 +188,18 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {t('Qo‘shimcha shartnoma. O‘z summasi (QQS siz):')} {s.summa_bez_nds == null ? t('Noma’lum') : <FmtN val={s.summa_bez_nds} kasr={0} />}. {t('Smeta, fakt, F2 va ostatka — butun obyektniki, bu shartnomaniki emas.')}
     </span>;
   };
-  const row = (key: string, name: string, objectIds: number[], action: () => void, icon: ReactNode, yol: string, subtitle?: string, sid?: number, izoh?: ReactNode) => {
+  const row = (key: string, name: string, groupIds: number[], action: () => void, icon: ReactNode, yol: string, subtitle?: string, sid?: number, izoh?: ReactNode) => {
+    const objectIds = jamIds(groupIds);
+    const namunaIzoh = objectIds.length < groupIds.length ? <span className="mt-0.5 block text-[12px] text-text-mute">{t('Namuna obyekt jamiga kirmaydi.')}</span> : null;
     const bandlar = () => [{ nom: t('Ochish'), belgi: <ChevronRight size={16} />, bos: action }, ...havolaBandlari(yol), nusxaBandi(t('Nomni nusxalash'), name)];
     return <tr key={key} ref={rootView ? track(key, objectIds) : undefined} {...bog(bandlar, { nom: name, yol })}>
-      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{izoh}{financials.state(objectIds) === 'ready' && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
+      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{izoh}{namunaIzoh}{objectIds.length > 0 && financials.state(objectIds) === 'ready' && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
       {FINANCIAL_METRICS.map(metric => <td key={metric} className="p-3 text-right" title={sid != null ? t(contractBasis) : undefined}>{amount(objectIds,metric,sid)}</td>)}
     </tr>;
   };
   const scopeFin = financials.sum(ids);
   /* Egasi qoidasi: loyihasiz obyekt yashirilmaydi — har ko'rinishda alohida guruh va «Loyihaga biriktirish». */
-  const loyihasizlar = objects.filter(o => o.loyiha_id == null && matches(o.nom));
+  const loyihasizlar = haqiqiyObyektlar(objects).filter(o => o.loyiha_id == null && matches(o.nom));
   return <section className="space-y-4" aria-label={t('Loyiha va obyektlar navigatori')}>
     <LoyihasizObyektlar companyId={companyId} obyektlar={loyihasizlar} loyihalar={line.loyihalar} boshlangichLoyihaId={project?.id ?? null}
       onOpen={id => { const o = objects.find(x => x.id === id); if (o) onOpen(o); }} onChanged={onChanged} />
@@ -203,6 +212,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {contractRaw ? t('Shu tanlovdagi obyektlar jami ({n} obyekt)', { n: new Set(ids).size })
         : projectId !== undefined ? t('Loyiha jami ({n} obyekt)', { n: new Set(ids).size })
           : t('Barcha loyihalar jami ({n} obyekt)', { n: new Set(ids).size })}
+      {ids.length < scopeIds.length && <span className="ml-1 font-normal">{t('Namuna obyekt jamiga kirmaydi.')}</span>}
     </p>
     {contract && qoshimchaIzoh(contract)}
     <div aria-label={t('Moliyaviy ko‘rsatkichlar')} className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
@@ -216,7 +226,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <span className="inline-flex items-center gap-1.5"><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--info)' }} />{t('fakt (F2 siz)')}</span>
       </div>
     </div>}
-    {!financials.loading && !financials.failed && financials.state(ids) === 'ready' && stackQatorlar.length > 0 && <LoyihaStack qatorlar={stackQatorlar} />}
+    {!financials.loading && !financials.failed && financials.state(ids) === 'ready' && stackQatorlar.length > 0 && <Suspense fallback={<div className="fz-panel" aria-busy="true" style={{ minHeight: Math.max(120, Math.min(12, stackQatorlar.length) * 34 + 36) + 70 }} />}><LoyihaStack qatorlar={stackQatorlar} /></Suspense>}
     <p className="text-[11px] text-text-dim">{t('Smeta, Fakt va F2: katta raqam — QQS bilan; ostida ustamali (QQS siz) va to‘g‘ri xarajat (▸ kesim va hisob — tarkibi). Ostatka ham shu uch darajada (smeta narxidagi musbat qolgan hajm, bir xil nakrutka/QQS yadrosi). Fakt/F2/Ostatka server paketi o‘qilmasa — ustamasiz yorlig‘i bilan ko‘rsatiladi.')}</p>
     {technicalDetails(ids, projectId === undefined ? t('Barcha loyihalar') : contract?.nom ?? projectName)}
     {financials.failed && <p role="status" className="fz-note fz-note--warn">{t('Moliyaviy ko‘rsatkichlar o‘qilmadi.')}<button type="button" className="fz-btn fz-btn--sm ml-2" onClick={financials.retry}>{t('Qayta urinish')}</button></p>}
@@ -257,6 +267,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <div className="flex items-start gap-2">
           <Building2 size={19} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <button className="min-w-0 flex-1 break-words text-left text-[15px] font-semibold hover:underline" style={{ fontFamily: 'var(--font-display)' }} onClick={() => onOpen(o,contract?.id)}>{o.nom}</button>
+          {namunami(o) && <span className="fz-stamp">{t('Namuna')}</span>}
           {financials.state([o.id]) === 'ready' && <span className={`fz-stamp ${muhr.ton ? `fz-stamp--${muhr.ton}` : ''}`}>{t(muhr.soz)}</span>}
         </div>
         {financials.state([o.id]) === 'ready' && <ProgressQadam fin={fin} />}
