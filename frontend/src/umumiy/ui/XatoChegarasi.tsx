@@ -2,6 +2,7 @@ import { Component, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { t } from '../../i18n/til';
+import { xatoYubor } from '../../_shared/kuzatuv';
 import { SahifaYuklanmoqda } from './SahifaYuklanmoqda';
 
 /**
@@ -41,6 +42,7 @@ export class XatoChegarasi extends Component<Props, Holat> {
   componentDidCatch(xato: Error, info: ErrorInfo) {
     /* Xom texnik tafsilot FAQAT konsolga — ekranga chiqmaydi. */
     console.error(`[XatoChegarasi${this.props.nom ? `:${this.props.nom}` : ''}]`, xato, info.componentStack);
+    xatoYubor('XatoChegarasi' + (this.props.nom ? ':' + this.props.nom : ''), xato?.message || String(xato));
   }
 
   private qaytaUrin = () => this.setState({ xato: null });

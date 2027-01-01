@@ -40,11 +40,21 @@ export function ZanjirTugunKorinish({ n }: { n: ZanjirTugun }) {
         {n.yuqori && <BoginQator b={n.yuqori} yon="yuqori" birlik={birlik} />}
         {!n.yuqori && n.ildiz && <li data-testid="zanjir-ildiz">{t('Siz — bosh pudratchi (o‘z smetangiz)')}</li>}
         {!n.yuqori && n.yuqori_yopiq && <li data-testid="zanjir-yopiq" style={{ color: 'var(--warn)' }}>{t('Yuqori bo‘g‘in yopiq: ruxsat bekor qilingan yoki zanjir uzilgan')}</li>}
-        <li style={{ fontWeight: 700 }}>{t('Siz: {d}-daraja', { d: n.men_daraja })}</li>
+        <li style={{ fontWeight: 700 }}>{n.men_daraja == null ? t('Siz') : t('Siz: {d}-daraja', { d: n.men_daraja })}</li>
         {n.pastki.map((b) => <BoginQator key={b.topshiriq_id} b={b} yon="past" birlik={birlik} />)}
       </ol>
       {h.berilgan != null && (
         <div data-testid="zanjir-ozimda">{t('Sizga berilgan {a} = pastga {b} + o‘zingizda {c}', { a: hajmMatn(h.berilgan), b: hajmMatn(h.pastga), c: hajmMatn(h.ozimda) })}</div>
+      )}
+      {h.oz_fakt != null && (
+        <div data-testid="zanjir-tayyor" style={{ color: Number(h.yuborishga_tayyor) < 0 ? 'var(--warn)' : undefined }}>
+          {t('O‘z faktingiz: {h}', { h: hajmMatn(h.oz_fakt) })}
+          {h.yuqoriga_kutilmoqda != null && <>{' · '}{t('Yuqorida ko‘rib chiqilmoqda: {h}', { h: hajmMatn(h.yuqoriga_kutilmoqda) })}</>}
+          {' · '}<strong>{h.yuqoriga_manba === 'f2'
+            ? t('F-2 ga hali kirmagan: {h}', { h: h.yuborishga_tayyor == null ? t('noma‘lum') : hajmMatn(h.yuborishga_tayyor) })
+            : t('Yuqoriga yuborishga tayyor: {h}', { h: h.yuborishga_tayyor == null ? t('noma‘lum') : hajmMatn(h.yuborishga_tayyor) })}</strong>
+          {Number(h.yuborishga_tayyor) < 0 && <div style={{ fontSize: 12 }}>{t('Yuqoriga bajarilganidan ko‘p hajm o‘tgan: faktni tekshiring.')}</div>}
+        </div>
       )}
       <div data-testid="zanjir-farq" data-holat={fh} style={{ color: fh === 'teng' ? 'var(--text-mute)' : 'var(--warn)' }}>
         {h.yuqoriga_manba === 'f2'

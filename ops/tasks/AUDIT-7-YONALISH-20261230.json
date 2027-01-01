@@ -1,0 +1,32 @@
+{
+  "id": "AUDIT-7-YONALISH-20261230",
+  "title": "QURAI to'liq audit (7 yo'nalish) va eng muhim topilmalar tuzatishi",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/affectionate-dirac-0f981p",
+  "base_sha": "f4f368b1271605fe26dd0b9792ecd040233c6549",
+  "status": "in_review",
+  "owns": [
+    "frontend/functions/_middleware.ts",
+    "frontend/functions/_shared/bot-himoya.ts",
+    "frontend/functions/_shared/ai.ts",
+    "frontend/functions/_shared/agent-hisob.ts",
+    "frontend/functions/api/arxiv-tick.ts",
+    "frontend/functions/api/kamchilik-triage.ts",
+    "frontend/functions/api/xato.ts",
+    "frontend/src/_shared/kuzatuv.ts",
+    "frontend/src/lib/moliya/qaytarim-ishora.qoriqchi.test.ts",
+    "supabase/migrations/20270303100000_t2_audit_tuzatish_v1.sql",
+    "supabase/tests/audit-tuzatish-pglite.mjs",
+    "tools/ci/sql-hammasi.mjs",
+    ".github/workflows/sql-hammasi.yml",
+    "docs/audit/AUDIT_2026-12-30.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "docs/governance/CONSTITUTION.md",
+    "docs/audit/AUDIT_2026-12-30.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Prod bazaga faqat o'qish (katalog/statistika). 20270303100000 migratsiyasi QO'LLANMAGAN - egasi qo'llaydi. Boshqa sessiyalar hududiga (Smeta Studio, yangi mijoz/narx, Windows/Android, logistika, Telegram/loyihachi/Holat) tegilmadi - topilmalar hujjatda."
+}

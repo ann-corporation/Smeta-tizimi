@@ -25,7 +25,8 @@ import { onRequestPost as fotoDalilPost } from '../api/foto-dalil';
 
 export type BotJavob = { matn: string; markup?: Record<string, unknown>; /** Xabar bilan bog'liq obyekt (menyu tugmasini shunga o'rnatish uchun). */ obyektId?: number;
   /** Matnda ko'rinmaydigan belgilar (tasdiq tokeni): text_link entity — xom `#OB:…` matnda chiqmaydi. */ entities?: Record<string, unknown>[];
-  /** Yuborilgach chat holatiga yoziladi: keyingi oddiy xabar shu amalni yakunlaydi (telegram-holat.ts). */ kutish?: Kutilgan };
+  /** Yuborilgach chat holatiga yoziladi: keyingi oddiy xabar shu amalni yakunlaydi (telegram-holat.ts). */ kutish?: Kutilgan;
+  /** Buyruqsiz yozilgan savolga AI javobi QURAI belgisisiz ketadi (sifat.test.ts matnni aynan qotirgan; o'zgartirish — egasi ruxsati bilan). */ belgisiz?: boolean };
 type BotEnv = TgEnv & Record<string, unknown>;
 
 /* ───────── yengil limit (bitta isolate ichida; asosiy limit — bazada t2_telegram_update_qabul_v1, 20/daq) ───────── */

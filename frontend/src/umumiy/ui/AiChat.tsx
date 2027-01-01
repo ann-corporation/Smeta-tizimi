@@ -41,6 +41,7 @@ import { nazoratSavollari } from '../../lib/jarvis/nazorat/savollar';
 import { sahifaKontekstOl, sahifaTakliflari } from '../../lib/jarvis/sahifa-kontekst';
 import { useJoriySahifaKonteksti } from '../../lib/jarvis/useSahifaKontekst';
 import { SahifaKontekstQatori } from './SahifaKontekstQatori';
+import { javobKasbNomi } from '../../lib/loyihachi/partiya-kasbi';
 
 type Xabar = { id: string; rol: 'user' | 'ai'; matn: string; yakun?: KasbYakun; qadamlar?: Qadam[]; jonli?: boolean; xato?: boolean; sahifalar?: SahifaIshora[]; yordam?: boolean;
   /** Yagona yordamchi (Jarvis) javobi: navigatsiya/o‘qish/taklif kartasi. */
@@ -999,7 +1000,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
             </div>
             <div className={`max-w-[85%] text-sm ${m.rol === 'user' ? 'rounded-[var(--radius-md)] rounded-tr-none bg-accent px-4 py-2 text-[var(--on-accent)]' : `fz-panel gap-1.5 rounded-tl-none px-3.5 py-2.5 text-text ${m.xato ? 'border-danger/50' : ''}`}`} data-testid={m.rol === 'ai' ? 'ai-javob-karta' : undefined}>
               {m.rol === 'ai' && !m.jonli && <div className="flex items-center gap-1.5">
-                <span className="fz-panel__h">{m.yordam ? t('Tizim yordamchisi javobi') : m.jarvis ? 'Jarvis' : m.yakun?.kasb?.nom ?? t('AI javobi')}</span>
+                <span className="fz-panel__h">{m.yordam ? t('Tizim yordamchisi javobi') : m.jarvis ? 'Jarvis' : javobKasbNomi(m.yakun?.kasb, kasb) ?? t('AI javobi')}</span>
                 {m.xato && <span className="fz-stamp fz-stamp--danger ml-auto">{t('Xato')}</span>}
                 {!m.xato && m.yakun?.rad && <span className="fz-stamp fz-stamp--warn ml-auto">{t('Doiradan tashqari')}</span>}
               </div>}

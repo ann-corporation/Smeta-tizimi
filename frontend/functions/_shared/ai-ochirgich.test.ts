@@ -125,3 +125,26 @@ describe('ovoz yo‘li: keshlangan alohida tekshiruv (sarf_tekshir dan o‘tmayd
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe('provayder hisobi muammosi (audit 2026-12-30)', () => {
+  it('401/402/403: «qayta urinib ko‘ring» emas, administratorga yo‘naltiradi; belgi qo‘yiladi', async () => {
+    const { AiGatewayError, aiHisobMuammosi, aiPublicError } = await import('./ai');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const st of [401, 402, 403]) {
+      const e = new AiGatewayError('provider_unavailable', 'x', st);
+      expect(aiHisobMuammosi(e)).toBe(true);
+      expect(aiPublicError(e).message).toMatch(/administrator/);
+      expect(aiPublicError(e).message).not.toMatch(/Keyinroq/);
+      expect(aiXatoMalumoti(e)).toMatchObject({ status: 502, body: { code: 'provider_unavailable', provayder_hisob: true } });
+    }
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+  it('429/500: avvalgidek vaqtinchalik xabar', async () => {
+    const { AiGatewayError, aiHisobMuammosi, aiPublicError } = await import('./ai');
+    const e = new AiGatewayError('provider_unavailable', 'x', 429);
+    expect(aiHisobMuammosi(e)).toBe(false);
+    expect(aiPublicError(e).message).toMatch(/Keyinroq/);
+    expect(aiXatoMalumoti(e).body).not.toHaveProperty('provayder_hisob');
+  });
+});
