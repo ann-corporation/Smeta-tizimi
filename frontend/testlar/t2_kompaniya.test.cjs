@@ -231,7 +231,10 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_aosr_ijro_nuqta_yoz_v1', 't2_aosr_ijro_ppr_yoz_v1', 't2_shartnoma_pretenziya_saqla_v1', 't2_shartnoma_pretenziya_holat_v1', 't2_shartnoma_pretenziya_dalil_v1',
                       't2_shartnoma_pretenziya_summa_v1', 't2_shartnoma_tolov_param_v1', 't2_shartnoma_tolov_qabul_yoz_v1', 't2_tr_tamir_yoz_v1',
                       /* 2027-01-01 (egasi tasdiqladi, #1362): korrektirovka paketi (smeta.write); asl smeta o'zgarmaydi. */
-                      't2_korrektirovka_yoz_v1'].sort();
+                      't2_korrektirovka_yoz_v1',
+                      /* 2027-01-01 (egasi 15:51 da rozi bo'ldi, 5-to'plam): geodezist hajmi, uning holati va cho'kish (#1371);
+                         mashina ishini obyekt xarajatiga yozish va shina hisobi (#1364). */
+                      't2_aosr_ijro_hajm_yoz_v1', 't2_aosr_ijro_hajm_holat_v1', 't2_aosr_ijro_chokish_yoz_v1', 't2_tr_mashina_xarajat_v1', 't2_tr_shina_yoz_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));
