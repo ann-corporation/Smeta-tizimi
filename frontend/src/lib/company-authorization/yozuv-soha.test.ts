@@ -18,7 +18,7 @@ describe('document.write ning o‘zi shartnoma, AOSR va omborga yetmaydi', () =>
     expect(otganlar('aosr_yoz_v2')).toEqual(['admin', 'bosh_muhandis', 'boss', 'prorab', 'pto']);
     expect(otganlar('sklad_berdim_v1')).toEqual(['admin', 'boss', 'omborchi', 'prorab', 'pto']);
     expect(otganlar('sklad_kirim_import_v1')).toEqual(['admin', 'boss', 'prorab', 'pto']);
-    expect(otganlar('sklad_kirish_nazorat_yoz_v1')).toEqual(['admin', 'bosh_muhandis', 'boss', 'laborant', 'mehnat_muhofaza', 'prorab', 'pto']);
+    expect(otganlar('sklad_kirish_nazorat_yoz_v1')).toEqual(['admin', 'bosh_muhandis', 'boss', 'inspektor', 'laborant', 'mehnat_muhofaza', 'prorab', 'pto', 'sifat']); // inspektor, sifat: quality.decide (#1358)
   });
   it.each(['geodezist', 'smetachi'])('%s hech bir sohaga document.write bilan kira olmaydi', (rol) => {
     for (const [amal, soha] of Object.entries(BUYRUQ_SOHASI)) if (soha !== 'savdo') expect([amal, otadi(rol, amal)]).toEqual([amal, false]);

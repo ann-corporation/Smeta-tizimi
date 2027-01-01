@@ -3,7 +3,7 @@
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
 
 /** To'plamni yig'a oladigan rollar: K ning idora rollari va o'z obyektidagi prorab. */
-const YIGADI = ['admin', 'boss', 'bugalter', 'buyurtmachi', 'kuzatuvchi', 'prorab', 'pto', 'pudratchi', 'rahbar'];
+const YIGADI = ['admin', 'bosh_muhandis', 'boss', 'bugalter', 'buyurtmachi', 'kuzatuvchi', 'prorab', 'pto', 'pudratchi', 'rahbar', 'smetachi'];
 
 await rolSinovi("topshirish to'plami", async ({ S, kim, teng, rost, taqiq, one, rpc, uuid }) => {
   const o = S.o;
