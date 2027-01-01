@@ -1,0 +1,22 @@
+{
+  "id": "TEZ-XABAR-20270101",
+  "title": "Telegram xabarlari 4-10 soat emas, bir necha daqiqada yetadi (#1363 dan alohida chiqariladigan qism)",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r13-tez-xabar",
+  "base_sha": "b7a653419",
+  "status": "review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270304160100_t2_bildirishnoma_tez_yetkazish_v1.sql",
+    "supabase/migrations/20270304160100_t2_bildirishnoma_tez_yetkazish_v1.rollback.sql",
+    "supabase/migrations/20270304160100_t2_bildirishnoma_tez_yetkazish_v1.acceptance.sql",
+    "supabase/tests/bildirishnoma-tez-yetkazish-pglite.mjs"
+  ],
+  "note": "Migratsiya faylda, qo'llanmagan. Chiqarish egasining ruxsati bilan."
+}
