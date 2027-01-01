@@ -366,5 +366,57 @@
  "Brauzerni yopsangiz ham davom etadi.": {
   "ru": "Продолжится, даже если закрыть браузер.",
   "en": "It continues even if you close the browser."
+ },
+ "Faylda {n} ta katakda bitta aniq son yo‘q. Avval ularga javob bering.": {
+  "ru": "В файле {n} ячеек без одного точного числа. Сначала ответьте по ним.",
+  "en": "{n} cells in the file do not hold one exact number. Answer them first."
+ },
+ "Sonlar qabul qilindi, akt qayta o‘qildi.": {
+  "ru": "Числа приняты, акт прочитан заново.",
+  "en": "Numbers accepted, the act was read again."
+ },
+ "Noaniq sonlar": {
+  "ru": "Неоднозначные числа",
+  "en": "Unclear numbers"
+ },
+ "{n} ta katakda bitta aniq son yo‘q. Qaysi son to‘g‘ri ekanini hujjatdan qarab ayting.": {
+  "ru": "В {n} ячейках нет одного точного числа. Укажите верное число по документу.",
+  "en": "{n} cells do not hold one exact number. Check the document and give the right number."
+ },
+ "{nom}: {son}": {
+  "ru": "{nom}: {son}",
+  "en": "{nom}: {son}"
+ },
+ "boshqa son": {
+  "ru": "другое число",
+  "en": "other number"
+ },
+ "Boshqa son: {nom}": {
+  "ru": "Другое число: {nom}",
+  "en": "Other number: {nom}"
+ },
+ "Son yo‘q": {
+  "ru": "Числа нет",
+  "en": "No number"
+ },
+ "Son yo‘q: {nom}": {
+  "ru": "Числа нет: {nom}",
+  "en": "No number: {nom}"
+ },
+ "Yana {n} ta javob kerak": {
+  "ru": "Нужно ещё ответов: {n}",
+  "en": "{n} more answers needed"
+ },
+ "Sonlarni qabul qilish": {
+  "ru": "Принять числа",
+  "en": "Accept the numbers"
+ },
+ "{n} ta katakda bitta aniq son yo‘q («120 / 150» kabi). Ular olinmadi: Excel’da to‘g‘ri sonni qoldirib, faylni qayta yuklang.": {
+  "ru": "В {n} ячейках нет одного точного числа (например, «120 / 150»). Они не взяты: оставьте в Excel верное число и загрузите файл снова.",
+  "en": "{n} cells do not hold one exact number (such as “120 / 150”). They were not taken: keep the right number in Excel and upload the file again."
+ },
+ "{varaq}, {qator}-qator: {izoh}": {
+  "ru": "{varaq}, строка {qator}: {izoh}",
+  "en": "{varaq}, row {qator}: {izoh}"
  }
 }

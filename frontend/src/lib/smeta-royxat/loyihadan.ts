@@ -8,7 +8,8 @@ import { t } from '../../i18n/til';
 import { qatorlarYig, type JQator, type MatnBo } from '../loyiha-smeta/jadval';
 import { satrdanOqi } from '../loyiha-smeta/satr';
 import { revizyaTop, shtampBelgisi } from '../loyiha-smeta/tahlil';
-import { birlikKatagimi, hajmOqi } from './oqish-katak';
+import type { MaxsusJadval } from './loyiha-jadval';
+import { birlikKatagimi, hajmOqi, soz, toza } from './oqish-katak';
 import { ustunTuri } from './oqish-ustun';
 import { oxshashsiz, type OtkazilganSatr, type RoyxatIshi, type RoyxatNatija } from './turlar';
 
@@ -50,14 +51,34 @@ const PROYOM_ISHI: Record<Proyom, string> = { vitraj: 'Монтаж витраж
 const USKUNA_VARAQ = /^(?:ЭО|ЭМ|ЭС|ВК|ОВ|ТХ|СС|ПБ|ТС|АУПТ)-/u;
 const metrmi = (b: string) => /^(?:п\.?\s?м|м\.?\s?п\.?|пог\.?\s?м|м)\.?$/iu.test(b.trim());
 
+/**
+ * Sarlavhasi loyiha spetsifikatsiyasinikimi: 'uskuna' — jihoz va materiallar (ГОСТ 21.110: zavod, tur va marka ustunlari), 'element' — «Поз. | Обозначение | Наименование | Кол. | Масса ед.».
+ * Ishlar ro'yxatida bunday ustunlar bo'lmaydi: ularning qatorlari ish emas, buyum nomi.
+ */
+export function spesTuri(sarlavha: string): 'uskuna' | 'element' | null {
+  const s = soz(sarlavha);
+  if (/работ|(?<!\p{L})ish(?:lar)?(?!\p{L})|(?<!\p{L})иш(?:лар)?(?!\p{L})/u.test(s) || !/наименован/u.test(s) || !/(?<!\p{L})кол/u.test(s)) return null;
+  if (/завод|изготовител|поставщик/u.test(s) && /тип|марка|обозначен|код/u.test(s)) return 'uskuna';
+  return /обозначен/u.test(s) || (/(?:марка|поз)\p{L}*/u.test(s) && /масса/u.test(s)) || /про[её]м/u.test(s) ? 'element' : null;
+}
+
+/** Spetsifikatsiya qatorlari -> ishlar; armatura temir-beton normasining resursi, alohida ko'rsatiladi. */
+export function spesdanIshlar(ishlar: readonly RoyxatIshi[], varaq: string): { ishlar: RoyxatIshi[]; resurs: OtkazilganSatr[] } {
+  const r = ishlar.filter(i => !AMAL.test(i.nom) && ARMATURA.test(i.nom));
+  // «Поз. ОК-1» nomning boshida turibdi, o'lcham yozuvi esa maydonga ishlatildi: ikkalasi ham alohida savol emas.
+  const izohsiz = (i: RoyxatIshi): RoyxatIshi => { const { hajmIzohlari: h, ...y } = i, o = proyomOlchami(i.nom) ? null : proyomOlchami(i.izoh ?? ''), q = h?.filter(x => { const m = toza(x.replace(/^[^:]{1,12}:\s*/u, '')); return !(m && i.nom.startsWith(m)) && !(o && /\*/.test(i.hajm ?? '') && m.replace(/\(\s*h\s*\)/iu, '').trim() === o.yozuv.replace(/\(\s*h\s*\)/iu, '').trim()); }); return q?.length ? { ...y, hajmIzohlari: q } : y; };
+  return { ishlar: ishlar.filter(i => !r.includes(i)).map(i => izohsiz(elementdanIsh(i, varaq))), resurs: r.map(i => ({ matn: `${i.nom} — ${i.hajm ?? '?'} ${i.birlik ?? ''}`.trim(), sabab: 'RESURS', manba: i.manba })) };
+}
+
 /** Chizma elementini ishga aylantiradi; nomi tayyor ish bo'lsa o'zgarmaydi. */
 function elementdanIsh(i: RoyxatIshi, varaq: string): RoyxatIshi {
+  if (i.ibora) return i;
   const nom = i.nom, b = (i.birlik ?? '').trim(), dona = /^(?:шт|компл|изд|dona)/iu.test(b);
   if (AMAL.test(nom)) return i;
   const p = /^(?:АР|АС|ГП|КР|КЖ|$)/u.test(varaq.split('-')[0]) ? proyomTuri(nom, i.bolim) : null;
   if (p) {
     // Birlik ustuni yo'q «Кол.»: eshik va oyna donalab sanaladi.
-    const o = i.hajm != null && (dona || (!b && /^\d+$/.test(i.hajm))) ? proyomOlchami(nom) : null;
+    const o = i.hajm != null && (dona || (!b && /^\d+$/.test(i.hajm))) ? proyomOlchami(nom) ?? proyomOlchami(i.izoh ?? '') : null;
     return { ...i, ibora: `${PROYOM_ISHI[p]} ${nom}`, ...(o ? { birlik: 'м2', ogoh: i.ogoh.filter(x => x !== 'BIRLIK_YOQ'), hajm: `${i.hajm}*${o.a}*${o.b}`,
       izoh: [i.izoh, t('Chizmada {n} ta, o‘lchami «{o}»: maydoni shundan hisoblandi', { n: i.hajm!, o: o.yozuv })].filter(Boolean).join('; ') } : {}) };
   }
@@ -76,15 +97,15 @@ export function shtampsiz(items: readonly MatnBo[]): MatnBo[] {
   return uch.length ? items.filter(i => !uch.some(l => l.sahifa === i.sahifa && i.y - l.y > -4 && i.y - l.y < 45 && Math.abs(i.x + i.w / 2 - (l.x + l.w / 2)) < Math.max(30, l.w))) : [...items];
 }
 
-type Jadval = { items: MatnBo[]; ishJadvali: boolean };
+type Jadval = { items: MatnBo[]; ishJadvali: boolean; spes: ReturnType<typeof spesTuri> };
 /** Varaqdagi jadvallar: «Наименование» va miqdor sarlavhasi atrofidagi ustunlar eni bo'yicha kesiladi, chizmaning o'zidagi yozuvlar aralashmaydi. */
 export function jadvallar(items: readonly MatnBo[]): Jadval[] {
   const q = qatorlarYig(items.filter(i => i.s.trim()), { bosh: 6 });
-  type Bosh = { x0: number; x1: number; y0: number; y1: number; nom: string };
+  type Bosh = { x0: number; x1: number; y0: number; y1: number; nom: string; spes: Jadval['spes'] };
   const bosh: Bosh[] = [];
-  const tur = (s: string) => ustunTuri(s) ?? (/^(?:обозначение|марка|масса|приме|площадь|размер)/iu.test(s.trim()) ? 'boshqa' : null);
+  const tur = (s: string) => (/^позиция$/iu.test(s.trim()) ? 'tartib' as const : ustunTuri(s)) ?? (/^(?:обозначение|марка|масса|приме|площадь|размер)/iu.test(s.trim()) ? 'boshqa' : null);
   q.forEach((r: JQator) => r.kataklar.forEach(n => {
-    if (ustunTuri(n.matn) !== 'nom' || bosh.some(b => r.y <= b.y1 + 2 && n.x0 < b.x1 && n.x1 > b.x0)) return;
+    if (tur(n.matn) !== 'nom' || bosh.some(b => r.y <= b.y1 + 2 && n.x0 < b.x1 && n.x1 > b.x0)) return;
     // Sarlavha qavatlari: nom katagidan ±30 birlik ichidagi satrlar.
     const yon = q.filter(z => Math.abs(z.y - r.y) <= 30).flatMap(z => z.kataklar.map(k => ({ ...k, y: z.y, tur: tur(k.matn) }))).filter(k => k.tur && !(k.x0 < n.x1 && k.x1 > n.x0));
     const ol = (tomon: typeof yon) => {
@@ -99,21 +120,21 @@ export function jadvallar(items: readonly MatnBo[]): Jadval[] {
     const chap: typeof yon = [];
     for (const k of yon.filter(x => x.x1 <= n.x0).sort((a, b) => b.x0 - a.x0)) { if (!['tartib', 'kod', 'boshqa'].includes(k.tur!)) break; chap.push(k); if (k.tur === 'tartib') break; }
     if (!ong.some(k => k.tur === 'hajm' || k.tur === 'jami' || k.tur === 'birlik')) return;
-    const h = [...chap, n, ...ong];
-    bosh.push({ x0: Math.min(...h.map(k => k.x0)), x1: Math.max(...h.map(k => k.x1)), y0: Math.min(r.y, ...[...chap, ...ong].map(k => k.y)), y1: Math.max(r.y, ...[...chap, ...ong].map(k => k.y)), nom: n.matn });
+    const h = [...chap, n, ...ong], x0h = Math.min(...h.map(k => k.x0)), x1h = Math.max(...h.map(k => k.x1));
+    bosh.push({ x0: x0h, x1: x1h, y0: Math.min(r.y, ...[...chap, ...ong].map(k => k.y)), y1: Math.max(r.y, ...[...chap, ...ong].map(k => k.y)), nom: n.matn, spes: spesTuri(q.filter(z => Math.abs(z.y - r.y) <= 30).flatMap(z => z.kataklar.filter(k => k.x1 > x0h - 90 && k.x0 < x1h + 90)).map(k => toza(k.matn)).join(' ')) });
   }));
   return bosh.map(b => {
     const ongdagi = bosh.filter(z => z !== b && z.x0 >= b.x1 && Math.abs(z.y0 - b.y0) < 400).map(z => z.x0), chapdagi = bosh.filter(z => z !== b && z.x1 <= b.x0 && Math.abs(z.y0 - b.y0) < 400).map(z => z.x1);
     const x0 = Math.max(b.x0 - 40, ...chapdagi.map(x => (x + b.x0) / 2)), x1 = Math.min(b.x1 + 80, ...ongdagi.map(x => x - 4));
     const past = Math.min(Infinity, ...bosh.filter(z => z.y0 > b.y1 && z.x0 < b.x1 && z.x1 > b.x0).map(z => z.y0 - 3));
-    return { ishJadvali: /работ/iu.test(b.nom), items: items.filter(i => i.y >= b.y0 - 4 && i.y < past && i.x + i.w / 2 >= x0 && i.x < x1) };
+    return { ishJadvali: /работ/iu.test(b.nom), spes: b.spes, items: items.filter(i => i.y >= b.y0 - 4 && i.y < past && i.x + i.w / 2 >= x0 && i.x < x1) };
   });
 }
 /** Sarlavhasi oldingi varaqda qolgan davomi: birligi va miqdori bor satrlar. */
 const davomimi = (items: readonly MatnBo[]) => qatorlarYig(items.filter(i => i.s.trim()), { bosh: 6 }).filter(r => r.kataklar.length >= 3 && r.kataklar.some(k => birlikKatagimi(k.matn)) && r.kataklar.some(k => hajmOqi(k.matn).hajm != null)).length >= 3;
 
 type Oqi = (items: MatnBo[]) => RoyxatNatija;
-type Varaq = { sahifa: number; varaq: string; revizya: number | null; ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[] };
+type Varaq = { sahifa: number; varaq: string; /** Shtampi yo'q jihoz spetsifikatsiyasi. */ uskuna?: boolean; revizya: number | null; ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[] };
 
 /** Sarlavhasiz qatorlar (beton sinfi, armatura massasi, oyna vedomosti): jadvaldan o'qilganini takrorlamaydi. */
 function satrlardan(items: readonly MatnBo[], v: Varaq, fayl: string): void {
@@ -156,17 +177,26 @@ function nusxalar(v: readonly Varaq[]): Set<Varaq> {
  * Shtampli varaqlarni o'qiydi. `ozi` — sahifa ro'yxat o'quvchisida butun o'qilishi kerak (yagona jadvali ishlar vedomosti, yoki uning davomi):
  * bo'lim va raqamlar sahifadan sahifaga o'tadi. `hammasi` — hujjatda hech narsa topilmaganda shtampsiz sahifalar ham chizma deb sinaladi.
  */
-export function chizmadan(items: readonly MatnBo[], fayl: string, oqi: Oqi, hammasi = false): { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; ozi: Set<number>; chizma: Set<number> } {
+export function chizmadan(items: readonly MatnBo[], fayl: string, oqi: Oqi, hammasi = false, maxsus: ReadonlyMap<number, readonly MaxsusJadval[]> = new Map()): { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; ozi: Set<number>; chizma: Set<number> } {
   const ozi = new Set<number>(), chizma = new Set<number>(), varaqlar: Varaq[] = [], boshqa: OtkazilganSatr[] = [];
   let oldinIsh = false;
-  for (const sahifa of [...new Set(items.map(i => i.sahifa))].sort((a, b) => a - b)) {
-    const xom = items.filter(i => i.sahifa === sahifa), belgi = shtampBelgisi(xom);
-    if (belgi == null && !hammasi) { oldinIsh = false; continue; }
-    const p = shtampsiz(xom), jad = jadvallar(p);
+  // Matni to'liq maxsus jadvalga ketgan sahifa ham qoladi.
+  for (const sahifa of [...new Set([...items.map(i => i.sahifa), ...maxsus.keys()])].sort((a, b) => a - b)) {
+    const xom = items.filter(i => i.sahifa === sahifa), mx = maxsus.get(sahifa) ?? [], p = shtampsiz(xom), jad = jadvallar(p);
+    // Shtampi o'qilmagan sahifa ham sarlavhasi loyiha spetsifikatsiyasiniki bo'lsa chizma: qatorlari ish emas, buyum.
+    const spes = jad.map(j => j.spes).find(Boolean) ?? null, belgi = shtampBelgisi(xom);
+    if (belgi == null && !hammasi && !spes && !mx.length) { oldinIsh = false; continue; }
+    const maxsusni = (v: Varaq) => { for (const m of mx) { v.ishlar.push(...m.ishlar); v.otkazilgan.push(...m.otkazilgan); } };
+    if (mx.length && ((jad.length && jad.every(j => j.ishJadvali)) || (belgi == null && !spes && !hammasi))) {
+      const v: Varaq = { sahifa, varaq: belgi ?? '', revizya: revizyaTop(xom), ishlar: [], otkazilgan: [] };
+      maxsusni(v); varaqlar.push(v); ozi.add(sahifa); oldinIsh = jad.length > 0 && jad.every(j => j.ishJadvali);
+      continue;
+    }
     if ((jad.length && jad.every(j => j.ishJadvali)) || (!jad.length && oldinIsh && davomimi(p))) { ozi.add(sahifa); oldinIsh = true; continue; }
     oldinIsh = false;
-    const v: Varaq = { sahifa, varaq: belgi ?? '', revizya: revizyaTop(xom), ishlar: [], otkazilgan: [] };
-    (jad.length || !davomimi(p) ? jad : [{ items: p, ishJadvali: false }]).forEach((j, k) => {
+    const v: Varaq = { sahifa, varaq: belgi ?? '', uskuna: spes === 'uskuna', revizya: revizyaTop(xom), ishlar: [], otkazilgan: [] };
+    maxsusni(v);
+    (jad.length || !davomimi(p) ? jad : [{ items: p, ishJadvali: false, spes: null }]).forEach((j, k) => {
       const r = oqi(j.items);
       for (const i of r.ishlar) {
         if (!AMAL.test(i.nom) && ARMATURA.test(i.nom)) v.otkazilgan.push({ matn: `${i.nom} — ${i.hajm ?? '?'} ${i.birlik ?? ''}`.trim(), sabab: 'RESURS', manba: i.manba });
@@ -175,7 +205,7 @@ export function chizmadan(items: readonly MatnBo[], fayl: string, oqi: Oqi, hamm
       v.otkazilgan.push(...(j.ishJadvali ? r.otkazilgan : r.otkazilgan.map(oxshashsiz)));
     });
     satrlardan(xom, v, fayl);
-    if (v.ishlar.length || v.otkazilgan.some(o => o.sabab === 'RESURS')) { chizma.add(sahifa); varaqlar.push(v); }
+    if (v.ishlar.length || mx.length || v.otkazilgan.some(o => o.sabab === 'RESURS')) { chizma.add(sahifa); varaqlar.push(v); }
     else if (belgi != null) { chizma.add(sahifa); boshqa.push({ matn: t('{n}-sahifada o‘qiladigan jadval topilmadi', { n: sahifa }), sabab: 'IZOH', manba: { fayl, tur: 'pdf', sahifa, qator: 1 } }); }
   }
   const eski = nusxalar(varaqlar);
@@ -183,7 +213,7 @@ export function chizmadan(items: readonly MatnBo[], fayl: string, oqi: Oqi, hamm
   for (const v of varaqlar) {
     otkazilgan.push(...v.otkazilgan);
     if (eski.has(v)) { for (const i of v.ishlar) otkazilgan.push({ matn: `${i.nom} — ${i.hajm ?? '?'} ${i.birlik ?? ''}`.trim(), sabab: 'NUSXA', manba: i.manba }); continue; }
-    for (const i of v.ishlar) { const x = elementdanIsh(i, v.varaq); ishlar.push({ ...x, bolim: [v.varaq, i.bolim].filter(Boolean).join(' · ') }); }
+    for (const i of v.ishlar) { const x = elementdanIsh(i, v.varaq || (v.uskuna ? 'ТХ-' : '')); ishlar.push({ ...x, bolim: [v.varaq, i.bolim].filter(Boolean).join(' · ') }); }
   }
   return { ishlar, otkazilgan: [...otkazilgan, ...boshqa], ozi, chizma };
 }

@@ -2,7 +2,7 @@
  * jadval.ts — pdf.js matn elementlaridan (koordinatalari bilan) jadvalni qayta tiklash. Toza funksiyalar: brauzer ham, test ham ishlatadi.
  * Server PDF kutubxonasi YO'Q; matn qatlami ~99% sahifada bor (OCR kerak emas).
  */
-export type MatnBo = { s: string; x: number; y: number; w: number; h: number; sahifa: number };
+export type MatnBo = { s: string; x: number; y: number; w: number; h: number; sahifa: number; /** Tik (90°) yozilgan matn: `w` yuqoriga ketadi. */ tik?: true };
 export type Katak = { matn: string; x0: number; x1: number; bo: MatnBo[] };
 export type JQator = { y: number; sahifa: number; kataklar: Katak[] };
 
