@@ -170,7 +170,10 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
   // Ketma-ket savollar (material -> yetkazuvchi -> obyekt): oldingi tanlovlar saqlanadi, aks holda savol qayta chiqadi. Matn o'zgarsa yoki bekor qilinsa tozalanadi.
   const tanlovlar = useRef<OmborTanlov>({});
   const yubor = async (tanlov?: OmborTanlov, rejimTanlov?: Rejim) => {
-    if (!matn.trim()) return; setXato(null); setBand(true); setOchiq(false);
+    if (!matn.trim()) return;
+    /* Manfiy miqdor serverga (va AI ga) yuborilmaydi: «-5» — minus raqamga yopishgan. */
+    if (/(^|\s)[-−]\d/.test(matn)) { setXato(t('Miqdor musbat bo‘lishi kerak.')); return; }
+    setXato(null); setBand(true); setOchiq(false);
     if (tanlov) tanlovlar.current = { ...tanlovlar.current, ...tanlov };
     const jamiTanlov = Object.keys(tanlovlar.current).length ? tanlovlar.current : undefined;
     tahlilNatija(await omborTahlilMatn(kompaniyaId, skladId, matn.trim(), jamiTanlov, rejimTanlov ?? rejimOl(kompaniyaId, skladId), ...(YONALISH_SOZI.test(matn) || jamiTanlov?.amal ? [] : [tur] as const)));

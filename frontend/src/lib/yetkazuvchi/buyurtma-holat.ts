@@ -52,6 +52,20 @@ export const IJROCHI_QADAM: Readonly<Partial<Record<BuyurtmaHolat, { ga: Buyurtm
   tayyor: { ga: 'topshirildi', tugma: 'Topshirdim' },
 };
 
+/** Yetkazuvchiga oddiy tilda: shu holatdan keyin nima qiladi (boshi berk holatlar ham). Matn chaqiruvchida t() dan o'tadi. */
+export const IJROCHI_IZOHI: Readonly<Partial<Record<BuyurtmaHolat, string>>> = {
+  yuborildi: 'tarkibini ko‘ring, qabul qiling yoki rad eting.',
+  qabul_qilindi: 'yukni tayyorlashni boshlaganingizda belgilang.',
+  bajarilmoqda: 'yuk tayyor bo‘lgach «Tayyor» ni bosing (olib ketish joyi so‘raladi).',
+  tayyor: '«Yuk xati bilan jo‘natdim» — mashina, haydovchi va miqdorni yozing, nakladnaya shundan to‘ladi.',
+  topshirildi: 'xaridor qabul qilishini kuting; cho‘zilsa unga qo‘ng‘iroq qiling.',
+  qabul_qilindi_yakuniy: '«To‘lov hisobi» ni chop etib bering, to‘lovni «Qarz» bo‘limida kuzating.',
+  qisman: 'qabul qilingan qismi «Qarz» bo‘limida. Qolganini shu buyurtmada jo‘natib bo‘lmaydi — xaridordan yangi buyurtma so‘rang.',
+  nizo: 'xaridor bilan kelishing; kelishgach u buyurtmani yakuniy qabul qiladi.',
+  rad: 'siz rad etgansiz. Fikringiz o‘zgarsa xaridordan yangi buyurtma so‘rang.',
+  bekor: 'xaridor bekor qilgan, hech narsa jo‘natmang.',
+};
+
 /** To'lov holati yig'indidan: to'langan summa noma'lum (null) bo'lsa holat noma'lum (null) - taxmin qilinmaydi. */
 export function tolovHolati(buyurtmaSumma: number | null, tolangan: number | null): TolovHolat | null {
   if (buyurtmaSumma == null || tolangan == null || !Number.isFinite(buyurtmaSumma) || !Number.isFinite(tolangan)) return null;

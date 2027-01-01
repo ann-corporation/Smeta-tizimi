@@ -31,6 +31,9 @@ describe('tender yozuv argumentlari (oq ro\'yxat)', () => {
     expect(tenderYuk('tender_taklif_v2', b({ rfq_id: 1, qatorlar: [{ rfq_qator_id: 1 }] }), 7).ok).toBe(false);
     expect(tenderYuk('tender_taklif_v2', b({ rfq_id: 1, qatorlar: [{ rfq_qator_id: 1, narx: 'abc' }] }), 7).ok).toBe(false);
     expect(tenderYuk('tender_taklif_v2', b({ rfq_id: 1, qatorlar: [{ rfq_qator_id: 1, narx: 0 }] }), 7).ok).toBe(true);   // haqiqiy 0 (bepul) — mijoz ongli kiritgan
+    const qq = tenderYuk('tender_taklif_v2', b({ rfq_id: 1, qatorlar: [{ rfq_qator_id: 1, narx: 1026785.71, narx_qqs_bilan: 1150000 }] }), 7);
+    expect(qq.ok && qq.yuk.p_qatorlar).toEqual([{ rfq_qator_id: 1, narx: 1026785.71, narx_qqs_bilan: 1150000 }]);
+    expect(tenderYuk('tender_taklif_v2', b({ rfq_id: 1, qatorlar: [{ rfq_qator_id: 1, narx: 1, narx_qqs_bilan: 'x' }] }), 7).ok).toBe(false);
     const r = tenderYuk('tender_taklif_v2', b({ rfq_id: 1, qatorlar: [{ rfq_qator_id: 1, narx: 100, muddat_kun: 0 }], shart: { kafolat_oy: 0, amal_kun: 30, qqs_foiz: 0, x: 1 } }), 7);
     expect(r.ok && (r.yuk.p_shart as Record<string, unknown>)).toEqual({ yetkazish_narx: null, qqs_foiz: 0, tolov_sharti: null, amal_kun: 30, kafolat_oy: 0 });
   });

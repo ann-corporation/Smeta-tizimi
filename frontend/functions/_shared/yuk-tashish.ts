@@ -4,6 +4,8 @@
  * Haydovchi/yakka foydalanuvchi amallari kompaniya a'zoligini TALAB QILMAYDI (profil — t2_yb_tashuvchi, kompaniyasiz).
  * Yuk egasi amallari kompaniya_id talab qiladi (a'zolik va procurement.* RPC ichida).
  */
+import { sanaYaroqli } from '../../src/lib/yuk-tashish/sana-tekshir';
+
 type So = Record<string, unknown>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -29,6 +31,12 @@ export const AMALLAR: AmalRoyxat = {
   nizo: { rpc: 't2_yb_tashuvchi_nizo_v1', tur: 'yozish', kalit: ['bron_id', 'sabab', 'tashuvchi_id'] },
   joy: { rpc: 't2_yb_p2_joy_v1', tur: 'joy', kalit: ['bron_id', 'lat', 'lng', 'aniqlik_m', 'tashuvchi_id'] },
   haydovchi_qosh: { rpc: 't2_yb_p2_haydovchi_qosh_v1', tur: 'yozish', kalit: ['login', 'tashuvchi_id'] },
+  // Akkauntsiz haydovchi (kartochka) birja reysida va tashuvchining «menga qarz» ro'yxati (20270303130000).
+  karta_tayinla: { rpc: 't2_yb_karta_tayinla_v1', tur: 'yozish', kalit: ['bron_id', 'haydovchi_karta_id', 'mashina_id', 'tashuvchi_id'] },
+  karta_qadam: { rpc: 't2_yb_karta_qadam_v1', tur: 'yozish', kalit: ['bron_id', 'qadam', 'qabul_nom', 'kod', 'imzo_r2_kalit', 'tashuvchi_id'] },
+  karta_reyslar: { rpc: 't2_yb_karta_reys_ol_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
+  karta_haydovchi: { rpc: 't2_yb_karta_haydovchi_ol_v1', tur: 'iz', kalit: ['bron_id'] },
+  haqim: { rpc: 't2_yb_haqim_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
   tayinla: { rpc: 't2_yb_p2_tayinla_v1', tur: 'yozish', kalit: ['bron_id', 'haydovchi_id', 'mashina_id', 'tashuvchi_id'] },
   park: { rpc: 't2_yb_p2_park_ol_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
   // Tashuvchining o'z reysi (20270228110000): login-siz haydovchi, keyin akkauntga bog'lash, o'z qoralama yukiga mashina/haydovchi/mijoz.
@@ -121,6 +129,10 @@ function royxatQosh(amal: string, xom: unknown, data: So): boolean {
   return true;
 }
 
+/** Sana maydonlari: bo'sh (tozalash) yoki haqiqiy sana. Yil yozilayotgan paytdagi «0002-05-01» bazaga bormaydi. */
+const SANA_KALIT: ReadonlySet<string> = new Set(['muddat', 'guvohnoma_muddat', 'guvohnoma_sana', 'dan', 'gacha', 'sana_dan', 'sana_gacha']);
+const sanaNotogri = (d: So) => Object.entries(d).some(([k, v]) => SANA_KALIT.has(k) && v != null && v !== '' && !sanaYaroqli(v, 1950));
+
 export type Qurilgan = { ok: true; rpc: string; body: So; ega: boolean } | { ok: false; code: string };
 
 /** R2 kaliti faqat shu foydalanuvchining yuklash prefiksi ostida bo'lishi shart (boshqa odamning faylini bog'lab bo'lmaydi). */
@@ -132,13 +144,15 @@ export function quraRpc(amal: unknown, actorId: number, so: So, amallar: AmalRoy
   const a = amallar[amal];
   const data = oq(so.data, a.kalit);
   if (!royxatQosh(amal, so.data, data)) return { ok: false, code: 'ROYXAT_NOTOGRI' };
+  if (sanaNotogri(data)) return { ok: false, code: 'SANA_NOTOGRI' };
+  if (amal === 'kerak_saqla' && data.kerak_vaqt != null && data.kerak_vaqt !== '' && !sanaYaroqli(String(data.kerak_vaqt).slice(0, 10), 1950)) return { ok: false, code: 'SANA_NOTOGRI' };
   if (a.tur === 'tashuvchi_ol') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_bolim: a.bolim, p_filtr: {} }, ega: false };
   if (a.tur === 'iz') { const bid = id(data.bron_id); return bid == null ? { ok: false, code: 'BRON_KERAK' } : { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_bron_id: bid }, ega: false }; }
   if (a.tur === 'faqat_actor') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId }, ega: false };
   if (a.tur === 'filtr') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_filtr: data }, ega: false };
   if (a.tur === 'joy') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_data: data }, ega: false };
   if (amal === 'dalil' && !kalitYaroqli(data.r2_kalit, actorId)) return { ok: false, code: 'R2_KALIT_NOTOGRI' };
-  if (amal === 'qadam' && data.imzo_r2_kalit != null && !kalitYaroqli(data.imzo_r2_kalit, actorId)) return { ok: false, code: 'R2_KALIT_NOTOGRI' };
+  if ((amal === 'qadam' || amal === 'karta_qadam') && data.imzo_r2_kalit != null && !kalitYaroqli(data.imzo_r2_kalit, actorId)) return { ok: false, code: 'R2_KALIT_NOTOGRI' };
   if (a.tur === 'yozish') {
     if (!operationIdYaroqli(so.operation_id)) return { ok: false, code: 'OPERATION_ID_REQUIRED' };
     return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_operation_id: so.operation_id, p_data: data }, ega: false };

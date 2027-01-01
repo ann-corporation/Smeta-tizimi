@@ -220,7 +220,9 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       /* 2027-01-01 (egasi tasdiqladi, 3-to'plam, #1360): mashina holati va yo'l varag'i, odamni obyektga biriktirish, xavf xabariga javob,
                          hodisaga surat, naryad pulini brigadaga bo'lish, kunlik hisobotni buyurtmachiga yuborish; shartnoma_saqla o'rniga v3. */
                       't2_tr_mashina_holat_v1', 't2_tr_varaq_v1', 't2_obyekt_odam_biriktir_v1', 't2_hse_xabar_yoz_v1', 't2_hse_hodisa_foto_v1',
-                      't2_maydon_naryad_taqsim_v1', 't2_maydon_hisobot_yubor_v1'].sort();
+                      't2_maydon_naryad_taqsim_v1', 't2_maydon_hisobot_yubor_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1349): yetkazib beruvchining o'z narx ro'yxati. */
+                      't2_yet_prays_saqla_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));

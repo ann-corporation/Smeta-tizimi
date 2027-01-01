@@ -35,6 +35,7 @@ import { versiyaFiltri } from '../_shared/versiya-oqish';
 import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz } from '../_shared/dala-doira';
 import { pulYashirish, soroPulTozala } from '../_shared/pul-yashirish';
 import { jsonPulsiz, NARXLI_SOROLAR, narxsizReja, pulKorinadi } from '../_shared/narxsiz-korinish';
+import { transportOqishi, transportPulTozala } from '../_shared/transport-oqish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -184,7 +185,7 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=so.soro?oqishRuxsati({soro:so.soro,bolim:(so as { bolim?: unknown }).bolim},String(so.jadval||so.soro)):oqishRuxsati(so);
+      const permission=transportOqishi(so.soro)??(so.soro?oqishRuxsati({soro:so.soro,bolim:(so as { bolim?: unknown }).bolim},String(so.jadval||so.soro)):oqishRuxsati(so));
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
     }
 
@@ -444,6 +445,10 @@ export const onRequestPost: PagesFunction<{
         sotuv_mijozlar_v1: 'kompaniya_actor',
         sotuv_panel_v1: 'kompaniya_actor',
         /* TENDER (2026-11-03, 20261122000200): ro'yxat, tafsilot (muhr qoidasi RPC da), yetkazuvchilar, tahlil. `stable`; a'zolik + procurement.read/supply.* RPC ichida. */
+        /* Yetkazuvchi ish joyi (20270302230000): prays-list, xaridor rekviziti, qabul qilingan buyurtmalar. `stable`, faqat o'qish. */
+        yet_prays_v1: 'kompaniya_actor',
+        yet_rekvizit_v1: 'kompaniya_actor',
+        yet_qarz_v1: 'kompaniya_actor',
         tender_royxat_v1: 'kompaniya_actor',
         tender_tafsilot_v2: 'kompaniya_actor',
         tender_yetkazuvchilar_v1: 'kompaniya_actor',
@@ -569,6 +574,11 @@ export const onRequestPost: PagesFunction<{
           if (tur !== 'f2' && tur !== 'fakt') return Response.json({ ok: false, error: 'tur f2 yoki fakt bo\'lishi kerak' });
           q.set('p_tur', tur);
         }
+      }
+      if (so.soro === 'yet_rekvizit_v1') {
+        const bid = Number((so as { buyurtma_id?: unknown }).buyurtma_id);
+        if (!Number.isSafeInteger(bid) || bid <= 0) return Response.json({ ok: false, error: 'buyurtma_id noto\'g\'ri' });
+        q.set('p_buyurtma_id', String(bid));
       }
       if (so.soro === 'token_kvitansiya_royxat_v1') {
         const { limit, oldin } = so as { limit?: unknown; oldin?: unknown };
@@ -1147,6 +1157,8 @@ export const onRequestPost: PagesFunction<{
          o'zidan (t2_platforma_superadmin(actor)) — superadmin bo'lmaganga javob SERVERDA tozalanadi. */
       if (so.soro === 'token_holat_v1' && (natija as { superadmin?: unknown } | null)?.superadmin !== true) natija = tokenHolatTozala(natija);
       /* Egasi 18.12: obuna — mijozga faqat foiz, vaqt, reja nomi va narx (QQS siz). Limit token soni / tannarx hech kimga (oq ro'yxat). */
+      /* Haydovchi o'z reysini ko'radi, narx va tannarxni emas. */
+      natija = transportPulTozala(so.soro, natija, Number(q.get('p_kompaniya_id')), sess);
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);

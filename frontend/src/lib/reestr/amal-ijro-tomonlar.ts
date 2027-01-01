@@ -10,8 +10,10 @@ import { subAktlarOl, subAktQaytar, subAktQarori, subAktYubor } from '../../api/
 import { aosrQaytaYubor, aosrRemarkYoz, aosrStolOl } from '../../api/t2-nazorat';
 import { labStolOl, protokolQaytaYubor } from '../../api/t2-lab-sorov';
 import { solishtiruvOl, solishtiruvTushuntir, solishtiruvYangila } from '../../api/t2-solishtiruv';
+import { praysOl, praysSaqla, type PraysQator } from '../../api/t2-yetkazuvchi';
 import { ybXato, ybYoz, ybYuk, ybYuklarim } from '../../api/t2-yuk-birjasi';
 import { yaxlit2 } from '../hisob-yadro';
+import { nomKaliti } from '../ombor-moslash/moslash';
 import type { AmalKontekst, AmalNatija, AmalSessiya, Ijrochi, Nomzod } from './amal-motor';
 
 const som = (n: number): string => `${yaxlit2(n).toLocaleString('ru-RU')} so‘m`;
@@ -85,6 +87,12 @@ async function yuklar(ctx: AmalKontekst, holatlar: readonly string[]): Promise<Y
 const yukNomi = (y: Yuk): string => `${y.nom}${y.a_nom || y.b_nom ? ` (${y.a_nom ?? '—'} → ${y.b_nom ?? '—'})` : ''}${y.tonna != null ? `, ${y.tonna} t` : ''}`;
 const nomzodlar = <T>(rs: readonly T[], matn: string, nomFn: (x: T) => string, idFn: (x: T) => number | string): Nomzod[] =>
   mosTanla(rs, matn, nomFn).slice(0, 3).map((x) => ({ id: idFn(x), nom: nomFn(x) }));
+async function praysQatorlari(ctx: AmalKontekst): Promise<PraysQator[]> {
+  if (ctx.kompaniyaId == null) return [];
+  const r = await praysOl(ctx.kompaniyaId);
+  return r.ok ? r.qatorlar : [];
+}
+
 export const IJROCHILAR_TOMONLAR: Readonly<Record<string, Ijrochi>> = {
   /* ── Hujjat aylanishi: rasmiy xat, kiruvchi xat qabuli, tasdiq zanjiri ─────────────────────────────────────────── */
   'xat.yubor': {
@@ -295,6 +303,26 @@ export const IJROCHILAR_TOMONLAR: Readonly<Record<string, Ijrochi>> = {
       if (!bron || typeof bron.id !== 'number') return { ok: false, xabar: t.ok ? 'Bu yukda tashuvchi broni yo‘q — baholab bo‘lmaydi.' : ybXato(t) };
       const r = await ybYoz(ctx.kompaniyaId, 'baho', { bron_id: bron.id, ball: Number(p.ball), ...(p.izoh ? { izoh: String(p.izoh) } : {}) }, operationId);
       return okmi(r) ? { ok: true, xabar: 'Baho saqlandi.', havola: '/admin/yuk-birjasi' } : { ok: false, xabar: ybXato(r) };
+    },
+  },
+  /* ── Yetkazuvchi prays-listi: bitta mahsulot narxi (QQS foizi, zaxira va yetkazish sharti o'zgarmaydi) ─────────── */
+  'prays.narx': {
+    nomzod: {
+      mahsulot: async (_p, ctx, s) => {
+        const hammasi = await praysQatorlari(ctx);
+        const mos = mosTanla(hammasi, nomKaliti(s.matn), (x) => nomKaliti(x.nom));
+        /* Nomi aytilmagan va ro'yxat uzun bo'lsa tasodifiy uchtasi ko'rsatilmaydi. */
+        return (mos.length === hammasi.length && hammasi.length > 3 ? [] : mos)
+          .map((x) => ({ id: x.id, nom: `${x.nom} (${x.birlik}) — hozir ${x.narx == null ? 'narxi yozilmagan' : `${som(x.narx)}, QQS siz`}` }));
+      },
+    },
+    korinish: (p, _ctx, s) => ({ matn: `Prays-listda NARX O‘ZGARADI: ${nomi(s, 'mahsulot', `mahsulot #${String(p.mahsulot)}`)}\nYangi narx: ${som(Number(p.narx))} (QQS siz).\nQQS foizi, zaxira va yetkazish sharti o‘zgarmaydi. Bozordagi e’lon va yuborilgan takliflar o‘z-o‘zidan yangilanmaydi.`, summa: Number(p.narx) }),
+    ijro: async (p, ctx, operationId) => {
+      if (ctx.kompaniyaId == null) return KOMPANIYA_YOQ;
+      const x = (await praysQatorlari(ctx)).find((q) => q.id === Number(p.mahsulot));
+      if (!x) return { ok: false, xabar: 'Mahsulot prays-listda topilmadi — sahifani yangilang.' };
+      const r = await praysSaqla(ctx.kompaniyaId, [{ nom: x.nom, birlik: x.birlik, narx: Number(p.narx), qqs_foiz: x.qqs_foiz, zaxira: x.zaxira, yetkazish: x.yetkazish }], operationId);
+      return natija(r, 'Prays-list narxi saqlandi.', '/admin/yetkazuvchi?qadam=prays', 'Narx saqlanmadi.');
     },
   },
 };

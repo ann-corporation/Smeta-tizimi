@@ -1,0 +1,13 @@
+{
+  "sana": "2026-12-28",
+  "sarlavha": "Material yetkazuvchi uchun ish joyi: prays-list, hisob va yuk xati",
+  "bandlar": [
+    "Yangi yetkazuvchiga tartibli birinchi qadamlar: rekvizit, prays-list, so‘rov, jo‘natish, qarz — bajarilgani o‘zi belgilanadi.",
+    "Prays-listni Excel’dan bir marta qo‘yasiz; xato, takror yoki noaniq raqamli qator saqlashdan oldin ko‘rsatiladi. So‘rovga narx shundan taklif qilinadi, yuborishni siz tasdiqlaysiz.",
+    "Bozorga chiqarishdan oldin tasdiq so‘raladi; qayta bosilsa yangi e’lon emas, o‘shaning o‘zi yangilanadi.",
+    "Hisob va yuk xati ikki alohida shakl: STIR, bank va QQS bilan, «namuna» belgisi bilan. Yuk xatiga jo‘natishda yozilgan mashina, haydovchi va miqdor tushadi.",
+    "«Qarz» bo‘limida har xaridor bilan solishtirma va chop etiladigan shakli — buxgalteriya yoqilmagan bo‘lsa ham.",
+    "Yetkazuvchida «Logistika» haydovchi ekranini emas, o‘z jo‘natmalarini ochadi; manfiy miqdor tushunarli xabar bilan rad etiladi.",
+    "Bepul AI savollari: «Bugun nima jo‘natishim kerak?», «Kim menga to‘lamagan?», «Menga qaysi so‘rovlar keldi?»."
+  ]
+}
