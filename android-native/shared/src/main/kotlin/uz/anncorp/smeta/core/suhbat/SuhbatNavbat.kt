@@ -42,6 +42,8 @@ class SuhbatNavbat(
     private val cipher: SecretCipher,
     /** Qurilma / foydalanuvchi kaliti; null — kirilmagan (hech narsa yozilmaydi). */
     private val egasi: () -> String?,
+    /** [egasi] kaliti o'zgargan bo'lsa (avval qurilma, endi odam bo'yicha) oldingi kalit: yangi fayl yo'q bo'lsa xotira bir marta o'sha yerdan olinadi. */
+    private val avvalgiEga: () -> String? = { null },
     private val soat: () -> Long = System::currentTimeMillis,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -65,6 +67,7 @@ class SuhbatNavbat(
         if (ega == yuklanganEga) return
         yuklanganEga = ega
         fayllar.clear()
+        if (ega != null && !fayl(ega).exists()) avvalgiEga()?.let(::fayl)?.takeIf { it.exists() }?.let { eski -> runCatching { eski.copyTo(fayl(ega)); eski.delete() } }
         val o = ega?.let { e -> runCatching { json.decodeFromString(SuhbatXotiraHolat.serializer(), String(cipher.decrypt(fayl(e).readBytes()), Charsets.UTF_8)) }.getOrNull() } ?: SuhbatXotiraHolat()
         _holat.value = o.copy(navbat = o.navbat.map { if (it.faylNom != null) it.copy(xato = FAYL_YOQOLDI) else it })
     }

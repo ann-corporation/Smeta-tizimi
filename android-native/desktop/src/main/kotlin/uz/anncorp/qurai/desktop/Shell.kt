@@ -164,10 +164,12 @@ object QobiqTugma {
 
 @Composable
 fun MainScreen(
-    sv: Services, me: SessionUser,
+    sv: Services, kirgan: SessionUser,
     /** What to open at start (design QA, render test): a rail section, an own screen (`Mod.id`) or a registry page key. Nothing = the registry's home. */
     startBolim: String? = System.getenv("QURAI_BOLIM"), startMod: String? = System.getenv("QURAI_START"), startSahifa: String? = System.getenv("QURAI_SAHIFA"),
 ) {
+    // Opened without a network, then the server answered: no longer «offline».
+    val me = if (kirgan.offline && sv.aloqaBor) kirgan.copy(offline = false) else kirgan
     val repo = remember(sv) { Repo(sv) }
     var places by remember { mutableStateOf<List<Workplace>>(emptyList()) }
     var place by remember { mutableStateOf<Workplace?>(null) }
@@ -243,6 +245,8 @@ fun MainScreen(
     }
     DisposableEffect(sv) { if (!sv.demo) sv.push.boshla(uiScope); onDispose { sv.push.toxtat() } }
     val pushHolat by sv.push.holat.collectAsState()
+    // The live connection is back: the queue goes now, not after its backoff (up to 15 minutes).
+    LaunchedEffect(pushHolat.ochiq) { if (pushHolat.ochiq) sv.offline.kick() }
     val objects = if (p == null) null else load(p.companyId, tick) { repo.objects(p.companyId) }
     val list = objects.valueOrNull().orEmpty()
     // Loyiha > Shartnoma > Obyekt source; unreadable (no right / offline without copy) -> null and the screens show the plain list.

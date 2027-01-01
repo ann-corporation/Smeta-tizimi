@@ -97,6 +97,8 @@ data class OutboxRow(
     /** Server result summary for DONE rows (JSON of the warnings), or the machine-readable rejection for FAILED rows. */
     val info: String?,
     val createdAt: Long,
+    /** When the server accepted it. Null = not delivered yet, or delivered before this field existed. */
+    val deliveredAt: Long? = null,
 )
 
 /** The few storage operations the state machine needs (Room DAO on Android, encrypted file on Windows). */
@@ -137,7 +139,7 @@ class OutboxEngine(
             // A multi-step entry (photo) may have saved progress while sending: always build on the stored row, not the stale copy.
             val cur = store.get(e.id) ?: e
             when (judge(r)) {
-                SendVerdict.SUCCESS -> store.upsert(cur.copy(state = OutboxState.DONE, attempts = e.attempts + 1, lastError = null, info = if (e.kind in noSummaryKinds) null else summarise(r)))
+                SendVerdict.SUCCESS -> store.upsert(cur.copy(state = OutboxState.DONE, attempts = e.attempts + 1, lastError = null, info = if (e.kind in noSummaryKinds) null else summarise(r), deliveredAt = now()))
                 SendVerdict.UNAUTHORIZED -> { store.pauseAllPending(); return DrainResult.NEEDS_LOGIN }
                 SendVerdict.REJECTED -> store.upsert(cur.copy(state = OutboxState.FAILED, attempts = e.attempts + 1, lastError = rejectionReason(r), info = rejectionInfo(r)))
                 SendVerdict.RETRY -> {

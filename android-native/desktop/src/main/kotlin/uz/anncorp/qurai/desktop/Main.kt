@@ -93,19 +93,25 @@ private fun Root(sv: Services) {
     var me by remember { mutableStateOf<SessionUser?>(null) }
 
     LaunchedEffect(Unit) {
-        sv.events.logout.collect { VebSessiya.tozala(); me = null; stage = if (sv.tokens.token() != null) Stage.Choose else Stage.Login }
+        sv.events.logout.collect {
+            VebSessiya.tozala()
+            // Leaving the demo with a saved account: the account (and its offline copies) must be there again for «Davom etish».
+            val u = if (sv.tokens.token() != null) loadMe(sv) else null
+            me = u; if (u != null) sv.kirdi(u.id) else sv.chiqdi()
+            stage = if (u != null) Stage.Choose else Stage.Login
+        }
     }
     LaunchedEffect(Unit) {
         if (System.getenv("QURAI_DEMO") == "1") { sv.enterDemo(); me = SessionUser(1L, "demo@example.test", "admin", offline = false); stage = Stage.Main; return@LaunchedEffect }
         if (sv.tokens.token() == null) { Log.i("boot: no credential -> login"); stage = Stage.Login; return@LaunchedEffect }
         when (val c = sv.session.check()) {
-            is SessionCheck.Valid -> { me = SessionUser(c.info.userId, c.info.email, c.info.rol, offline = false); sv.cache.scope(c.info.userId); saveMe(sv, me!!); stage = Stage.Choose }
+            is SessionCheck.Valid -> { me = SessionUser(c.info.userId, c.info.email, c.info.rol, offline = false); sv.kirdi(c.info.userId); saveMe(sv, me!!); stage = Stage.Choose }
             SessionCheck.Unauthorized -> { Log.i("boot: credential rejected"); sv.cache.wipe(); stage = Stage.Login }
-            SessionCheck.Offline -> {
+            // A server that answers with an error is no reason to sign in again: the saved account opens with its offline copies.
+            SessionCheck.Offline, SessionCheck.ServerError -> {
                 val u = loadMe(sv)
-                if (u != null) { me = u.copy(offline = true); sv.cache.scope(u.id); Log.i("boot: offline with cached user"); stage = Stage.Choose } else stage = Stage.Login
+                if (u != null) { me = u.copy(offline = true); sv.kirdi(u.id); Log.i("boot: offline with cached user"); stage = Stage.Choose } else stage = Stage.Login
             }
-            SessionCheck.ServerError -> stage = Stage.Login
         }
     }
     fun startDemo() { sv.enterDemo(); me = SessionUser(1L, "demo@example.test", "admin", offline = false); stage = Stage.Main }
@@ -113,7 +119,7 @@ private fun Root(sv: Services) {
         Stage.Boot -> BootScreen()
         // Design QA / screenshots (like QURAI_DEMO, QURAI_START): QURAI_DAVOM=1 continues with the saved account without the choice screen.
         Stage.Choose -> if (System.getenv("QURAI_DAVOM") == "1" && me != null) LaunchedEffect(Unit) { stage = Stage.Main } else ChooseScreen(me?.email.orEmpty(), { stage = Stage.Main }, { sv.signOut() }, { startDemo() })
-        Stage.Login -> LoginScreen(sv, { startDemo() }) { u -> me = u; sv.cache.scope(u.id); saveMe(sv, u); stage = Stage.Main }
+        Stage.Login -> LoginScreen(sv, { startDemo() }) { u -> me = u; sv.kirdi(u.id); saveMe(sv, u); stage = Stage.Main }
         Stage.Main -> {
             MainScreen(sv, me!!)
             if (!sv.demo) NimaYangi()

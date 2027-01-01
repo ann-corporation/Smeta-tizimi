@@ -35,6 +35,10 @@ object NavbatTx {
     const val needsLogin = "Sessiya tugagan: qayta kiring, navbat shundan keyin davom etadi."
     const val unavailable = "Navbat fayli o'qilmadi (nusxa buzilgan yoki boshqa qurilmaniki). Yangi yozuv qabul qilinmaydi; fayl o'chirilmagan."
     fun queued(lines: Int) = "Oflayn: $lines qator navbatga qo'yildi (shifrlangan). Tarmoq qaytganda avtomatik yuboriladi; holatini «$title» da ko'ring."
+    const val saved = "Oflayn: navbatga qo'yildi, tarmoq qaytganda o'zi yuboriladi."
+    const val already = "Bu yozuv navbatda turibdi: tarmoq qaytganda o'zi yuboriladi."
+    const val first = "Bu obyektning navbatdagi fakti hali serverga yetmagan. Avval u yuborilsin, keyin qayta oching."
+    fun waiting(n: Int) = "Navbatda $n qator fakt bor. «=» kiritmada ular hisobga olinadi, jadvalda esa serverga yetgach ko'rinadi."
     fun badge(n: Int) = "$title: $n"
     fun state(r: OutboxRow) = when (r.state) {
         OutboxState.PENDING -> if (r.attempts > 1 || r.lastError != null) "Navbatda (tarmoq kutilmoqda)" else "Navbatda"
@@ -44,7 +48,7 @@ object NavbatTx {
     }
     fun kind(r: OutboxRow): String {
         val amal = (runCatching { Json.parseToJsonElement(r.payloadJson) }.getOrNull() as? JsonObject)?.get("amal")?.let { (it as? JsonPrimitive)?.content }
-        return when (amal) { "fakt_yoz_v2" -> "Fakt"; "bajarilmadi_belgila_v1" -> "Bajarilmadi belgisi"; "bajarilmadi_bekor_v1" -> "Bajarilmadi bekori"; else -> amal ?: "Yozuv" }
+        return when (amal) { "fakt_yoz_v2" -> "Fakt"; AMAL_FAKT_JAMI -> "Fakt (jami)"; "bajarilmadi_belgila" -> "Bajarilmadi belgisi"; "bajarilmadi_bekor" -> "Bajarilmadi bekori"; "erp_amal" -> "Material so'rovi"; "naryad_usta_bajarildi_v1" -> "Naryad: bajardim"; else -> amal ?: "Yozuv" }
     }
 }
 

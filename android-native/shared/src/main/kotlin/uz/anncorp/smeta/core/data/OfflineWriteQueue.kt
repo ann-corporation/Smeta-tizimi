@@ -37,6 +37,8 @@ class OfflineWriteQueue(
     private val now: () -> Long = System::currentTimeMillis,
     private val retryMs: Long = 30_000,
     noSummaryKinds: Set<String> = emptySet(),
+    /** Who is signed in now (null = not known / demo): kept with every entry, so that a new sign-in of the SAME person takes the entries over ([resumeAfterLogin]). Never sent. */
+    private val who: () -> Long? = { null },
 ) {
     private val engine = OutboxEngine(store, send, json, now, noSummaryKinds)
     private val drainLock = Mutex()
@@ -67,7 +69,7 @@ class OfflineWriteQueue(
         val op = (payload["operation_id"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
             ?: return SubmitResult.NotQueued(r, "no operation_id")
         val kind = (payload["amal"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: AMAL_FAKT
-        val row = OutboxRow(op, kind, payload.toString(), obyektId, obyektNom, lineCount, OutboxState.PENDING, 1, "network", null, now())
+        val row = OutboxRow(op, kind, egaBilan(payload, who()).toString(), obyektId, obyektNom, lineCount, OutboxState.PENDING, 1, "network", null, now())
         return try {
             val fresh = store.insertIgnore(row)
             refresh(); kick()
@@ -88,8 +90,8 @@ class OfflineWriteQueue(
     /** Explicit user decision: forget an undelivered write. */
     suspend fun discard(id: String): Boolean = try { store.discard(id).also { refresh() } } catch (e: OutboxUnavailable) { _unavailable.value = e.message; false }
 
-    /** After a successful sign-in / session check: paused entries continue. */
-    suspend fun resumeAfterLogin() { try { store.resumePaused(); _needsLogin.value = false; refresh(); kick() } catch (e: OutboxUnavailable) { _unavailable.value = e.message } }
+    /** After a successful sign-in / session check: what this person left under an earlier sign-in is taken over, paused entries continue. */
+    suspend fun resumeAfterLogin() { try { who()?.let { try { store.takeOver(it) } catch (_: OutboxUnavailable) { 0 } }; store.resumePaused(); _needsLogin.value = false; refresh(); kick() } catch (e: OutboxUnavailable) { _unavailable.value = e.message } }
 
     /** Ask the background loop to try now (new entry, user pressed send, connection evidently back). */
     fun kick() { kicks.trySend(Unit) }

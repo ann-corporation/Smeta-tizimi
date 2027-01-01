@@ -77,6 +77,15 @@ class SuhbatNativOynaTest {
     private fun navbat(k: SuhbatXabarKlient, ega: () -> String? = { "d1" }, media: SuhbatMediaYol = SoxtaMedia()) =
         SuhbatNavbat({ k }, { media }, papka.root, cipher, ega) { 100L }
 
+    @Test fun qoralama_qurilmadan_odamga_otadi_va_qayta_kirganda_qoladi() {
+        val k = SuhbatXabarKlient { SuhbatNatija.Tarmoq }
+        navbat(k, { "d1" }).qoralamaYoz("dm-1-3", "tugallanmagan")
+        fun odam(id: String, qurilma: String) = SuhbatNavbat({ k }, { SoxtaMedia() }, papka.root, cipher, { "kim:$id" }, avvalgiEga = { qurilma })
+        assertEquals("tugallanmagan", odam("7", "d1").qoralama("dm-1-3"))   // yangilanishdan oldingi fayl
+        assertEquals("", odam("8", "d2").qoralama("dm-1-3"))                // boshqa odam
+        assertEquals("tugallanmagan", odam("7", "d3").qoralama("dm-1-3"))   // qayta kirish: qurilma raqami yangi
+    }
+
     private class SoxtaMedia : SuhbatMediaYol {
         override suspend fun yukla(suhbat: String, klientId: String, fayl: SuhbatFayl, matn: String?, javobSeq: Long?): SuhbatNatija<SuhbatXabar> = SuhbatNatija.Tarmoq
         override suspend fun ol(suhbat: String, seq: Long): SuhbatNatija<ByteArray> = SuhbatNatija.Tarmoq
