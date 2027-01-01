@@ -97,7 +97,7 @@ describe('sahifa yo‘li === paket yo‘li (bayt-bayt)', () => {
   });
   it('M-29', async () => {
     D.smeta = SMETA_M29; D.f2 = F2_M29.map((x) => ({ ...x }));
-    const y = await m29KirishOl(7);
+    const y = await m29KirishOl(7, { kompaniyaId: 1 }); // sahifa (M29Native) ham kompaniya bilan o'qiydi
     const sahifa = m29HujjatQur({ kirish: y.kirish, davr: '2026-09', obyektNom: 'Obyekt-A', pudratchi: 'Firma MChJ', imzo });
     const paket = await m29PaketFayli({ kompaniyaId: 1, obyektId: 7, obyektNom: 'Obyekt-A', oy: '2026-09', imzo });
     expect(paket.ok && teng(paket.bytes, sahifa.bytes)).toBe(true);

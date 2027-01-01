@@ -14,6 +14,10 @@ export const OQISH_ANIQ: Readonly<Record<string, string>> = {
   /* Smeta, fakt va F-2 summalari; `t2_ai_*` funksiyalari aktorni qabul qilmaydi - yagona darvoza shu. */
   ai_kontekst: 'smeta.read', ai_umumiy: 'smeta.read', shartnoma_qamrov_ol_v1: 'smeta.read', resurs_qidir_v1: 'smeta.read', ozgarish: 'smeta.read', sozlama: 'smeta.read',
   topilmaganlar: 'narx.read',
+  /* Pretenziya matni va da'vosi: shartnomani yuritadiganlar yoki moliya (bazada _t2_shartnoma_pretenziya_*, 20270303164200); rol bo'yicha yana tor tekshiruv sb.ts da. */
+  shartnoma_pretenziya_royxat_v1: 'document.write|financial.read', shartnoma_pretenziya_ol_v1: 'document.write|financial.read', shartnoma_pretenziya_manba_v1: 'document.write|financial.read',
+  /* Texnika TO va ta'mir jurnali: baza ham shu huquqlarni so'raydi (20270303164100). */
+  tr_tamir_ol_v1: 'machinery.read|logistics.read',
   /* Yetkazuvchi takliflari va tender byudjeti. */
   birja_rfq: 'procurement.read|supply.offer', birja_taklif: 'procurement.read|supply.offer',
   /* Audit va hodisa matnida to'lov va akt summasi bor. */
@@ -74,7 +78,7 @@ export const HUJJAT_OQISHI: Readonly<Record<string, HujjatOqishi>> = {
   t2_aosr_reestr: { pulsiz: 'yashirin ish akti' }, t2_aosr_reestr_v2: { pulsiz: 'yashirin ish akti' }, t2_aosr_coverage: { pulsiz: 'hajm qamrovi' }, t2_aosr_natural_qamrov_v1: { pulsiz: 'hajm qamrovi' },
   t2_aosr_hodisa_v1: { pulsiz: 'akt tarixi' }, t2_aosr_bog: { pulsiz: 'akt-qator bog‘lanishi' }, t2_lab_protokol_reestr: { pulsiz: 'laboratoriya protokoli' },
   mindmap_grafi: { yashiradi: 'shlyuz' }, mindmap_grafi_v2: { yashiradi: 'shlyuz' }, mindmap_grafi_v4: { yashiradi: 'baza' }, shartnoma_liniya_v1: { yashiradi: 'baza' }, transport_ol_v1: { yashiradi: 'baza' },
-  aosr_slichitelniy_v1: { pulsiz: 'farqli hajmlar' }, aosr_sana_muammo_v1: { pulsiz: 'akt sanalari' }, aosr_ijro_royxat_v1: { pulsiz: 'ijro sxemalari' }, aosr_fayl_royxat_v1: { pulsiz: 'biriktirilgan fayllar' },
+  aosr_slichitelniy_v1: { pulsiz: 'farqli hajmlar' }, aosr_sana_muammo_v1: { pulsiz: 'akt sanalari' }, aosr_ijro_royxat_v1: { pulsiz: 'ijro sxemalari' }, aosr_ijro_reja_royxat_v1: { pulsiz: 'PPR reestri va sifat rejasi' }, aosr_fayl_royxat_v1: { pulsiz: 'biriktirilgan fayllar' },
   aosr_bog_taklif_v1: { pulsiz: 'akt-qator taklifi' }, aosr_yetishmaydi_v1: { pulsiz: 'yetishmagan aktlar' }, sklad_kirish_nazorat_royxat_v1: { pulsiz: 'kirish nazorati' },
   sklad_kirim_royxat_v1: { pulsiz: 'kirim hajmi, narxsiz' }, sklad_markaziy_qoldiq_v1: { pulsiz: 'material hajmi' }, sklad_mjsh_holat_v1: { rpc: 'warehouse.read' }, sklad_partiya_izi_v1: { rpc: 'warehouse.read' },
   sklad_navbatim_v1: { pulsiz: 'o‘z navbati, hajm' }, zayavka_navbatim_v1: { rpc: 'accounting.write' }, bajarilmadi_royxat_v1: { rpc: 'fakt.read' }, prorab_bugun_v1: { rpc: 'fakt.read' },

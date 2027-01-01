@@ -99,7 +99,7 @@ export function sanoqQatorlari(qoldiq: ReadonlyArray<{ kalit: string; nomi: stri
   });
 }
 
-export type MeyorQator = { /** Obyekt skladiga kelgani (kirim). */ kirim?: number | null; kalit: string; nom: string; birlik: string | null; norma: number; chiqim: number | null; farq: number | null; ortiqcha: boolean; ishlar: string[] };
+export type MeyorQator = { /** Obyekt skladiga kelgani (kirim). */ kirim?: number | null; kalit: string; nom: string; birlik: string | null; /** null — smeta normasi yo'q ish bor (noma'lum). */ norma: number | null; chiqim: number | null; farq: number | null; ortiqcha: boolean; ishlar: string[] };
 
 /**
  * Me'yor ↔ chiqim: asos — BAJARILGAN FAKT (F-2 tasdiqlanishini kutmasdan); norma hisobi M-29 yadrosi (m29Hisobla) bilan,

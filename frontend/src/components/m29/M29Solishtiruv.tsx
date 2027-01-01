@@ -4,7 +4,7 @@ import { t, tilLocale } from '../../i18n/til';
 import { m29IziOl, type M29IziChiqim } from '../../api/t2-m29';
 import { m29Hisobla, type M29Kirish, type M29Natija } from '../../lib/m29';
 import { m29Aktlari, m29BittaAktHujjat, m29BittaAktKirish } from '../../lib/oylik-hujjat/m29';
-import { kamMateriallar, materialSolishtir, solishtiruvKirishiQur, type KamSabab } from '../../lib/material-solishtiruv';
+import { kamMateriallar, qolganKerak, materialSolishtir, solishtiruvKirishiQur, type KamSabab } from '../../lib/material-solishtiruv';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
@@ -52,12 +52,18 @@ export function M29Solishtiruv({ kompaniyaId, obyektId, kirish, natija, obyektNo
     return materialSolishtir(k);
   }, [natija, kirish, izi]);
 
-  const kam = useMemo(() => {
-    if (!solish || !akt) return [];
+  const { kam, normasiz } = useMemo(() => {
+    if (!solish || !akt) return { kam: [] as KamQator[], normasiz: 0 };
     const n = m29Hisobla(m29BittaAktKirish(kirish, akt.aktId, true), akt.oy);
-    const kerak = n.guruhlar.flatMap((g) => g.materiallar).map((m) => ({ nomi: m.nom, birligi: m.birlik, miqdor: m.normaOy }));
-    return kamMateriallar(kerak, solish);
-  }, [solish, akt, kirish]);
+    const mats = n.guruhlar.flatMap((g) => g.materiallar);
+    // Normasi to'liq bo'lmagan material — kamida ma'lum qismi solishtiriladi, qolgani haqida alohida aytiladi.
+    const kerak = mats.map((m) => ({ nomi: m.nom, birligi: m.birlik, miqdor: m.normaOy ?? m.normaMalumOy ?? null }));
+    // Shu oy M-29 hujjati bilan yozib bo'lingan sarf qayta talab qilinmaydi.
+    const oyKirish = { ...kirish, f2: kirish.f2.map((f) => (f.akt_id === akt.aktId ? { ...f, akt_holat: 'tasdiqlangan' } : f)) };
+    const oyKerak = m29Hisobla(oyKirish, akt.oy).guruhlar.flatMap((g) => g.materiallar).map((m) => ({ nomi: m.nom, birligi: m.birlik, miqdor: m.normaOy }));
+    const oyYozilgan = (izi ?? []).filter((c) => c.m29_hujjat_id != null && c.sana.slice(0, 7) === akt.oy).map((c) => ({ nomi: c.nomi, birligi: c.birligi, miqdor: c.miqdor }));
+    return { kam: kamMateriallar(qolganKerak(kerak, oyKerak, oyYozilgan), solish), normasiz: mats.filter((m) => m.normaOy == null).length };
+  }, [solish, akt, kirish, izi]);
 
   const yukla = async () => {
     if (!akt) return;
@@ -122,8 +128,9 @@ export function M29Solishtiruv({ kompaniyaId, obyektId, kirish, natija, obyektNo
             </div>
             <DataTable<KamQator> label={t('Yetmayotgan materiallar')} columns={kamUstun} rows={kam} rowKey={(q, i) => `${q.nomi}|${i}`} rowTitle={(q) => t(SABAB[q.sabab])} maxHeight="50vh" />
           </div>)
-        : <p className="text-text-mute" data-testid="kam-yoq">{t('Bu F-2 uchun materiallar yetarli (ob’ektdagi qoldiq bo‘yicha).')}</p>)}
+        : normasiz === 0 && <p className="text-text-mute" data-testid="kam-yoq">{t('Bu F-2 uchun materiallar yetarli (ob’ektdagi qoldiq bo‘yicha).')}</p>)}
 
+      {akt && solish && normasiz > 0 && <p className="fz-note fz-note--warn m-0" data-testid="kam-normasiz">{t('{n} ta materialda smeta normasi yo‘q ish bor — kerakli miqdor to‘liq hisoblanmadi, yetarli-yetmasligi noma’lum.', { n: normasiz })}</p>}
       {!solish && <LoadingState rows={4} columns={5} />}
       {solish && !solish.length && <p className="text-text-mute">{t('Solishtirish uchun material yo‘q.')}</p>}
       {solish && solish.length > 0 && (

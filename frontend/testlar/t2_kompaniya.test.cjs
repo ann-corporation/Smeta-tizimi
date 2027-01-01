@@ -225,7 +225,11 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_yet_prays_saqla_v1',
                       /* 2027-01-01 (egasi tasdiqladi, #1358): xato xarid kirimini va «to'landi» belgisini bekor qilish, so'rovni smeta
                          qatoriga bog'lash, yaroqsiz molni yetkazuvchiga dalolatnoma bilan qaytarish. */
-                      't2_zayavka_xarid_storno_v1', 't2_zayavka_xarid_tolov_bekor_v1', 't2_zayavka_qator_bogla_v1', 't2_yetkazuvchiga_qaytar_v1'].sort();
+                      't2_zayavka_xarid_storno_v1', 't2_zayavka_xarid_tolov_bekor_v1', 't2_zayavka_qator_bogla_v1', 't2_yetkazuvchiga_qaytar_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1361): nazorat nuqtasi va PPR (boss, PTO, prorab), pretenziya (ular va yurist; summasi faqat boss, buxgalter),
+                         ushlanma/avans/kafolat va yakuniy qabul sanasi (boss, buxgalter), mashina ta'miri (boss, mexanik). Pul o'tkazmaydi. */
+                      't2_aosr_ijro_nuqta_yoz_v1', 't2_aosr_ijro_ppr_yoz_v1', 't2_shartnoma_pretenziya_saqla_v1', 't2_shartnoma_pretenziya_holat_v1', 't2_shartnoma_pretenziya_dalil_v1',
+                      't2_shartnoma_pretenziya_summa_v1', 't2_shartnoma_tolov_param_v1', 't2_shartnoma_tolov_qabul_yoz_v1', 't2_tr_tamir_yoz_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));

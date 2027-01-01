@@ -673,6 +673,30 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_shartnoma_karta_saqla_v1"
     },
     {
+      "amal": "shartnoma_tolov_param_v1",
+      "rpc": "t2_shartnoma_tolov_param_v1"
+    },
+    {
+      "amal": "shartnoma_tolov_qabul_yoz_v1",
+      "rpc": "t2_shartnoma_tolov_qabul_yoz_v1"
+    },
+    {
+      "amal": "shartnoma_pretenziya_saqla_v1",
+      "rpc": "t2_shartnoma_pretenziya_saqla_v1"
+    },
+    {
+      "amal": "shartnoma_pretenziya_holat_v1",
+      "rpc": "t2_shartnoma_pretenziya_holat_v1"
+    },
+    {
+      "amal": "shartnoma_pretenziya_dalil_v1",
+      "rpc": "t2_shartnoma_pretenziya_dalil_v1"
+    },
+    {
+      "amal": "shartnoma_pretenziya_summa_v1",
+      "rpc": "t2_shartnoma_pretenziya_summa_v1"
+    },
+    {
       "amal": "sotuv_loyiha_saqla_v1",
       "rpc": "t2_sotuv_loyiha_saqla_v1"
     },
@@ -1253,6 +1277,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_aosr_ijro_bekor_v1"
     },
     {
+      "amal": "aosr_ijro_ppr_yoz_v1",
+      "rpc": "t2_aosr_ijro_ppr_yoz_v1"
+    },
+    {
+      "amal": "aosr_ijro_nuqta_yoz_v1",
+      "rpc": "t2_aosr_ijro_nuqta_yoz_v1"
+    },
+    {
       "amal": "aosr_jurnal_kun_yoz_v1",
       "rpc": "t2_aosr_jurnal_kun_yoz_v1"
     },
@@ -1527,6 +1559,10 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "transport_xarajat_otkaz_v1",
       "rpc": "t2_tr_xarajat_otkaz_v1"
+    },
+    {
+      "amal": "tr_tamir_yoz_v1",
+      "rpc": "t2_tr_tamir_yoz_v1"
     },
     {
       "amal": "yb_yuk_saqla_v1",

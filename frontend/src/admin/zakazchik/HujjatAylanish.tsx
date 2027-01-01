@@ -5,7 +5,7 @@
  * Dizayn: docs/architecture/HUJJAT_AYLANISH_LOGISTIKA_V1.md. Ruxsat, tartib va raqamlash serverda; fayllar — R2 (hujjat reyestri).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Paperclip } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -32,6 +32,8 @@ import { SvodniyRaschet } from './SvodniyRaschet';
 import { DavalcheskiyAkt } from './DavalcheskiyAkt';
 import type { DavTur } from '../../lib/hujjat-aylanish/davalcheskiy';
 import { t } from '../../i18n/til';
+import { PretenziyaMuddat } from '../../components/pretenziya/PretenziyaMuddat';
+import { usePretenziyaOqiy } from '../../components/pretenziya/umumiy';
 import { Bolim } from './tomon-ui';
 import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
 import { DataTable, DateText, EmptyState, ErrorState, LoadingState, StatusBadge, sanaMatn, type Column, type HolatTusi } from '../../umumiy/ui/tizim';
@@ -470,6 +472,18 @@ function Shablonlar() {
   );
 }
 
+/** Pretenziyalar shartnoma kartasida yuritiladi. Yurist menyusida shartnomalar sahifasi yo'q (ochish huquqi bor) — shu yerdan kiradi. O'qiy olmaydigan odamga bo'lim yo'q. */
+export function Pretenziyalar({ kompaniyaId }: { kompaniyaId: number }) {
+  const yur = useNavigate();
+  if (!usePretenziyaOqiy()) return null;
+  return (
+    <Bolim sarlavha={t('Pretenziyalar (da‘volar)')} amal={<Link to="/admin/shartnoma-liniya" className="inline-flex min-h-[44px] items-center text-xs text-accent underline">{t('Shartnomalarni ochish')}</Link>}>
+      <p className="mb-2 mt-0 text-xs text-text-dim">{t('Pretenziya shartnoma kartasidagi «Pretenziyalar (da‘volar)» bo‘limida yoziladi.')}</p>
+      <PretenziyaMuddat kompaniyaId={kompaniyaId} hammasi onOch={(p) => yur(`/admin/shartnoma-liniya?shartnoma=${p.shartnomaId}&pretenziya=${p.id}`)} />
+    </Bolim>
+  );
+}
+
 /* ───────────── Sahifa ───────────── */
 export default function HujjatAylanish() {
   const { joriy } = useKompaniya();
@@ -496,7 +510,7 @@ export default function HujjatAylanish() {
       </div>
       {tab === 'kiruvchi' && <KiruvchiQuti kompaniyaId={kompaniyaId} ochish={ochish} />}
       {tab === 'zanjir' && <Zanjirlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={zanjirId} tanlash={setZanjirId} />}
-      {tab === 'xat' && <Xatlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={xatId} tanlash={setXatId} />}
+      {tab === 'xat' && <div className="space-y-4"><Xatlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={xatId} tanlash={setXatId} /><Pretenziyalar kompaniyaId={kompaniyaId} /></div>}
       {tab === 'shablon' && <Shablonlar />}
       {tab === 'jurnal' && <IshJurnali kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} />}
       {tab === 'ssr' && <SvodniyRaschet kompaniyaId={kompaniyaId} />}

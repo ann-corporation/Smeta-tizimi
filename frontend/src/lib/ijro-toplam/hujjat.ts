@@ -1,7 +1,10 @@
 /**
  * ijro-toplam/hujjat.ts — «РЕЕСТР ИСПОЛНИТЕЛЬНОЙ ДОКУМЕНТАЦИИ» (Excel/PDF) va topshirish to'plami (ZIP).
- * Reestr faqat tizimdagi yozuvlardan; yo'q qiymat — bo'sh (varaqlar soni tizimda yo'q — katak bo'sh qoladi).
- * ZIP ichiga faqat ALLAQACHON saqlangan fayllar kiradi (yangi pullik hujjat yasalmaydi).
+ * Reestr faqat tizimdagi yozuvlardan; yo'q qiymat — bo'sh. «Листов» — ZIP yig'ilganda o'qilgan PDF lardan; o'qilmasa bo'sh.
+ * Akti yo'q yashirin ishlar va har aktda nima yetishmasligi reestrning o'zida ko'rinadi.
+ * ZIP ichiga saqlangan fayllar va mavjud yozuvchilar yasaydigan jurnallar kiradi.
+ * Reestr va to'plam BEPUL (egasi qarori 2026-12-31): token so'ralmaydi. To'plamdagi pullik hujjat faylini /api/hujjat-ol to'lov dalilisiz
+ * bermaydi - bu yerda bepul bo'lib qolmaydi, reestrda «файл не прочитан» deb ko'rinadi.
  */
 import {
   RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, type ImzoNomlar, type RasmiyUstun,
@@ -10,21 +13,27 @@ import { belgiQatori } from '../brend-belgi';
 import { paketZip } from '../f2-oylik-paket/eksport';
 import { takrorsizYol } from '../f2-oylik-paket/oylik';
 import { parallelIsh } from '../f2-oylik-paket/parallel';
-import { BELGI_NOM, BOLIMLAR, bolimPapkasi, type Yozuv } from './toplam';
-
-/** Token narxi kalitlari — EGASI QARORI KUTILMOQDA (null: yuklab olish o'chiq, ekranda ko'rinish ishlaydi). Narx qatori qo'shilmaydi. */
-export const TOKEN_KALITI: { reestr: string | null; toplam: string | null } = { reestr: null, toplam: null };
-export const TOKEN_YOQ_SABAB = 'Ijro reestri va topshirish to‘plami uchun token narxi hali belgilanmagan — yuklab olish o‘chiq, ekrandagi reestr ishlaydi';
+import { BELGI_NOM, BOLIMLAR, bolimPapkasi, yetishmasMatni, type Yozuv } from './toplam';
+import { hajmMatni, type QamrovIsh } from './qamrov';
+import type { JurnalYasovchi } from './jurnal';
+import { pdfVaraqSoni } from './varaq-soni';
 
 export type ReestrSarlavha = {
   obyekt: string; loyiha?: string | null; razdel?: string | null; dan?: string | null; gacha?: string | null; sana?: string; imzo?: ImzoNomlar;
+  /** Yashirin ishlar: akt umuman tuzilmagan (qamrovHisobi). */
+  aktsizIshlar?: readonly Pick<QamrovIsh, 'kod' | 'nom' | 'birlik' | 'faktHajm'>[];
 };
 
 const sanaRu = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('.') : null);
 export const raqamSana = (y: Pick<Yozuv, 'raqam' | 'sana'>): string | null =>
   [y.raqam ? `№ ${y.raqam}` : null, y.sana ? `от ${sanaRu(y.sana)}` : null].filter(Boolean).join(' ') || null;
-export const primechanie = (y: Pick<Yozuv, 'belgilar'>): string | null => y.belgilar.map((b) => BELGI_NOM[b].ru).join('; ') || null;
+export const primechanie = (y: Pick<Yozuv, 'belgilar' | 'yetishmaydi'>): string | null => {
+  /* «qoralama» belgisi imzo yo'qligini allaqachon aytadi — ikki marta yozilmaydi. */
+  const yetish = (y.yetishmaydi ?? []).filter((x) => x.kod !== 'imzo' || !y.belgilar.includes('qoralama'));
+  return [...y.belgilar.map((b) => BELGI_NOM[b].ru), ...yetish.map((x) => yetishmasMatni(x, 'ru'))].join('; ') || null;
+};
 
+export const AKTSIZ_SARLAVHA = 'СКРЫТЫЕ РАБОТЫ БЕЗ АКТА ОСВИДЕТЕЛЬСТВОВАНИЯ';
 export const REESTR_SARLAVHA = 'РЕЕСТР ИСПОЛНИТЕЛЬНОЙ ДОКУМЕНТАЦИИ';
 /** Rasmiy reestr ustunlari — Excel va ekrandagi ko'rinish uchun bitta manba. */
 export const REESTR_USTUNLARI: RasmiyUstun[] = [
@@ -47,7 +56,7 @@ export function titulQatorlari(o: ReestrSarlavha): Array<[string, string | null 
 /** Rasmiy reestrga kiradigan (mavjud) va kirmaydigan (yo'q) yozuvlar. */
 export const reestrgaKiradi = (y: Yozuv): boolean => y.holat !== 'yoq';
 
-export function reestrXlsx(yozuvlar: readonly Yozuv[], o: ReestrSarlavha, yol?: ReadonlyMap<string, string>): { bytes: Uint8Array; faylNomi: string } {
+export function reestrXlsx(yozuvlar: readonly Yozuv[], o: ReestrSarlavha, yol?: ReadonlyMap<string, string>, listlar?: ReadonlyMap<string, number>): { bytes: Uint8Array; faylNomi: string } {
   const sana = o.sana ?? bugunSana();
   const bor = yozuvlar.filter(reestrgaKiradi);
   const yoq = yozuvlar.filter((y) => !reestrgaKiradi(y));
@@ -77,13 +86,14 @@ export function reestrXlsx(yozuvlar: readonly Yozuv[], o: ReestrSarlavha, yol?: 
     v.bolim(b.ru.toLocaleUpperCase('ru-RU'));
     for (const y of b.q) {
       const fayl = yol?.get(y.kalit);
-      v.qator('oddiy', [++no, y.nom, raqamSana(y), null, [primechanie(y), fayl].filter(Boolean).join('; ') || null]);
+      v.qator('oddiy', [++no, y.nom, raqamSana(y), listlar?.get(y.kalit) ?? null, [primechanie(y), fayl].filter(Boolean).join('; ') || null]);
     }
   }
   if (!no) v.izoh('Документов за выбранные условия в системе нет.');
   v.bosh();
   v.izoh(`Всего документов: ${no}.`);
   if (yoq.length) v.diqqat(yoq.map((y) => ({ nom: y.nom, sabab: primechanie(y) ?? 'отсутствует' })), 'ОТСУТСТВУЮЩИЕ ДОКУМЕНТЫ');
+  v.diqqat((o.aktsizIshlar ?? []).map((i) => ({ nom: [i.kod, i.nom].filter(Boolean).join(' '), sabab: `выполнено ${hajmMatni(i.faktHajm)} ${i.birlik ?? ''}`.trim() + '; акт не составлен' })), AKTSIZ_SARLAVHA);
   v.imzo(tomonlar);
   v.izoh(belgiQatori());
 
@@ -122,29 +132,65 @@ export function zipReja(yozuvlar: readonly Yozuv[]): ZipReja[] {
 }
 
 export type ToplamNatija = { zip: Uint8Array; faylNomi: string; qoshildi: number; qoshilmadi: Array<{ yol: string; sabab: string }> };
-/** Topshirish to'plami: reestr (Excel + PDF) va hujjat fayllari. O'qilmagan fayl jim tushmaydi — reestrda va natijada ko'rinadi. */
-export async function toplamZip(yozuvlar: readonly Yozuv[], o: ReestrSarlavha, baytOl: (documentId: number) => Promise<Uint8Array>, tayyor?: (bajarildi: number, jami: number) => void): Promise<ToplamNatija> {
+/** Yozuvning varaqlar soni: HAMMA fayli o'qilgan PDF bo'lsagina yig'indi — qisman son reestrda aldamasin. */
+export function varaqlarJami(sonlar: readonly (number | null)[]): number | null {
+  return sonlar.length && sonlar.every((n): n is number => n != null) ? sonlar.reduce((s, n) => s + n, 0) : null;
+}
+
+/**
+ * Topshirish to'plami: reestr (Excel + PDF), hujjat fayllari va jurnallar. O'qilmagan fayl yoki yasalmagan jurnal jim tushmaydi —
+ * reestrda va natijada ko'rinadi.
+ */
+export async function toplamZip(
+  yozuvlar: readonly Yozuv[], o: ReestrSarlavha, baytOl: (documentId: number) => Promise<Uint8Array>, tayyor?: (bajarildi: number, jami: number) => void,
+  q: { jurnallar?: readonly JurnalYasovchi[]; varaqSoni?: (bytes: Uint8Array) => Promise<number | null> } = {},
+): Promise<ToplamNatija> {
   const reja = zipReja(yozuvlar);
+  const kiradi = new Set(yozuvlar.filter(reestrgaKiradi).map((y) => y.kalit));
+  const jurnallar = (q.jurnallar ?? []).filter((j) => kiradi.has(j.kalit));
+  const jami = reja.length + jurnallar.length;
+  const sanaVaraq = q.varaqSoni ?? pdfVaraqSoni;
   const olingan = await parallelIsh(reja, 4, async (r) => {
-    try { return { r, bytes: await baytOl(r.documentId) }; }
-    catch (e) { return { r, bytes: null, sabab: e instanceof Error ? e.message : 'файл не прочитан' }; }
-  }, (n) => tayyor?.(n, reja.length));
-  const yol = new Map<string, string>();
-  for (const x of olingan) {
-    const matn = x.bytes ? x.r.yol : `файл не прочитан: ${x.r.yol}`;
-    yol.set(x.r.yozuvKalit, [yol.get(x.r.yozuvKalit), matn].filter(Boolean).join(', '));
+    try { const bytes = await baytOl(r.documentId); return { kalit: r.yozuvKalit, yol: r.yol, bytes, varaq: await sanaVaraq(bytes).catch(() => null) }; }
+    catch (e) { return { kalit: r.yozuvKalit, yol: r.yol, bytes: null, varaq: null, sabab: e instanceof Error ? e.message : 'файл не прочитан' }; }
+  }, (n) => tayyor?.(n, jami));
+  const band = new Set(reja.map((r) => r.yol.toLowerCase()));
+  const papka = bolimPapkasi('jurnal');
+  let n = 0;
+  const yasalgan: Array<{ kalit: string; yol: string; bytes: Uint8Array | null; varaq: null; sabab?: string }> = [];
+  for (const j of jurnallar) {
+    n += 1;
+    const old = `${papka}/${String(n).padStart(3, '0')}`;
+    try {
+      const f = await j.yasa();
+      f.forEach((x, i) => {
+        const [nom, kengaytma] = ajrat(x.faylNomi);
+        const yol = takrorsizYol(`${old}${f.length > 1 ? `-${i + 1}` : ''}_${tozaNom(nom)}${kengaytma.toLowerCase()}`, band);
+        band.add(yol.toLowerCase());
+        yasalgan.push({ kalit: j.kalit, yol, bytes: x.bytes, varaq: null });
+      });
+    } catch (e) { yasalgan.push({ kalit: j.kalit, yol: `${old}_журнал.xlsx`, bytes: null, varaq: null, sabab: e instanceof Error ? e.message : 'журнал не сформирован' }); }
+    tayyor?.(reja.length + n, jami);
   }
-  const x = reestrXlsx(yozuvlar, o, yol);
+  const hammasi = [...olingan, ...yasalgan];
+  const yol = new Map<string, string>(); const varaqlar = new Map<string, Array<number | null>>();
+  for (const x of hammasi) {
+    const matn = x.bytes ? x.yol : `файл не прочитан: ${x.yol}`;
+    yol.set(x.kalit, [yol.get(x.kalit), matn].filter(Boolean).join(', '));
+    varaqlar.set(x.kalit, [...(varaqlar.get(x.kalit) ?? []), x.varaq]);
+  }
+  const listlar = new Map([...varaqlar].flatMap(([k, v]) => { const s = varaqlarJami(v); return s == null ? [] : [[k, s] as const]; }));
+  const x = reestrXlsx(yozuvlar, o, yol, listlar);
   const pdf = await reestrPdf(x.bytes, x.faylNomi);
   const fayllar = [
     { yol: `00_${x.faylNomi}`, bytes: x.bytes, tur: 'reestr' as const }, { yol: `00_${pdf.faylNomi}`, bytes: pdf.bytes, tur: 'reestr' as const },
-    ...olingan.flatMap((f) => (f.bytes ? [{ yol: f.r.yol, bytes: f.bytes, tur: 'reestr' as const }] : [])),
+    ...hammasi.flatMap((f) => (f.bytes ? [{ yol: f.yol, bytes: f.bytes, tur: 'reestr' as const }] : [])),
   ];
   const tarkib = ['Комплект исполнительной документации', `Объект: ${o.obyekt}`, belgiQatori(), '', ...fayllar.map((f) => f.yol)].join('\n');
   return {
     zip: paketZip(fayllar, tarkib),
     faylNomi: hujjatFaylNomi({ obyekt: o.obyekt, hujjat: 'Комплект сдачи объекта', davr: o.sana ?? bugunSana(), kengaytma: 'zip' }),
     qoshildi: fayllar.length - 2,
-    qoshilmadi: olingan.flatMap((f) => (f.bytes ? [] : [{ yol: f.r.yol, sabab: f.sabab ?? '' }])),
+    qoshilmadi: hammasi.flatMap((f) => (f.bytes ? [] : [{ yol: f.yol, sabab: ('sabab' in f ? f.sabab : '') ?? '' }])),
   };
 }

@@ -1,12 +1,14 @@
 /**
  * AosrYetishmaydi — «Nima yetishmayapti»: АОСР siz yashirin ishlar smeta razdeli bo'yicha.
  * Bitta tugma = bitta razdel uchun АОСР QORALAMASI (holat doim «Qoralama»; tasdiqlamaydi).
- * Mavjud yo'llar: coverage (o'qish), `qoralamaGuruhdan` (sof mantiq), `sbAosrYozV2` + `sbAosrBogSaqla` (yozish, M:N).
+ * Mavjud yo'llar: coverage (o'qish), `qoralamaGuruhdan` (sof mantiq), `sbAosrYozV2` + `aktgaBogla` (yozish, M:N, akt hajmi bilan).
  */
 import { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, FilePlus2 } from 'lucide-react';
-import { sbAosrBogSaqla, sbFaktSanalarOl, type AosrCoverage } from '../api/t2-aosr';
+import { sbFaktSanalarOl, type AosrCoverage } from '../api/t2-aosr';
 import { sbAosrYozV2, type AosrV2 } from '../api/t2-ijro';
+import { aktgaBogla, bogYozuvlari } from '../api/t2-aosr-hajm';
+import { nazoratRoyxatOl } from '../api/t2-sifat';
 import { obyektImzochilarOl } from '../api/obyekt-imzochi';
 import { yangiOperationId } from '../api/supabase';
 import { qoralamaGuruhdan, qoralamaYetishmaydi, sanaOraligi, type YetishmaydiGuruh } from '../lib/ijro-tayyorla';
@@ -38,7 +40,8 @@ export function AosrYetishmaydi({ kompaniyaId, obyektId, guruhlar, aktlar, onTay
     setBand(true);
     try {
       const barchaIds = ishli.flatMap((x) => [...x.ishlar.map((c) => c.qator_id), ...x.g.resurslar.filter((r) => x.ishlar.some((c) => c.qator_id === r.ishId)).map((r) => r.c.qator_id)]);
-      const fakt = await sbFaktSanalarOl(obyektId, barchaIds);
+      const [fakt, nazorat] = await Promise.all([sbFaktSanalarOl(obyektId, barchaIds), nazoratRoyxatOl(kompaniyaId, obyektId)]);
+      if (!nazorat.ok) toast(t('Kirim nazorati o‘qilmadi — material pasportlari qo‘shilmadi.'), 'warn');
       const oxirgi = namunaAkt(aktlar);
       const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
       let raqam = Math.max(0, ...raqamlari(aktlar));
@@ -47,12 +50,14 @@ export function AosrYetishmaydi({ kompaniyaId, obyektId, guruhlar, aktlar, onTay
         const resurslar = g.resurslar.filter((r) => ishlar.some((c) => c.qator_id === r.ishId));
         const imzo = await obyektImzochilarOl(kompaniyaId, obyektId, g.razdelId).catch(() => null);
         const sanalar = sanaOraligi([...ishlar, ...resurslar.map((r) => r.c)].map((c) => c.qator_id), fakt.links, fakt.aktlar);
-        const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut, bugun: bugunToshkent(), keyingiIshlar: g.keyingiIshlar });
+        const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut, bugun: bugunToshkent(), keyingiIshlar: g.keyingiIshlar, nazorat: nazorat.ok ? nazorat.data.yozuvlar : null });
         const r = await sbAosrYozV2({ kompaniyaId, obyektId, malumot, operationId: yangiOperationId() });
         if (!r.ok || !r.id) { xato = r.error || t('Xato'); break; }
         raqam++;
-        const bog = await sbAosrBogSaqla([r.id], [...ishlar.map((c) => c.qator_id), ...resurslar.map((x) => x.c.qator_id)]);
+        const boglanadi = [...ishlar, ...resurslar.map((x) => x.c)];
+        const bog = await aktgaBogla(kompaniyaId, r.id, bogYozuvlari(malumot.ish_tavsifi, boglanadi.map((c) => c.qator_id), boglanadi));
         if (!bog.ok) { xato = bog.error || t('Xato'); break; }
+        if (bog.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(bog.hajmsizSabab) }), 'warn');
         tayyor++; yetmaydi += qoralamaYetishmaydi(malumot).length;
       }
       if (tayyor) toast(t('✓ {n} ta АОСР qoralamasi tayyor — tekshirib, o‘zingiz tasdiqlang', { n: tayyor }) + (yetmaydi ? ' · ' + t('{n} ta maydon yetishmaydi', { n: yetmaydi }) : ''), 'ok');

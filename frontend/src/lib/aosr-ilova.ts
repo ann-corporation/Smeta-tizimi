@@ -5,6 +5,8 @@
  *   2) Laboratoriya ilovasi: beton (sinf, hajm → kubik sinovi seriyasi), armatura (Ø/klass) va materiallar sertifikat/pasport ro'yxati.
  * Normativ seriya soni YOZILMAYDI (aniq norma PTO tasdig'igacha bo'sh qoladi — ijro-qoida.ts bilan bir xil yondashuv).
  */
+import { materialHujjatlari, type MaterialHujjat, type MaterialQator } from './aosr-sertifikat';
+import type { NazoratYozuv } from './quruvchi/sifat';
 import type { AosrCoverage } from '../api/t2-aosr';
 import { resursKatmi } from './aosr-resurs';
 import { labTalablari, materialTokenlar, type LabTalab } from './ijro-qoida';
@@ -86,6 +88,8 @@ export type AosrLabIlova = {
   armatura: { diametrlar: number[]; klasslar: string[] } | null;
   /** Sertifikat/pasport talab qilinadigan materiallar (aktning 3-bo'limi). */
   materiallar: string[];
+  /** Material bo'yicha sifat hujjati (kirish nazorati yoki akt matnidan); topilmasa kataklari bo'sh. */
+  hujjatlar?: MaterialHujjat[];
   /** Kalit so'z qoidasidan: qaysi laboratoriya sinovlari kerak (beton/grunt/payvand). */
   talablar: LabTalab[];
 };
@@ -95,6 +99,7 @@ const hajmMatni = (v: number, birlik: string) => `${v.toLocaleString('ru-RU', { 
 export function labIlovaQur(
   akt: { ish_nomi?: string | null; ish_tavsifi?: string | null; materiallar?: string | null },
   ishlar: readonly Pick<AosrCoverage, 'nom' | 'birlik' | 'fakt_hajm' | 'kat'>[] = [],
+  sifat?: { qatorlar: readonly MaterialQator[]; nazorat: readonly NazoratYozuv[]; ishOf: (qatorId: number) => number | null | undefined },
 ): AosrLabIlova | null {
   const matn = [akt.ish_nomi, akt.ish_tavsifi, akt.materiallar].filter(Boolean).join('\n');
   const talablar = labTalablari(akt.ish_nomi, akt.ish_tavsifi, akt.materiallar);
@@ -114,7 +119,8 @@ export function labIlovaQur(
   const armatura = /армир|арматур|armatur/i.test(matn) || arm.klasslar.length || arm.diametrlar.length ? arm : null;
   const materiallar = materialTokenlar(akt.materiallar);
   if (!beton && !armatura && !materiallar.length && !talablar.length) return null;
-  return { beton, armatura, materiallar, talablar };
+  const hujjatlar = materialHujjatlari(materiallar, sifat?.qatorlar ?? [], sifat?.nazorat ?? [], sifat?.ishOf ?? (() => null));
+  return { beton, armatura, materiallar, talablar, ...(hujjatlar.some((h) => h.raqam) ? { hujjatlar } : {}) };
 }
 
 /** «Серия контрольных образцов» uchun laboratoriya so'rovi turi (sinov-maslahat.ts kalitlari). Noma'lum tur — undefined. */

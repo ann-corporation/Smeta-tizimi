@@ -19,3 +19,11 @@ describe('tomon.* bildirishnomasi aniq hujjatni ochadi', () => {
     expect(bildirishnomaHavolasi({ mavzu: 'tomon.taqdim', parametrlar: { taqdim_id: 'abc' } })).toBe('/admin/murojaatlar');
   });
 });
+
+describe('shartnoma pretenziyasi javob muddati eslatmasi', () => {
+  it('pretenziyaning o‘zini ochadi; id yetishmasa yoki noto‘g‘ri bo‘lsa — pretenziya havolasi yo‘q', () => {
+    expect(bildirishnomaHavolasi({ mavzu: 'hujjat.muddat_otdi', parametrlar: { pretenziya_id: 7, shartnoma_id: '9' } })).toBe('/admin/shartnoma-liniya?shartnoma=9&pretenziya=7');
+    expect(bildirishnomaHavolasi({ mavzu: 'hujjat.muddat_yaqin', parametrlar: { pretenziya_id: 7 } })).not.toContain('pretenziya=');
+    expect(bildirishnomaHavolasi({ mavzu: 'hujjat.muddat_yaqin', parametrlar: { pretenziya_id: '7&x=1', shartnoma_id: 9 } })).not.toContain('pretenziya=');
+  });
+});

@@ -24,7 +24,12 @@ import { IkkiTomon, SmetaOshdi } from '../../components/shartnoma-liniya/IkkiTom
 import { ShartnomaHujjatlar } from '../../components/shartnoma-liniya/ShartnomaHujjatlar';
 import { ShartnomaKarta, type KartaMaydonKod } from '../../components/shartnoma-liniya/ShartnomaKarta';
 import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
+import { ShartnomaTolovShart } from '../../components/shartnoma-liniya/ShartnomaTolovShart';
 import { ShartnomaTuzish } from '../../components/shartnoma-liniya/ShartnomaTuzish';
+import { ShartnomaPretenziya } from '../../components/pretenziya/ShartnomaPretenziya';
+import { PretenziyaMuddat } from '../../components/pretenziya/PretenziyaMuddat';
+import type { PretenziyaXat } from '../../lib/pretenziya/xat';
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { namunami } from '../../lib/namuna';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
@@ -60,6 +65,24 @@ export function ShartnomaLiniya() {
     const summa = qidiruv.get('summa') ?? '';
     setShakl({ ...shaklQur(null, loyiha), asosiy: false, turi: qidiruv.get('turi') ?? '', nom: qidiruv.get('nom') ?? '', summa_bez_nds: /^[0-9]+(\.[0-9]+)?$/.test(summa) ? summa : '',
       tomonlar: [{ rol: 'Pudratchi', nom: '', inn: null }, { rol: 'Subpudratchi', nom: qidiruv.get('taraf') ?? '', inn: null }] });
+  }, [liniya]);
+  /* Bildirishnoma / muddat ro'yxati / kechikish bloki havolasi (?shartnoma=ID&pretenziya=ID): karta ochiladi, o'sha pretenziya ko'rsatiladi. */
+  const [ochiqPretenziya, setOchiqPretenziya] = useState<{ shartnomaId: number; id: number; n: number } | null>(null);
+  const [xat, setXat] = useState<{ shartnomaId: number; x: PretenziyaXat; n: number } | null>(null);
+  const [pretenziyaYangila, setPretenziyaYangila] = useState(0);
+  const pretenziyaHavola = useRef(false);
+  const pretenziyaOch = (p: { shartnomaId: number; id: number }) => {
+    const s = liniya?.shartnomalar.find((q) => q.id === p.shartnomaId);
+    if (!s) { toast(tr('Shartnoma topilmadi yoki bekor qilingan.'), 'danger'); return; }
+    setShakl(shaklQur(s, null)); setObQidir(''); setOchiqPretenziya((e) => ({ ...p, n: (e?.n ?? 0) + 1 })); setXat(null);
+  };
+  useEffect(() => {
+    if (pretenziyaHavola.current || !liniya) return;
+    pretenziyaHavola.current = true;
+    const q = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+    const shartnomaId = Number(q.get('shartnoma')); const id = Number(q.get('pretenziya'));
+    if (Number.isSafeInteger(shartnomaId) && shartnomaId > 0 && Number.isSafeInteger(id) && id > 0) pretenziyaOch({ shartnomaId, id });
+  // faqat birinchi yuklanishda: havola bir marta qo'llanadi
   }, [liniya]);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [obQidir, setObQidir] = useState('');
@@ -200,9 +223,13 @@ export function ShartnomaLiniya() {
           {s.id != null && svod?.get(s.id) && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><ShartnomaZanjir sv={svod.get(s.id)!} kompaniyaId={kid} /></div>}
           {s.id != null && <ShartnomaKarta kompaniyaId={kid} shartnoma={{ id: s.id, raqam: s.raqam, nom: s.nom || null, turi: s.turi || null, asosiy: s.asosiy, tomonlar: s.tomonlar, obyektlar: s.obyektlar }} obyektNomlari={obNom}
             svod={moliyaOqish ? svod?.get(s.id) ?? null : null} moliya={moliyaOqish} onOzgartir={kartaOzgartir} />}
-          {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
+          {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}-${xat?.shartnomaId === s.id ? xat.n : 0}`} pretenziya={xat?.shartnomaId === s.id ? xat.x : null} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
           {s.id != null && <ShartnomaHujjatlar key={`huj-${s.id}-${hujjatKalit}`} kompaniyaId={kid} shartnomaId={s.id} />}
           {s.id != null && moliyaOqish && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
+          {s.id != null && moliyaOqish && <ShartnomaTolovShart key={`tsh-${s.id}`} kompaniyaId={kid} shartnomaId={s.id}
+            onVersiya={(eski, yangi) => setShakl((x) => (x && x.id === s.id && x.versiya === eski ? { ...x, versiya: yangi } : x))} />}
+          {s.id != null && kid != null && <ShartnomaPretenziya key={`pre-${s.id}-${ochiqPretenziya?.shartnomaId === s.id ? ochiqPretenziya.n : 0}`} onOzgardi={() => setPretenziyaYangila((n) => n + 1)} kompaniyaId={kid} shartnomaId={s.id} bugun={bugunToshkent()} ochiqId={ochiqPretenziya?.shartnomaId === s.id ? ochiqPretenziya.id : null}
+            onXat={(x) => { setXat((e) => ({ shartnomaId: s.id as number, x, n: (e?.n ?? 0) + 1 })); requestAnimationFrame(() => document.querySelector('[data-testid="shartnoma-tuzish"]')?.scrollIntoView?.({ block: 'start' })); }} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label><span className={yorliq}>{tr('Loyiha')} *</span>
               <select aria-label="Loyiha" className={kirit} value={s.loyiha_id ?? ''} onChange={(e) => ozgar({ loyiha_id: e.target.value ? Number(e.target.value) : null })}>
@@ -318,12 +345,13 @@ export function ShartnomaLiniya() {
     belgilar: { shartnoma_tanlangan: shakl?.id != null } }));
   const bosh = <section className="fz-card hidden items-center justify-center p-6 text-center text-[13px] text-text-mute lg:flex">{tr('Shartnomani tanlang yoki yangisini qo‘shing — bu yerda uning zanjiri (qo‘shimcha kelishuv → F2 → F3 → to‘lov → akt-sverka) va kartasi ochiladi.')}</section>;
   return (
-    <Sahifa sarlavha="Shartnoma liniyasi" tavsif="Loyiha → shartnoma (tomonlar) → obyektlar" onYangila={() => { void yukla(); void svodYukla(); }} yangilanmoqda={yuklanmoqda}
+    <Sahifa sarlavha="Shartnoma liniyasi" tavsif="Loyiha → shartnoma (tomonlar) → obyektlar" onYangila={() => { void yukla(); void svodYukla(); setPretenziyaYangila((n) => n + 1); }} yangilanmoqda={yuklanmoqda}
       amallar={<button type="button" onClick={() => ochish(null, daraxt.find((t) => t.id != null)?.id ?? null)} className="fz-btn fz-btn--primary"><Plus size={14} />{tr('Shartnoma')}</button>}>
       <div className="flex min-h-0 flex-col gap-3">
       {!kid && <section className="fz-card p-4 text-text-dim">{tr('Avval kompaniyani tanlang.')}</section>}
       {xato && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle size={16} />{xato}</section>}
       {!liniya && yuklanmoqda && <div className="skel min-h-[280px] rounded-xl" />}
+      {liniya && kid != null && <PretenziyaMuddat kompaniyaId={kid} yangila={pretenziyaYangila} onOch={pretenziyaOch} />}
       {liniya && svodlar && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><IkkiTomon svodlar={svodlar} kompaniyaId={kid} /></div>}
       {liniya && (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
