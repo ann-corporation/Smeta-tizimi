@@ -41,6 +41,7 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   const lf = await fayl('L', 'protokol-9.pdf');
   const lp = await n('laboratoriya protokoli', kim('L', 'boss'), L, { amal: 'protokol_yukla', aloqa_id: al.L, obyekt_id: S.o, sinov_turi: 'boshqa', namuna: 'Sirli kub', natija: 'mos', protokol_raqam: 'P-9', protokol_sana: '2026-12-21', maydon: { tavsif: 'Zichlik' }, document_ids: [lf] });
   await n('protokol tuzatishga qaytdi', boss, T, { amal: 'qaror', taqdim_id: lp.taqdim_id, qaror: 'tuzatish', izoh: 'Sana xato' });
+  const ply = await n('planyorka qoralamasi', boss, T, { amal: 'planyorka_saqla', obyekt_id: S.o, sana: '2026-12-10', joy: 'Sirli joy', tomonlar: [{ kompaniya_id: S.B.id }], bandlar: [{ matn: 'Sirli izoh' }] });
   const aq = (await one('select id from t2_akt_qator where akt_id = $1 order by id limit 1', [S.f2])).id;
   const iz = (await n('qator izohi', kim('B', 'boss'), T, { amal: 'qator_izoh', aloqa_id: al.B, manba_jadval: 't2_akt_qator', manba_id: aq, matn: 'Sirli izoh' })).id;
   const gr = (await one('select id from t2_tomon_grant order by id limit 1')).id;
@@ -57,8 +58,8 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   const FARQ = { holat: { harakat: 'yopish' }, grant_saqla: { grantlar: [{ resurs: 'f2', amallar: ['korish'], obyekt_id: S.o }] }, murojaat_yarat: { turi: 'remark' }, murojaat_qaror: { qaror: 'yopish' }, tolov_qaror: { qaror: 'tasdiq' },
     qator_izoh: { manba_jadval: 't2_akt_qator', manba_id: aq }, qator_izoh_hal: { hal: true }, sub_kun_hisobot: { hajm: 1 }, sub_kun_qaror: { qator_id: kq }, texnika_ijara_yarat: { tarif_birlik: 'soat', boshlanish: '2026-12-01', mashina_nom: 'Kran' }, texnika_kun_yoz: { soat: 8 }, texnika_kun_imzo: { sanalar: ['2026-12-10'] },
     texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: [{ harakat: 'yubor', akt_id: ta }, { harakat: 'qabul', akt_id: ta }], sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: ty }, vakolat_bekor: { id: vk }, protokol_qayta_yubor: { murojaat_id: lp.id }, aosr_ilova_yoz: [{ protokol_id: pr, ilova_amal: 'ula' }, { protokol_id: pr, ilova_amal: 'uz' }],
-    shartnoma_muddat_yoz: { eski: null, yangi: '2027-06-01', asos: 'begona asos', operation_id: uuid() }, korik_chaqir: { aloqa_idlar: [al.T], sana: '2027-01-10', operation_id: uuid() } };
-  rost('sahna: har amalning haqiqiy qatori bor', [m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp.id, lp.taqdim_id].every((v) => Number(v) > 0), { m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp });
+    shartnoma_muddat_yoz: { eski: null, yangi: '2027-06-01', asos: 'begona asos', operation_id: uuid() }, korik_chaqir: { aloqa_idlar: [al.T], sana: '2027-01-10', operation_id: uuid() }, planyorka_yakunla: { id: ply.id, versiya: ply.versiya }, planyorka_bekor: { id: ply.id, versiya: ply.versiya } };
+  rost('sahna: har amalning haqiqiy qatori bor', [m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp.id, lp.taqdim_id, ply.id, ply.versiya].every((v) => Number(v) > 0), { m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp, ply });
   const NISHONSIZ = { obyekt_id: undefined, qator_id: undefined, akt_id: undefined, loyiha_id: undefined };
   // O'z ma'lumotiga yozadigan yoki ommaviy katalogdan o'qiydigan amallar: begona yozuvga tegmaydi, muvaffaqiyati xato emas.
   const OZ = new Set(['taklif', 'hamkor', 'faoliyat_saqla', 'hamkor_surash', 'loyiha_umumiy', 'sozlama_saqla', 'kod_qabul', 'nazorat_sozlama_saqla', 'ichki_sorov']); // ichki_sorov: o'z kompaniyasi navbatiga raqam yozadi, K ning yozuviga tegmaydi
@@ -66,7 +67,7 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   const IZ = [/K ning sirli savoli/, /K akti/, /K krani/, /P sirli akt/, /SIRLI-PP/, /Sirli (joy|namuna|izoh|konstruksiya)/, /Sinov obyekt/, /Beton quyish|Gisht terish/, /22560000|28550546|31976611/, /1000000000/];
   // Laboratoriyaga «obyekt holati» granti berilgan: obyekt va ish NOMI ko'rinadi, hajm va pul yo'q (pastda alohida tekshiriladi).
   const GRANT = new Set(['obyektlar', 'bugun', 'aloqa', 'hajm', 'nazorat_qabul', 'resurslar', 'hamkorlar', 'murojaatlar']);
-  const jadvallar = (await sql(`select c.relname n from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname ~ '^t2_(tomon|sub|tekshiruv|texnika|izoh|lab|obyekt_imzochi|aosr|nazorat|zakazchik|akt|shartnoma|qator)' order by 1`)).map((x) => x.n);
+  const jadvallar = (await sql(`select c.relname n from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname ~ '^t2_(tomon|sub|tekshiruv|texnika|izoh|lab|obyekt_imzochi|aosr|nazorat|zakazchik|akt|shartnoma|qator|planyorka)' order by 1`)).map((x) => x.n);
   const HOLAT = 'select ' + jadvallar.map((j) => `(select count(*) || ':' || coalesce(sum(hashtext(t::text)::bigint), 0) from public."${j}" t) as "${j}"`).join(', ');
   const holatK = async () => one(HOLAT);
 
