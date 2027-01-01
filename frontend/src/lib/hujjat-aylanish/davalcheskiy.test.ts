@@ -3,7 +3,7 @@ import { hujjatTekshir } from '../hujjat-yozuvchi';
 import { HUJJAT_TURLARI } from '../hujjat-dvigatel/reestr';
 import { m29Hisobla, type M29Kirish, type M29SmetaQator } from '../m29';
 import { davalcheskiyYoz } from './davalcheskiy-hujjat';
-import { birlikJami, davQoralamaOl, davQoralamaYoz, davalcheskiyQatorlari, davalcheskiyToliqligi, davrOxiri, smetaMateriallari, type DavKirish } from './davalcheskiy';
+import { birlikJami, davEskiTanlov, davalcheskiyQatorlari, davalcheskiyToliqligi, davrOxiri, smetaMateriallari, type DavKirish } from './davalcheskiy';
 import type { OmborLike } from './defekt';
 
 // Sintetik ma'lumot: haqiqiy nom, narx, STIR yo'q. Narx har qatorda null — bu hujjatlarda narx kerak emas.
@@ -25,11 +25,15 @@ const KIRISH: M29Kirish = {
     { operatsiya: 'rasxod', sana: '2026-11-10', nomi: 'Цемент М400', birligi: 'т', obyomi: 20 },
     { operatsiya: 'prixod', sana: '2026-10-06', nomi: 'Арматура А500', birligi: 'т', obyomi: 3 },
   ],
+  kochirish: [],
+  // Kirimdagi belgi: shu uch kirimni buyurtmachi bergan (qum kirimining miqdori yozilmagan).
+  buyurtmachi: [
+    { sana: '2026-10-05', nomi: 'Цемент М400', birligi: 'т', miqdor: 45 }, { sana: '2026-10-06', nomi: 'Арматура А500', birligi: 'т', miqdor: 3 }, { sana: '2026-10-07', nomi: 'Песок', birligi: 'м3', miqdor: null },
+  ],
 };
-const TANLANGAN = new Set(smetaMateriallari(SMETA).map((x) => x.kalit));
 const natija = m29Hisobla(KIRISH, '2026-11');
 const royxat = smetaMateriallari(SMETA);
-const QATORLAR = davalcheskiyQatorlari(royxat, natija, TANLANGAN);
+const QATORLAR = davalcheskiyQatorlari(royxat, natija);
 const qator = (nom: string) => QATORLAR.find((x) => x.nom === nom)!;
 
 const kirish = (oz: Partial<DavKirish> = {}): DavKirish => ({
@@ -65,13 +69,26 @@ describe('давальческие: smeta materiallari va miqdorlar (m29 hisobid
   });
 
   it('natija yo‘q (M-29 o‘qilmadi) — hamma miqdor null', () => {
-    const q0 = davalcheskiyQatorlari(royxat, null, TANLANGAN);
+    const q0 = davalcheskiyQatorlari(royxat, null);
     expect(q0.every((x) => x.qabul == null && x.norma == null && x.fakt == null && x.qoldiq == null && x.farq == null)).toBe(true);
   });
 
-  it('faqat belgilangan materiallar hujjatga tushadi', () => {
-    const faqat = davalcheskiyQatorlari(royxat, natija, new Set([royxat[2].kalit]));
+  it('faqat kirimida «buyurtmachi bergan» belgisi bor materiallar hujjatga tushadi; belgisiz — hech narsa', () => {
+    const faqat = davalcheskiyQatorlari(royxat, m29Hisobla({ ...KIRISH, buyurtmachi: [KIRISH.buyurtmachi![0]] }, '2026-11'));
     expect(faqat.map((x) => x.nom)).toEqual(['Цемент М400']);
+    expect(davalcheskiyQatorlari(royxat, m29Hisobla({ ...KIRISH, buyurtmachi: [] }, '2026-11'))).toEqual([]);
+  });
+
+  it('pudratchining shu materiali ham kelgan: qabul aniq, sarf/qoldiq/farq noma‘lum (taxmin qilinmaydi), sababi hujjatda', () => {
+    const k = davalcheskiyQatorlari(royxat, m29Hisobla({ ...KIRISH, buyurtmachi: [{ sana: '2026-10-05', nomi: 'Цемент М400', birligi: 'т', miqdor: 30 }] }, '2026-11'));
+    expect(k).toEqual([expect.objectContaining({ nom: 'Цемент М400', qabul: 30, norma: 30, fakt: null, qoldiq: null, farq: null, aralash: true })]);
+    const y = davalcheskiyToliqligi('hisobot', kirish({ qatorlar: k }));
+    expect(y.map((x) => x.nom)).toEqual(['Чей материал израсходован']);
+  });
+
+  it('smetada yo‘q material ham yo‘qolmaydi (smeta miqdori noma‘lum)', () => {
+    const k = davalcheskiyQatorlari(royxat, m29Hisobla({ ...KIRISH, sklad: [...KIRISH.sklad, { operatsiya: 'prixod', sana: '2026-10-08', nomi: 'Плитка', birligi: 'м2', obyomi: 7 }], buyurtmachi: [{ sana: '2026-10-08', nomi: 'Плитка', birligi: 'м2', miqdor: 7 }] }, '2026-11'));
+    expect(k).toEqual([expect.objectContaining({ nom: 'Плитка', birlik: 'м2', smeta: null, qabul: 7, norma: null, farq: null })]);
   });
 
   it('birlik bo‘yicha jami: hammasi ma‘lum bo‘lsa yig‘indi, bittasi noma‘lum bo‘lsa null; birliklar aralashmaydi', () => {
@@ -84,16 +101,16 @@ describe('давальческие: smeta materiallari va miqdorlar (m29 hisobid
     expect(j).toHaveLength(2);
   });
 
-  it('davr oxiri va qoralama (tanlov brauzerda eslab qolinadi; buzilgan yozuv jim e‘tiborsiz)', () => {
+  it('davr oxiri va avvalgi brauzer tanlovi (faqat o‘qiladi; buzilgan yozuv jim e‘tiborsiz)', () => {
     expect(davrOxiri('2026-02')).toBe('28.02.2026');
     expect(davrOxiri('')).toBeNull();
     const m = new Map<string, string>();
     const ombor: OmborLike = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
-    davQoralamaYoz(ombor, 1, 100, { tanlangan: ['a||т'] });
-    expect(davQoralamaOl(ombor, 1, 100)).toEqual({ tanlangan: ['a||т'] });
-    expect(davQoralamaOl(ombor, 1, 101)).toBeNull();
+    ombor.setItem('davalcheskiy-qoralama:1:100', JSON.stringify({ tanlangan: ['a||т', 5] }));
+    expect([...davEskiTanlov(ombor, 1, 100)]).toEqual(['a||т']);
+    expect(davEskiTanlov(ombor, 1, 101).size).toBe(0);
     m.set('davalcheskiy-qoralama:1:5', '{buzuq');
-    expect(davQoralamaOl(ombor, 1, 5)).toBeNull();
+    expect(davEskiTanlov(ombor, 1, 5).size).toBe(0);
   });
 
   it('M-29 token kaliti mavjud kalit; yangi narx kaliti qo‘shilmagan', () => {
@@ -161,7 +178,7 @@ describe('давальческие: ma‘lumot yetishmaydigan holatlar', () => {
   it('hisobotda norma/fakt noma‘lum pozitsiya raqami bilan; to‘liq ma‘lumotda bo‘sh ro‘yxat', () => {
     const y = davalcheskiyToliqligi('hisobot', kirish());
     expect(y.find((x) => x.nom === 'Расход по норме по позициям')?.sabab).toContain('в позициях: 1, 2');
-    expect(y.find((x) => x.nom === 'Фактический расход по позициям')?.sabab).toContain('в позициях: 1, 2'); // 1 — faqat kirim bor
+    expect(y.find((x) => x.nom === 'Фактический расход по позициям')?.sabab).toContain('в позициях: 1'); // faqat kirim bor
     const toliq = [{ kalit: 'a', nom: 'Цемент', birlik: 'т', smeta: 1, qabul: 1, norma: 1, fakt: 1, qoldiq: 0, farq: 0 }];
     expect(davalcheskiyToliqligi('hisobot', kirish({ qatorlar: toliq }))).toEqual([]);
     expect(davalcheskiyToliqligi('qabul', kirish({ qatorlar: toliq }))).toEqual([]);
@@ -170,7 +187,7 @@ describe('давальческие: ma‘lumot yetishmaydigan holatlar', () => {
   it('material tanlanmagan bo‘lsa ham hujjat chiqadi (bo‘sh jadval), tanlanmagan material haqida diqqat', () => {
     const r = davalcheskiyYoz('qabul', kirish({ qatorlar: [] }));
     const h = hujjatTekshir(r.bytes);
-    expect(h.matnlar.some((x) => x.includes('не выбран ни один давальческий материал'))).toBe(true);
+    expect(h.matnlar.some((x) => x.includes('ни одно поступление не отмечено как материал заказчика'))).toBe(true);
   });
 
   it('birligi noma‘lum material alohida «ед. изм. не указана» guruhida', () => {

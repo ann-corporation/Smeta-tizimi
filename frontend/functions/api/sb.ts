@@ -380,6 +380,8 @@ export const onRequestPost: PagesFunction<{
         m29_chiqim_izi_v1: 'obyekt_kompaniya_actor',
         /* M-29 qo'shimcha manbalari (20270303160000): og'ish sabablari, obyektlararo ko'chirish, tasdiqlangan nomlar, davrlar holati. STABLE; hisob yo'q. */
         m29_manba_v1: 'obyekt_kompaniya_actor',
+        /* Buyurtmachi bergan (davalcheskiy) kirimlar va belgilash mumkin bo'lganlari (20270303212000). STABLE; miqdor, pulsiz; doira RPC ichida. */
+        ombor_kirim_egasi_royxat_v1: 'obyekt_kompaniya_actor',
         /* Material izi 2-bosqich (20270212009200): obyekt MJSh holati, partiya izi (ixtiyoriy nomi), shaxsiy navbat. STABLE. */
         sklad_mjsh_holat_v1: 'obyekt_kompaniya_actor',
         sklad_partiya_izi_v1: 'obyekt_kompaniya_actor',
@@ -1116,6 +1118,10 @@ export const onRequestPost: PagesFunction<{
         q.set('p_bolim', bolim);
         q.set('p_filtr', JSON.stringify(filtr));
       }
+      if (so.soro === 'ombor_kirim_egasi_royxat_v1') {
+        const qidir = (so as { qidir?: unknown }).qidir;
+        if (typeof qidir === 'string' && qidir.trim()) q.set('p_qidir', qidir.trim().slice(0, 100));
+      }
       if (so.soro === 'hodisa_obyekt_lenta') {
         const lim = Math.min(100, Math.max(1, Number(so.limit || 20)));
         q.set('p_limit', String(Number.isFinite(lim) ? lim : 20));
@@ -1143,6 +1149,9 @@ export const onRequestPost: PagesFunction<{
         }
         if (so.soro === 'm29_manba_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'M-29 qo‘shimcha manbalari serverda hali yoqilmagan.' });
+        }
+        if (so.soro === 'ombor_kirim_egasi_royxat_v1' && rr.status === 404) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Material egasini belgilash serverda hali yoqilmagan.' });
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });

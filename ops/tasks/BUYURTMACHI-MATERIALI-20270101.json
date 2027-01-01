@@ -1,0 +1,29 @@
+{
+  "id": "BUYURTMACHI-MATERIALI-20270101",
+  "title": "Buyurtmachi bergan (davalcheskiy) material: kirimda egasi belgilanadi, M-29 va davalcheskiy hisoboti shundan o'qiydi",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r13-buyurtmachi-materiali",
+  "base_sha": "cc86be15e",
+  "status": "in_review",
+  "depends_on": [
+    "QURILISH-QAMROVI-R9-20261231"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/functions/api/ombor-buyruq.kirim-egasi.test.ts",
+    "frontend/src/api/t2-kirim-egasi.ts",
+    "frontend/src/components/ombor/BuyurtmachiKirimlari.test.tsx",
+    "frontend/src/components/ombor/BuyurtmachiKirimlari.tsx",
+    "frontend/src/components/ombor/OmborKiritish.egasi.test.tsx",
+    "frontend/src/i18n/lugat/qism/kirim-egasi.json",
+    "frontend/src/lib/m29/buyurtmachi.test.ts",
+    "supabase/migrations/20270303212000_t2_ombor_kirim_egasi_v1*.sql",
+    "supabase/tests/rollar/kirim-egasi.mjs"
+  ],
+  "production_write_allowed": false,
+  "note": "20270303212000 QO'LLANMAGAN (egasi tasdig'i kerak), 20270303160000 dan keyin. #1361 ustiga quriladi: M-29 fayllari shu vazifaniki. F-2 dan va tannarxdan ayirish qilinmagan: qoida egasidan kutilmoqda."
+}

@@ -19,6 +19,8 @@
  *   lugat_royxat / lugat_tahrir — «Ombor lug'ati»: kompaniyaning tasdiqlangan sinonimlari (material iborasi → nom, yetkazuvchi aliasi); tahrir: qosh | nomla | birlashtir | ochir.
  *   tahlil javobiga qo'shilganlar (orqaga mos): `holat:'savol'` + `kod:'material'|'kontragent'` + `variantlar[]` (3–5 mavjud variant + «Yangi»; tugma `tanlov` ni keyingi so'rovga qo'shing:
  *   {nomi,birligi} | {nomi,yangi:true} | {kontragent} | {kontragent,kontragent_yangi:true} | {obyekt}); preview.yangi_element / yangi_kontragent / narx_taklif ({narx QQS siz, sana} yoki null).
+ *   kirim_egasi — kirimlarni buyurtmachi bergan (davalcheskiy) deb belgilash yoki belgini olish (ombor tanlanmaydi, obyekt bo'yicha)   RPC t2_ombor_kirim_egasi_yoz_v1
+ *                 Yangi kirimda: yoz + egasi_obyekt_id (narxsiz) — kirim va belgi bitta tranzaksiyada                            RPC t2_ombor_prixod_buyurtmachi_v1
  *   vosita    — Jarvis/agent vositalari (ombor-vositalar.ts): yozuv faqat tasdiq tokeni bilan; qoralama hech narsa yozmaydi.
  *
  * Ruxsat: a'zolik + warehouse.write|document.write (yozish) / warehouse.read|write|document.read (o'qish) — middleware + RPC ichida takror.
@@ -219,6 +221,17 @@ async function narxJuft(env: Env, s: Sess, aid: number, b: Record<string, unknow
   return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
 }
 
+/** Kirim egasi (20270303212000): warehouse.write yoki project.write. document.write yetmaydi (laborant va ekspertda ham bor). Xarid, bekor va begona kirimni baza rad etadi. */
+const EGASI_YOZADI = ['warehouse.write', 'project.write'] as const;
+async function kirimEgasi(env: Env, s: Sess, aid: number, b: Record<string, unknown>): Promise<Response> {
+  const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
+  const rad = ruxsat(s, kid, true, EGASI_YOZADI); if (rad) return rad;
+  const oid = butun(b.obyekt_id), x = b.harakat_ids;
+  if (!oid || !Array.isArray(x) || !x.length || x.length > 200 || !x.every((v) => butun(v)) || !['buyurtmachi', 'pudratchi'].includes(String(b.egasi)) || !UUID.test(String(b.operation_id ?? ''))) return fail('INVALID_INPUT', 400);
+  const r = await rpc(env, 't2_ombor_kirim_egasi_yoz_v1', { p_actor_id: aid, p_kompaniya_id: kid, p_obyekt_id: oid, p_harakat_ids: x.map(butun), p_egasi: b.egasi, p_izoh: b.izoh ? String(b.izoh).slice(0, 500) : null, p_operation_id: b.operation_id });
+  return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+}
+
 /** Obyektdan obyektga ko'chirish (docs/BUX_1C_DAN_KUCHLI.md): bitta hujjat, chiqim + kirim jufti. Qoldiq, birlik, karantin va yopiq oyni baza tekshiradi. */
 async function kochirish(env: Env, s: Sess, aid: number, b: Record<string, unknown>, amal: 'royxat' | 'yoz' | 'bekor'): Promise<Response> {
   const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
@@ -292,6 +305,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (amal === 'narx_juft_royxat' || amal === 'narx_juft_yoz') return narxJuft(ctx.env, s, aid, b, amal === 'narx_juft_yoz');
   if (amal === 'kochirish_royxat' || amal === 'kochirish_yoz' || amal === 'kochirish_bekor') return kochirish(ctx.env, s, aid, b, amal.slice(10) as 'royxat' | 'yoz' | 'bekor');
   if (amal === 'asbob_kadr') return asbobKadr(ctx.env, s, aid, b);
+  if (amal === 'kirim_egasi') return kirimEgasi(ctx.env, s, aid, b);
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
   const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'qayd_yoz', 'zayavka_qaytar', 'asbob_yoz'].includes(amal);
@@ -364,7 +378,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       if (!UUID.test(String(b.operation_id ?? '')) || !Array.isArray(b.variantlar)) return fail('REQUIRED_FIELD', 400);
       return rpcNatija(await rpc(ctx.env, 't2_ombor_alias_tasdiq_v1', { ...baza, p_kanonik_nom: String(b.kanonik ?? '').slice(0, 500), p_variantlar: (b.variantlar as unknown[]).slice(0, 200).map((x) => String(x).slice(0, 500)), p_operation_id: b.operation_id }));
     }
-    case 'yoz': { const r = await yozish_(ctx.env, baza, b); taklifKeshTozala(kid, sid); return rpcNatija(r); }
+    case 'yoz': {
+      if (b.egasi_obyekt_id != null && b.egasi_obyekt_id !== '') { const r2 = ruxsat(s, kid, true, EGASI_YOZADI); if (r2) return r2; }
+      const r = await yozish_(ctx.env, baza, b); taklifKeshTozala(kid, sid); return rpcNatija(r);
+    }
     case 'tuzat': {
       if (!UUID.test(String(b.operation_id ?? '')) || !butun(b.harakat_id)) return fail('REQUIRED_FIELD', 400);
       return rpcNatija(await rpc(ctx.env, 't2_ombor_tuzat_v1', { ...baza, p_harakat_id: butun(b.harakat_id), p_yangi: b.yangi && typeof b.yangi === 'object' ? b.yangi : null, p_sabab: String(b.sabab ?? '').slice(0, 500), p_operation_id: b.operation_id }));
@@ -409,6 +426,13 @@ async function yozish_(env: Env, baza: Record<string, unknown>, b: Record<string
   const umumiy = { ...baza, p_nomi: String(b.nomi ?? '').slice(0, 500), p_birligi: String(b.birligi ?? '').slice(0, 100), p_miqdor: String(b.miqdor ?? ''), p_sana: b.sana ? String(b.sana).slice(0, 10) : null, p_operation_id: op };
   if (b.operatsiya === 'prixod') {
     const prixod = { ...umumiy, p_postavshik: b.kontragent ? String(b.kontragent).slice(0, 500) : null, p_tur: b.tur ? String(b.tur).slice(0, 200) : null, p_izoh: b.izoh ? String(b.izoh).slice(0, 1000) : null, p_sf: b.sf ? String(b.sf).slice(0, 200) : null };
+    // Buyurtmachi bergan material: narxi yo'q (bizning xarid emas), kirim va belgi bitta tranzaksiyada. Server yangilanmagan bo'lsa HECH NARSA yozilmaydi.
+    if (b.egasi_obyekt_id != null && b.egasi_obyekt_id !== '') {
+      const oid = butun(b.egasi_obyekt_id);
+      if (!oid || (b.narx != null && b.narx !== '')) return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };
+      const r = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_buyurtmachi_v1', { ...prixod, p_egasi_obyekt_id: oid });
+      return r.status === 404 ? { status: 400, data: { ok: false, code: 'MIGRATSIYA_YOQ' } as Record<string, unknown> } : r;
+    }
     const narxKir = b.narx == null || b.narx === '' ? null : Number(String(b.narx).replace(',', '.').replace(/\s/g, ''));
     const yaroqli = (x: number | null): x is number => x != null && Number.isFinite(x) && x > 0 && x <= 1e12;
     if (narxKir != null && !yaroqli(narxKir)) return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };

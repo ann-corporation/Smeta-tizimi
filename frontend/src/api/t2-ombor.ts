@@ -89,7 +89,7 @@ export const omborTarix = (k: number, s: number, kalit: string, birlik: string, 
   chaqir<OmborTarix>({ amal: 'tarix', ...asos(k, s), kalit, birlik, limit, offset });
 export const omborEslatma = (k: number, s: number, q: string, limit = 8) =>
   chaqir<{ ok: true; takliflar: OmborEslatma[] }>({ amal: 'eslatma', ...asos(k, s), q, limit });
-export type YozInput = { operatsiya: 'prixod' | 'chiqim'; nomi: string; birligi: string; miqdor: string; /** birlik narxi QQS siz (faqat kirim) */ narx?: string; /** narx QQS bilanmi/sizmi (server QQS siz ga keltiradi) — eski yo'l (matn/Jarvis) */ narx_rejim?: 'bilan' | 'siz';
+export type YozInput = { /** Kirim buyurtmachi bergan material (davalcheskiy): qaysi obyekt uchun. Narxsiz yoziladi. */ egasi_obyekt_id?: number | null; operatsiya: 'prixod' | 'chiqim'; nomi: string; birligi: string; miqdor: string; /** birlik narxi QQS siz (faqat kirim) */ narx?: string; /** narx QQS bilanmi/sizmi (server QQS siz ga keltiradi) — eski yo'l (matn/Jarvis) */ narx_rejim?: 'bilan' | 'siz';
   /** F2 (forma): narxning QQS holati. nds_bilan: `narx` = QQS SIZ qiymat (foydalanuvchi bergan), `narx_xom` = QQS bilan xom qiymat — ikkalasi majburiy; server QQS hisoblamaydi */ nds_holati?: 'nds_siz' | 'nds_bilan' | 'nomalum'; narx_xom?: string; /** QQS siz qiymat «Hisoblash» bilan hisoblangan (kuzatilmagan) -> kuzatuv ishonchi 'taxminiy' */ narx_hisoblangan?: boolean; sana?: string; kontragent?: string; tur?: string; izoh?: string; obyekt_id?: number | null; /** ta'minotchi hujjati: raqam / sana */ sf?: string; operation_id: string };
 /** F2: material uchun oxirgi ma'lum narx (t2_narx_joriy_v1; QQS siz). `narx === null` — noma'lum (0 emas). */
 export type OmborJoriyNarx = { ok: true; narx: number | null; manba?: string | null; manba_tur?: string | null; sana?: string | null; nds_holati?: 'nds_siz' | 'nds_bilan' | 'nomalum' | null; yorliq?: string | null; taxminiy?: boolean; eskirgan_kun?: number | null; migratsiya_yoq?: boolean };
@@ -141,3 +141,7 @@ export type OmborLugatAmal =
   | { lugat_amal: 'ochir'; yuk: { id: number } };
 export const omborLugatTahrir = (k: number, s: number, a: OmborLugatAmal) =>
   chaqir<{ ok: true; amal: string; id: number | null; son: number }>({ amal: 'lugat_tahrir', ...asos(k, s), ...a });
+
+/** Kirimlarni «buyurtmachi bergan» (davalcheskiy) deb belgilash yoki belgini olish. O'qish: t2-kirim-egasi.ts. */
+export const kirimEgasiYoz = (p: { kompaniyaId: number; obyektId: number; harakatIds: number[]; egasi: 'buyurtmachi' | 'pudratchi'; operationId: string }) =>
+  omborShlyuz<{ ok: true; takror?: boolean; soni?: number; narxli?: number }>({ amal: 'kirim_egasi', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, harakat_ids: p.harakatIds, egasi: p.egasi, operation_id: p.operationId });

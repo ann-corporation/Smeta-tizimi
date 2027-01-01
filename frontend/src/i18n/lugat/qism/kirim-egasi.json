@@ -1,0 +1,130 @@
+{
+ "belgiladi: {kim}": {
+  "ru": "отметил(а): {kim}",
+  "en": "marked by: {kim}"
+ },
+ "Buyurtmachi bergan deb belgilandi": {
+  "ru": "Отмечено как материал заказчика",
+  "en": "Marked as customer-supplied"
+ },
+ "Belgi olindi": {
+  "ru": "Отметка снята",
+  "en": "Mark removed"
+ },
+ "Material egasini belgilash serverda hali yoqilmagan.": {
+  "ru": "Отметка владельца материала на сервере ещё не включена.",
+  "en": "Marking the material owner is not enabled on the server yet."
+ },
+ "Kirimlar ro‘yxati o‘qilmadi.": {
+  "ru": "Список приходов не прочитан.",
+  "en": "The list of receipts could not be read."
+ },
+ "Buyurtmachi bergan kirimlar": {
+  "ru": "Поступления от заказчика",
+  "en": "Customer-supplied receipts"
+ },
+ "Belgini olish": {
+  "ru": "Снять отметку",
+  "en": "Remove mark"
+ },
+ "Belgilangan, lekin kirimi bekor qilingan: {n} ta. Hisobga kirmaydi.": {
+  "ru": "Отмечено, но приход отменён: {n}. В расчёт не входит.",
+  "en": "Marked, but the receipt was cancelled: {n}. Not counted."
+ },
+ "{n} ta belgilangan kirimga narx yozilgan: u tannarxda qoladi, belgi pulni o‘zgartirmaydi.": {
+  "ru": "У отмеченных приходов ({n}) указана цена: она остаётся в себестоимости, отметка суммы не меняет.",
+  "en": "{n} marked receipts have a price: it stays in the cost, the mark does not change money."
+ },
+ "Kirimni qidirish (markaziy ombordan ham)": {
+  "ru": "Найти приход (в том числе на центральном складе)",
+  "en": "Find a receipt (central warehouse included)"
+ },
+ "Belgilash mumkin bo‘lgan kirimlar": {
+  "ru": "Приходы, которые можно отметить",
+  "en": "Receipts that can be marked"
+ },
+ "Belgilanmagan kirim topilmadi.": {
+  "ru": "Неотмеченных приходов не найдено.",
+  "en": "No unmarked receipts found."
+ },
+ "Ro‘yxat uzun, hammasi ko‘rinmayapti: nomi bilan qidiring.": {
+  "ru": "Список длинный, показано не всё: ищите по названию.",
+  "en": "The list is long and not fully shown: search by name."
+ },
+ "Buyurtmachi bergan deb belgilash": {
+  "ru": "Отметить как материал заказчика",
+  "en": "Mark as customer-supplied"
+ },
+ "Buyurtmachi bergan materialmi (davalcheskiy)?": {
+  "ru": "Материал заказчика (давальческий)?",
+  "en": "Customer-supplied material?"
+ },
+ "Yo‘q, o‘zimizniki": {
+  "ru": "Нет, наш",
+  "en": "No, ours"
+ },
+ "Shu obyekt buyurtmachisi bergan deb yoziladi: narx yozilmaydi, M-29 da alohida ko‘rinadi.": {
+  "ru": "Запишется как переданное заказчиком этого объекта: без цены, в М-29 показывается отдельно.",
+  "en": "Recorded as supplied by this site's customer: no price, shown separately in M-29."
+ },
+ "Buyurtmachi materiallari (давальческие): ro‘yxat belgilangan kirimlardan, sarfi M-29 hisobidan. Hujjatda narx yo‘q.": {
+  "ru": "Материалы заказчика (давальческие): список из отмеченных приходов, расход из расчёта М-29. Цен в документе нет.",
+  "en": "Customer-supplied materials: list from marked receipts, usage from the M-29 calculation. No prices in the document."
+ },
+ "Buyurtmachi bergan kirimni belgilang: belgi bazada saqlanadi, M-29 va shu hujjat undan o‘qiydi.": {
+  "ru": "Отметьте приходы от заказчика: отметка хранится в базе, её читают М-29 и этот документ.",
+  "en": "Mark the receipts supplied by the customer: the mark is stored in the database and used by M-29 and this document."
+ },
+ "Obyektga pudratchining shu materiali ham kelgan: kimniki sarflangani noma’lum.": {
+  "ru": "На объект поступал и такой же материал подрядчика: чей израсходован, неизвестно.",
+  "en": "The contractor's own material of this kind also came to the site: whose was used is unknown."
+ },
+ "Buyurtmachi bergan: {j}.": {
+  "ru": "От заказчика: {j}.",
+  "en": "From the customer: {j}."
+ },
+ "O‘zimizniki ham bor: qaysi biri sarflangani noma’lum.": {
+  "ru": "Есть и свой материал: какой израсходован, неизвестно.",
+  "en": "There is also our own: which was used is unknown."
+ },
+ "Qaytariladigan qoldiq: {q}.": {
+  "ru": "Остаток к возврату: {q}.",
+  "en": "Balance to return: {q}."
+ },
+ "Buyurtmachi bergan material belgilari o‘qilmadi — hisobotda ko‘rinmaydi.": {
+  "ru": "Отметки о материалах заказчика не прочитаны — в отчёте их не видно.",
+  "en": "Customer-supplied marks could not be read, so they are not shown in the report."
+ },
+ "obyekt ombori": {
+  "ru": "склад объекта",
+  "en": "site warehouse"
+ },
+ "markaziy ombordan berilgan": {
+  "ru": "выдано с центрального склада",
+  "en": "issued from the central warehouse"
+ },
+ "Bu kirim xarid qilingan (zayavka yoki qarz bog‘langan), buyurtmachi bergan deb belgilanmaydi.": {
+  "ru": "Этот приход куплен (связан с заявкой или долгом), отметить его как материал заказчика нельзя.",
+  "en": "This receipt was purchased (linked to a request or a debt) and cannot be marked as customer-supplied."
+ },
+ "Bu kirim bekor qilingan, belgilab bo‘lmaydi.": {
+  "ru": "Этот приход отменён, отметить нельзя.",
+  "en": "This receipt was cancelled and cannot be marked."
+ },
+ "Kirim yozuvi topilmadi.": {
+  "ru": "Запись прихода не найдена.",
+  "en": "Receipt not found."
+ },
+ "Bu kirim boshqa obyekt uchun belgilangan. Avval o‘sha yerda belgini oling.": {
+  "ru": "Этот приход отмечен для другого объекта. Сначала снимите отметку там.",
+  "en": "This receipt is marked for another site. Remove the mark there first."
+ },
+ "Bu material markaziy omborda yoki obyektda allaqachon belgilangan. Ikki marta sanalmasligi uchun bitta joyda belgilang.": {
+  "ru": "Этот материал уже отмечен на центральном складе или на объекте. Отмечайте в одном месте, чтобы не посчитать дважды.",
+  "en": "This material is already marked at the central warehouse or at the site. Mark it in one place so it is not counted twice."
+ },
+ "Bu obyektga ruxsatingiz yo‘q.": {
+  "ru": "У вас нет доступа к этому объекту.",
+  "en": "You do not have access to this site."
+ }
+}

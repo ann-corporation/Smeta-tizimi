@@ -1,19 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { DavKorinish, type DavKorinishProps } from './DavalcheskiyAkt';
-import type { DavQator, SmetaMaterial } from '../../lib/hujjat-aylanish/davalcheskiy';
+import type { DavQator } from '../../lib/hujjat-aylanish/davalcheskiy';
 
-const ROYXAT: SmetaMaterial[] = [
-  { kalit: 'a', kat: 'МАТ', nom: 'Арматура А500', birlik: 'т', smeta: 5 },
-  { kalit: 'c', kat: 'МАТ', nom: 'Цемент М400', birlik: 'т', smeta: 52 },
-];
 const QATORLAR: DavQator[] = [
   { kalit: 'c', nom: 'Цемент М400', birlik: 'т', smeta: 52, qabul: 45, norma: 30, fakt: 20, qoldiq: 25, farq: -10 },
   { kalit: 'a', nom: 'Арматура А500', birlik: 'т', smeta: 5, qabul: null, norma: null, fakt: null, qoldiq: null, farq: null },
 ];
 const asos = (oz: Partial<DavKorinishProps> = {}): DavKorinishProps => ({
-  tur: 'hisobot', obyektlar: [{ id: 1, nom: 'Объект А' }], obyektId: 1, tanlaObyekt: vi.fn(), davr: '2026-11', davrOzgar: vi.fn(), royxat: ROYXAT,
-  tanlangan: new Set(['c', 'a']), belgila: vi.fn(), qatorlar: QATORLAR, q: { zakazchik: 'ООО «Заказчик А»', pudratchi: '' }, ol: vi.fn(),
+  tur: 'hisobot', obyektlar: [{ id: 1, nom: 'Объект А' }], obyektId: 1, tanlaObyekt: vi.fn(), davr: '2026-11', davrOzgar: vi.fn(), tayyor: true,
+  kirimlar: <p>kirimlar ro‘yxati</p>, qatorlar: QATORLAR, q: { zakazchik: 'ООО «Заказчик А»', pudratchi: '' }, ol: vi.fn(),
   manbalar: { zakazchik: 'reestr' }, ...oz,
 });
 
@@ -34,13 +30,10 @@ describe('DavKorinish', () => {
     expect(screen.getByDisplayValue('ООО «Заказчик А»')).toBeTruthy();
   });
 
-  it('material belgisi klaviatura bilan (checkbox) o‘zgaradi', () => {
-    const belgila = vi.fn();
-    render(<DavKorinish {...asos({ belgila, tanlangan: new Set(['c']) })} />);
-    const cb = screen.getByLabelText(/Арматура А500/) as HTMLInputElement;
-    expect(cb.checked).toBe(false);
-    fireEvent.click(cb);
-    expect(belgila).toHaveBeenCalledWith('a', true);
+  it('aralash material: sababi qatorning o‘zida aytiladi; kirimlar ro‘yxati shu yerda', () => {
+    render(<DavKorinish {...asos({ qatorlar: [{ ...QATORLAR[0], fakt: null, qoldiq: null, farq: null, aralash: true }] })} />);
+    expect(screen.getByTestId('dav-qator').textContent).toContain('kimniki sarflangani noma’lum');
+    expect(screen.getByText('kirimlar ro‘yxati')).toBeTruthy();
   });
 
   it('qabul akti: faqat smeta va qabul ustunlari; narx ustuni yo‘q', () => {
@@ -51,12 +44,12 @@ describe('DavKorinish', () => {
   });
 
   it('obyekt tanlanmagan — qator va jadval yo‘q; yuklanmoqda va xato holatlari', () => {
-    const { rerender } = render(<DavKorinish {...asos({ obyektId: null, royxat: null, qatorlar: [], tanlangan: new Set() })} />);
+    const { rerender } = render(<DavKorinish {...asos({ obyektId: null, tayyor: false, qatorlar: [] })} />);
     expect(screen.queryByTestId('dav-jadval')).toBeNull();
     expect(screen.getByText('Avval obyektni tanlang.')).toBeTruthy();
-    rerender(<DavKorinish {...asos({ royxat: null, qatorlar: [], tanlangan: new Set() })} />);
+    rerender(<DavKorinish {...asos({ tayyor: false, qatorlar: [] })} />);
     expect(screen.getByText('Yuklanmoqda…')).toBeTruthy();
-    rerender(<DavKorinish {...asos({ royxat: null, qatorlar: [], tanlangan: new Set(), xato: 'Smeta o‘qilmadi.' })} />);
+    rerender(<DavKorinish {...asos({ tayyor: false, qatorlar: [], xato: 'Smeta o‘qilmadi.' })} />);
     expect(screen.getByRole('alert').textContent).toContain('Smeta o‘qilmadi.');
   });
 });

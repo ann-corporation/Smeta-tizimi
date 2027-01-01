@@ -6,6 +6,7 @@ import { sbOqi, sbT2DaraxtOl, sbT2KompaniyalarOl, type T2Kompaniya, type T2Qator
 import { sbT2F2TafsilotOl } from '../../api/t2-narx';
 import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
 import { davalcheskiySmetaOl } from '../../api/t2-davalcheskiy';
+import { kirimEgasiOl } from '../../api/t2-kirim-egasi';
 import { m29ManbaOl, type M29DavrHolati } from '../../api/t2-m29';
 import { t } from '../../i18n/til';
 import { m29Hisobla, type M29F2Qator, type M29Kirish, type M29SmetaQator, type M29SkladQator } from '../m29';
@@ -23,6 +24,7 @@ export function m29Oylari(k: M29Kirish): string[] {
     ...k.sklad.map((x) => String(x.sana).slice(0, 7)),
     ...(k.kochirish ?? []).map((x) => String(x.sana).slice(0, 7)),
     ...(k.togridan ?? []).map((x) => x.davr),
+    ...(k.buyurtmachi ?? []).map((x) => x.sana.slice(0, 7)),
   ])].filter((x) => /^\d{4}-\d{2}$/.test(x)).sort();
 }
 
@@ -45,11 +47,12 @@ async function tarixOl(oid: number, smeta: readonly M29SmetaQator[], f2: readonl
  * tasdiqlangan nomlar ham o'qiladi (o'qilmasa ogohlantirish; M-29 baribir tuziladi).
  */
 export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qatorlari, narxsiz (давальческие hujjatlari: pul kerak emas, bo'lim qatorlari o'qilmaydi). */ yengil?: boolean; kompaniyaId?: number }): Promise<M29Yuklangan> {
-  const [d, f, s, m] = await Promise.all([
+  const [d, f, s, m, e] = await Promise.all([
     o?.yengil ? davalcheskiySmetaOl(oid) : sbT2DaraxtOl(oid),
     sbT2F2TafsilotOl({ obyektId: oid, tur: 'f2' }),
     sbOqi<M29SkladQator>({ jadval: 't2_sklad_harakat', filtr: `obyekt_id=eq.${oid}&holat=eq.faol`, ustunlar: 'id,operatsiya,sana,nomi,birligi,obyomi,manba,m29_hujjat_id', tartib: 'id.asc', limit: 100000 }),
     o?.kompaniyaId ? m29ManbaOl({ kompaniyaId: o.kompaniyaId, obyektId: oid }) : null,
+    o?.kompaniyaId ? kirimEgasiOl({ kompaniyaId: o.kompaniyaId, obyektId: oid }) : null,
   ]);
   if (!d.ok) throw new Error(t('Smeta o‘qilmadi.'));
   if (!f.ok || f.toliq === false) throw new Error(t('F2 qatorlari to‘liq o‘qilmadi — M-29 chala ma’lumot ustida tuzilmaydi.'));
@@ -58,6 +61,8 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
   if (!s.ok) ogohlar.push(t('Sklad harakatlari o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.'));
   else if (!skladOk) ogohlar.push(t('Sklad harakatlari to‘liq o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.'));
   if (m && !m.ok) ogohlar.push(m.yoqilmagan ? t('Og‘ish sabablari, obyektlararo ko‘chirish, markaziy ombordan to‘g‘ridan chiqimlar va tasdiqlangan nomlar serverda hali yoqilmagan — hisobotga kirmadi.') : t('Og‘ish sabablari, obyektlararo ko‘chirish, markaziy ombordan to‘g‘ridan chiqimlar va tasdiqlangan nomlar o‘qilmadi — hisobotga kirmadi.'));
+  const egasiXato = !!e && !e.ok && !e.yoqilmagan; // yoqilmagan server: belgi ham yo'q, ogohlantirish shart emas
+  if (egasiXato) ogohlar.push(t('Buyurtmachi bergan material belgilari o‘qilmadi — hisobotda ko‘rinmaydi.'));
   if (m?.ok && m.natija.sinonimKesildi) ogohlar.push(t('Tasdiqlangan nomlar juda ko‘p — hammasi hisobga olinmadi.'));
   const smeta = (d.qatorlar || []) as unknown as M29SmetaQator[];
   const f2: M29F2Qator[] = (f.qatorlar || []).map((q) => ({ qator_id: q.qator_id, oy: String(q.oy), hajm: q.certified_quantity ?? q.hajm, akt_holat: q.akt_holat, akt_id: q.akt_id, raqam: q.raqam }));
@@ -69,9 +74,10 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
     smeta, f2, sklad, ...(tarix.length ? { tarix } : {}),
     ...(m?.ok ? { sabablar: m.natija.sabablar, sinonimlar: m.natija.sinonimlar, ...(skladOk ? { kochirish: m.natija.kochirish } : {}) } : {}),
     ...(m ? { togridan: m.ok ? m.natija.togridan : null } : {}),
+    ...(e?.ok ? { buyurtmachi: e.natija.belgilangan.map((x) => ({ sana: x.sana, nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor })) } : egasiXato ? { buyurtmachi: null } : {}),
   };
   return { kirish, ogoh: ogohlar.join(' '), oylar: m29Oylari(kirish), davrlar: m?.ok ? m.natija.davrlar : null,
-    ...(!skladOk || !tarixOk || (m && !m.ok && !m.yoqilmagan) ? { chala: true } : {}) };
+    ...(!skladOk || !tarixOk || egasiXato || (m && !m.ok && !m.yoqilmagan) ? { chala: true } : {}) };
 }
 
 /**

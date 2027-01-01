@@ -2,17 +2,16 @@
  * hujjat-aylanish/davalcheskiy.ts — «давальческие материалы» hujjatlari uchun sof mantiq (tarmoq yo'q, NARX YO'Q).
  * Ikki hujjat: «Акт приёма-передачи давальческих материалов» (qabul) va «Отчёт об использовании давальческих материалов» (hisobot).
  *
- * Ma'lumot modelida «bu material buyurtmachiniki» degan belgi YO'Q (tekshirilgan: t2_qator, t2_sklad_harakat, t2_m29_*, ta'minot jadvallarida
- * egalik ustuni yo'q). Shuning uchun foydalanuvchi shu hujjatda materialni belgilaydi; tanlov brauzerda (obyekt bo'yicha qoralama) eslab qolinadi.
- * Server maydoni (kelajak): t2_sklad_harakat.material_egasi ('pudratchi' | 'buyurtmachi') — kirim yozilganda belgilanadi; shunda belgilash o'rniga
- * «buyurtmachidan kelgan kirim»ning o'zi hujjatga tushadi (hozir kirim — butun ombor kirimi).
+ * Qaysi material buyurtmachiniki ekani kirim yozuvidagi belgidan olinadi (t2_ombor_kirim_egasi, 20270303212000): bazada, hamma uchun bir xil.
+ * Belgi kirimda yoki shu hujjat formasida qo'yiladi. Avvalgi usul (materialni shu brauzerda belgilash) faqat birinchi belgilashga yordam beradi.
  *
- * Miqdorlar YANGI FORMULASIZ: m29Hisobla natijasi (norma — tasdiqlangan F2 × smeta normasi; fakt/kirim/qoldiq — ombor harakati) qayta ishlatiladi.
+ * Miqdorlar YANGI FORMULASIZ: m29Hisobla natijasi (norma — tasdiqlangan F2 × smeta normasi; olingan — belgilangan kirimlar; fakt — ombor chiqimi) qayta ishlatiladi.
+ * Obyektga shu materialdan pudratchiniki ham kelgan bo'lsa (aralash) sarf va qoldiq NOMA'LUM: ombor qaysi biri ketganini yozmaydi, taxmin qilinmaydi.
  * Noma'lum miqdor — null (bo'sh katak va «to'ldirilmagan»), hech qachon 0 emas.
  */
 import { qosh as qoshA } from '../hisob-yadro/yaxlit';
 import { m29Kat, matKalit, type M29Material, type M29Natija, type M29SmetaQator } from '../m29';
-import { oqi, yoz, type OmborLike } from './defekt';
+import { oqi, type OmborLike } from './defekt';
 import type { Yetishmaydi } from './toliqlik';
 
 export type DavTur = 'qabul' | 'hisobot';
@@ -38,24 +37,32 @@ export function smetaMateriallari(smeta: readonly M29SmetaQator[]): SmetaMateria
 export type DavQator = {
   kalit: string; nom: string; birlik: string | null;
   smeta: number | null; qabul: number | null; norma: number | null; fakt: number | null; qoldiq: number | null; farq: number | null;
+  /** Obyektga pudratchining shu materiali ham kelgan: kimniki sarflangani noma'lum. */ aralash?: boolean;
 };
 export const DAV_MIQDORLAR = ['smeta', 'qabul', 'norma', 'fakt', 'qoldiq', 'farq'] as const;
 export type DavMiqdor = typeof DAV_MIQDORLAR[number];
 
-/** Tanlangan materiallar uchun qatorlar. Qiymatlar m29Hisobla dan OLINADI (hisob qayta yozilmaydi); natijada material yo'q — noma'lum. */
-export function davalcheskiyQatorlari(royxat: readonly SmetaMaterial[], natija: M29Natija | null, tanlangan: ReadonlySet<string>): DavQator[] {
-  const m29 = new Map<string, M29Material>();
-  for (const g of natija?.guruhlar ?? []) for (const m of g.materiallar) m29.set(m.kalit, m);
-  return royxat.filter((x) => tanlangan.has(x.kalit)).map((x) => {
-    const m = m29.get(x.kalit);
+/** Buyurtmachi bergan materiallar qatorlari. Qiymatlar m29Hisobla dan OLINADI (hisob qayta yozilmaydi). Smetada yo'q material ham chiqadi. */
+export function davalcheskiyQatorlari(royxat: readonly SmetaMaterial[], natija: M29Natija | null): DavQator[] {
+  const smeta = new Map(royxat.map((x) => [x.kalit, x.smeta]));
+  const out: DavQator[] = [];
+  for (const m of (natija?.guruhlar ?? []).flatMap((g): M29Material[] => g.materiallar)) {
+    const b = m.buyurtmachi;
+    if (!b) continue;
     // Tasdiqlangan F2 da bu materialga ish bo'lmasa, «norma bo'yicha» miqdor noma'lum (0 emas) va farq ham hisoblanmaydi.
-    const normaBor = !!m && m.ishlar.length > 0;
-    return {
-      kalit: x.kalit, nom: x.nom, birlik: x.birlik, smeta: x.smeta,
-      qabul: m?.kirimJami ?? null, norma: normaBor ? m!.normaJami : null, fakt: m?.faktJami ?? null,
-      qoldiq: m?.skladQoldiq ?? null, farq: normaBor ? m!.farqJami ?? null : null,
-    };
-  });
+    const normaBor = m.ishlar.length > 0;
+    out.push({
+      kalit: m.kalit, nom: m.nom, birlik: m.birlik, smeta: smeta.get(m.kalit) ?? null, qabul: b.jami, norma: normaBor ? m.normaJami : null,
+      fakt: b.aralash ? null : m.faktJami, qoldiq: b.qoldiq, farq: normaBor && !b.aralash ? m.farqJami : null, ...(b.aralash ? { aralash: true } : {}),
+    });
+  }
+  out.sort((a, b) => a.nom.localeCompare(b.nom, 'ru'));
+  for (const s of natija?.smetadaYoq ?? []) {
+    const b = s.buyurtmachi;
+    // Chiqimi yozilmagan (0) - sarfi noma'lum, «sarflanmagan» emas.
+    if (b) out.push({ kalit: matKalit(s.nomi, s.birligi), nom: s.nomi, birlik: s.birligi, smeta: null, qabul: b.jami, norma: null, fakt: b.aralash ? null : s.chiqimJami || null, qoldiq: b.qoldiq, farq: null, ...(b.aralash ? { aralash: true } : {}) });
+  }
+  return out;
 }
 
 /** Birlik bo'yicha jami: ustundagi BARCHA qiymat ma'lum bo'lsa yig'indi, bittasi noma'lum bo'lsa — null (qisman yig'indi chiqmaydi). */
@@ -92,7 +99,7 @@ export function davalcheskiyToliqligi(tur: DavTur, k: DavKirish): Yetishmaydi[] 
   kerak(!yoq(k.pudratchi), 'Подрядчик', 'не указан подрядчик');
   kerak(!yoq(k.shartnoma), 'Договор', 'не указан договор подряда (номер, дата)');
   kerak(!yoq(k.davr), 'Период', 'не указан отчётный период');
-  kerak(k.qatorlar.length > 0, 'Материалы', 'не выбран ни один давальческий материал');
+  kerak(k.qatorlar.length > 0, 'Материалы', 'ни одно поступление не отмечено как материал заказчика');
   const qs = k.qatorlar;
   const p = (f: (q: DavQator) => boolean) => poz(qs, f);
   const yBirlik = p((q) => yoq(q.birlik));
@@ -102,7 +109,9 @@ export function davalcheskiyToliqligi(tur: DavTur, k: DavKirish): Yetishmaydi[] 
   if (tur === 'hisobot') {
     const yNorma = p((q) => q.norma == null);
     kerak(!yNorma, 'Расход по норме по позициям', `нет утверждённых Ф-2 с этим материалом, расход по норме не определён в позициях: ${yNorma}`);
-    const yFakt = p((q) => q.fakt == null);
+    const yAralash = p((q) => !!q.aralash);
+    kerak(!yAralash, 'Чей материал израсходован', `на объект поступал и материал подрядчика, расход и остаток материалов заказчика не определены в позициях: ${yAralash}`);
+    const yFakt = p((q) => q.fakt == null && !q.aralash);
     kerak(!yFakt, 'Фактический расход по позициям', `нет списания со склада в позициях: ${yFakt}`);
   }
   return out;
@@ -116,11 +125,9 @@ export function davrOxiri(davr: string | null | undefined): string | null {
   return `${String(kun).padStart(2, '0')}.${m[2]}.${m[1]}`;
 }
 
-/* ───────── Qoralama (brauzer): tanlangan materiallar ───────── */
-export type DavQoralama = { tanlangan: string[] };
+/* ───────── Avvalgi usul: shu brauzerda belgilangan materiallar (faqat o'qiladi, birinchi belgilashga yordam) ───────── */
 const qoralamaKaliti = (kompaniyaId: number, obyektId: number) => `davalcheskiy-qoralama:${kompaniyaId}:${obyektId}`;
-export function davQoralamaOl(ombor: OmborLike | null | undefined, kompaniyaId: number, obyektId: number): DavQoralama | null {
-  const x = oqi<Partial<DavQoralama> | null>(ombor, qoralamaKaliti(kompaniyaId, obyektId), null);
-  return x && Array.isArray(x.tanlangan) ? { tanlangan: x.tanlangan.filter((s): s is string => typeof s === 'string') } : null;
+export function davEskiTanlov(ombor: OmborLike | null | undefined, kompaniyaId: number, obyektId: number): ReadonlySet<string> {
+  const x = oqi<{ tanlangan?: unknown } | null>(ombor, qoralamaKaliti(kompaniyaId, obyektId), null);
+  return new Set(Array.isArray(x?.tanlangan) ? x.tanlangan.filter((s): s is string => typeof s === 'string') : []);
 }
-export const davQoralamaYoz = (ombor: OmborLike | null | undefined, kompaniyaId: number, obyektId: number, q: DavQoralama) => yoz(ombor, qoralamaKaliti(kompaniyaId, obyektId), q);

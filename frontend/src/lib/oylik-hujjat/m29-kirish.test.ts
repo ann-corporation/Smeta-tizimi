@@ -1,7 +1,7 @@
 /** M-29 yuklagichi: kesilgan sklad, almashtirilgan versiya, qo'shimcha manbalar (sabab, ko'chirish, nomlar). Sintetik. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const D = vi.hoisted(() => ({ sklad: { ok: true, toliq: true, qatorlar: [] as unknown[] } as Record<string, unknown>, tarix: [] as unknown[], tarixOk: true, f2: [] as unknown[], manba: vi.fn(), sorovlar: [] as Array<Record<string, unknown>> }));
+const D = vi.hoisted(() => ({ sklad: { ok: true, toliq: true, qatorlar: [] as unknown[] } as Record<string, unknown>, tarix: [] as unknown[], tarixOk: true, f2: [] as unknown[], manba: vi.fn(), egasi: vi.fn(), sorovlar: [] as Array<Record<string, unknown>> }));
 vi.mock('../../api/supabase', async (orig) => ({
   ...(await orig<typeof import('../../api/supabase')>()),
   sbT2DaraxtOl: vi.fn(async () => ({ ok: true, qatorlar: [
@@ -17,6 +17,7 @@ vi.mock('../../api/supabase', async (orig) => ({
 }));
 vi.mock('../../api/t2-narx', () => ({ sbT2F2TafsilotOl: vi.fn(async () => ({ ok: true, toliq: true, qatorlar: D.f2 })) }));
 vi.mock('../../api/t2-m29', async (orig) => ({ ...(await orig<typeof import('../../api/t2-m29')>()), m29ManbaOl: D.manba }));
+vi.mock('../../api/t2-kirim-egasi', () => ({ kirimEgasiOl: D.egasi }));
 
 import { m29Hisobla } from '../m29';
 import { m29KirishOl } from './m29';
@@ -27,10 +28,17 @@ const mat = (k: Awaited<ReturnType<typeof m29KirishOl>>['kirish']) => m29Hisobla
 beforeEach(() => {
   D.sklad = { ok: true, toliq: true, qatorlar: [{ id: 1, operatsiya: 'rasxod', sana: '2026-09-10', nomi: 'ЦЕМЕНТ', birligi: 'Т', obyomi: 11 }] };
   D.f2 = [f2(1, 5)]; D.tarix = []; D.tarixOk = true; D.sorovlar = [];
-  D.manba.mockReset().mockResolvedValue({ ok: false, yoqilmagan: true });
+  D.manba.mockReset().mockResolvedValue({ ok: false, yoqilmagan: true }); D.egasi.mockReset().mockResolvedValue({ ok: false, yoqilmagan: true });
 });
 
 describe('m29KirishOl', () => {
+  it('buyurtmachi bergan kirimlar belgidan olinadi; o‘qilmasa aytiladi, yoqilmagan serverda jim', async () => {
+    D.egasi.mockResolvedValue({ ok: true, natija: { belgilangan: [{ harakat_id: 1, sana: '2026-09-03', nomi: 'ЦЕМЕНТ', birligi: 'Т', miqdor: 15, joy: 'obyekt' }], bekor: [], tanlov: [] } });
+    const y = await m29KirishOl(7, { kompaniyaId: 3 }); expect(D.egasi).toHaveBeenCalledWith({ kompaniyaId: 3, obyektId: 7 }); expect(mat(y.kirish).buyurtmachi).toMatchObject({ oy: 15, jami: 15 });
+    D.egasi.mockResolvedValue({ ok: false, yoqilmagan: false }); const x = await m29KirishOl(7, { kompaniyaId: 3 });
+    expect(x.ogoh).toMatch(/belgilari o‘qilmadi/); expect(x.chala).toBe(true); expect(x.kirish.buyurtmachi).toBeNull();
+    D.egasi.mockResolvedValue({ ok: false, yoqilmagan: true }); const z = await m29KirishOl(7, { kompaniyaId: 3 }); expect(z.ogoh).not.toMatch(/Buyurtmachi/); expect(z.kirish).not.toHaveProperty('buyurtmachi');
+  });
   it('6. sklad kesilgan (toliq=false) — yarim chiqimdan tejash chiqmaydi: fakt noma’lum va ogohlantirish', async () => {
     D.sklad = { ...D.sklad, toliq: false };
     const y = await m29KirishOl(7);

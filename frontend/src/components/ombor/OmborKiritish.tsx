@@ -45,6 +45,7 @@ const rejimSaqla = (k: number, s: number, r: Rejim) => { try { localStorage.setI
 /** F2: `nds` — narxning QQS holati (sukut «noma'lum», taxmin qilinmaydi); `narxSiz` — «QQS bilan» da foydalanuvchi bergan QQS siz qiymat (majburiy). */
 type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narxSiz: string; narxSizHisoblangan?: boolean; nds: Nds; kontragent: string; sana: string; yangi: boolean; qoldiq: number | null; op: string; narxSoraldi?: boolean;
   /** Chiqim: material qaysi obyektga berilyapti (tanlansa — obyekt qoldig'iga ko'chiriladi). */ obyektId?: number | null;
+  /** Kirim: materialni shu obyekt buyurtmachisi bergan (davalcheskiy). Narx so'ralmaydi va yozilmaydi. */ egasiObyekt?: number | null;
   /** Qator summasi (narx = summa / miqdor); hujjat raqami va sanasi (ixtiyoriy). */ jami?: string; hujjat?: string; hujjatSana?: string };
 const raqam = (v: string | undefined) => Number((v ?? '').replace(',', '.').replace(/\s/g, ''));
 
@@ -124,7 +125,8 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
     if (!karta) return; setXato(null);
     const tosiq = ogoh.ogohlar.find((o) => o.tosadi);
     if (tosiq) { setXato(tosiq.matn); return; }
-    const m = karta.miqdor.replace(',', '.').trim(); const narx = karta.narx.replace(',', '.').replace(/\s/g, '').trim();
+    const egasi = tur === 'prixod' ? karta.egasiObyekt ?? null : null;
+    const m = karta.miqdor.replace(',', '.').trim(); const narx = egasi ? '' : karta.narx.replace(',', '.').replace(/\s/g, '').trim();
     if (!karta.nomi.trim() || !karta.birligi.trim() || !(Number(m) > 0)) { setXato(t('Material, birlik va miqdorni kiriting.')); return; }
     if (narx && !(Number(narx) > 0)) { setXato(t('Narx noto‘g‘ri.')); return; }
     // QQS bilan: QQS siz qiymat MAJBURIY (hech kim QQS ni jimgina hisoblamaydi); «Hisoblash» tugmasi uni ko'rinadigan qilib to'ldiradi.
@@ -134,12 +136,12 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
       if (Number(siz) > Number(narx)) { setXato(t('QQS siz narx QQS bilan narxdan katta bo‘la olmaydi.')); return; }
     }
     // Narx ixtiyoriy: yozilmagan va tarixda ham yo'q bo'lsa — bir marta yumshoq so'raladi; «O'tkazib yuborish» yoki ikkinchi «Saqlash» baribir saqlaydi.
-    if (tur === 'prixod' && !narx && !karta.narxSoraldi && !narxsizDavom) { setKarta({ ...karta, narxSoraldi: true }); return; }
+    if (tur === 'prixod' && !egasi && !narx && !karta.narxSoraldi && !narxsizDavom) { setKarta({ ...karta, narxSoraldi: true }); return; }
     const sf = karta.hujjat?.trim() ? [karta.hujjat.trim(), karta.hujjatSana].filter(Boolean).join(' / ') : '';
     if (yozilyapti.current) return;
     yozilyapti.current = true;
     setBand(true);
-    const yuk: YozInput = { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, ...(tur === 'prixod' && sf ? { sf } : {}), ...(tur === 'chiqim' && karta.obyektId ? { obyekt_id: karta.obyektId, ...(berishIsh ? { izoh: berishIsh } : {}) } : {}), operation_id: karta.op };
+    const yuk: YozInput = { operatsiya: tur, ...(egasi ? { egasi_obyekt_id: egasi } : {}), nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, ...(tur === 'prixod' && sf ? { sf } : {}), ...(tur === 'chiqim' && karta.obyektId ? { obyekt_id: karta.obyektId, ...(berishIsh ? { izoh: berishIsh } : {}) } : {}), operation_id: karta.op };
     let r = await omborYoz(kompaniyaId, skladId, yuk);
     // Server birinchi urinishda javob bermasligi mumkin: AYNAN shu operation_id bilan bir marta qayta yuboriladi (takror yozilmaydi).
     if (!r.ok && serverJavobBermadi(r.code)) r = await omborYoz(kompaniyaId, skladId, yuk);
@@ -195,7 +197,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
     if (!r.ok) { setXato(omborXatoMatni(r.code)); return; }
     toast(r.takror ? t('Bu amal allaqachon yozilgan.') : t('Yozildi'), 'ok'); tozala(); onYozildi();
   };
-  const kirimMi = tur === 'prixod';
+  const kirimMi = tur === 'prixod'; const narxKerak = kirimMi && !karta?.egasiObyekt;
   const narxN = karta ? Number(karta.narx.replace(',', '.').replace(/\s/g, '')) : NaN;
   const sizN = karta ? Number(karta.narxSiz.replace(',', '.').replace(/\s/g, '')) : NaN;
   const sizKiriting = t('QQS siz narxni kiriting.');
@@ -282,7 +284,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <input ref={miqdorRef} aria-label={t('Miqdor')} placeholder={t('Miqdor')} inputMode="decimal" value={karta.miqdor} onChange={(e) => setKarta(summaBilan({ ...karta, miqdor: e.target.value }))} className={inp} />
         <input aria-label={t('Birlik')} placeholder={t('Birlik')} value={karta.birligi} onChange={(e) => setKarta({ ...karta, birligi: e.target.value })} className={inp} />
-        {kirimMi && <MoneyInput aria-label={t('Narx (ixtiyoriy)')} placeholder={karta.nds === 'nds_bilan' ? t('Narx (ixtiyoriy, QQS bilan)') : karta.nds === 'nds_siz' ? t('Narx (ixtiyoriy, QQS siz)') : t('Narx (ixtiyoriy, QQS holati noma‘lum)')} inputMode="decimal" value={karta.narx} onValueChange={(v) => setKarta({ ...karta, narx: v, jami: '' })} className={inp} />}
+        {narxKerak && <MoneyInput aria-label={t('Narx (ixtiyoriy)')} placeholder={karta.nds === 'nds_bilan' ? t('Narx (ixtiyoriy, QQS bilan)') : karta.nds === 'nds_siz' ? t('Narx (ixtiyoriy, QQS siz)') : t('Narx (ixtiyoriy, QQS holati noma‘lum)')} inputMode="decimal" value={karta.narx} onValueChange={(v) => setKarta({ ...karta, narx: v, jami: '' })} className={inp} />}
         <input aria-label={kirimMi ? t('Yetkazuvchi') : t('Kimga (prorab / brigada)')} placeholder={kirimMi ? t('Yetkazuvchi') : t('Kimga (prorab / brigada)')} value={karta.kontragent} onChange={(e) => setKarta({ ...karta, kontragent: e.target.value })} className={inp} />
       </div>
       {!kirimMi && obyektlar.length > 0 && <label className="mt-2 block text-[12px] text-text-dim">{t('Obyektga berish')}
@@ -290,26 +292,32 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
           <option value="">{t('Obyektsiz — faqat ombordan chiqim')}</option>
           <ObyektOptionlari obyektlar={obyektlar} />
         </select></label>}
+      {kirimMi && obyektlar.length > 0 && <label className="mt-2 block text-[12px] text-text-dim">{t('Buyurtmachi bergan materialmi (davalcheskiy)?')}
+        <select value={karta.egasiObyekt ?? ''} onChange={(e) => setKarta({ ...karta, egasiObyekt: e.target.value ? Number(e.target.value) : null, narxSoraldi: false })} className={inp}>
+          <option value="">{t('Yo‘q, o‘zimizniki')}</option>
+          <ObyektOptionlari obyektlar={obyektlar} />
+        </select>
+        {karta.egasiObyekt ? <span role="status" className="mt-1 block">{t('Shu obyekt buyurtmachisi bergan deb yoziladi: narx yozilmaydi, M-29 da alohida ko‘rinadi.')}</span> : null}</label>}
       {kirimMi && <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <MoneyInput aria-label={t('Yoki jami summa')} placeholder={t('Yoki jami summa')} inputMode="decimal" value={karta.jami ?? ''} onValueChange={(v) => setKarta(v ? summaBilan({ ...karta, jami: v }) : { ...karta, jami: '', narx: '', narxSiz: '' })} className={inp} />
+        {narxKerak && <MoneyInput aria-label={t('Yoki jami summa')} placeholder={t('Yoki jami summa')} inputMode="decimal" value={karta.jami ?? ''} onValueChange={(v) => setKarta(v ? summaBilan({ ...karta, jami: v }) : { ...karta, jami: '', narx: '', narxSiz: '' })} className={inp} />}
         <input aria-label={t('Hujjat raqami (ixtiyoriy)')} placeholder={t('Hujjat raqami (ixtiyoriy)')} maxLength={100} value={karta.hujjat ?? ''} onChange={(e) => setKarta({ ...karta, hujjat: e.target.value })} className={inp} />
         {karta.hujjat?.trim() && <label className="col-span-2 text-[12px] text-text-dim sm:col-span-1">{t('Hujjat sanasi (ixtiyoriy)')}<input type="date" max={bugun()} value={karta.hujjatSana ?? ''} onChange={(e) => setKarta({ ...karta, hujjatSana: e.target.value })} className={inp} /></label>}
       </div>}
-      {kirimMi && <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-text-dim" role="group" aria-label={t('Narxning QQS holati')}>
+      {narxKerak && <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-text-dim" role="group" aria-label={t('Narxning QQS holati')}>
         {(['nds_siz', 'nds_bilan', 'nomalum'] as const).map((h) => <button key={h} type="button" aria-pressed={karta.nds === h} className={`fz-btn min-h-[40px] ${karta.nds === h ? 'fz-btn--primary' : ''}`} onClick={() => setKarta({ ...karta, nds: h })}>{ndsYorliq(h)}</button>)}
       </div>}
-      {kirimMi && karta.nds === 'nds_bilan' && <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={t('QQS siz narx')}>
+      {narxKerak && karta.nds === 'nds_bilan' && <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={t('QQS siz narx')}>
         <MoneyInput aria-label={t('QQS siz narx (majburiy)')} placeholder={t('QQS siz narx (majburiy)')} inputMode="decimal" value={karta.narxSiz} onValueChange={(v) => setKarta({ ...karta, narxSiz: v, narxSizHisoblangan: false })} className={`${inp} sm:w-64`} />
         <button type="button" className="fz-btn min-h-[40px]" disabled={!(narxN > 0)} onClick={qqsSizHisobla}>{t('Hisoblash')} ({qqs}%)</button>
       </div>}
-      {kirimMi && narxN > 0 && <p className="m-0 mt-2 text-[12px] text-text-dim">{karta.nds === 'nomalum'
+      {narxKerak && narxN > 0 && <p className="m-0 mt-2 text-[12px] text-text-dim">{karta.nds === 'nomalum'
         ? t('QQS holati noma‘lum — narx kuzatuv sifatida yoziladi, QQS siz deb hisoblanmaydi.')
         : karta.nds === 'nds_bilan'
           ? (sizN > 0 ? <>{t('QQS siz')}: <b>{pul(sizN)}</b> · {t('QQS bilan')}: <b>{pul(narxN)}</b>{miqdorN > 0 ? ` · ${t('Jami')} (${t('QQS siz')}): ${pul(sizN * miqdorN)}` : ''}</> : <>{sizKiriting}</>)
           : <>{t('QQS siz')}: <b>{pul(narxN)}</b> · {t('QQS bilan')} ({qqs}%): <b>{pul(narxBilanga(narxN, qqs))}</b>{miqdorN > 0 ? ` · ${t('Jami')} (${t('QQS siz')}): ${pul(narxN * miqdorN)}` : ''}</>}</p>}
-      {kirimMi && narxN > 0 && karta.nds === 'nomalum' && <p role="status" className="m-0 mt-1 text-[13px] text-warn">{t('«QQS siz» yoki «QQS bilan» ni tanlang, aks holda bu kirim narxsiz hisoblanadi.')}</p>}
-      {kirimMi && joriy && <p className="m-0 mt-2 text-[12px] text-text-dim" data-testid="joriy-narx">{joriyNarxQatori(joriy, karta.birligi, pul)}</p>}
-      {kirimMi && karta.narxSoraldi && !karta.narx.trim() && <p role="status" className="m-0 mt-2 flex flex-wrap items-center gap-2 text-[13px] text-warn">{t('Narxi ma’lummi? (o‘tkazib yuborish mumkin)')}
+      {narxKerak && narxN > 0 && karta.nds === 'nomalum' && <p role="status" className="m-0 mt-1 text-[13px] text-warn">{t('«QQS siz» yoki «QQS bilan» ni tanlang, aks holda bu kirim narxsiz hisoblanadi.')}</p>}
+      {narxKerak && joriy && <p className="m-0 mt-2 text-[12px] text-text-dim" data-testid="joriy-narx">{joriyNarxQatori(joriy, karta.birligi, pul)}</p>}
+      {narxKerak && karta.narxSoraldi && !karta.narx.trim() && <p role="status" className="m-0 mt-2 flex flex-wrap items-center gap-2 text-[13px] text-warn">{t('Narxi ma’lummi? (o‘tkazib yuborish mumkin)')}
         <button type="button" className="fz-btn min-h-[40px]" disabled={band} onClick={() => void saqla(true)}>{t('O‘tkazib yuborish')}</button></p>}
       {!kirimMi && !!karta.obyektId && <div className="mt-2 flex flex-col gap-2">
         <BerishMalumot kompaniyaId={kompaniyaId} obyektId={karta.obyektId} onBrigada={(b) => { if (b) setKarta((k) => (k ? { ...k, kontragent: b } : k)); }} onIsh={setBerishIsh} />

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, PackageSearch, Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import { t, tilLocale } from '../../i18n/til';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
-import type { M29Alohida, M29Diqqat, M29Material, M29Natija, M29Sabab, M29Sinonim } from '../../lib/m29';
+import type { M29Alohida, M29Buyurtmachi, M29Diqqat, M29Material, M29Natija, M29Sabab, M29Sinonim } from '../../lib/m29';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { m29DiqqatXaritasi, m29FarqHolat, m29GuruhKesim, m29EngKopChetlanish, m29MalumQism, m29MaterialNisbat, m29PulKesim, m29PulNomalum, m29Xulosa } from '../../lib/m29-korinish';
 import { M29NormaChiziq } from './M29NormaChiziq';
@@ -69,6 +69,12 @@ function Togridan({ x, birlik }: { x: M29Alohida | null | undefined; birlik: str
   if (!x) return null;
   const son = (v: number | null) => (v == null ? t('noma’lum') : `${fmt(v)} ${birlik ?? ''}`.trim());
   return <span className="block whitespace-normal text-[11.5px] text-warn" data-testid="m29-togridan">{t('Markaziy ombordan to‘g‘ridan: {j} ({n} ta yozuv), shu oyda {o}. Sarfi tasdiqlanmagan, haqiqiy sarfga kirmagan.', { j: son(x.jami), n: x.soniJami, o: son(x.oy) })}</span>;
+}
+/** Buyurtmachi bergan qism: kirimdagi belgidan. Sklad jamisining ichida, pulga ta'siri yo'q. */
+function Buyurtmachidan({ x, birlik }: { x: M29Buyurtmachi | null | undefined; birlik: string | null }) {
+  if (!x) return null;
+  return <span className="block whitespace-normal text-[11.5px] text-text-dim" data-testid="m29-buyurtmachi">{t('Buyurtmachi bergan: {j}.', { j: x.jami == null ? t('noma’lum') : `${fmt(x.jami)} ${birlik ?? ''}`.trim() })} {x.aralash
+    ? t('O‘zimizniki ham bor: qaysi biri sarflangani noma’lum.') : x.qoldiq != null ? t('Qaytariladigan qoldiq: {q}.', { q: fmt(x.qoldiq) }) : ''}</span>;
 }
 /** «Haqiqiy» ichidagi M-29 hujjatisiz chiqim (ustiga qo'shilmaydi). */
 function Hujjatsiz({ miqdor, soni }: { miqdor: number | null | undefined; soni: number | undefined }) {
@@ -155,6 +161,7 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
     <>
         {menyu}
         {natija.togridanOqilmagan && <p className="fz-note fz-note--warn m-0" data-testid="m29-togridan-oqilmadi">{t('Markaziy ombordan obyektga to‘g‘ridan berilgan material bor-yo‘qligi o‘qilmadi — hisobotda ko‘rinmaydi.')}</p>}
+        {natija.buyurtmachiOqilmagan && <p className="fz-note fz-note--warn m-0">{t('Buyurtmachi bergan material belgilari o‘qilmadi — hisobotda ko‘rinmaydi.')}</p>}
         {faktBor ? (
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("Ko'rsatkichlar")}>
             <Korsatkich nom={t('Materiallar')} ikon={<Scale size={15} />} ost={t('{oy} · boshidan beri', { oy: oyNomi(natija.davr) })}>
@@ -295,6 +302,7 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
                                     <span className="block">{qisqaNom(m.nom)}</span>
                                     {diqqatBelgilari(m)}
                                     <Togridan x={m.togridan} birlik={m.birlik} />
+                                    <Buyurtmachidan x={m.buyurtmachi} birlik={m.birlik} />
                                   </span>
                                 </div>
                               </td>
@@ -396,7 +404,7 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
                   <th className="fz-c-num">{t('Kirim')}</th><th className="fz-c-num">{t('Chiqim (oy)')}</th><th className="fz-c-num">{t('Chiqim (boshidan)')}</th><th>{t('Markaziy ombordan to‘g‘ridan')}</th>
                 </tr></thead>
                 <tbody>{natija.smetadaYoq.map((s, i) => (
-                  <tr key={i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), s.nomi)], { nom: s.nomi })}><td>{s.nomi}</td><td className="fz-c-unit">{s.birligi ?? '—'}</td>
+                  <tr key={i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), s.nomi)], { nom: s.nomi })}><td>{s.nomi}<Buyurtmachidan x={s.buyurtmachi} birlik={s.birligi} /></td><td className="fz-c-unit">{s.birligi ?? '—'}</td>
                     <td className="fz-c-num">{fmt(s.kirimJami)}</td><td className="fz-c-num">{fmt(s.chiqimOy)}</td><td className="fz-c-num text-danger">{fmt(s.chiqimJami)}</td><td>{s.togridan ? <Togridan x={s.togridan} birlik={s.birligi} /> : <span className="text-text-mute">—</span>}</td></tr>
                 ))}</tbody>
               </table>
