@@ -40,6 +40,7 @@ export function kartaHolati(kod: 'portfel' | 'fakt' | 'bajarildi' | 'tolandi' | 
     case 'rentabellik': {
       const f = k.rentabellik.foiz;
       if (f == null) return 'nomalum';
+      if (f >= 0 && k.rentabellik.toliqlik?.toliq === false) return 'etibor'; // tannarx to'liq emas: «yaxshi» deb bo'lmaydi
       return f < 0 ? 'xavf' : f < 10 ? 'etibor' : 'yaxshi';
     }
   }

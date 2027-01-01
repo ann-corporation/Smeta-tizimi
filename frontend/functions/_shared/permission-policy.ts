@@ -61,6 +61,10 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     if (n === 'akt_yarat') return body.tur === 'fakt' ? 'fakt.write' : 'f2.prepare';
     if (/f2|(^|_)akt_/.test(n)) return 'f2.prepare';
   } else if (/f2|(^|_)akt(?:_|$)|viborka|nakop/.test(n)) return 'f2.read';
+  /* Mashina ishi hujjatlari pul bilan (20270304110000): o'qish - moliya o'qish huquqi. */
+  if (n === 'tr_mashina_tannarx_v1') return 'financial.read';
+  /* Shina hisobi (20270304110200): yozish - mexanik (machinery.write), o'qish - RPC machinery.read yoki logistics.read ni o'zi tekshiradi. */
+  if (write && n === 'tr_shina_yoz_v1') return 'machinery.write';
   if (/tolov|xarajat|faktura|bux|debitor|financial|boss|rahbar_panel|rahbar_pult|moslash_qutisi/.test(n)) return write ? 'financial.write' : 'financial.read';
   if (/fakt/.test(n)) return write ? 'fakt.write' : 'fakt.read';
   if (/narx|price|nakrutka|alias/.test(n)) return write ? 'narx.write' : 'narx.read';

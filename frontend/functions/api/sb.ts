@@ -326,6 +326,9 @@ export const onRequestPost: PagesFunction<{
   bux_ustama_holat_v1: 'kompaniya_actor',
   bux_m29_narxsiz_v1: 'kompaniya_actor',
   bux_obyekt_pnl_v1: 'kompaniya_actor',
+  bux_oy_solishtir_v1: 'kompaniya_actor',
+  /* Xodimdagi naqd pul (20270304110500): RPC accounting.read ni, kassir uchun tor ko'rinishda cash.write ni tekshiradi. */
+  bux_hisobdor_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-05: shartnoma kartasi — DS lar va asl fayllar (kanonik R2; yuklab olish /api/hujjat-ol). stable; a'zolik + document.read. */
@@ -397,6 +400,10 @@ export const onRequestPost: PagesFunction<{
         sklad_markaziy_qoldiq_v1: 'kompaniya_actor',
         /* TRANSPORT v1 (20261123000000): park, reyslar, tannarx, KPI. `stable`; a'zolik + logistics.read/machinery.read RPC ichida. */
         transport_ol_v1: 'kompaniya_actor',
+        /* MASHINA ISHI -> OBYEKT XARAJATI (20270304110000): hujjatlar va yozilgan/yozilmagan yig'indisi. `stable`; pul nazorati ruxsati (rahbar, buxgalter, PTO + financial.read) RPC ichida. */
+        tr_mashina_tannarx_v1: 'kompaniya_actor',
+        /* SHINA HISOBI (20270304110200): bolim royxat | chiqimlar {qidir}. machinery.read yoki logistics.read RPC ichida; pul yo'q. */
+        tr_shina_ol_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
@@ -679,6 +686,17 @@ export const onRequestPost: PagesFunction<{
           if (typeof qism !== 'string' || !/^(daromad|NOMALUM|[A-Za-zЀ-ӿ]{2,8})$/.test(qism)) return Response.json({ ok: false, error: "qism noto'g'ri" });
           q.set('p_qism', qism);
         }
+        if (so.soro === 'bux_oy_solishtir_v1') {
+          const oy = (so as Record<string, unknown>).oy;
+          if (typeof oy !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(oy)) return Response.json({ ok: false, error: 'oy majburiy (YYYY-MM)' });
+          q.set('p_oy', `${oy}-01`);
+        }
+        const kadrId = (so as Record<string, unknown>).kadr_id;
+        if (so.soro === 'bux_hisobdor_v1' && kadrId != null && String(kadrId) !== '') {
+          const id = Number(kadrId);
+          if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "kadr_id noto'g'ri" });
+          q.set('p_kadr_id', String(id));
+        }
         const lim = (so as Record<string, unknown>).limit;
         if (lim != null && lim !== '') {
           const n = Number(lim);
@@ -908,6 +926,21 @@ export const onRequestPost: PagesFunction<{
           q.set('p_qidir', qd.trim().slice(0, 200));
         }
       }
+      if (so.soro === 'tr_shina_ol_v1') {
+        const { bolim, filtr } = so as { bolim?: unknown; filtr?: { qidir?: unknown } | null };
+        if (bolim !== 'royxat' && bolim !== 'chiqimlar') return Response.json({ ok: false, error: "bolim noto'g'ri" });
+        const qidir = bolim === 'chiqimlar' && typeof filtr?.qidir === 'string' ? filtr.qidir.trim().slice(0, 100) : '';
+        q.set('p_bolim', bolim);
+        q.set('p_filtr', JSON.stringify(qidir ? { qidir } : {}));
+      }
+      if (so.soro === 'tr_mashina_tannarx_v1') {
+        const oid = (so as { obyekt_id?: unknown }).obyekt_id;
+        if (oid != null && String(oid) !== '') {
+          const n = Number(oid);
+          if (!Number.isSafeInteger(n) || n <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
+          q.set('p_obyekt_id', String(n));
+        }
+      }
       if (so.soro === 'transport_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
         if (!['park', 'sozlama', 'joylar', 'reyslar', 'reys', 'bugun', 'kpi'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
@@ -1099,6 +1132,18 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'tr_shina_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.clone().text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Shina hisobi serverda hali yoqilmagan.' });
+        }
+        if (so.soro === 'bux_hisobdor_v1' && rr.status === 404 && /PGRST202/.test(await rr.clone().text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Xodimdagi naqd pul hisobi serverda hali yoqilmagan.' });
+        }
+        if (so.soro === 'bux_oy_solishtir_v1' && rr.status === 404 && /PGRST202/.test(await rr.clone().text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Tannarx va jurnal solishtiruvi serverda hali yoqilmagan.' });
+        }
+        if (so.soro === 'tr_mashina_tannarx_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mashina ishi hisobi serverda hali yoqilmagan.' });
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });

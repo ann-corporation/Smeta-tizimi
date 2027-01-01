@@ -1,0 +1,178 @@
+{
+  "Tabeli bor, oyligi hisoblanmagan xodim": {
+    "ru": "Сотрудник с табелем, но без расчёта зарплаты",
+    "en": "Employee with a timesheet but no payroll calculated"
+  },
+  "HR bo‘limida shu oy oyligini hisoblang va tasdiqlang": {
+    "ru": "Рассчитайте и утвердите зарплату за этот месяц в разделе HR",
+    "en": "Calculate and approve this month’s payroll in HR"
+  },
+  "Oyligi obyektga taqsimlanmagan xodim": {
+    "ru": "Сотрудник, чья зарплата не распределена по объектам",
+    "en": "Employee whose pay is not allocated to a site"
+  },
+  "Obyektda ishlagan bo‘lsa ulushini «Ish haqi» bo‘limida kiriting. Ofis xodimi oyligi qayerga yozilishi rahbar qarorini kutmoqda": {
+    "ru": "Если работал на объекте, укажите долю в разделе «Зарплата». Куда относить зарплату офиса, решает руководитель",
+    "en": "If they worked on a site, enter their share in “Payroll”. Where office pay is posted awaits management’s decision"
+  },
+  "Naryad puli oylikka ham, jurnalga ham tushmagan": {
+    "ru": "Сумма наряда не попала ни в зарплату, ни в журнал",
+    "en": "Work order pay is in neither payroll nor the ledger"
+  },
+  "Usta shtatda: naryadi jurnalga alohida yozilmaydi. Oyligiga qo‘shimcha qilib yozilganini HR bo‘limida tekshiring": {
+    "ru": "Мастер в штате: его наряд отдельно в журнал не пишется. Проверьте в HR, добавлена ли сумма к зарплате",
+    "en": "The worker is on staff, so the work order is not posted separately. Check in HR that it was added to their pay"
+  },
+  "Ishi shu oyda bajarilgan, hisoblanmagan naryad": {
+    "ru": "Наряд с работами этого месяца, ещё не рассчитан",
+    "en": "Work order done this month but not calculated"
+  },
+  "Naryadni qabul qilib hisoblang: xarajat shundan keyin yoziladi": {
+    "ru": "Примите и рассчитайте наряд: расход запишется после этого",
+    "en": "Accept and calculate the work order: the cost is posted after that"
+  },
+  "Ishi shu oyda, puli boshqa oyga yozilgan naryad": {
+    "ru": "Работа в этом месяце, а сумма наряда записана в другой",
+    "en": "Work done this month, pay posted to another month"
+  },
+  "Xarajat hisoblangan kun sanasi bilan yoziladi. Usta shtatda bo‘lsa shu kunlar uchun oylik ham hisoblanmaganini tekshiring": {
+    "ru": "Расход пишется датой расчёта. Если мастер в штате, проверьте, не начислена ли за эти дни ещё и зарплата",
+    "en": "The cost is dated the day it was calculated. If the worker is on staff, check that salary was not also paid for those days"
+  },
+  "Xarajatga yozilmagan mashina ishi yoki ijara akti": {
+    "ru": "Работа техники или акт аренды, не записанные в расходы",
+    "en": "Machine work or rental act not posted to costs"
+  },
+  "«Narx va tannarx» sahifasida xarajatga yozing": {
+    "ru": "Запишите в расходы на странице «Цена и себестоимость»",
+    "en": "Post it to costs on the “Price and cost” page"
+  },
+  "Tannarxda bor, jurnalga tushmaydigan xarajat": {
+    "ru": "Расход есть в себестоимости, но в журнал не попадает",
+    "en": "Cost counted for the site but never reaching the ledger"
+  },
+  "Subpudrat topshirig‘ida shartnoma tanlanmagan yoki xarajat turining qoidasi kiritilmagan": {
+    "ru": "В задании субподрядчику не выбран договор или для вида расхода нет правила",
+    "en": "No contract was chosen in the subcontract assignment, or this cost type has no posting rule"
+  },
+  "Narxi keyin kiritilgan, M-29 bilan ishlatilgan material": {
+    "ru": "Материал списан по М-29, цена внесена позже",
+    "en": "Material used in M-29, price entered later"
+  },
+  "Jurnal faqat kirim hujjatidagi narxni o‘qiydi, shuning uchun bu material xarajatga tushmagan. Qoidasi rahbar qarorini kutmoqda": {
+    "ru": "Журнал берёт цену только из документа прихода, поэтому этот материал в расход не попал. Правило ждёт решения руководителя",
+    "en": "The ledger reads only the price on the receipt, so this material was not costed. The rule awaits management’s decision"
+  },
+  "Qaror kutayotgan subpudrat akti": {
+    "ru": "Акт субподрядчика ждёт решения",
+    "en": "Subcontract act awaiting a decision"
+  },
+  "Aktni qabul qiling yoki tuzatishga qaytaring": {
+    "ru": "Примите акт или верните на исправление",
+    "en": "Accept the act or send it back for correction"
+  },
+  "Tannarx va jurnal solishtiruvi": {
+    "ru": "Сверка себестоимости с журналом",
+    "en": "Cost and ledger reconciliation"
+  },
+  "Sahifani qayta oching": {
+    "ru": "Откройте страницу заново",
+    "en": "Reopen the page"
+  },
+  "Xodimlar oyligi": {
+    "ru": "Зарплата сотрудников",
+    "en": "Employee pay"
+  },
+  "Jurnalda bor. «Narx va tannarx» sahifasi oylikni hali qo‘shmaydi.": {
+    "ru": "Есть в журнале. Страница «Цена и себестоимость» зарплату пока не включает.",
+    "en": "In the ledger. The “Price and cost” page does not include salaries yet."
+  },
+  "Material: kelgani va ishlatilgani orasidagi farq": {
+    "ru": "Материал: разница между приходом и расходом",
+    "en": "Material: difference between received and used"
+  },
+  "Tannarx shu oyda kelgan materialni, jurnal esa M-29 bilan ishlatilganini oladi.": {
+    "ru": "Себестоимость берёт материал, пришедший в этом месяце, а журнал списанный по М-29.",
+    "en": "Cost counts material received this month; the ledger counts material used in M-29."
+  },
+  "Shtatdagi usta naryadi": {
+    "ru": "Наряд штатного мастера",
+    "en": "Staff worker’s work order"
+  },
+  "Oyligi tasdiqlangan ustaning naryadi jurnalga alohida yozilmaydi. Oylikka qo‘shilmagan bo‘lsa, bu pul jurnalda yo‘q.": {
+    "ru": "Наряд мастера с утверждённой зарплатой отдельно в журнал не пишется. Если он не добавлен к зарплате, этой суммы в журнале нет.",
+    "en": "A work order of a worker with approved pay is not posted separately. If it was not added to their pay, the ledger lacks this money."
+  },
+  "Jurnalga tushmaydigan xarajat": {
+    "ru": "Расход, не попадающий в журнал",
+    "en": "Cost that does not reach the ledger"
+  },
+  "Subpudrat aktining shartnomasi yo‘q yoki xarajat turining qoidasi kiritilmagan.": {
+    "ru": "У акта субподрядчика нет договора или для вида расхода нет правила.",
+    "en": "The subcontract act has no contract, or this cost type has no posting rule."
+  },
+  "Hujjati bor, provodkasi hali yozilmagan": {
+    "ru": "Документ есть, проводки ещё нет",
+    "en": "Document exists, not posted yet"
+  },
+  "«Hujjatlardan yangilash» tugmasi bosilgach yo‘qoladi.": {
+    "ru": "Исчезнет после нажатия «Обновить из документов».",
+    "en": "Clears after “Update from documents” is pressed."
+  },
+  "Subpudrat akti: ikki tomondagi summa farqi": {
+    "ru": "Акт субподрядчика: разница сумм",
+    "en": "Subcontract act: difference between the two amounts"
+  },
+  "Aktning QQSsiz summasi va qarz yozuvidan ajratilgan summa.": {
+    "ru": "Сумма акта без НДС и сумма, выделенная из записи долга.",
+    "en": "The act’s amount without VAT and the amount split out of the debt record."
+  },
+  "Qarz daftaridan yozilgan ish va xizmat": {
+    "ru": "Работы и услуги из книги долгов",
+    "en": "Works and services from the debt ledger"
+  },
+  "Jurnalda bor, obyekt xarajati qilib yozilmagan.": {
+    "ru": "Есть в журнале, но не записано расходом объекта.",
+    "en": "In the ledger but not recorded as a site cost."
+  },
+  "Taqsimlangan ustama xarajat": {
+    "ru": "Распределённые накладные расходы",
+    "en": "Allocated overhead"
+  },
+  "Faqat jurnalda bo‘ladi: tannarx ustamasiz hisoblanadi.": {
+    "ru": "Бывает только в журнале: себестоимость считается без накладных.",
+    "en": "Ledger only: site cost is calculated without overhead."
+  },
+  "Masalan, qo‘lda yozilgan provodka.": {
+    "ru": "Например, проводка, внесённая вручную.",
+    "en": "For example, a manual posting."
+  },
+  "subpudrat akti № {n}": {
+    "ru": "акт субподрядчика № {n}",
+    "en": "subcontract act No. {n}"
+  },
+  "Obyekti ko‘rsatilmagan": {
+    "ru": "Объект не указан",
+    "en": "No site specified"
+  },
+  "{n} ta kirimning narxi yo‘q: tannarx to‘liq emas.": {
+    "ru": "Нет цены у приходов: {n}. Себестоимость неполная.",
+    "en": "{n} receipts have no price: the cost is incomplete."
+  },
+  "Tannarx va jurnal": {
+    "ru": "Себестоимость и журнал",
+    "en": "Cost and ledger"
+  },
+  "Bu oyda xarajat yozuvi yo‘q.": {
+    "ru": "В этом месяце расходов нет.",
+    "en": "No costs recorded this month."
+  },
+  "Hamma obyektda tannarx jurnal bilan tiyinigacha teng.": {
+    "ru": "По всем объектам себестоимость совпадает с журналом до тийина.",
+    "en": "Cost matches the ledger to the tiyin on every site."
+  },
+  "{n} ta obyektda farq bor. Obyektni bosing: har farqning sababi yozilgan.": {
+    "ru": "Расхождения на объектах: {n}. Нажмите на объект: указана причина каждого.",
+    "en": "{n} sites differ. Tap a site to see the reason for each difference."
+  }
+}

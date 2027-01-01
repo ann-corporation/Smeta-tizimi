@@ -28,6 +28,7 @@ import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { kassaStornoJavobi, tolovTakrorJavobi } from '../_shared/pul-darvoza';
+import { hisobdorYuk } from '../_shared/hisobdor-yuk';
 import { bazaBiznesKodi, xavfsizUpstream, xavfsizXato } from '../_shared/xato';
 import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompanies } from '../_shared/role-authority';
@@ -139,6 +140,8 @@ const AMALLAR = {
   bux_tolov_dublikat_inkor_v1: { rpc: 't2_tolov_dublikat_inkor_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
   bux_kassa_bekor_v1: { rpc: 't2_bux_kassa_bekor_v1' },
+  /* Xodimga berilgan naqd pul va avans hisoboti (20270304110500). */
+  bux_hisobdor_yoz_v1: { rpc: 't2_bux_hisobdor_yoz_v1' },
   bux_tolov_muddat_yoz_v1: { rpc: 't2_bux_tolov_muddat_yoz_v1' },
   bux_topilma_yopish_v1: { rpc: 't2_bux_topilma_yopish_v1' },
   bux_ish_haqi_hujjat_yoz_v1: { rpc: 't2_bux_ish_haqi_hujjat_yoz_v1' },
@@ -435,6 +438,10 @@ const AMALLAR = {
   transport_reys_yop_v1: { rpc: 't2_tr_reys_yop_v1' },
   transport_reys_bekor_v1: { rpc: 't2_tr_reys_bekor_v1' },
   transport_xarajat_otkaz_v1: { rpc: 't2_tr_xarajat_otkaz_v1' },
+  /* Qabul qilingan ijara akti yoki yopilgan reysni obyekt xarajatiga yozish (20270304110000): bitta hujjat - bitta xarajat. */
+  mashina_xarajat_v1: { rpc: 't2_tr_mashina_xarajat_v1' },
+  /* Shina hisobi: qo'shish, o'rnatish, yechish, chiqarish (20270304110200). */
+  tr_shina_yoz_v1: { rpc: 't2_tr_shina_yoz_v1' },
   /* Egasi 2026-10-27: moliyaviy tahlil — tizimda yo'q ko'rsatkichni qo'lda kiritish/almashtirish/bekor (append-only, idempotent). */
   /* YUK BIRJASI v1 (20261201000000): egasi tomoni. Yuk: _shared/yuk-birjasi-yuk.ts (oq ro'yxat). Tashuvchi/haydovchi amallari BU YERDA YO'Q (service_role, bot). */
   yb_yuk_saqla_v1: { rpc: 't2_yb_yuk_saqla_v1' },
@@ -1858,6 +1865,10 @@ export const onRequestPost: PagesFunction<{
           || (xavf != null && !['past', 'orta', 'yuqori'].includes(xavf)) || (holat != null && !['kutilmoqda', 'qabul', 'rad'].includes(holat))) return xato400('hujjat, ESF holati, xavf va sana noto‘g‘ri.');
         yuk = { ...asos, p_qarz_asos_id: Number(so.qarz_asos_id), p_esf_raqam: matn(so.esf_raqam, 64), p_esf_sana: so.esf_sana ? String(so.esf_sana) : null,
           p_esf_xavf: xavf, p_esf_holat: holat, p_tolangan_sana: so.tolangan_sana ? String(so.tolangan_sana) : null };
+      } else if (amal === 'bux_hisobdor_yoz_v1') {
+        const data = hisobdorYuk((so as { data?: unknown }).data);
+        if (!data) return xato400('xodimdagi naqd pul maydonlari noto‘g‘ri.');
+        yuk = { ...asos, p_data: data };
       } else if (amal === 'bux_kassa_bekor_v1') {
         if (idXato(so.order_id) || so.order_id == null) return xato400('order talab qilinadi.');
         yuk = { ...asos, p_order_id: Number(so.order_id) };
@@ -3496,7 +3507,7 @@ export const onRequestPost: PagesFunction<{
       }
       yuk = { p_kompaniya_id: kompaniyaId, p_actor_id: sess.foydalanuvchi_id, p_xarajat_id: id,
         p_kutilgan_versiya: so.versiya == null ? null : Number(so.versiya) };
-    } else if (amal.startsWith('transport_')) {
+    } else if (amal.startsWith('transport_') || amal === 'mashina_xarajat_v1' || amal === 'tr_shina_yoz_v1') {
       /* TRANSPORT v1: bitta umumiy shakl. ID lar `data` ichida — egalik (kompaniya) RPC ichida tekshiriladi. */
       const kompaniyaId = Number(so.kompaniya_id);
       if (!Number.isInteger(kompaniyaId) || kompaniyaId <= 0) return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
@@ -4467,6 +4478,12 @@ export const onRequestPost: PagesFunction<{
     /* Qurilish maydoni: migratsiya (20270212014100) hali qo'llanmagan — 501 + FUNKSIYA_YOQ (UI shaklni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^maydon_/.test(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'tr_shina_yoz_v1' || amal === 'mashina_xarajat_v1')) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: amal === 'tr_shina_yoz_v1' ? 'Shina hisobi serverda hali yoqilmagan.' : 'Mashina ishi hisobi serverda hali yoqilmagan.' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'bux_hisobdor_yoz_v1') {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Xodimdagi naqd pul hisobi serverda hali yoqilmagan.' }, { status: 501 });
     }
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && jurnalAmalmi(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' }, { status: 501 });

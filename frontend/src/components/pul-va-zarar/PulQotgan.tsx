@@ -39,6 +39,7 @@ function JoyQatori({ j, sh, nega }: { j: Joy; sh: Shkala | null; nega?: string }
           {!faqatQqs && j.qqsBilan != null && <> · {t('QQS bilan')} <FmtN val={j.qqsBilan} /></>}
         </p>
       </div>
+      {j.malumot && <p className="text-[12px] text-text-dim" data-testid={`qotgan-${j.id}-malumot`}>{j.malumot}</p>}
       {j.top.length > 0 && (
         <ul className="divide-y divide-border border-t border-border">
           {j.top.map((q) => (

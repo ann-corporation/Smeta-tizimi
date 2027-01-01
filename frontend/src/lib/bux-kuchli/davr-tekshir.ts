@@ -1,10 +1,10 @@
 /** «Oyni yopishdan oldin» ro'yxati: server kodi -> oddiy so'z, nima qilish kerak, qayerda. soni null = tekshirib bo'lmadi (0 emas). */
 import { t } from '../../i18n/til';
 
-export type DavrBand = { kod: string; soni: number | null; sabab?: string | null; misol?: string[]; turlar?: Record<string, number>; malumotsiz?: number };
+export type DavrBand = { kod: string; soni: number | null; summa?: number | null; sabab?: string | null; misol?: string[]; turlar?: Record<string, number>; malumotsiz?: number };
 export type DavrTekshirXom = { ok: true; oy: string; holat: string; jurnal_bor: boolean; generated_at?: string; bandlar: DavrBand[] };
 export type BandHolat = 'qoldi' | 'nomalum' | 'malumot' | 'toza';
-export type BandKorinish = { kod: string; holat: BandHolat; soni: number | null; nom: string; amal: string; yol: string | null; misol: string[]; ost: string | null };
+export type BandKorinish = { kod: string; holat: BandHolat; soni: number | null; nom: string; amal: string; yol: string | null; misol: string[]; ost: string | null; summa: number | null };
 export type DavrNatija = { bosh: string; qoldi: BandKorinish[]; nomalum: BandKorinish[]; malumot: BandKorinish[]; toza: BandKorinish[] };
 
 const BUX = '/admin/buxgalteriya?tab=';
@@ -33,6 +33,17 @@ const BAND: Record<string, { nom: () => string; amal: () => string; yol: string 
   AMORTIZATSIYA: { nom: () => t('Amortizatsiya yozilmagan'), amal: () => t('«Asosiy vositalar» bo‘limida shu oyni hisoblang'), yol: `${BUX}os` },
   USTAMA: { nom: () => t('Ustama xarajat obyektlarga taqsimlanmagan'), amal: () => t('«Ustama» bo‘limida taqsimotni yozing'), yol: `${BUX}ustama` },
   TANNARX: { nom: () => t('Tannarx yopilmagan'), amal: () => t('«Tannarx» bo‘limida qadamni bajaring'), yol: `${BUX}tannarx` },
+  // Tannarx va jurnal solishtiruvi (20270304110300): pul jim yo'qolib qoladigan joylar
+  OYLIK_HISOBLANMAGAN: { nom: () => t('Tabeli bor, oyligi hisoblanmagan xodim'), amal: () => t('HR bo‘limida shu oy oyligini hisoblang va tasdiqlang'), yol: '/admin/hr?tab=oylik' },
+  OYLIK_OBYEKTSIZ: { nom: () => t('Oyligi obyektga taqsimlanmagan xodim'), amal: () => t('Obyektda ishlagan bo‘lsa ulushini «Ish haqi» bo‘limida kiriting. Ofis xodimi oyligi qayerga yozilishi rahbar qarorini kutmoqda'), yol: `${BUX}ishhaqi`, malumot: true },
+  NARYAD_OYLIKDA: { nom: () => t('Naryad puli oylikka ham, jurnalga ham tushmagan'), amal: () => t('Usta shtatda: naryadi jurnalga alohida yozilmaydi. Oyligiga qo‘shimcha qilib yozilganini HR bo‘limida tekshiring'), yol: '/admin/hr?tab=tuzatma' },
+  NARYAD_HISOBSIZ: { nom: () => t('Ishi shu oyda bajarilgan, hisoblanmagan naryad'), amal: () => t('Naryadni qabul qilib hisoblang: xarajat shundan keyin yoziladi'), yol: '/admin/naryad' },
+  NARYAD_BOSHQA_OY: { nom: () => t('Ishi shu oyda, puli boshqa oyga yozilgan naryad'), amal: () => t('Xarajat hisoblangan kun sanasi bilan yoziladi. Usta shtatda bo‘lsa shu kunlar uchun oylik ham hisoblanmaganini tekshiring'), yol: '/admin/naryad', malumot: true },
+  MASHINA_YOZILMAGAN: { nom: () => t('Xarajatga yozilmagan mashina ishi yoki ijara akti'), amal: () => t('«Narx va tannarx» sahifasida xarajatga yozing'), yol: `${MOLIYA}?tab=tannarx&savol=mashina` },
+  XARAJAT_QOIDASIZ: { nom: () => t('Tannarxda bor, jurnalga tushmaydigan xarajat'), amal: () => t('Subpudrat topshirig‘ida shartnoma tanlanmagan yoki xarajat turining qoidasi kiritilmagan'), yol: `${BUX}qoida` },
+  M29_NARX_KECH: { nom: () => t('Narxi keyin kiritilgan, M-29 bilan ishlatilgan material'), amal: () => t('Jurnal faqat kirim hujjatidagi narxni o‘qiydi, shuning uchun bu material xarajatga tushmagan. Qoidasi rahbar qarorini kutmoqda'), yol: null, malumot: true },
+  SUB_AKT_KUTMOQDA: { nom: () => t('Qaror kutayotgan subpudrat akti'), amal: () => t('Aktni qabul qiling yoki tuzatishga qaytaring'), yol: '/admin/subpudrat' },
+  SOLISHTIRUV: { nom: () => t('Tannarx va jurnal solishtiruvi'), amal: () => t('Sahifani qayta oching'), yol: null },
   OLDINGI_OY_OCHIQ: { nom: () => t('Yopilmagan oldingi oylar'), amal: () => t('Avval eski oylarni yoping'), yol: null },
 };
 const TUR_NOM: Record<string, () => string> = {
@@ -47,7 +58,7 @@ export function davrHisobla(x: DavrTekshirXom): DavrNatija {
     const holat: BandHolat = b.soni == null ? 'nomalum' : b.soni === 0 ? 'toza' : m?.malumot ? 'malumot' : 'qoldi';
     const turlar = Object.entries(b.turlar ?? {}).map(([k, n]) => `${TUR_NOM[k]?.() ?? k}: ${n}`).join(', ');
     const ost = holat === 'nomalum' ? NOMALUM(b.sabab) : turlar || (b.malumotsiz ? t('{n} ta vositaning qiymati yoki muddati kiritilmagan', { n: b.malumotsiz }) : null);
-    return { kod: b.kod, holat, soni: b.soni, nom: m?.nom() ?? b.kod, amal: m?.amal() ?? '', yol: m?.yol ?? null, misol: b.misol ?? [], ost: ost || null };
+    return { kod: b.kod, holat, soni: b.soni, nom: m?.nom() ?? b.kod, amal: m?.amal() ?? '', yol: m?.yol ?? null, misol: b.misol ?? [], ost: ost || null, summa: b.summa ?? null };
   });
   const ol = (h: BandHolat) => hammasi.filter((b) => b.holat === h);
   const qoldi = ol('qoldi'), nomalum = ol('nomalum');

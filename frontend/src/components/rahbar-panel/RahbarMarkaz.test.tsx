@@ -40,6 +40,18 @@ describe('Rahbar markazi', () => {
     expect(screen.getAllByTestId('rahbar-karta').filter((k) => k.dataset.holat === 'nomalum')).toHaveLength(5);
     expect(screen.queryByTestId('topshirilmagan')).toBeNull();
   });
+  it('rentabellik: tannarx to‘liq bo‘lmasa foiz yuqori chegara, sababi va havolasi bor; to‘liq yoki eski serverda avvalgidek', () => {
+    const q = (toliqlik?: unknown) => rahbarPanelTozala({ ...p, kartalar: { ...p.kartalar, rentabellik: { daromad: 28550, tannarx: 2000, marja: 26550, foiz: 93, manbalar_yoq: [], ...(toliqlik ? { toliqlik } : {}) } } } as unknown as Record<string, unknown>);
+    const karta = () => screen.getAllByTestId('rahbar-karta')[6];
+    r(<RahbarKartalar p={q({ toliq: false, material_yozilmagan: 5750, narxsiz_kirim_soni: 2, yetishmaydi: ['ЧЕЛ'] })} />);
+    expect(karta().dataset.holat).toBe('etibor'); expect(karta().textContent).toContain('93% dan ko‘p emas');
+    const a = screen.getByTestId('tannarx-chala'); expect(a.getAttribute('href')).toBe('/admin/moliya?tab=foyda');
+    expect(a.textContent?.replace(/\s/g, ' ')).toBe('Tannarx to‘liq emas: olingan material 5 750 xarajatga yozilmagan; 2 ta kirimning narxi yo‘q; xarajati yozilmagan: ish haqi');
+    for (const x of [undefined, { toliq: true, material_yozilmagan: 0, narxsiz_kirim_soni: 0, yetishmaydi: [] }]) {
+      cleanup(); r(<RahbarKartalar p={q(x)} />);
+      expect(karta().dataset.holat).toBe('yaxshi'); expect(karta().textContent).toContain('93%'); expect(karta().textContent).not.toContain('ko‘p emas'); expect(screen.queryByTestId('tannarx-chala')).toBeNull();
+    }
+  });
   it('fakt kartasi (fakt) va F2 kartasi (topshirildi) ajralgan; «bajarildi, lekin topshirilmagan» = fakt − F2', () => {
     const fp = rahbarPanelTozala({ ...p, davr: { dan: '2026-11-01', gacha: '2026-11-05' }, fakt: { ...paket, qqs_bilan: 168, ustamali: 150, ustamasiz: 120 } } as unknown as Record<string, unknown>);
     r(<RahbarKartalar p={fp} />);

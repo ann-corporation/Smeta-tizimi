@@ -4,7 +4,7 @@
  */
 import { t } from '../../i18n/til';
 import { pulMatni } from '../format-yagona';
-import { qqsAjrat2, yigindi2 } from '../hisob-yadro';
+import { ayirma2, qqsAjrat2, yigindi2 } from '../hisob-yadro';
 import type { QotganXom, Son } from './turlar';
 
 export type JoyId = 'f2siz' | 'f3siz' | 'tolanmagan' | 'material' | 'avans';
@@ -12,7 +12,7 @@ export type JoyQator = { kalit: string; nom: string; izoh: string | null; summa:
 export type Joy = {
   id: JoyId; nom: string; savol: string;
   /** Asosiy summa, QQS siz. null — noma'lum. */
-  summa: Son; ustamasiz: Son; qqsBilan: Son; soni: number; kun: number | null;
+  summa: Son; /** Kelgan to'lov ayrilmagan summa (faqat f3siz). */ yalpi?: Son; /** Ogohlantirish emas, tushuntirish. */ malumot?: string; ustamasiz: Son; qqsBilan: Son; soni: number; kun: number | null;
   /** Yana hisobga kirmagan (narxi yoki summasi noma'lum) qism bor: rasmda shtrix. */
   toliqEmas: boolean;
   top: JoyQator[]; izohlar: string[]; amal: string; yol: string;
@@ -50,14 +50,19 @@ export function qotganHisobla(x: QotganXom, bugun: string, som: PulMatn = somTol
     amal: t('F-2 tayyorlash'), yol: obyektYol('/admin/f2-tayyorlash', x.f2siz.top[0]?.obyekt_id),
   };
 
+  const f3Yalpi = x.f3siz.soni > 0 && x.f3siz.nomalum_soni >= x.f3siz.soni ? null : x.f3siz.soni === 0 && x.f3siz.noaniq_soni > 0 ? null : x.f3siz.ustamali;
+  // F-3 berilmagan bo'lsa ham buyurtmachi to'lagan qismi «olinmagan pul» emas: server uni shartnomaning o'z F-2 si nisbatida QQS sizga o'tkazib beradi.
+  const kelgan = f3Yalpi != null && (x.f3siz.oldindan?.ustamali ?? 0) > 0 ? (x.f3siz.oldindan?.ustamali as number) : 0;
   const f3siz: Joy = {
     id: 'f3siz', nom: t('F-2 tasdiqlangan, F-3 berilmagan'), savol: t('Buyurtmachiga hisob va ESF chiqarilmagan'),
-    summa: x.f3siz.soni > 0 && x.f3siz.nomalum_soni >= x.f3siz.soni ? null : x.f3siz.soni === 0 && x.f3siz.noaniq_soni > 0 ? null : x.f3siz.ustamali,
-    ustamasiz: x.f3siz.ustamasiz, qqsBilan: null, soni: x.f3siz.soni, kun: kun(x.f3siz.dan),
-    toliqEmas: x.f3siz.nomalum_soni > 0 || x.f3siz.noaniq_soni > 0,
+    summa: kelgan ? ayirma2(f3Yalpi, kelgan) : f3Yalpi, yalpi: f3Yalpi,
+    malumot: kelgan ? t('F-2 jami {jami}, shundan {pul} buyurtmachidan kelgan (QQS bilan {qqs}): ayirildi', { jami: som(f3Yalpi as number), pul: som(kelgan), qqs: som(x.f3siz.oldindan?.qqs_bilan ?? 0) }) : undefined,
+    ustamasiz: kelgan ? null : x.f3siz.ustamasiz, qqsBilan: null, soni: x.f3siz.soni, kun: kun(x.f3siz.dan),
+    toliqEmas: x.f3siz.nomalum_soni > 0 || x.f3siz.noaniq_soni > 0 || (x.f3siz.oldindan?.nomalum_soni ?? 0) > 0,
     top: x.f3siz.top.map((o) => ({ kalit: String(o.obyekt_id), nom: o.nom, summa: o.ustamali, qqsBilan: null, kun: kun(o.dan), yol: obyektYol('/admin/nakopitelniy', o.obyekt_id),
       izoh: o.f3_tayyor ? t('{n} ta akt, F-3 qoralamasi bor', { n: o.akt_soni }) : t('{n} ta akt', { n: o.akt_soni }) })),
     izohlar: [
+      ...((x.f3siz.oldindan?.nomalum_soni ?? 0) > 0 ? [t('{n} ta shartnomada kelgan to‘lov ayirilmadi: F-2 summasi noma’lum', { n: x.f3siz.oldindan?.nomalum_soni ?? 0 })] : []),
       ...(x.f3siz.nomalum_soni > 0 ? [t('{n} ta akt summasi noma’lum — jamiga kirmadi', { n: x.f3siz.nomalum_soni })] : []),
       ...(x.f3siz.noaniq_soni > 0 ? [t('{n} ta akt F-3 ga kirganmi — aniqlab bo‘lmaydi: F-3 aktga bog‘lanmagan', { n: x.f3siz.noaniq_soni })] : []),
       ...(x.f3siz.esf_yuborilmagan_soni > 0 ? [t('Yana {n} ta F-3 bor, lekin ESF yuborilmagan (summasi keyingi qatorda)', { n: x.f3siz.esf_yuborilmagan_soni })] : []),
@@ -117,7 +122,7 @@ export function qotganHisobla(x: QotganXom, bugun: string, som: PulMatn = somTol
   const bosh = !eng && !(ozimizda > 0) && !avansBor
     ? nomalumBor ? t('Qancha pul qotganini hozircha aytib bo‘lmaydi: ma’lumot yetishmaydi.') : t('Qotib qolgan pul topilmadi.')
     : buyurtmachida > 0
-      ? t('Buyurtmachidan hali olinmagan pul: {pul}.', { pul: som(buyurtmachida) })
+      ? t('Buyurtmachidan hali olinmagan pul: {pul} (QQS siz).', { pul: som(buyurtmachida) })
       : t('Buyurtmachida qotgan pul topilmadi.');
   const qismlar = [
     eng ? t('Eng ko‘pi: {joy} — {pul}{kim}.', { joy: eng.nom.charAt(0).toLowerCase() + eng.nom.slice(1), pul: som(eng.summa as number), kim: eng.top[0] ? ` (${eng.top[0].nom})` : '' }) : null,

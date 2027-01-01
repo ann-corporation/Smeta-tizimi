@@ -28,7 +28,9 @@ ull — noma'lum. */ smeta_joriy?: SummaPaket | null };
     yosh: { k0_30: number; k30_60: number; k60: number } | null; asos: string; manbalar_yoq: ManbaYoq;
   };
   kreditor: { qiymat: number | null; manbalar_yoq: ManbaYoq };
-  rentabellik: { daromad: number | null; tannarx: number | null; marja: number | null; foiz: number | null; manbalar_yoq: ManbaYoq };
+  rentabellik: { daromad: number | null; tannarx: number | null; marja: number | null; foiz: number | null; manbalar_yoq: ManbaYoq;
+    /** Tannarx to'liqmi (20270304110400); eski serverda yo'q. Raqamlarning o'zi o'zgarmaydi. */
+    toliqlik?: { toliq: boolean; material_yozilmagan: number | null; narxsiz_kirim_soni: number; yetishmaydi: string[] } };
 };
 
 export type RahbarOy = { oy: string; bajarildi: number; tolov: number | null; xarajat: number | null };

@@ -597,6 +597,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_kassa_bekor_v1"
     },
     {
+      "amal": "bux_hisobdor_yoz_v1",
+      "rpc": "t2_bux_hisobdor_yoz_v1"
+    },
+    {
       "amal": "bux_tolov_muddat_yoz_v1",
       "rpc": "t2_bux_tolov_muddat_yoz_v1"
     },
@@ -1503,6 +1507,14 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "transport_xarajat_otkaz_v1",
       "rpc": "t2_tr_xarajat_otkaz_v1"
+    },
+    {
+      "amal": "mashina_xarajat_v1",
+      "rpc": "t2_tr_mashina_xarajat_v1"
+    },
+    {
+      "amal": "tr_shina_yoz_v1",
+      "rpc": "t2_tr_shina_yoz_v1"
     },
     {
       "amal": "yb_yuk_saqla_v1",

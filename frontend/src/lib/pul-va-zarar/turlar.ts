@@ -6,6 +6,8 @@ export type QotganXom = {
   f2siz: { ustamali: Son; ustamasiz: Son; soni: number; nomalum_soni: number; narxsiz_qator_soni: number; dan: string | null;
     top: { obyekt_id: number; nom: string; ustamali: Son; ustamasiz: Son; qoralama_ustamali: Son; dan: string | null }[] };
   f3siz: { ustamali: Son; ustamasiz: Son; soni: number; nomalum_soni: number; noaniq_soni: number; dan: string | null; esf_yuborilmagan_soni: number;
+    /** Shu F-2 larga allaqachon kelgan to'lov (20270304110400); eski serverda yo'q. */
+    oldindan?: { ustamali: Son; qqs_bilan: Son; soni: number; nomalum_soni: number };
     top: { obyekt_id: number; nom: string; ustamali: Son; ustamasiz: Son; akt_soni: number; dan: string | null; f3_tayyor: boolean }[] };
   tolanmagan: { soni: number; nomalum_soni: number; dan: string | null;
     shartnomalar: { shartnoma_id: number; raqam: string | null; kontragent: string | null; qarz_qqs_bilan: number; nds_foiz: Son; dan: string | null }[] };
