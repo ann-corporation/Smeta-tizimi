@@ -60,6 +60,13 @@ Qolgan: tashuvchi mashinalarini jonli xaritada ko'rish; o'zining yakka profili b
 ### Ombor / qabul
 Yetkazilgach «qabul qiling» so'rovi, qabul qilingan miqdor, TTN — **bor**. Yangi: har bekatda tushirilgan miqdor alohida yoziladi, farq ko'rinadi. Qolgan: bekat bo'yicha kirim hujjatini avtomatik yaratish.
 
+### Mexanik: shina hisobi
+«Texnika» → «Shinalar» (`/admin/erp?modul=shina`, migratsiya `20270304110200`, qo'llanmagan). Mashina bitta: umumiy park `t2_tr_mashina`.
+- Har shinaga karta: o'lcham, marka, seriya, qaysi mashinaning qaysi joyida, qachondan, necha km yurdi. Bitta joyda bitta shina.
+- Ombordan chiqqan shina mavjud chiqim qatoriga bog'lanadi, ikkinchi hisob yo'q; miqdordan ortiq bog'lanmaydi. Ta'mirga ketgan ehtiyot qism chiqimi (TO va ta'mir bo'limi) shina bo'lmaydi.
+- Yurgan km davrlar farqidan; bitta davrning km i yozilmagan bo'lsa jami noma'lum. Me'yorni odam yozadi, tizim taklif qilmaydi.
+- Xato yozuv sabab bilan ortga qaytadi. Pul ko'rsatilmaydi. Yozish `machinery.write`, o'qish `machinery.read` yoki `logistics.read`.
+
 ### Buxgalter
 Reys narxini obyekt xarajatiga yozish **tayyor, lekin yoqilmagan**: `20270218110000` migratsiyasi va egasining qarori kutilmoqda. Bu ishda pul qoidasiga tegilmadi.
 

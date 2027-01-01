@@ -41,7 +41,7 @@ export async function rahbarXlsx(p: RahbarPanel, o: { qamrovNomi: string; sana?:
   yakka('Оплачено (период)', k.tolandi.davr);
   yakka('Дебиторка', k.debitor.qiymat, k.debitor.yosh ? `0–30: ${k.debitor.yosh.k0_30}; 30–60: ${k.debitor.yosh.k30_60}; 60+: ${k.debitor.yosh.k60}` : '');
   yakka('Кредиторка', k.kreditor.qiymat);
-  yakka('Рентабельность, %', k.rentabellik.foiz, k.rentabellik.daromad != null ? `Доход (Ф2 без НДС): ${k.rentabellik.daromad}` : '');
+  yakka('Рентабельность, %', k.rentabellik.foiz, [k.rentabellik.daromad != null ? `Доход (Ф2 без НДС): ${k.rentabellik.daromad}` : '', k.rentabellik.toliqlik?.toliq === false ? `Себестоимость неполная: не учтён материал ${k.rentabellik.toliqlik.material_yozilmagan ?? 0}, приход без цены: ${k.rentabellik.toliqlik.narxsiz_kirim_soni}${k.rentabellik.toliqlik.yetishmaydi.length ? `, нет затрат: ${k.rentabellik.toliqlik.yetishmaydi.join(', ')}` : ''}` : ''].filter(Boolean).join('; '));
   if (k.bajarildi.reestr) s1.addRow(['Реестр Ф2 (сравнение, не источник)', k.bajarildi.reestr.qqs_bilan, null, null, `Разница: ${k.bajarildi.reestr.farq}`]);
   [42, 20, 22, 20, 50].forEach((w, i) => { s1.getColumn(i + 1).width = w; });
   [2, 3, 4].forEach((c) => { s1.getColumn(c).numFmt = '#,##0.00'; });

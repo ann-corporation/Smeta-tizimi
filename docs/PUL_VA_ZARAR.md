@@ -24,6 +24,11 @@ Pul har o'qda to'xtab qolishi mumkin. Besh joy, besh savol:
 1–3 sotuv narxida, 4–5 tannarxda. Shuning uchun **hammasi bitta songa qo'shilmaydi**: ikki yig'indi beriladi.
 Bitta ish faqat bitta qatorda turadi: ish 1 dan 2 ga, 2 dan 3 ga o'tadi.
 
+**Kelgan pul ayiriladi (20270304110400).** F-3 berilmagan bo'lsa ham buyurtmachi F-2 uchun to'lagan bo'lishi mumkin. Shu to'lov 2-qatordan ayiriladi
+(`f3siz.oldindan`): avval F-3 larni yopadi, ortgani shu shartnomaning F-3 siz F-2 lariga o'tadi, undan ham ortgani avans bo'lib alohida ko'rinadi.
+QQS stavkasi taxmin qilinmaydi: QQS sizga shu F-2 larning o'z nisbatida o'tkaziladi, F-2 summasi noma'lum bo'lsa ayirilmaydi va shuni aytadi.
+«Bajarilgandan to'lovgacha» qadamlarida esa F-2 to'liq turadi, to'lov o'z qadamida.
+
 ## 2. Boshidan oxirigacha misol
 
 «A» obyekt (QQS siz):

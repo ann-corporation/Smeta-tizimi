@@ -397,10 +397,6 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_smeta_bolim_yarat_v1"
     },
     {
-      "amal": "korrektirovka_yoz_v1",
-      "rpc": "t2_korrektirovka_yoz_v1"
-    },
-    {
       "amal": "ish_kartasi_saqla_v1",
       "rpc": "t2_ish_kartasi_saqla_v1"
     },
@@ -507,14 +503,6 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "hse_bekor_v1",
       "rpc": "t2_hse_bekor_v1"
-    },
-    {
-      "amal": "hse_xabar_yoz_v1",
-      "rpc": "t2_hse_xabar_yoz_v1"
-    },
-    {
-      "amal": "hse_hodisa_foto_v1",
-      "rpc": "t2_hse_hodisa_foto_v1"
     },
     {
       "amal": "bux_boshlash_v1",
@@ -675,30 +663,6 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "shartnoma_karta_saqla_v1",
       "rpc": "t2_shartnoma_karta_saqla_v1"
-    },
-    {
-      "amal": "shartnoma_tolov_param_v1",
-      "rpc": "t2_shartnoma_tolov_param_v1"
-    },
-    {
-      "amal": "shartnoma_tolov_qabul_yoz_v1",
-      "rpc": "t2_shartnoma_tolov_qabul_yoz_v1"
-    },
-    {
-      "amal": "shartnoma_pretenziya_saqla_v1",
-      "rpc": "t2_shartnoma_pretenziya_saqla_v1"
-    },
-    {
-      "amal": "shartnoma_pretenziya_holat_v1",
-      "rpc": "t2_shartnoma_pretenziya_holat_v1"
-    },
-    {
-      "amal": "shartnoma_pretenziya_dalil_v1",
-      "rpc": "t2_shartnoma_pretenziya_dalil_v1"
-    },
-    {
-      "amal": "shartnoma_pretenziya_summa_v1",
-      "rpc": "t2_shartnoma_pretenziya_summa_v1"
     },
     {
       "amal": "sotuv_loyiha_saqla_v1",
@@ -1077,10 +1041,6 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_yet_tolov_holati_v1"
     },
     {
-      "amal": "buyurtma_prays_saqla_v1",
-      "rpc": "t2_yet_prays_saqla_v1"
-    },
-    {
       "amal": "tender_saqla_v1",
       "rpc": "t2_tender_saqla_v1"
     },
@@ -1138,7 +1098,7 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "shartnoma_saqla",
-      "rpc": "t2_shartnoma_saqla_v3"
+      "rpc": "t2_shartnoma_saqla"
     },
     {
       "amal": "shartnoma_ochir",
@@ -1265,10 +1225,6 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_sklad_kirish_nazorat_yop_v1"
     },
     {
-      "amal": "yetkazuvchiga_qaytar_v1",
-      "rpc": "t2_yetkazuvchiga_qaytar_v1"
-    },
-    {
       "amal": "aosr_ijro_sxema_yoz_v1",
       "rpc": "t2_aosr_ijro_sxema_yoz_v1"
     },
@@ -1279,14 +1235,6 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "aosr_ijro_bekor_v1",
       "rpc": "t2_aosr_ijro_bekor_v1"
-    },
-    {
-      "amal": "aosr_ijro_ppr_yoz_v1",
-      "rpc": "t2_aosr_ijro_ppr_yoz_v1"
-    },
-    {
-      "amal": "aosr_ijro_nuqta_yoz_v1",
-      "rpc": "t2_aosr_ijro_nuqta_yoz_v1"
     },
     {
       "amal": "aosr_jurnal_kun_yoz_v1",
@@ -1529,14 +1477,6 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_tr_hujjat_saqla_v1"
     },
     {
-      "amal": "transport_mashina_holat_v1",
-      "rpc": "t2_tr_mashina_holat_v1"
-    },
-    {
-      "amal": "transport_varaq_v1",
-      "rpc": "t2_tr_varaq_v1"
-    },
-    {
       "amal": "transport_yoqilgi_narx_saqla_v1",
       "rpc": "t2_tr_yoqilgi_narx_saqla_v1"
     },
@@ -1565,8 +1505,12 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_tr_xarajat_otkaz_v1"
     },
     {
-      "amal": "tr_tamir_yoz_v1",
-      "rpc": "t2_tr_tamir_yoz_v1"
+      "amal": "mashina_xarajat_v1",
+      "rpc": "t2_tr_mashina_xarajat_v1"
+    },
+    {
+      "amal": "tr_shina_yoz_v1",
+      "rpc": "t2_tr_shina_yoz_v1"
     },
     {
       "amal": "yb_yuk_saqla_v1",
@@ -1653,20 +1597,8 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_maydon_naryad_imzo_v1"
     },
     {
-      "amal": "maydon_naryad_taqsim_v1",
-      "rpc": "t2_maydon_naryad_taqsim_v1"
-    },
-    {
       "amal": "maydon_kunlik_hisobot_v1",
       "rpc": "t2_maydon_kunlik_hisobot_v1"
-    },
-    {
-      "amal": "maydon_hisobot_yubor_v1",
-      "rpc": "t2_maydon_hisobot_yubor_v1"
-    },
-    {
-      "amal": "maydon_odam_biriktir_v1",
-      "rpc": "t2_obyekt_odam_biriktir_v1"
     },
     {
       "amal": "zayavka_sorov_v1",
@@ -1691,18 +1623,6 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "zayavka_xarid_bekor_v1",
       "rpc": "t2_zayavka_xarid_bekor_v1"
-    },
-    {
-      "amal": "zayavka_xarid_storno_v1",
-      "rpc": "t2_zayavka_xarid_storno_v1"
-    },
-    {
-      "amal": "zayavka_xarid_tolov_bekor_v1",
-      "rpc": "t2_zayavka_xarid_tolov_bekor_v1"
-    },
-    {
-      "amal": "zayavka_qator_bogla_v1",
-      "rpc": "t2_zayavka_qator_bogla_v1"
     },
     {
       "amal": "fakt_belgila_v2",

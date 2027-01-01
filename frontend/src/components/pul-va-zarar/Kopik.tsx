@@ -44,7 +44,7 @@ export function KopikKorinishi({ n, b, q: qz }: { n: QotganNatija; b: Buyurtmach
   const f3Yoq = b != null && b.f3Soni === 0;
   const qadamlar: { kalit: string; nom: string; v: number | null; izoh: string }[] = [
     { kalit: 'f2siz', nom: t('Bajarilgan, F-2 qilinmagan'), v: n.joylar[0]?.summa ?? null, izoh: t('ustamali, QQS siz') },
-    { kalit: 'f3siz', nom: t('F-2 bor, F-3 berilmagan'), v: n.joylar[1]?.summa ?? null, izoh: t('ustamali, QQS siz') },
+    { kalit: 'f3siz', nom: t('F-2 bor, F-3 berilmagan'), v: n.joylar[1]?.yalpi ?? n.joylar[1]?.summa ?? null, izoh: t('ustamali, QQS siz') },
     { kalit: 'f3', nom: t('F-3 berilgan'), v: b ? b.f3 : null, izoh: b ? t('{n} ta · QQS bilan', { n: b.f3Soni }) : t('o‘qilmadi') },
     { kalit: 'zachot', nom: t('Avans zachoti'), v: null, izoh: t('tizimda zachet yozuvi yo‘q') },
     { kalit: 'tolangan', nom: t('To‘langan'), v: b ? b.tushum : null, izoh: t('QQS bilan, avans bilan birga') },

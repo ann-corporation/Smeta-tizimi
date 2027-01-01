@@ -20,7 +20,7 @@ import type { RahbarDiqqat, RahbarObyekt, RahbarPanel, RahbarTasdiq } from '../.
 import { bosqichFoizlari, diqqatYoli, faktKarta, kartaHolati, trendNuqtalari, type DavrTur, type KartaHolat } from '../../lib/rahbar-panel/markaz';
 import { kimMatni } from '../../lib/raqam-belgi';
 import { QarzSon } from './QarzSon';
-import { TARIF, manbaNomi, obyektBelgisiz, obyektKutilmoqda, qarz, shartnomaDarajasidagiTolov, smetaShartnomadanKatta, topshirilmagan as ayirmaYaxlit } from '../../lib/raqam-manba';
+import { TARIF, manbaNomi, obyektBelgisiz, obyektKutilmoqda, qarz, shartnomaDarajasidagiTolov, smetaShartnomadanKatta, tannarxKamchiligi, topshirilmagan as ayirmaYaxlit } from '../../lib/raqam-manba';
 import { Qanday } from '../../lib/raqam-manba/Qanday';
 import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { tolovDaraja } from '../../lib/rahbar-panel/tolov-daraja';
@@ -104,6 +104,9 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
   const topshirilmaganBor = topshirilmaganSon != null;
   const topshirilmaganMusbat = topshirilmaganSon != null && topshirilmaganSon > 1;
   const topshirilmaganDiqqat = fk.diqqatSoni > 0;
+  const kamchilik = tannarxKamchiligi(p, (v) => v.toLocaleString('ru-RU'));
+  const tannarxChala = kamchilik.length > 0;
+  const foizMatni = k.rentabellik.foiz == null ? '—' : tannarxChala ? t('{f}% dan ko‘p emas', { f: k.rentabellik.foiz }) : `${k.rentabellik.foiz}%`;
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7" aria-label={t('Asosiy ko‘rsatkichlar')}>
       <Karta nom={t('Portfel')} savol={t('Jami qancha ishim bor?')} holat={kartaHolati('portfel', p)} href="/admin/shartnoma-liniya"
@@ -156,8 +159,9 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
         ost={<>{t('Daromad (F2, QQS siz)')}: {k.rentabellik.daromad != null ? <FmtN val={k.rentabellik.daromad} /> : '—'}<Qanday matn={TARIF.daromad()} /></>}>
         {k.rentabellik.tannarx == null
           ? <Kiritilmagan manbalar={k.rentabellik.manbalar_yoq} />
-          : <span className="flex flex-col"><b className="text-[15px]">{k.rentabellik.foiz != null ? `${k.rentabellik.foiz}%` : '—'}</b>
-            <span className="text-[10.5px] text-text-mute">{t('marja')}: {pul(k.rentabellik.marja) ?? '—'}</span></span>}
+          : <span className="flex flex-col"><b className="text-[15px]">{foizMatni}</b>
+            <span className="text-[10.5px] text-text-mute">{t('marja')}: {pul(k.rentabellik.marja) ?? '—'}</span>
+            {tannarxChala && <Link to="/admin/moliya?tab=foyda" className="text-[10.5px] text-warn underline" data-testid="tannarx-chala">{t('Tannarx to‘liq emas')}: {kamchilik.join('; ')}</Link>}</span>}
       </Karta>
     </div>
   );
