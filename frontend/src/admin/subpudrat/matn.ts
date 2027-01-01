@@ -1,6 +1,6 @@
 /** Server kodlari va holatlar → odam tilidagi matn (SUBPUDRAT-API.md). Ichki kod ekranga chiqmaydi. */
 import { t } from '../../i18n/til';
-import type { Holat, Rad, Usul } from './api';
+import type { Holat, Qamrov, Rad, Usul } from './api';
 import type { HolatTusi } from '../../umumiy/ui/tizim';
 
 export function xatoMatni(r: Pick<Rad, 'code' | 'error'>): string {
@@ -40,6 +40,19 @@ export function xatoMatni(r: Pick<Rad, 'code' | 'error'>): string {
     case 'SUB_QAMROV_QULF': return t('Kelishuvga kirgan qator faqat qo‘shimcha kelishuv bilan o‘zgaradi.');
     case 'ROL_YETARLI_EMAS': return t('Rolingiz bu amal uchun yetarli emas. Birinchi taklifni direktor yoki rahbar yuboradi.');
     case 'AZO_EMAS': return t('Siz bu kompaniyaning faol a’zosi emassiz.');
+    case 'FOIZ_SMETA_NARXI': return t('Foiz usuli subpudratchiga smeta narxini ochib qo‘yadi — tayyor birlik narxlarda yuboring.');
+    case 'QK_OCHIQ': return t('Javob kutayotgan qo‘shimcha kelishuv bor — avval unga javob berilsin.');
+    case 'QK_QABULDAN_KAM': return t('Hajm yuborilgan yoki qabul qilingan aktlardagi hajmdan kam bo‘lmaydi.');
+    case 'QK_NARX_AKTLI': return t('Akti yuborilgan ishning narxi o‘zgarmaydi.');
+    case 'QK_SP_QOSHOLMAYDI': return t('Yangi ishni kelishuvga bosh pudratchi qo‘shadi.');
+    case 'QK_PASTGA_BERILGAN': return t('Hajm o‘zingiz bajargan va pastga bergan hajmdan kam bo‘lmaydi. Ish pastga berilgan bo‘lsa, avval o‘sha kelishuvni kamaytiring.');
+    case 'QK_TAKLIF_ESKIRGAN': return t('Subpudratchining taklifi eskirgan — qayta yuborishini so‘rang.');
+    case 'ZANJIR_HALQA': return t('Bu ishni sizga shu kompaniya bergan — uni o‘ziga qaytarib topshirib bo‘lmaydi.');
+    case 'ZANJIR_BERILMAYDI': return t('Bu ishni shu kompaniyaga topshirib bo‘lmaydi. Boshqa subpudratchini tanlang.');
+    case 'ZANJIR_CHUQUR': return t('Subpudrat zanjiri juda chuqurlashib ketdi — bu ishni yana pastga berib bo‘lmaydi.');
+    case 'PUL_YOZISH_YOQ': case 'WRITE_ROLE_REQUIRED': return t('Foizlarni buxgalter yoki direktor yozadi.');
+    case 'STALE_VERSION': return t('Shartnoma shu orada o‘zgargan. Yangilandi, foizlarni qayta tekshiring.');
+    case 'PUL_YOPIQ': return t('Narx va summalarni ko‘rish sizga ochilmagan. Kompaniyangiz rahbaridan so‘rang.');
     case 'TARMOQ': return t('Internet aloqasi yo‘q. Qayta urinib ko‘ring.');
     case 'SHAKL': return t('Server javobi noto‘g‘ri. Qayta urinib ko‘ring.');
     default: return r.error ? t(r.error) : t('Server xatosi. Qayta urinib ko‘ring.');
@@ -60,6 +73,8 @@ export function sababMatni(sabab: string, qolgan?: number | null): string {
     case 'SUMMA_FARQ': return t('summa hajm × narxga teng emas');
     case 'ISH_QATORI_YOQ': return t('resursning ish qatori F-2 da yo‘q');
     case 'RESURS_HAJM_ORTIQ': return t('resurs hajmi normadan oshgan');
+    case 'QK_PASTGA_BERILGAN': case 'QK_QABULDAN_KAM': return qolgan == null ? t('hajm bajarilganidan kam') : t('eng kami: {n}', { n: qolgan });
+    case 'QK_NARX_AKTLI': return t('akti yuborilgan, narxi o‘zgarmaydi');
     default: return t('qator kelishuvga mos emas');
   }
 }
@@ -83,3 +98,7 @@ export function usulIzohi(u: Usul): string {
     : u === 'birlik' ? t('Har bir ishga o‘zingiz narx yozasiz: subpudratchi hajm × shu narxni oladi.')
       : t('Subpudratchi smeta to‘g‘ri narxida ishlaydi va ustiga kelishilgan foizlarni qo‘shadi.');
 }
+
+/** Mavjud murojaat formasi oldindan to'ldiriladi (savol turi, aloqa, sarlavha). Manzilda summa yo'q. */
+export const tolovSorashYoli = (q: Pick<Qamrov, 'aloqa_id' | 'obyekt_nom'>): string =>
+  `/admin/murojaatlar?${new URLSearchParams({ aloqa: String(q.aloqa_id), yangi: 'savol', yonalish: 'mendan', sarlavha: t('To‘lov holati: {nom}', { nom: q.obyekt_nom ?? '—' }).slice(0, 200) }).toString()}`;

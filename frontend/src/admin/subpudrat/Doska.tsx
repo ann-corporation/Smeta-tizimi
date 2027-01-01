@@ -5,8 +5,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { FaqatBoshqaruv, useSubBoshqaradi } from './FaqatBoshqaruv';
 import { toast } from '../../umumiy/ui/Toast';
 import { DataTable, EmptyState, ErrorState, LoadingState, Money, PageHeader, Quantity, StatusBadge, type Column } from '../../umumiy/ui/tizim';
+import { AktlarKesildi } from './AktlarKesildi';
 import { subAktQarori, subAktTafsilotOl, subAktlarOl, subBoshqaruvOl, type SubAktQisqa, type SubAktTafsilot, type SubTopshiriq } from '../../api/t2-sub';
 import { eskiTopshiriqlarOl, type EskiTopshiriq } from './eskiTopshiriqlar';
 import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
@@ -32,9 +34,10 @@ export function bajarilganUlush(top: ReadonlyArray<Pick<SubTopshiriq, 'hajm' | '
 
 export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yangila: () => void }) {
   const { joriy } = useKompaniya();
+  const boshqaradi = useSubBoshqaradi();
   const kid = joriy?.id ?? null;
   const otish = useNavigate();
-  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null);
+  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null); const [aktSoni, setAktSoni] = useState<number | null>(null);
   const [qatorlar, setQatorlar] = useState<DoskaQatori[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [eski, setEski] = useState<EskiTopshiriq[] | null | undefined>(undefined);
@@ -76,7 +79,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
       Promise.all(faol.map(async (q) => [q.id, await hisobOl(kid, q.id)] as const)),
     ]);
     if (!ak.ok) { setXato(t(ak.error)); return; }
-    setAktlar(ak.natija.aktlar);
+    setAktlar(ak.natija.aktlar); setAktSoni(ak.natija.jami_soni ?? null);
     const top = new Map(tops.map(([o, r]) => [o, r.ok ? r.natija.topshiriqlar : null]));
     const his = new Map(hisoblar.map(([id, r]) => [id, r.ok ? r.natija : null]));
     setQatorlar(faol.map((q) => {
@@ -161,9 +164,9 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-4">
       <PageHeader title={t('Subpudratchilar')} context={t('Kimda qaysi ish, qancha bajarildi va sizni nima kutyapti.')}
-        primary={<button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button>}
+        primary={boshqaradi ? <button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button> : undefined}
         secondary={[
-          { nom: t('Qator bo‘yicha topshirish'), bos: () => otish('/admin/subpudrat?bolim=qator') },
+          ...(boshqaradi ? [{ nom: t('Qator bo‘yicha topshirish'), bos: () => otish('/admin/subpudrat?bolim=qator') }] : []),
           { nom: t('Subpudratchi kunlik yozuvlari'), bos: () => otish('/admin/subpudrat?bolim=kun-qabul') },
           { nom: t('Texnika ijarasi'), bos: () => otish('/admin/subpudrat?bolim=texnika') },
           { nom: t('Menga taklif qilingan ishlar'), bos: () => otish('/admin/subpudratchi') },
@@ -172,6 +175,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
 
       {xato && <ErrorState reason={xato} onRetry={() => setKalit((k) => k + 1)} />}
 
+      <AktlarKesildi korinadi={aktlar?.length ?? 0} jami={aktSoni} />
       {(javobKutayotgan.length > 0 || kelganAktlar.length > 0 || qkKutayotgan.length > 0) && (
         <section className="fz-panel flex flex-col gap-2" aria-label={t('Sizni kutyapti')}>
           <h3 className="m-0 text-[14px] font-semibold">{t('Sizni kutyapti')}</h3>
@@ -200,7 +204,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
                       <li key={x.topshiriq_id} className="flex flex-col gap-1 py-1">
                         <span className="flex flex-wrap justify-between gap-2">
                           <label className="flex items-start gap-2">
-                            <input type="checkbox" className="mt-1" aria-label={t('Xato qator: {nom}', { nom: x.nom ?? '' })} checked={xatolar[x.topshiriq_id] != null}
+                            <input type="checkbox" className="mt-1" disabled={!boshqaradi} aria-label={t('Xato qator: {nom}', { nom: x.nom ?? '' })} checked={xatolar[x.topshiriq_id] != null}
                               onChange={(e) => setXatolar((s) => { const n = { ...s }; if (e.target.checked) n[x.topshiriq_id] = ''; else delete n[x.topshiriq_id]; return n; })} />
                             <span>{x.nom}</span>
                           </label>
@@ -211,10 +215,12 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
                       </li>
                     ))}
                   </ul>
-                  <input className="px-2 py-1" maxLength={2000} placeholder={t('Qaytarish sababi (tuzatish uchun)')} aria-label={t('Qaytarish sababi (tuzatish uchun)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />
+                  <input className="px-2 py-1" hidden={!boshqaradi} maxLength={2000} placeholder={t('Qaytarish sababi (tuzatish uchun)')} aria-label={t('Qaytarish sababi (tuzatish uchun)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />
                   <div className="flex flex-wrap justify-end gap-2">
-                    <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void qaror(a, 'tuzatish')}>{t('Tuzatishga qaytarish')}</button>
-                    <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band} onClick={() => void qaror(a, 'qabul')}>{t('Qabul qilish')}</button>
+                    <FaqatBoshqaruv>
+                      <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void qaror(a, 'tuzatish')}>{t('Tuzatishga qaytarish')}</button>
+                      <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band} onClick={() => void qaror(a, 'qabul')}>{t('Qabul qilish')}</button>
+                    </FaqatBoshqaruv>
                   </div>
                 </div>
               ))}
@@ -225,7 +231,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
 
       {!qatorlar ? (xato ? null : <LoadingState variant="table" rows={4} />) : qatorlar.length === 0 ? (eski && eski.length > 0 ? null : eski === undefined ? <LoadingState variant="table" rows={4} /> : (
         <EmptyState title={t('Hali ish ajratilmagan')} hint={t('Smetadan razdel yoki ishni tanlang va subpudratchiga taklif yuboring.')}
-          action={<button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button>} />
+          action={<FaqatBoshqaruv><button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button></FaqatBoshqaruv>} />
       )) : jarayonlar ? [...new Set(qatorlar.map((r) => r.q.aloqa_id))].map((aloqa) => {
         /* Har subpudratchiga bitta karta: bitta rasm + bitta jumla, ostida uning ishlari. */
         const uning = qatorlar.filter((r) => r.q.aloqa_id === aloqa);

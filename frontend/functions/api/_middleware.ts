@@ -2,6 +2,8 @@ import { tekshir } from '../_shared/auth';
 import { roleAuthority, sessiyaSekinmi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { SCOPED_APIS, muqobilRadmi, requestPermission, yopiqModul } from '../_shared/permission-policy';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { niqobJavob, oynaNarxCheklov, oynaTorayt } from '../_shared/oyna-narx';
+import { oynaErkin } from '../_shared/oyna-narx-royxat';
 import { webGate } from '../_shared/mobil-bilet';
 import { ozSuratmi } from '../_shared/oz-ish-surati';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
@@ -38,6 +40,44 @@ function vakolatOldindan(ctx:Parameters<PagesFunction<Env>>[0]) {
   return p;
 }
 
+const oynaRad = (n:'rad'|'ai'|'xato') => n==='xato' ? fail('SCOPE_UNAVAILABLE',503) : fail(n==='ai'?'SCOPED_AI_REQUIRED':'PERMISSION_DENIED');
+
+/** SCOPED_APIS da yo'q, lekin narx berishi mumkin bo'lgan yo'l (f2-buyruq, tekshiruv, ro'yxatga yozilmagan yangi API): faqat subpudratchi prorabi qoidasi qo'llanadi,
+ *  qolgan hamma uchun handlerning o'z tekshiruvi o'zgarishsiz qoladi (_shared/oyna-narx-royxat.ts). */
+async function doirasizOyna(ctx:Parameters<PagesFunction<Env>>[0], api:string, url:URL):Promise<Response> {
+  const { verified, authority } = await vakolatOl(ctx,api);
+  if (!verified || (!authority && sessiyaYaroqsizmi(verified))) return ctx.next(); // kirish xatosini handlerning o'zi aytadi
+  if (!authority) return sessiyaSekinmi(verified) ? sekin() : fail('AUTHORITY_UNAVAILABLE',503);
+  let tana:Record<string,unknown>={};
+  if (ctx.request.method!=='GET' && /application\/json/i.test(ctx.request.headers.get('Content-Type')||'')) {
+    try { const j=await ctx.request.clone().json(); if (j && typeof j==='object' && !Array.isArray(j)) tana=j as Record<string,unknown>; } catch { /* yaroqsiz tanani handler rad etadi */ }
+  }
+  const oyna=await oynaNarxCheklov(ctx.env,authority,{api,method:ctx.request.method,ruxsat:'',tana,q:url.searchParams});
+  if (oyna==='ok') return ctx.next();
+  if (oyna!=='niqob') return oynaRad(oyna);
+  ctx.data.roleAuthority=oynaTorayt(authority);
+  return niqobJavob(await ctx.next());
+}
+
+/** Bir kalit bir nechta joyda (tana, manzil, filtr) turli raqam bilan kelsa, birinchisidan QOLGANLARI: aks holda o'z obyekti raqami yonida boshqasini so'rash mumkin edi. */
+async function qolganNishonlar(env:Env, jadvallar:Record<string,string>, b:Record<string,unknown>, q:URLSearchParams, filtr:string):Promise<number[]|'TARGET_SCOPE_INVALID'|'SCOPE_UNAVAILABLE'> {
+  const izla:[string,number][]=[];
+  for (const [key,table] of Object.entries(jadvallar)) {
+    const f=[...filtr.matchAll(new RegExp(`(?:^|&)${key}=eq\\.(\\d+)(?=&|$)`,'g'))].map(m=>m[1]);
+    const birinchi=positive(b[key] ?? q.get(key) ?? f[0]);
+    for (const id of new Set([b[key],...q.getAll(key),...f].map(positive))) if (id && id!==birinchi) izla.push([table,id]);
+  }
+  if (izla.length>20) return 'TARGET_SCOPE_INVALID';
+  const out:number[]=[];
+  for (const [table,id] of izla) try {
+    const r=await fetch(supabaseBaseUrl(env.SUPABASE_URL)+`/rest/v1/${table}?id=eq.${id}&select=kompaniya_id&limit=1`,{headers:{apikey:env.SUPABASE_KEY,Authorization:'Bearer '+env.SUPABASE_KEY}});
+    if (!r.ok) return 'SCOPE_UNAVAILABLE';
+    const company=positive((await r.json() as {kompaniya_id:number}[])[0]?.kompaniya_id);
+    if (!company) return 'TARGET_SCOPE_INVALID'; out.push(company);
+  } catch { return 'SCOPE_UNAVAILABLE'; }
+  return out;
+}
+
 /** Mandatory tenant feature gate; underlying endpoints retain ownership/version/business validation. */
 const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<typeof vakolatOldindan>):Promise<Response> => {
   const url = new URL(ctx.request.url);
@@ -53,7 +93,7 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
    * Shu yerda cookie so'ralsa javob doim 401 bo'ladi va ilova odamni hisobidan chiqaradi. Faqat shu ANIQ yo'l: qurilma, jonli hisob, ruxsat, hajm va tur
    * mobil/hujjat-yukla.ts va hmYukla ichida tekshiriladi (mobil/yukla, mobil/avatar kabi). */
   if (url.pathname === '/api/mobil/hujjat-yukla') return ctx.next();
-  if (!SCOPED_APIS.has(api)) return ctx.next();
+  if (!SCOPED_APIS.has(api)) return oynaErkin(api)||!ctx.request.headers.get('Cookie')?.includes('sess=') ? ctx.next() : doirasizOyna(ctx,api,url);
   if (api==='agent-ish' && ctx.request.headers.has('X-Kuzatuv-Kalit')) return ctx.next(); // Existing key auth + action whitelist remains mandatory inside that endpoint.
   const { verified, authority } = await (oldindan ?? vakolatOl(ctx,api));
   if (!verified) return fail('AUTH_REQUIRED',401);
@@ -78,8 +118,9 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   if (!authority.permissionsByCompany) return fail('AUTHORITY_SCHEMA_REQUIRED',503);
   const targets=new Set<number>();
   if(api==='company') for(const key of ['profile','azolik_ruxsatlari']) { const id=positive(url.searchParams.get(key)); if(id)targets.add(id); }
+  const filtrKompaniya=[...String(b.filtr||'').matchAll(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/g)].map(m=>m[1]);
   for (const key of ['kompaniya_id','company_id','tenant_id']) {
-    const id=positive(b[key] ?? url.searchParams.get(key)); if (id) targets.add(id);
+    for (const v of [b[key], ...url.searchParams.getAll(key), ...filtrKompaniya]) { const id=positive(v); if (id) targets.add(id); }
   }
   const filter=String(b.filtr||'');
   const companyFilter=filter.match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/);
@@ -101,7 +142,12 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
       if (!company) return fail('TARGET_SCOPE_INVALID'); targets.add(company);
     } catch { return fail('SCOPE_UNAVAILABLE',503); }
   }
+  const qolgan=await qolganNishonlar(ctx.env,entities,b,url.searchParams,filter); // yuqoridagi halqa har kalitdan birinchisini oladi
+  if (typeof qolgan==='string') return fail(qolgan,qolgan==='SCOPE_UNAVAILABLE'?503:403); qolgan.forEach(k=>targets.add(k));
   const candidates=targets.size?[...targets]:(authority.kompaniyalar??[]).map(a=>a.kompaniya_id);
+  /* Subpudratchi prorabi kelishuvdan tug'ilgan obyektda hajmni ko'radi, narxni emas (_shared/oyna-narx.ts). */
+  const oyna=await oynaNarxCheklov(ctx.env,authority,{api,method:ctx.request.method,ruxsat:permission,tana:b,q:url.searchParams});
+  if (oyna!=='ok'&&oyna!=='niqob') return oynaRad(oyna);
   // |b (masalan naryad «bajarildi»: self.work.write YOKI smeta.write): bitta ruxsat tanlanadi — hamma nishon kompaniyada bor bo'lgani, aks holda birinchisi (rad).
   if (permission.includes('|')) { const alt=permission.split('|'); const talab=permission; const yopiq=candidates.some(id=>muqobilRadmi(talab,authority.explicitDenialsByCompany?.[id])); permission=(yopiq?undefined:alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p))))??alt[0]; }
   // Missing scope may never pick a more privileged company. All possible targets must permit it.
@@ -120,6 +166,10 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
     const readOnly=['savol','kasb_savol','suhbat_sync','suhbat_page','veb_tahlil','veb_ol','rivojlanish_tahlil','qadam_taklif','bilim_yigish','royxat','ol','holat'];
     const mayAct=(api==='agent-control'||api==='agent-ish')&&ctx.request.method!=='GET'&&!readOnly.includes(String(b.amal||b.action||''));
     if(candidates.some(id=>(authority.explicitDenialsByCompany?.[id]??[]).some(p=>p.endsWith('.read')||mayAct))) return fail('SCOPED_AI_REQUIRED');
+  }
+  if (oyna==='niqob') {
+    if (!['sb','kesh','sb-yoz'].includes(api)) ctx.data.roleAuthority=oynaTorayt(authority); // bu uchtasi huquqni o'zi qayta tekshiradi: qator va javob niqobi yetadi
+    return niqobJavob(await ctx.next());
   }
   if (targets.size===1) {
     const companyRole=authority.kompaniyalar?.find(a=>a.kompaniya_id===[...targets][0])?.rol;
