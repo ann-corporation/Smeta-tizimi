@@ -39,5 +39,6 @@
   "{n} ta obyekt ochilgan": { "ru": "Открыто объектов: {n}", "en": "Objects open: {n}" },
   "Hamma summa so‘mda, QQS bilan. «—» — noma’lum (nol emas). «Rahbar ochmagan» — kompaniya rahbari bu ko‘rsatkichni sizga ochmagan; uni o‘sha rahbardan so‘rang.": { "ru": "Все суммы в сумах, с НДС. «—» — неизвестно (не ноль). «Руководитель не открыл» — руководитель компании не открыл вам этот показатель; запросите доступ у него.", "en": "All amounts are in UZS, VAT included. “—” means unknown (not zero). “Not opened by the head” means the company's head has not opened this figure to you; ask them for access." },
   "{nom} nomidan yozasiz. Uni pudratchi oladi: {pudratchi}.": { "ru": "Вы пишете от имени {nom}. Получит подрядчик: {pudratchi}.", "en": "You write on behalf of {nom}. The contractor receives it: {pudratchi}." },
-  "Remark yozildi, pudratchiga xabar ketdi": { "ru": "Замечание записано, подрядчик уведомлён", "en": "Remark saved, the contractor was notified" }
+  "Remark yozildi, pudratchiga xabar ketdi": { "ru": "Замечание записано, подрядчик уведомлён", "en": "Remark saved, the contractor was notified" },
+  "Kunlik reja, material va tabel pudratchining ichki yozuvi. Sizga ochilgan ma’lumotlar obyekt sahifasida.": { "ru": "Дневной план, материалы и табель — внутренние записи подрядчика. Открытые вам данные на странице объекта.", "en": "The daily plan, materials and timesheet are the contractor's internal records. What is open to you is on the object page." }
 }

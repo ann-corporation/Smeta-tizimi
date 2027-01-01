@@ -2,8 +2,9 @@
 import type { Page } from '@playwright/test';
 import { test, kir, norm, type Kuzatuv } from '../rollar/yordam';
 
-const KIM: [string, 'B' | 'T' | 'K', string][] = [['buyurtmachi', 'B', 'buyurtmachi'], ['buyurtmachi-rahbar', 'B', 'boss'], ['buyurtmachi-buxgalter', 'B', 'bugalter'], ['texnadzor', 'T', 'inspektor'], ['texnadzor-rahbar', 'T', 'boss'],
-  ['inspeksiya', 'B', 'inspeksiya'], ['bank', 'B', 'bank'], ['investor', 'B', 'investor'], ['yangi-bank', 'B', 'yangi_bank'], ['oz-inspektor', 'K', 'inspektor']];
+const TAB = ['brigada', 'texnika', 'kirish', 'ijro', 'topshirish', 'jurnal', 'geodezist', 'eslatma', 'hafta'].map((x) => '/q/a/maydon?tab=' + x);
+const KIM: [string, 'B' | 'T' | 'K', string, string[]][] = [['texnadzor-rahbar', 'T', 'boss', ['/q/bosh?o=2', '/q/a/zakazchik/obyekt/2/2', '/q/a/dashboard', '/q/a/foto?obyekt=2', ...TAB]], ['buyurtmachi-rahbar', 'B', 'boss', ['/q/bosh?o=2', '/q/a/zakazchik/obyekt/1/2', '/q/a/dashboard', '/q/a/taqdimlar?id=1', '/q/a/aloqalar', '/q/a/murojaatlar?tur=planyorka']],
+  ['bank', 'B', 'bank', ['/q/bosh?o=2', '/q/a/dashboard', '/q/a/zakazchik']], ['yangi-bank', 'B', 'yangi_bank', ['/q/a/kontragentlar?tab=aloqa']]];
 
 async function holat(page: Page) {
   return page.evaluate(() => {
@@ -30,15 +31,7 @@ async function yoz(page: Page, k: Kuzatuv, kim: string, n: number, surat: boolea
   return h;
 }
 
-for (const [kim, komp, rol] of KIM) test(kim, async ({ page, k }) => {
-  test.setTimeout(900_000);
-  await kir(k, komp, rol, '/admin'); const bor = new Set<string>(); const navbat: string[] = []; let n = 0;
-  const ol = (h: { havola: string[][]; url: string }) => { for (const [a] of h.havola) { if (!/^\/(admin|q)/.test(a)) continue; const t = a.replace(/#.*$/, ''); if (!bor.has(t)) { bor.add(t); navbat.push(t); } } };
-  const bosh = await yoz(page, k, kim, n++, true); bor.add(bosh.url); ol(bosh);
-  const birinchi = navbat.length;
-  for (let i = 0; i < navbat.length && n < 30; i++) {
-    k.tozala(); await page.goto(navbat[i]).catch((e) => console.log('@@OCHILMADI', kim, navbat[i], String(e).slice(0, 200)));
-    const h = await yoz(page, k, kim, n++, i < 12 && i < birinchi); if (i < birinchi) ol(h);
-  }
-  console.log(`@@TUGADI ${kim} ${n} qolgan: ${navbat.slice(n - 1).join(' ')}`);
+for (const [kim, komp, rol, yollar] of KIM) test(kim, async ({ page, k }) => {
+  test.setTimeout(600_000); await kir(k, komp, rol, '/admin'); let n = 0; await yoz(page, k, kim, n++, true);
+  for (const y of yollar) { k.tozala(); await page.goto(y); await yoz(page, k, kim, n++, true); }
 });

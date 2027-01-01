@@ -13,7 +13,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKorinadiganObyektlar, type KorinadiganObyekt } from '../../qobiq/korinadiganObyektlar';
-import { rolNomi } from '../../qobiq/tomon/ulashilgan';
+import { nazoratRolimi, rolNomi } from '../../qobiq/tomon/ulashilgan';
 import { oxirgiObyektOl, oxirgiObyektYoz } from '../../umumiy/kontekst/oxirgiObyekt';
 import { keshOqi, keshYoz } from '../../lib/usta/navbat';
 import { NavbatHolati } from './NavbatHolati';
@@ -51,6 +51,20 @@ export function Tanlov({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-end gap-2">{children}</div>;
 }
 const inp = 'mt-1 block min-h-[40px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
+
+/** Ulashilgan obyektda «Bugun»: reja, zayavka va tabel pudratchining ichki yozuvi, hamkorga ochilmaydi. Ruxsat xatolari o'rniga nima qila olishi va qayerdan ko'rishi aytiladi. */
+function UlashilganMaydon({ o, tabga }: { o: KorinadiganObyekt; tabga: (k: MaydonTab) => void }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-md border border-border p-3" data-testid="maydon-ulashilgan">
+      <p className="m-0 text-[13px]" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')} {t('Kunlik reja, material va tabel pudratchining ichki yozuvi. Sizga ochilgan ma’lumotlar obyekt sahifasida.')}</p>
+      <div className="flex flex-wrap gap-2">
+        {o.aloqaId != null && <Link className="fz-btn fz-btn--primary min-h-[44px]" to={`/admin/zakazchik/obyekt/${o.aloqaId}/${o.id}`}>{t('Obyekt sahifasi')}</Link>}
+        {nazoratRolimi(o.rol) && o.aloqaId != null && <Link className="fz-btn min-h-[44px]" to={`/admin/nazorat/tekshiruv?aloqa=${o.aloqaId}&obyekt=${o.id}`}>{t('Yangi tekshiruv')}</Link>}
+        <button type="button" className="fz-btn min-h-[44px]" onClick={() => tabga('eslatma')}>{t('Remark va predpisaniya')}</button>
+      </div>
+    </section>
+  );
+}
 
 export default function QurilishMaydoni() {
   const { joriy, foydalanuvchi, superadmin } = useKompaniya();
@@ -160,9 +174,8 @@ export default function QurilishMaydoni() {
         {obyektId != null && obyektNom != null && (
           <FaqatOqishKontekst.Provider value={!!tanlangan?.faqatOqish}>
           <div role="tabpanel" aria-label={t(MAYDON_TABLAR.find((m) => m.kod === tab)!.nom)}>
-            {tab === 'bugun' && <div className="flex flex-col gap-3">{tanlangan?.faqatOqish
-              ? <p className="m-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>
-              : <><ProrabBugun kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} yangilik={yangilik} /><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} yangilik={yangilik} /></>}<BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
+            {tab === 'bugun' && tanlangan?.faqatOqish && <UlashilganMaydon o={tanlangan} tabga={setTab} />}
+            {tab === 'bugun' && !tanlangan?.faqatOqish && <div className="flex flex-col gap-3"><ProrabBugun kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} yangilik={yangilik} /><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} yangilik={yangilik} /><BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
             {tanlangan?.faqatOqish && tab !== 'bugun' && <p className="mb-2 mt-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>}
             {tab === 'brigada' && <div className="flex flex-col gap-3">{!tanlangan?.faqatOqish && <BrigadaYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} />}<BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /></div>}
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}

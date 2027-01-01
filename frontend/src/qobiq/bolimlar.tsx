@@ -20,7 +20,7 @@ import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { roldanProfil, useUlashilgan } from './tomon/ulashilgan';
 import { useTomonTuri } from './tomon/TomonIshingiz';
 import { TomonUy } from './tomon/TomonUy';
-import { tezAmallar } from './tomon/asbobProfil';
+import { asbobNomi, faqatBuyurtmachiYokiNazorat, tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
 import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
@@ -164,8 +164,11 @@ export function BoshBolim() {
 
   const umumiy = sahifaKalitKorinadi(QOBIQ_REESTR.obyektlarUmumiy, nk);
   /* Telefonda o'ng oyna (Bugun) ko'rinmaydi: rolning ikki asosiy ishi (buxgalterga Moliya, kadrga Kadrlar) ro'yxat tepasida turadi. */
-  const rolIshi = kid == null || k.superadmin || bugunEkrani(k.joriy?.rol, k.joriy?.permissions, false) !== 'tugmalar' ? []
-    : rolTugmalari(nk.rol).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; }).slice(0, 2);
+  /* Buyurtmachi, nazorat yoki bank rahbarida o'z obyekti yo'q: «Rahbar paneli» va «Moliya» bo'sh ochiladi, o'rniga shu tomonning ikki ishi. */
+  const tashqiRahbar = !ozYuklanmoqda && obyektlar.length === 0 && rolTugmalari(nk.rol)[0] === 'dashboard' && faqatBuyurtmachiYokiNazorat(amalProfil);
+  const rolIshi: { kalit: string; nom: string; qobiqYol: string }[] = kid == null || k.superadmin || bugunEkrani(k.joriy?.rol, k.joriy?.permissions, false) !== 'tugmalar' ? []
+    : (tashqiRahbar ? [] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; })
+      .concat((tashqiRahbar ? tezAmallar(amalProfil) ?? [] : []).flatMap((x) => { const s = sahifaKalitKorinadi(x.sahifa, nk); return s ? [{ ...s, nom: x.nom }] : []; })).slice(0, 2);
   const tepa = (
     <div data-testid="bosh-tepa" className="px-2 pt-1">
       {rolIshi.length > 0 && <div className="md:hidden" data-testid="bosh-rol-ishi">{rolIshi.map((s) => <QatorTugma key={s.kalit} id={`bosh-rol-${s.kalit}`} belgi={BriefcaseBusiness} nom={t(s.nom)} yol={s.qobiqYol} />)}</div>}
@@ -286,6 +289,10 @@ export function AsbobYoli() {
   const nativ = !!asosiy && !!nativKalit(asosiy);
   const manzil = asosiy && bogliq ? obyektQoshilgan(asosiy, tanlangan) : asosiy;
   const sahifa = asosiy ? SAHIFALAR.find((s) => s.yol === asosiy.split('?')[0]) : null;
+  /* Faqat kabinet sahifasida: bank va investorga u «Buyurtmachi kabineti» emas. Rollar Bosh keshidan, boshqa sahifaga so'rov qo'shilmaydi. */
+  const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
+  const kabinetUlashilgan = useUlashilgan(sahifa?.kalit === 'zakazchik' ? kid : null, ozIdlar);
+  const tomonProfili = roldanProfil(kabinetUlashilgan.royxat);
   useEffect(() => {
     if (sahifa) oxirgiYoz(uid, kid, { tur: 'asbob', kalit: sahifa.kalit, nom: QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom, yol: joy.pathname });
   }, [sahifa?.kalit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -316,7 +323,7 @@ export function AsbobYoli() {
   /* Eski nomli yo'l (`/q/a/shartnomalar` kabi) — asl sahifaga. */
   const taxallus = taxallusYoli(splat, joy.search);
   if (taxallus) return <Navigate to={{ pathname: `/q/a/${taxallus.rest}`, search: taxallus.search, hash: joy.hash }} replace />;
-  const nomi = sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined;
+  const nomi = sahifa ? (asbobNomi(sahifa.kalit, tomonProfili) ?? QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined;
   const sevimliSahifa = sahifa && nomi ? { kalit: sahifa.kalit, nom: nomi, yol: joy.pathname } : null;
   const izi = <YolIzi uid={uid} kid={kid} sahifa={sevimliSahifa} obyekt={bogliq || holatM ? korinadi.find((o) => o.id === tanlangan)?.nom : undefined} />;
   /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */

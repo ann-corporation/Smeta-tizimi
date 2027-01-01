@@ -28,7 +28,7 @@
   "Ф-3 va boshqa hujjat": { "ru": "Ф-3 и другие документы", "en": "F-3 and other documents" },
   "Bartaraf etish muddati 1 dan 60 kungacha butun son bo‘lishi kerak": { "ru": "Срок устранения — целое число от 1 до 60 дней", "en": "The fix deadline must be a whole number of days from 1 to 60" },
   "Saqlanmagan yozganingiz tiklandi.": { "ru": "Несохранённый ввод восстановлен.", "en": "Your unsaved input was restored." },
-  "Ro‘yxatga hujjatni pudratchi yuboradi (F2, АОСР). Yuborilgach, shu yerda qaroringizni kutadi.": { "ru": "Документы (Ф-2, АОСР) сюда отправляет подрядчик. После отправки они будут ждать здесь вашего решения.", "en": "The contractor sends documents (F2, AOSR) here. Once sent, they wait here for your decision." },
+  "Ro‘yxatga hujjatni pudratchi yuboradi (F2, АОСР). Yuborilgach, shu yerda chiqadi.": { "ru": "Документы в список отправляет подрядчик (Ф-2, АОСР). После отправки они появятся здесь.", "en": "The contractor sends documents to this list (F-2, hidden-works acts). They appear here once sent." },
   "Obyektlaringiz bo‘yicha sizga yuborilgan chizmalar va revizyalar": { "ru": "Чертежи и ревизии по вашим объектам, отправленные вам", "en": "Drawings and revisions sent to you for your objects" },
   "Sizga hali chizma yuborilmagan. Chizmani loyihachi (yoki pudratchi) yuklab yuboradi; kelganda shu yerda va «Tomonlar hujjatlari»da ko‘rinadi.": { "ru": "Чертежи вам ещё не отправляли. Их загружает и отправляет проектировщик (или подрядчик); они появятся здесь и в «Документах сторон».", "en": "No drawings have been sent to you yet. The designer (or contractor) uploads and sends them; they will appear here and in Party documents." }
 }

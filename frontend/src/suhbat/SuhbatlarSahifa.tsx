@@ -218,7 +218,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
           <ul className="flex-1 overflow-y-auto" data-testid="bosh-royxat">
             {bosh.royxatBoshi && <li>{bosh.royxatBoshi}</li>}
             {arxivQatori}
-            {aralash.length === 0 && daraxt.length === 0 && !boshKutmoqda && (bosh.obyektlar.length === 0 && h.royxat.length === 0 && holat === 'tayyor' ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
+            {aralash.length === 0 && daraxt.length === 0 && !boshKutmoqda && (bosh.obyektlar.length === 0 && h.royxat.length === 0 && (holat === 'tayyor' || holat === 'yopiq') ? <li>{bosh.bosEkran}</li> : qidiruvSozi.trim() !== '' || faolBoshChip !== 'hammasi' ? <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li> : null)}
             {boshKutmoqda && <li role="status" data-testid="bosh-yuklanmoqda" className="flex flex-col gap-2 p-3"><span className="sr-only">{t('Yuklanmoqda…')}</span><span className="skel h-10 w-full" /><span className="skel h-10 w-full" /></li>}
             {(() => { const qatorChiz = (q: AralashQator<{ id: string; vaqt: number; nom: string; e: RoyxatElement }>) => {
               const pinli = bosh.pinlar.includes(q.kalit);
