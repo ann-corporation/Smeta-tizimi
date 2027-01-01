@@ -78,7 +78,8 @@ const ESKI = await tana();
 eq(Object.keys(YANGI).length - Object.keys(ESKI).length, YANGI_FN.length, 'rollback yangi funksiyalarni olib tashlaydi');
 
 // ───── OLDIN: topilmalar haqiqatan bor ─────
-for (const s of ['shartnoma', 'aosr', 'kirish_nazorati']) for (const [f, kim] of Object.entries(await matritsa(s))) eq([...kim].sort(), [...DW].sort(), `OLDIN ${f}: document.write bor HAMMA`);
+// Kirish nazoratini inspektor va sifat ham yozadi (quality.decide, 20270303132000).
+for (const s of ['shartnoma', 'aosr', 'kirish_nazorati']) for (const [f, kim] of Object.entries(await matritsa(s))) eq([...kim].sort(), [...DW, ...(s === 'kirish_nazorati' ? ['inspektor', 'sifat'] : [])].sort(), `OLDIN ${f}: document.write bor HAMMA`);
 { const m = await matritsa('ombor'); for (const f of ['t2_sklad_markaziy_prixod_import_v1', 't2_sklad_markaziy_prixod_storno_v1']) eq([...m[f]].sort(), [...DW].sort(), 'OLDIN ' + f);
   for (const f of OMBORCHILI) eq([...m[f]].sort(), [...DW, 'omborchi'].sort(), 'OLDIN ' + f + ': laborant, yurist, smetachi ham ombor narxini yozardi'); }
 await db.exec('begin');
@@ -142,7 +143,7 @@ for (const f of ['t2_kutilmoqda_v1(bigint,bigint,integer,integer,bigint)', 't2_a
 
 const KUTILGAN = {
   shartnoma: ['boss', 'admin', 'pto', 'prorab', 'yurist'], aosr: ['boss', 'admin', 'pto', 'prorab', 'bosh_muhandis'], ombor: ['boss', 'admin', 'pto', 'prorab'],
-  kirish_nazorati: ['boss', 'admin', 'pto', 'prorab', 'bosh_muhandis', 'laborant', 'mehnat_muhofaza'],
+  kirish_nazorati: ['boss', 'admin', 'pto', 'prorab', 'bosh_muhandis', 'laborant', 'mehnat_muhofaza', 'inspektor', 'sifat'],
 };
 for (const [s, kim] of Object.entries(KUTILGAN)) for (const [f, o] of Object.entries(await matritsa(s)))
   eq([...o].sort(), [...kim, ...(OMBORCHILI.includes(f) ? ['omborchi'] : [])].sort(), `${f}: faqat shular`);
