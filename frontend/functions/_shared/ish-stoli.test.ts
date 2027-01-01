@@ -33,6 +33,15 @@ describe('ish-stoli: kabinetlar (munosabat, kompaniya turi emas)', () => {
     expect(c.map((x) => x.id)).toEqual(['1:rahbar', '1:subpudratchi', '1:texnadzor']);
     expect(c.map((x) => x.manba)).toEqual(['azolik', 'aloqa', 'aloqa']);
   });
+  it('pudratchining o\'z inspektori va sifat nazoratchisi o\'z lavozimi bilan, buyurtmachi kabinetisiz; tashqi tomon firmasida avvalgidek (S-7)', () => {
+    const stol = (rol: string, men_rol?: string, holat = 'faol') => { const r = ishStoliQur({ ishJoylari: [{ kompaniya_id: 1, nom: 'Sinov MChJ', turi: 'tashkilot', rol }], ruxsatlar: { 1: ['company.read', 'quality.inspect', 'quality.read'] },
+      aloqalar: { 1: men_rol ? [{ holat, men_rol }] : [] } }); return [r.tomon_nom, ids(r).includes('buyurtmachi_kabinet'), ids(r).includes('nazorat')]; };
+    expect(stol('inspektor', 'pudratchi')).toEqual(['Inspektor', false, true]);
+    expect(stol('sifat')).toEqual(['Sifat nazoratchisi (OTK)', false, true]);
+    expect(stol('inspektor', 'texnadzor', 'yopilgan')).toEqual(['Inspektor', false, true]);
+    for (const r of ['zakazchik', 'texnadzor', 'inspeksiya']) expect(stol('inspektor', r)).toEqual(['Texnadzor / buyurtmachi', true, true]);
+    expect(stol('buyurtmachi')).toEqual(['Texnadzor / buyurtmachi', true, true]);
+  });
   it('kompaniyasiz foydalanuvchi — shaxsiy kabinet (to\'liq ishlaydi)', () => {
     const r = ishStoliQur({ ishJoylari: [] });
     expect(r.joriy).toBe('0:ishchi');
