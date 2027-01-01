@@ -845,6 +845,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
     if (/TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };
     return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
   }
+  if (code === '22023' && /PREDPISANIYA_XATO: .*bir kunlik chegara/.test(msg)) return { status: 409, body: { ok: false, code: 'KUNLIK_CHEK', error: 'Bu hamkorga bugun 100 ta murojaat yuborilgan, shuning uchun tekshiruv yakunlanmadi. Ertaga yakunlang' } };
   if (code === '22023' && /PREDPISANIYA_XATO/.test(msg)) return { status: 409, body: { ok: false, code: 'PREDPISANIYA_XATO', error: 'Predpisaniya yaratilmadi, tekshiruv yakunlanmadi. Qayta urinib koʻring.' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };

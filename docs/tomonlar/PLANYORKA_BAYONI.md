@@ -23,3 +23,14 @@ Qo'llash tartibi: #1352 ning `20270303210000` migratsiyasi `t2_kutilmoqda_v1` ni
 - Buyurtmachi va nazoratchi o'zi bayon yozishi: hamkor yozishi ochilganda.
 
 Sinov: `supabase/tests/planyorka-pglite.mjs`, `functions/api/tomon-planyorka.test.ts`, `src/admin/zakazchik/planyorka.test.tsx`, `src/lib/planyorka/hujjat.test.ts`.
+
+# Hamkor yozishini ochishga tayyorlik (20270304130100)
+
+Yozish hamon yopiq (`HAMKOR_YOZISH = "0"`), bu migratsiya uni ochmaydi. Nazoratning 14-tekshiruvidagi uch band yopildi:
+1. **Imzochi roli obyekt bo'yicha.** Rol faqat shu obyektni ochgan aloqadan olinadi. Hamkor tanlagan imzochini hamkorlik davom etganda boshqa hech kim o'zgartirmaydi. Aloqa yopilsa yoki obyekt undan olinsa, obyekt egasi yoki yangi tomon uni almashtiradi, auditda eski odam qoladi.
+2. **O'z to'lovini o'zi tasdiqlamaslik** (`OZ_TOLOV_TASDIQ`): to'lovchi kompaniyada ham a'zo odam to'lov xabarini tasdiqlamaydi, javob kim tasdiqlay olishini aytadi. Rad etish ochiq.
+3. **Kunlik chek** (`KUNLIK_CHEK`): bitta hamkorga bir tomondan kuniga 100 murojaat va 30 to'lov xabari.
+
+Ataylab qilinmadi: `vakolat_ber` ni `TOMON_YOZISH` ro'yxatiga qo'shish. U ro'yxatga yangi nom qo'shadi, egasining alohida roziligi kerak. Hamkorga yozishni ochish ham egasining qarori.
+
+Sinov: `supabase/tests/hamkor-yozish-tayyor-pglite.mjs`. Tashqi tomonlarning birinchi kuni: `frontend/e2e/tashqi` (telefon o'lchamidagi brauzer).

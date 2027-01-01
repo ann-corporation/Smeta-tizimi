@@ -36,5 +36,7 @@ describe('tomon shlyuzi: texnik nazorat', () => {
     const e = xatoJavobi(JSON.stringify({ code: '22023', message: 'PREDPISANIYA_XATO: x' }));
     expect(e.status).toBe(409);
     expect(e.body.code).toBe('PREDPISANIYA_XATO');
+    const k = xatoJavobi(JSON.stringify({ code: '22023', message: 'PREDPISANIYA_XATO: Bu hamkorga bugun 100 ta murojaat yuborilgan, bir kunlik chegara shu. Qolganini ertaga yuboring yoki bittasiga jamlang' }));
+    expect([k.status, k.body.code]).toEqual([409, 'KUNLIK_CHEK']);
   });
 });

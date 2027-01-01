@@ -57,4 +57,19 @@ describe('/admin/maydon: birinchi ekran savolsiz kerakli obyektda', () => {
     expect(screen.queryByTestId('pb')).toBeNull();
     expect(screen.getByText(/faqat ko‘rish/)).toBeTruthy();
   });
+  it('ulashilgan obyektda «Bugun» ruxsat xatolari emas, obyekt sahifasi; nazoratchiga yangi tekshiruv', () => {
+    m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol: 'inspeksiya', aloqaId: 9 })] }; och();
+    expect(screen.getByRole('link', { name: 'Obyekt sahifasi' }).getAttribute('href')).toBe('/admin/zakazchik/obyekt/9/3');
+    expect(screen.getByRole('link', { name: 'Yangi tekshiruv' }).getAttribute('href')).toBe('/admin/nazorat/tekshiruv?aloqa=9&obyekt=3');
+    cleanup(); m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol: 'zakazchik', aloqaId: 9 })] }; och();
+    expect(screen.queryByRole('link', { name: 'Yangi tekshiruv' })).toBeNull();
+  });
+  it('nazorat va buyurtmachiga faqat o‘z bo‘limlari; «Brigada» havolasi ham «0 ta ishchi» emas, obyekt sahifasini ko‘rsatadi; subpudratchida hammasi qoladi', () => {
+    const bolimlar = () => screen.getAllByRole('tab').map((x) => x.textContent);
+    for (const rol of ['texnadzor', 'zakazchik', 'bank']) {
+      m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol, aloqaId: 9 })] }; och('/?tab=brigada');
+      expect(bolimlar()).toEqual(['Bugun', 'Remark va predpisaniya']); expect(screen.getByTestId('maydon-ulashilgan')).toBeTruthy(); cleanup();
+    }
+    m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol: 'subpudratchi', aloqaId: 9 })] }; och(); expect(bolimlar()).toHaveLength(10);
+  });
 });

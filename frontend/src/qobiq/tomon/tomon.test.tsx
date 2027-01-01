@@ -141,6 +141,12 @@ describe('tomon asboblari', () => {
     expect(ishingizBirinchi(asl, profillar([]))).toEqual(asl);
   });
 
+  it('bank va investorda kabinet kartasi «Buyurtmachi kabineti» deb atalmaydi; bir necha turda umumiy nom', () => {
+    const nom = (y: string[]) => ishingizBirinchi(asbobKatalogi({ superadmin: true, rol: 'boss', permissions: [] }), profillar(y))[0].asboblar.find((a) => a.kod === 'zakazchik')?.nom;
+    expect(nom(['bank'])).toBe('Sizga ochilgan obyektlar'); expect(nom(['investor'])).toBe('Sizga ochilgan obyektlar');
+    expect(nom(['buyurtmachi'])).toBe('Buyurtmachi kabineti'); expect(nom(['buyurtmachi', 'bank'])).toBe('Buyurtmachi kabineti');
+  });
+
   it('tez amallar: pudratchi va turi yo‘q — odatdagidek; nazorat va buyurtmachi — o‘z ishlari', () => {
     expect(tezAmallar(profillar([]))).toBeNull();
     expect(tezAmallar(profillar(['bosh_pudratchi']))).toBeNull();
