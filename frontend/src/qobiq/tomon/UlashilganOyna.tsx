@@ -9,6 +9,8 @@ import { bugunOl, type BugunObyekt } from '../../api/t2-tomon';
 import { t } from '../../i18n/til';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import ObyektPortali from '../../admin/zakazchik/ObyektPortali';
+import MoliyachiKorinish from '../../admin/moliyachi/MoliyachiKorinish';
+import { moliyachiRolimi } from '../../api/t2-moliyachi';
 import { NazoratQabul } from '../../admin/nazorat/NazoratQabul';
 import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 import { pul } from '../../admin/zakazchik/tomon-yordam';
@@ -66,6 +68,8 @@ function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: num
 
 function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
   const nazorat = nazoratRolimi(o.menRol);
+  /* Bank, investor, sug'urta faqat ko'radi: qaror, remark va buyurtmachi portali o'rniga shu obyektning o'zi. */
+  const moliyachi = o.aloqaId != null && moliyachiRolimi(o.menRol);
   const beruvchiNom = useKompaniya().joriy?.nom ?? null;
   const sub = o.menRol?.trim().toLowerCase() === 'subpudratchi';
   /* Faqat shu obyekt: `?obyekt=`/`?obyekt_id=` ni PTO ish maydoni o'z obyekti deb oladi va begonasini manzildan o'chiradi. */
@@ -83,7 +87,8 @@ function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
             <Link to="/q/a/subpudratchi?bolim=kun" className={ikkinchi}>{t('Ishimni yozish')}</Link>
           </div>
         )}
-        {o.aloqaId != null && (
+        {moliyachi && o.aloqaId != null && <MoliyachiKorinish faqat={{ aloqaId: o.aloqaId, obyektId: o.obyektId }} />}
+        {o.aloqaId != null && !moliyachi && (
           <div className="flex flex-wrap gap-2" data-testid="tomon-amallar">
             <Link to={`/q/a/taqdimlar${shu}`} data-testid="tomon-qabul" className={sub ? ikkinchi : asosiy}>{t(nazorat ? 'Imzo va qabul navbati' : 'Qaroringizni kutayotgan hujjatlar')}{o.kutayotgan ? ` · ${o.kutayotgan}` : ''}</Link>
             <Link to={nazorat ? '/q/a/murojaatlar?yangi=predpisaniya' : '/q/a/murojaatlar'} className={ikkinchi}>{t(nazorat ? 'Predpisaniya yozish' : 'Remark va savollar')}</Link>
@@ -93,7 +98,7 @@ function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
         {o.aloqaId != null && buyurtmachiRolimi(o.menRol) && <BuyurtmachiPuli kid={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} />}
       </div>
       {o.aloqaId != null && nazorat && !davlatAloqami(o.menRol) && <NazoratQabul kompaniyaId={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} obyektNom={o.nom} beruvchiNom={beruvchiNom} ijrochiNom={o.egaNom} />}
-      {o.aloqaId != null ? (
+      {moliyachi ? null : o.aloqaId != null ? (
         <SanalYonaltirgich manzil={`/admin/zakazchik/obyekt/${o.aloqaId}/${o.obyektId}`}>
           <Routes><Route path="/admin/zakazchik/obyekt/:aloqaId/:obyektId" element={<ObyektPortali qobiq />} /></Routes>
         </SanalYonaltirgich>

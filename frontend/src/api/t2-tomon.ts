@@ -47,7 +47,8 @@ export type TaqdimTafsilot = {
 export type AktUstama = {
   /** Buyurtmachi/nazoratga server bermaydi. */
   pryamye?: number; ustamali: number; katsiz: number; narxsiz_qator: number;
-  podval: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
+  /** Ustama tarkibi bank, investor va sug'urtaga berilmaydi: kalit yo'q (20270303182000). */
+  podval?: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
 };
 /** Shartnoma muddati (20270303182000): null = shartnoma ochilmagan; tugash null = sana kiritilmagan (noma'lum). Eski serverda kalit yo'q. */
 export type ObyektMuddat = { boshlanish: string | null; tugash: string | null; qolgan_kun: number | null };
