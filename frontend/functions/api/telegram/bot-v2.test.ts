@@ -11,6 +11,7 @@ import { ByudjetXatosi } from '../../_shared/agent-hisob';
 import { kontekstKeshTozala } from '../../_shared/agent-kontekst-kesh';
 
 import { vakolatKeshTozala } from '../../_shared/role-authority';
+import { botBelgisi } from '../../_shared/telegram';
 import { bildirishnomaTugmalari } from '../../_shared/telegram-tugma';
 import { limitTozala } from '../../_shared/telegram-bot';
 import { holatTozalaTest } from '../../_shared/telegram-holat';
@@ -178,7 +179,7 @@ describe('/jarvis — umumiy Jarvis yadrosi', () => {
     expect(ai.hisobli).toHaveBeenCalledTimes(1);
     expect(ai.hisobli.mock.calls[0].slice(1, 5)).toEqual([UID, 17, 'company_access', 'kasb_savol']);
     expect(worker).not.toHaveBeenCalled();
-    expect(javobMatni(c)).toBe('Dalilli javob');
+    expect(javobMatni(c)).toBe('Dalilli javob\n\n' + botBelgisi());
   });
   it('byudjet/limit tugagan — model chaqirilmaydi, server xabari foydalanuvchiga', async () => {
     ai.hisobli.mockRejectedValue(new ByudjetXatosi('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));

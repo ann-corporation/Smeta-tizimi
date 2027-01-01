@@ -2,6 +2,7 @@
  * Subpudratchi: kunlik bajarilgan hajm (telefon uchun sodda ekran). Bitta katta karta = bitta topshirilgan ish;
  * hajm + sana -> «Yuborish». Bosh pudratchi PTO'si har bir yozuvni qabul/rad qiladi; qabul qilinganlar aktga tushadi
  * (akt va fakt mavjud oqim: «Menga taklif qilingan ishlar»). Pul hisoblanmaydi.
+ * Kelishuvdan ochilgan (ko'zgu obyektli) ishlar bu yerda YOZILMAYDI: ular uchun mavjud «Bugun» ekrani (/admin/maydon) ochiladi — fakt bitta joyda.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -14,6 +15,7 @@ import { subAktQabulli, subIshlarimOl, subKunAktOl, subKunHisobot, subKunNavbatO
 import { yangiOperationId } from '../../api/supabase';
 import { bugun } from '../../lib/texnika-ijara/yorliq';
 import { t } from '../../i18n/til';
+import { oynaGuruhlari, oynaIshimi } from '../../lib/subpudratchi/hisob';
 import { hajmKorsat } from './sub-ui';
 import { FotoYuklash } from '../nazorat/FotoYuklash';
 
@@ -88,7 +90,25 @@ export default function SubKunKiritish() {
       <div className="flex flex-col gap-3 overflow-auto" data-testid="sub-kun">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
         {ishlar && ishlar.length === 0 && <p className="fz-note">{t('Sizga hali ish topshirilmagan.')}</p>}
-        {(ishlar ?? []).map((ish) => {
+        {oynaGuruhlari(ishlar ?? []).map((g) => (
+          <section key={g.oynaId} className="fz-panel flex flex-col gap-2" data-testid={`sub-oyna-${g.oynaId}`} aria-label={g.obyektNom}>
+            <div className="text-[12px] text-text-mute">{g.gcNom}</div>
+            <h3 className="m-0 text-[15px] font-semibold">{g.obyektNom}</h3>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {g.ishlar.map((i) => (
+                <li key={i.id} className="flex flex-col">
+                  <span className="text-[14px] font-medium">{i.kod} {i.nom}</span>
+                  <span className="text-[12.5px] text-text-mute tabular-nums">
+                    {t('Kelishilgan')}: {hajmKorsat(i.hajm)} {i.birlik} · {t('Bajarilgan')}: {hajmKorsat(i.fakt_hajm)} · {t('Bugun')}: {hajmKorsat(i.bugun_hajm)}
+                    {Number(i.pastga_hajm) > 0 && <> · {t('Pastdagi subpudratchiga berilgan')}: {hajmKorsat(i.pastga_hajm)}</>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Link to={`/admin/maydon?tab=bugun&obyekt=${g.oynaId}`} className="fz-btn fz-btn--primary w-full py-3 text-center text-[16px]">{t('Bugungi ishni yozish')}</Link>
+          </section>
+        ))}
+        {(ishlar ?? []).filter((i) => !oynaIshimi(i)).map((ish) => {
           const ochiq = tanlangan === ish.id;
           const yoz = yozuvlar(ish.id);
           /* Oxirgi kiritilgan hajm - taklif; yuborishni odam bosadi. */

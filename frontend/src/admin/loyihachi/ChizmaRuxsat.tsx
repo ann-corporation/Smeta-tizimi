@@ -50,7 +50,7 @@ export function ZanjirIzoh({ z }: { z: NonNullable<RevizyaKorinishi['zanjir']> }
     <div className="space-y-1">
       <ZanjirRasm holat={h} />
       <p className={h.tur === 'qaytarildi' ? 'text-danger' : 'text-text-dim'}>
-        {h.tur === 'kutilmoqda' && (z.holat === 'ko_rilmoqda' ? t('{bm} ko‘rib chiqmoqda. Pudratchiga hali ko‘rinmaydi: {kim}', { bm, kim: nomlar }) : t('{bm} javobi kutilmoqda. Pudratchiga hali ko‘rinmaydi: {kim}', { bm, kim: nomlar }))}
+        {h.tur === 'kutilmoqda' && (z.holat === 'ko_rilmoqda' ? t('{bm} ko‘rib chiqmoqda. Pudratchi faylni hali ocholmaydi: {kim}', { bm, kim: nomlar }) : t('{bm} javobi kutilmoqda. Pudratchi faylni hali ocholmaydi: {kim}', { bm, kim: nomlar }))}
         {h.tur === 'qaytarildi' && t('{bm} qaytardi: {izoh}. Pudratchiga yetmadi — yangi revizya chiqaring.', { bm, izoh: z.izoh ?? '—' })}
         {h.tur === 'almashtirildi' && t('So‘rov qaytarib olingan — pudratchiga yetmadi.')}
         {(h.tur === 'ruxsat' || h.tur === 'yetdi' || h.tur === 'korildi') && <>

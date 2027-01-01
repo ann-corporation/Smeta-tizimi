@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 //   npm install --prefix C:/Temp/c11-sql-runtime @electric-sql/pglite@0.5.12
 // Then set C11_PGLITE_DIR to that package directory before running this file.
 // The mock guards below are not production authorization parity.
-const pgliteDir = process.env.C11_PGLITE_DIR;
+const pgliteDir = process.env.C11_PGLITE_DIR || process.env.PGLITE_DIR; // boshqa testlar bilan bir xil o'zgaruvchi (umumiy SQL workflow)
 const pgliteModule = pgliteDir
   ? pathToFileURL(resolve(pgliteDir, 'dist/index.js')).href
   : '@electric-sql/pglite';

@@ -19,6 +19,8 @@ export type AmalKontekst = {
   joriyShartnomaId?: number | null;
   permissions: readonly string[] | null;
   superadmin: boolean;
+  /** Faol kompaniyadagi rol. Berilmasa rol cheklovi serverda hal bo'ladi. */
+  rol?: string | null;
   bugun: Date;
 };
 
@@ -89,12 +91,17 @@ export function amalTopish(matn: string, royxat: readonly Amal[] = AMALLAR): Ama
 }
 
 /* ── Ruxsat ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
-export function ruxsatBormi(amal: Pick<Amal, 'capability'>, ctx: Pick<AmalKontekst, 'permissions' | 'superadmin'>): boolean {
+/** Server ayrim amalda rolni ham tekshiradi (`rollar`): rol ma'lum va ro'yxatda bo'lmasa — taklif qilinmaydi. */
+export const rolMosmi = (amal: Pick<Amal, 'rollar'>, rol: string | null | undefined): boolean => !amal.rollar || !rol || amal.rollar.includes(rol);
+
+export function ruxsatBormi(amal: Pick<Amal, 'capability' | 'rollar'>, ctx: Pick<AmalKontekst, 'permissions' | 'superadmin' | 'rol'>): boolean {
   if (ctx.superadmin) return true;
+  if (!rolMosmi(amal, ctx.rol)) return false;
   return !!ctx.permissions && ctx.permissions.includes(amal.capability);
 }
 
-export function ruxsatMatni(amal: Pick<Amal, 'capability' | 'nom'>): string {
+export function ruxsatMatni(amal: Pick<Amal, 'capability' | 'nom' | 'rollar'>, rol?: string | null): string {
+  if (!rolMosmi(amal, rol)) return `«${amal.nom ?? amal.capability}» — buni kompaniya rahbari yoki PTO bajaradi.`;
   const nom = (PERMISSION_LABELS as Record<string, string>)[amal.capability] ?? amal.capability;
   return `«${amal.nom ?? amal.capability}» uchun sizda «${nom}» ruxsati yo‘q. Kompaniya administratoriga murojaat qiling — ruxsat berilgach shu buyruqni qaytaring.`;
 }
@@ -211,7 +218,7 @@ export function sessiyaBosh(amal: Amal, matn: string, ctx: AmalKontekst, id: str
 
 /** Holat: ruxsat -> keyingi yetishmayotgan parametr (BITTA savol) -> tayyor. Kontekst parametrlari sessiyaga yoziladi. */
 export function holat(amal: Amal, s: AmalSessiya, ctx: AmalKontekst): AmalHolat {
-  if (!ruxsatBormi(amal, ctx)) return { tur: 'ruxsatYoq', matn: ruxsatMatni(amal) };
+  if (!ruxsatBormi(amal, ctx)) return { tur: 'ruxsatYoq', matn: ruxsatMatni(amal, ctx.rol) };
   for (const p of amal.parametrlar ?? []) {
     if (s.params[p.nom] != null && s.params[p.nom] !== '') continue;
     const k = kontekstdan(p, ctx);
@@ -298,7 +305,7 @@ export function tasdiqTalab(amal: Pick<Amal, 'tasdiq'>): 'yoq' | 'karta' | 'ikki
 
 /** Bajarish: ruxsat + tasdiq darajasi tekshiriladi; shu operation_id bilan qayta chaqirilsa avvalgi natija qaytadi (qayta yozilmaydi). */
 export async function bajar(amal: Amal, s: AmalSessiya, t: Tasdiqlar, ctx: AmalKontekst, ij: Ijrochi): Promise<AmalNatija> {
-  if (!ruxsatBormi(amal, ctx)) throw new AmalTasdiqXato('RUXSAT_YOQ', ruxsatMatni(amal));
+  if (!ruxsatBormi(amal, ctx)) throw new AmalTasdiqXato('RUXSAT_YOQ', ruxsatMatni(amal, ctx.rol));
   const daraja = tasdiqTalab(amal);
   if (daraja !== 'yoq' && !t.karta) throw new AmalTasdiqXato('TASDIQ_KERAK', 'Avval oldindan ko‘rishni tasdiqlang.');
   if (daraja === 'ikkiTasdiq' && !t.ikkinchi) throw new AmalTasdiqXato('IKKI_TASDIQ_KERAK', 'Pul yoki qaytarib bo‘lmaydigan amal: ikkinchi marta «Tasdiqlayman» bosing.');
@@ -315,6 +322,6 @@ export function yangiId(): string {
 }
 
 /** Ctrl+K «Amallar» guruhi va «Bugun» uchun: foydalanuvchi bajara oladigan (ruxsati bor) amallar. */
-export function amalRoyxati(ctx: Pick<AmalKontekst, 'permissions' | 'superadmin'>, royxat: readonly Amal[] = AMALLAR): Amal[] {
+export function amalRoyxati(ctx: Pick<AmalKontekst, 'permissions' | 'superadmin' | 'rol'>, royxat: readonly Amal[] = AMALLAR): Amal[] {
   return royxat.filter((a) => a.turi === 'yozish' && ruxsatBormi(a, ctx));
 }

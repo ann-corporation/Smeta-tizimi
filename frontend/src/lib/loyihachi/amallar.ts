@@ -16,6 +16,8 @@ export const LOYIHACHI_AMALLAR: readonly LoyihaAmal[] = [
   A('chizma.royxat', 'oqish', 't2_chizma_royxat_v1', 'design.read', 'Obyekt bo‘yicha chizmalar, joriy revizya va qaror holati', 'obyekt_id?'),
   A('chizma.bugun', 'oqish', 't2_loyihachi_bugun_v1', 'design.read', 'Bugungi ishlar: qoralama revizya, savol, remark, taklif sanoqlari', '—'),
   A('chizma.taasir', 'oqish', 't2_chizma_taasir_v1', 'design.read', 'Qaysi smeta qatori / АОСР eskirgan chizmaga tayangan', 'obyekt_id?'),
+  A('chizma.kutilmoqda', 'oqish', 't2_chizma_kutilmoqda_v1', 'design.read', 'Pudratchi: buyurtmachi tasdig‘ini kutayotgan revizyalar (nom, raqam, sana — faylsiz)', 'obyekt_id?'),
+  A('chizma.tasir_belgi', 'oqish', 't2_chizma_tasir_belgi_v1', 'design.read', 'Revizya ta’siri: varaq belgisi bo‘yicha topilgan smeta ishlari va bajarilgan hajmi (pulsiz)', 'revizya_id, belgi'),
   A('chizma.taklif_royxat', 'oqish', 't2_chizma_taklif_royxat_v1', 'design.read', 'Revizyadagi smeta o‘zgarish takliflari', 'revizya_id'),
   A('chizma.toplam_saqla', 'yozish', 't2_chizma_toplam_saqla_v1', 'design.write', 'Yangi chizma varag‘ini ochish', 'aloqa_id, obyekt_id, bosqich, marka, varaq', 'past'),
   A('chizma.revizya_yarat', 'yozish', 't2_chizma_revizya_yarat_v1', 'design.write', 'Chizmaga yangi revizya qoralamasi', 'toplam_id, fayl, ozgarish_izohi', 'past'),

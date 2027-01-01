@@ -19,6 +19,7 @@
  *   { ok: false, error: "..." }
  */
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
+import { narxNiqob, oynaJadval } from '../_shared/oyna-narx';
 import { cachedAuthority, hajmOqishi, hajmUstunlari, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -1119,7 +1120,7 @@ export const onRequestPost: PagesFunction<{
         return Response.json(
           { ok: false, error: 'So\'rov bajarilmadi (' + rr.status + ')' });
       }
-      let natija: unknown = await rr.json();
+      let natija: unknown = narxNiqob(await rr.json(), sess.narxYopiqObyektlar);
       /* Egasi 2026-10-27: token tannarxi, foyda foizi va platforma ustamasi — faqat platforma superadmini. Bayroq RPC ning
          o'zidan (t2_platforma_superadmin(actor)) — superadmin bo'lmaganga javob SERVERDA tozalanadi. */
       if (so.soro === 'token_holat_v1' && (natija as { superadmin?: unknown } | null)?.superadmin !== true) natija = tokenHolatTozala(natija);
@@ -1157,7 +1158,10 @@ export const onRequestPost: PagesFunction<{
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
-    const majburiyFiltr = (vq.filtr ? [...qaror.qoshimchaFiltr, vq.filtr] : qaror.qoshimchaFiltr).map((f) => {
+    /* Subpudratchi prorabi: oyna obyekt qatorlarida pul ustunlari null (_shared/oyna-narx.ts). */
+    const oyna = oynaJadval(jadval, so, sess.narxYopiqObyektlar, sess.narxYopiqKompaniyalar);
+    if (oyna.rad) return Response.json({ ok: false, code: 'USTUN_YOPIQ', error: 'Narx bo‘yicha saralash yoki filtr sizga ochiq emas' }, { status: 403 });
+    const majburiyFiltr = [...qaror.qoshimchaFiltr, ...(vq.filtr ? [vq.filtr] : []), ...(oyna.filtr ? [oyna.filtr] : [])].map((f) => {
       const i = f.indexOf('=');
       return encodeURIComponent(f.slice(0, i)) + '=' + encodeURIComponent(f.slice(i + 1));
     }).join('&');
@@ -1372,6 +1376,8 @@ export const onRequestPost: PagesFunction<{
     const toliq = prefiksToliqEmas ? false : jamiServerda === null
       ? soro < MAX_SORO
       : qatorlar.length >= jamiServerda;
+
+    qatorlar = oyna.niqob(qatorlar); // subpudratchi prorabi (_shared/oyna-narx.ts)
 
     /* ⏱ TEZLIK BYUDJETI (2026-09-25, egasi: "har safar tezlatib berish yechim
        emas — tizim moslashishi kerak"). Byudjetdan oshgan o'qish jim qolmaydi:
