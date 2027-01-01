@@ -64,6 +64,9 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   /* Geodezist ekrani (20270303202000): pulsiz, faqat biriktirilgan obyekt (RPC tekshiradi). document.read ATAYLAB emas - u shartnoma summalarini ham ochadi. */
   if (/^aosr_ijro_geodezist_/.test(n)) return write ? 'command.unregistered' : 'survey.write|document.write';
   if (/^maydon_/.test(n)) return write ? writeCommandPermission(n, body).split('|')[0] : 'fakt.read';
+  /* Xarid oddiy yo'li: middleware write-command-policy dagi aniq ruxsatni (warehouse.receive, procurement.*, accounting.write) o'tkazardi, sb-yoz esa shu yerdagi umumiy
+     document.write ni talab qilib, qabul qiluvchi va ta'minotchini rad etardi. Faqat zayavka_* buyruqlari; RPC ham o'sha ruxsatni tekshiradi. */
+  if (write && /^zayavka_/.test(n)) return writeCommandPermission(n, body);
   if (n === 'naryad_yoz_v1') return write && body.naryad_amal === 'bajarildi' ? 'self.work.write|smeta.write' : 'smeta.write';
   if (write) {
     if (n === 'akt_tasdiqlash') return 'f2.approve';

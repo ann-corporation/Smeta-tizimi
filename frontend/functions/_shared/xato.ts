@@ -30,6 +30,9 @@ const XABAR: Record<string, string> = {
   ZAYAVKA_MIQDOR: 'Material nomi va miqdor (0 dan katta) kiritilishi shart.',
   ZAYAVKA_MUHIMLIK: 'Muhimlik qiymati noto‘g‘ri. «Past», «O‘rta», «Yuqori» dan birini tanlang.',
   ZAYAVKA_OPERATION: 'Bu amal identifikatori boshqa amal uchun ishlatilgan. Sahifani yangilab, qayta urinib ko‘ring.',
+  OZ_SOROVI: 'Bu so‘rovni o‘zingiz yuborgansiz: uni boshqa odam tasdiqlaydi.',
+  ZAYAVKA_KIM_NOMALUM: 'So‘rovni kim yuborgani aniqlanmadi. Uni bekor qilib, qaytadan yuboring.',
+  QAYTARISH_QATORI: 'Bu qator yetkazuvchiga qaytarish dalolatnomasidan yozilgan: uni alohida o‘zgartirib yoki o‘chirib bo‘lmaydi.',
   STIR_TASDIQ_KERAK: 'Bu amal faqat STIR i tasdiqlangan kompaniyalar uchun. Kompaniya profilida STIR ni kiriting — administrator tekshiradi va «tasdiqlangan» belgisi beriladi.',
   BAZA_MAJBURIY: 'Majburiy maydon to‘ldirilmagan.',
   BAZA_BOGLIQ: 'Bog‘langan yozuv (obyekt, shartnoma yoki kompaniya) topilmadi.',
@@ -53,7 +56,7 @@ function bazaKodiXavfsiz(candidate: string): string | null {
  *  - 23514 + t2_akt_qator_hajm_check → F2_HAJM_NOL;
  *  - P0001 «QATOR_ALMASHTIRILGAN: …» (versiya qo‘riqchisi triggeri) → QATOR_ALMASHTIRILGAN.
  */
-export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'F2_QABUL_QILINGAN' | 'STORNO_ORTIQCHA' | 'STORNO_MANBA_NOTOGRI' | 'F2_SUMMA_ANIQLANMAGAN' | 'F2_REESTRGA_MOS_EMAS' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK';
+export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'F2_QABUL_QILINGAN' | 'STORNO_ORTIQCHA' | 'STORNO_MANBA_NOTOGRI' | 'F2_SUMMA_ANIQLANMAGAN' | 'F2_REESTRGA_MOS_EMAS' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK' | 'OZ_SOROVI' | 'ZAYAVKA_KIM_NOMALUM' | 'QAYTARISH_QATORI';
 export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
   try {
     const j = JSON.parse(matn) as { code?: unknown; message?: unknown };
@@ -68,6 +71,9 @@ export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
       if (/^F2_SUMMA_ANIQLANMAGAN\b/.test(m)) return 'F2_SUMMA_ANIQLANMAGAN';
       if (/^F2_REESTRGA_MOS_EMAS\b/.test(m)) return 'F2_REESTRGA_MOS_EMAS';
       if (/^STIR_TASDIQ_KERAK\b/.test(m)) return 'STIR_TASDIQ_KERAK';
+      if (/^OZ_SOROVI\b/.test(m)) return 'OZ_SOROVI'; // 20270303133000
+      if (/^ZAYAVKA_KIM_NOMALUM\b/.test(m)) return 'ZAYAVKA_KIM_NOMALUM'; // 20270303133000
+      if (/^QAYTARISH_QATORI\b/.test(m)) return 'QAYTARISH_QATORI'; // 20270303132000
       if (/^requested_by is required/.test(m)) return 'ZAYAVKA_KIM_YOQ';
       if (/^kompaniya_id and obyekt_id are required/.test(m)) return 'ZAYAVKA_OBYEKT';
       if (/^item_text and requested_qty/.test(m)) return 'ZAYAVKA_MIQDOR';

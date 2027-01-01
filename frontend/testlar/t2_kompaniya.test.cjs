@@ -222,7 +222,10 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_tr_mashina_holat_v1', 't2_tr_varaq_v1', 't2_obyekt_odam_biriktir_v1', 't2_hse_xabar_yoz_v1', 't2_hse_hodisa_foto_v1',
                       't2_maydon_naryad_taqsim_v1', 't2_maydon_hisobot_yubor_v1',
                       /* 2027-01-01 (egasi tasdiqladi, #1349): yetkazib beruvchining o'z narx ro'yxati. */
-                      't2_yet_prays_saqla_v1'].sort();
+                      't2_yet_prays_saqla_v1',
+                      /* 2027-01-01 (egasi tasdiqladi, #1358): xato xarid kirimini va «to'landi» belgisini bekor qilish, so'rovni smeta
+                         qatoriga bog'lash, yaroqsiz molni yetkazuvchiga dalolatnoma bilan qaytarish. */
+                      't2_zayavka_xarid_storno_v1', 't2_zayavka_xarid_tolov_bekor_v1', 't2_zayavka_qator_bogla_v1', 't2_yetkazuvchiga_qaytar_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));

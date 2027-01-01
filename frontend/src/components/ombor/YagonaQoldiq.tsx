@@ -122,7 +122,7 @@ export function YagonaQoldiq({ kompaniyaId, obyektlar, obyektId: boshObyekt, skl
       if (q.skladId == null) {
         iz = (joriy?.yozuvlar ?? []).filter((y) => matKalit(y.nomi, y.birligi) === q.obyektKalit).map((y) => ({
           kalit: `o${y.id}`, sana: y.sana, miqdor: y.obyomi == null ? null : Number(y.obyomi), birlik: y.birligi ?? '',
-          matn: y.operatsiya === 'rasxod' ? t('Ishga sarflandi') : y.manba === 'c11_berdim_obyekt_v1' ? t('Markaziy ombordan keldi') : t('Obyektga keldi'),
+          matn: y.operatsiya === 'rasxod' ? t('Ishga sarflandi') : Number(y.obyomi) < 0 ? t('Yetkazuvchiga qaytarish') : y.manba === 'c11_berdim_obyekt_v1' ? t('Markaziy ombordan keldi') : t('Obyektga keldi'),
         }));
       } else {
         /* Tarix — aynan shu material guruhi; ro'yxat — har chiqim qaysi obyektga berilgani. */

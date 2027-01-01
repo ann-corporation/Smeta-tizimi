@@ -10,8 +10,8 @@ import { t, raqamFormatla } from '../../i18n/til';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { yangiOperationId } from '../../api/supabase';
-import { omborTuzat, omborYoz, omborZayavkaQaytar } from '../../api/t2-ombor';
-import { sbZayavkaHolatYoz, sbZayavkalarOl, type ProcurementRequest, type ProcurementStatus } from '../../api/t2-zayavka';
+import { omborTuzat, omborYoz, omborZayavkaKeldi, omborZayavkaQaytar } from '../../api/t2-ombor';
+import { sbZayavkalarOl, type ProcurementRequest, type ProcurementStatus } from '../../api/t2-zayavka';
 import { xaridKeldi, type XaridQator } from '../../api/t2-xarid';
 import { kirishNazoratYop, kirishNazoratYoz } from '../../api/t2-sifat';
 import { hujjatYukla } from '../../api/t2-hujjat-canonical';
@@ -26,6 +26,8 @@ import { HujjatdanToldirish, type QabulQoralama } from './HujjatdanToldirish';
 import { OmborOgohlar, useOmborOgohlar } from './OmborOgohlar';
 import { XaridKartalari, useKelayotganXaridlar, useOxirgiNarx } from './QabulManbalar';
 import { KirganKartalari, darvozaVaqti, useDarvozaKirganlar } from './DarvozaKutmoqda';
+import { XaridKirimStorno } from './XaridKirimStorno';
+import { stornoTayyorGaplari } from '../../lib/xarid-storno';
 
 const inp = 'mt-1 block h-12 w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[16px] text-text';
 const katta = 'fz-btn min-h-[48px] justify-center';
@@ -33,22 +35,7 @@ const n = (x: number) => raqamFormatla(x, { maximumFractionDigits: 3 });
 /* Tasdiqlanmagan (qoralama/yuborilgan) zayavka bo'yicha mol qabul qilinmaydi. */
 const KUTILAYOTGAN: ReadonlySet<ProcurementStatus> = new Set(['approved', 'procurement', 'ordered', 'partially_delivered']);
 type Maydon = 'obyekt' | 'nom' | 'birlik' | 'keldi' | 'yaroqsiz';
-type Natija = { q: QabulKirish; farq: number | null; bandlar: string[]; harakatId: number | null; nazoratId: number | null; zayavkaId: number | null; xaridBilan: boolean };
-
-/** Zayavkani kelgan miqdor bo'yicha oldinga suradi: tasdiqlangan → xaridda → buyurtma → qisman/yetkazildi (server holat mashinasi). */
-async function zayavkaSur(kompaniyaId: number, z: ProcurementRequest, keldi: number): Promise<'delivered' | 'partially_delivered' | null> {
-  const jami = (z.deliveredQty ?? 0) + keldi;
-  const yakun = z.requestedQty != null && jami >= z.requestedQty ? 'delivered' as const : 'partially_delivered' as const;
-  let x = z;
-  const yol: ProcurementStatus[] = x.status === 'approved' ? ['procurement', 'ordered'] : x.status === 'procurement' ? ['ordered'] : [];
-  for (const s of yol) {
-    const r = await sbZayavkaHolatYoz(kompaniyaId, x, s);
-    if (!r.ok) return null;
-    x = { ...x, status: s, version: x.version + 1 };
-  }
-  const miqdor = yakun === 'delivered' && z.requestedQty != null ? z.requestedQty : jami;
-  return (await sbZayavkaHolatYoz(kompaniyaId, x, yakun, miqdor)).ok ? yakun : null;
-}
+type Natija = { q: QabulKirish; farq: number | null; bandlar: string[]; harakatId: number | null; nazoratId: number | null; zayavkaId: number | null; xaridId: number | null };
 
 export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, boshMashina, onYozildi }: { kompaniyaId: number; skladId: number; skladNomi: string; boshObyektId?: number; boshMashina?: DarvozaKirgan | null; onYozildi: () => void }) {
   const [obyektId, setObyektId] = useState<number | null>(boshMashina?.obyektId ?? boshObyektId ?? null);
@@ -67,6 +54,8 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, bos
   const [xato, setXato] = useState<{ matn: string; maydon?: Maydon } | null>(null);
   const [natija, setNatija] = useState<Natija | null>(null);
   const [korish, setKorish] = useState<{ bytes: Uint8Array; nom: string } | null>(null);
+  /* Xarid kirimi obyekt omborida: markaziy ombor stornosi emas, xaridning o'z qaytarishi (xarid, so'rov va nazorat bitta amalda qaytadi). */
+  const [xaridStorno, setXaridStorno] = useState<{ ochiq: boolean; tamom: string[] | null }>({ ochiq: false, tamom: null });
   const [storno, setStorno] = useState<{ sabab: string; xato: string | null; tamom: string[] | null; op: string } | null>(null);
   const op = useRef(yangiOperationId());
   const shakl = useRef<HTMLElement | null>(null);
@@ -197,9 +186,12 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, bos
         harakatId = Number(r.harakat_id) > 0 ? Number(r.harakat_id) : null;
         bandlar.push(t('Kirim «{ombor}» omboriga yozildi: qoldiq, harakatlar tarixi va sanoqda ko‘rinadi.', { ombor: skladNomi }));
         if (z) {
-          const h = await zayavkaSur(kompaniyaId, z, kel).catch(() => null);
-          if (h != null) zayavkaId = z.id;
-          bandlar.push(h === 'delivered' ? t('Zayavka «yetkazildi» bo‘ldi.') : h ? t('Zayavka «qisman yetkazildi» bo‘ldi.') : t('Zayavka holati o‘zgarmadi.'));
+          // Zayavkani server kirim yozuvining o'zidan suradi (omborchi ruxsati bilan): miqdor bu yerdan yuborilmaydi.
+          const h = harakatId != null ? await omborZayavkaKeldi(kompaniyaId, skladId, harakatId, z.id).catch(() => null) : null;
+          if (h?.ok) zayavkaId = z.id;
+          bandlar.push(h?.ok ? (h.status === 'delivered' ? t('Zayavka «yetkazildi» bo‘ldi.') : t('Zayavka «qisman yetkazildi» bo‘ldi.'))
+            : h?.code === 'BIRLIK_FARQ' ? t('Zayavka holati o‘zgarmadi: zayavka «{a}» da, kirim «{b}» da yozilgan.', { a: z.unit ?? '—', b: birlik.trim() })
+            : h?.code === 'MIGRATSIYA_YOQ' ? t('Zayavka holati o‘zgarmadi: bu amal serverda hali yoqilmagan.') : t('Zayavka holati o‘zgarmadi.'));
         }
       }
       ishlatilgan.current.add(amalId); void darvozadan.yangila();
@@ -218,7 +210,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, bos
         const s = await kirishNazoratYoz({ kompaniyaId, obyektId, harakatId, documentId, forma: { natija: yomon ? 'rad' : toliqIzoh ? 'izohli' : 'qabul', izoh: toliqIzoh || undefined, rad_miqdor: yomon ? String(brak) : undefined, yetkazuvchi_hujjat: nakladnoy.trim() || undefined, yetkazuvchi_hujjat_sana: nakladnoy.trim() ? sana : undefined, tekshiruv_sana: sana } });
         if (s.ok) { nazoratId = s.id; bandlar.push(t('Kirish nazorati yozuvi ulandi.')); } else bandlar.push(s.xato ? `${nazoratYoq} (${s.xato})` : nazoratYoq);
       } else bandlar.push(nazoratYoq);
-      setNatija({ farq: farq?.farq ?? null, bandlar, harakatId, nazoratId, zayavkaId, xaridBilan: !!xarid,
+      setNatija({ farq: farq?.farq ?? null, bandlar, harakatId, nazoratId, zayavkaId, xaridId: xarid?.id ?? null,
         q: { obyekt: ob.nom, sana, nakladnoy: nakladnoy.trim(), yetkazuvchi: yetkazuvchi.trim(), zayavka: z ? `Заявка №${z.id}` : xarid ? `Заявка №${xarid.zayavka_id}` : null, nom: nom.trim(), birlik: birlik.trim(), kutilgan: kut, keldi: kel, yaroqsiz: brak, izoh: toliqIzoh } });
       onYozildi();
     } finally { setBand(false); }
@@ -247,7 +239,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, bos
     } finally { setBand(false); }
   };
 
-  const yangi = () => { op.current = yangiOperationId(); setNatija(null); setStorno(null); setZ(null); setXarid(null); setMashina(null); setNom(''); setBirlik(''); setKutilgan(''); setKeldi(''); setYaroqsiz(''); setNakladnoy(''); setIzoh(''); setFoto(null); setNarx(''); setManba(null); };
+  const yangi = () => { op.current = yangiOperationId(); setNatija(null); setStorno(null); setXaridStorno({ ochiq: false, tamom: null }); setZ(null); setXarid(null); setMashina(null); setNom(''); setBirlik(''); setKutilgan(''); setKeldi(''); setYaroqsiz(''); setNakladnoy(''); setIzoh(''); setFoto(null); setNarx(''); setManba(null); };
 
   if (natija) {
     const yanaShu = mashina && darvozadan.kirganlar.find((x) => x.operationId === mashina.operationId && x.keyingiOp != null && !ishlatilgan.current.has(x.keyingiOp));
@@ -255,11 +247,12 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, bos
     return (
       <section ref={shakl} className="flex flex-col gap-2 rounded-md border border-border p-3" aria-label={t('Qabul natijasi')} data-testid="qabul-natija">
         <ul className="flex flex-col gap-1 text-[14px]">{natija.bandlar.map((b) => <li key={b}>{b}</li>)}</ul>
-        {storno?.tamom ? <ul role="status" className="flex flex-col gap-1 text-[14px] text-warn">{storno.tamom.map((b) => <li key={b}>{b}</li>)}</ul> : <>
+        {storno?.tamom ?? xaridStorno.tamom ? <ul role="status" className="flex flex-col gap-1 text-[14px] text-warn">{(storno?.tamom ?? xaridStorno.tamom)!.map((b) => <li key={b}>{b}</li>)}</ul> : <>
           {farqBor && <button type="button" className={`${katta} fz-btn--primary`} onClick={() => setKorish({ bytes: qabulToplami({ ...natija.q, farq: natija.farq }), nom: 'М-4 + М-7' })}>{t('Hujjatlar to‘plami (M-4 va M-7)')}</button>}
           <button type="button" className={katta} onClick={() => setKorish({ bytes: m4Varagi(natija.q), nom: 'М-4' })}>{t('M-4 kirim orderini ko‘rish')}</button>
           {farqBor && <button type="button" className={katta} onClick={() => setKorish({ bytes: m7Varagi({ ...natija.q, farq: natija.farq }), nom: 'М-7' })}>{t('M-7 farq dalolatnomasini ko‘rish')}</button>}
-          {!natija.xaridBilan && natija.harakatId != null && !storno && <button type="button" className={`${katta} text-danger`} onClick={() => setStorno({ sabab: '', xato: null, tamom: null, op: yangiOperationId() })}>{t('Kirimni bekor qilish (storno)')}</button>}
+          {natija.xaridId != null && <button type="button" className={`${katta} text-danger`} onClick={() => setXaridStorno({ ochiq: true, tamom: null })}>{t('Kirimni bekor qilish')}</button>}
+          {natija.xaridId == null && natija.harakatId != null && !storno && <button type="button" className={`${katta} text-danger`} onClick={() => setStorno({ sabab: '', xato: null, tamom: null, op: yangiOperationId() })}>{t('Kirimni bekor qilish (storno)')}</button>}
           {storno && <div className="flex flex-col gap-2 rounded-md border border-danger p-2">
             <label className="text-[12px] text-text-dim" data-maydon="sabab">{t('Sabab (majburiy)')}<input className={inp} value={storno.sabab} onChange={(e) => setStorno({ ...storno, sabab: e.target.value, xato: null })} /></label>
             {storno.xato && <p role="alert" className="m-0 text-[13px] text-danger">{storno.xato}</p>}
@@ -272,6 +265,8 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, bos
         {yanaShu && <button type="button" className={katta} onClick={() => { yangi(); setMashina(yanaShu); }}>{t('Shu mashinadan yana material')}</button>}
         <button type="button" className={katta} onClick={yangi}>{t('Yana qabul qilish')}</button>
         {korish && <BepulKorish bytes={korish.bytes} sarlavha={korish.nom} onClose={() => setKorish(null)} />}
+        {xaridStorno.ochiq && natija.xaridId != null && <XaridKirimStorno kompaniyaId={kompaniyaId} xarid={{ id: natija.xaridId, nomi: natija.q.nom, birligi: natija.q.birlik, miqdor: natija.q.keldi, obyekt: natija.q.obyekt }}
+          onYop={() => setXaridStorno({ ochiq: false, tamom: null })} onTayyor={(r) => { setXaridStorno({ ochiq: false, tamom: stornoTayyorGaplari(r, natija.q.nom) }); xaridYangila(); onYozildi(); }} />}
       </section>
     );
   }

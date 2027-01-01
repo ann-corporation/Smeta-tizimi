@@ -397,3 +397,8 @@ it('omborPulsiz: ichma-ich ham yopadi, belgi, hajm va ro\'yxat shakli buzilmaydi
   expect(omborPulsiz({ ok: true, jami: { miqdor: 5, summa: 9, narxsiz: true }, narxlar: [{ nomi: 'x', v: 3 }], qatorlar: [{ nomi: 'Qum', narx: '12', sana: '2026-11-01' }] }))
     .toEqual({ ok: true, jami: { miqdor: 5, summa: null, narxsiz: true }, narxlar: [{ nomi: null, v: null }], qatorlar: [{ nomi: 'Qum', narx: null, sana: '2026-11-01' }] });
 });
+it('yetkazuvchiga qaytarilgan kirimni tuzatish: baza rad etsa aniq kod qaytadi, xom matn chiqmaydi', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: unknown) => (/rpc\/t2_ombor_tuzat_v1/.test(String(url)) ? Response.json({ code: 'P0001', message: 'KIRIM_QAYTARILGAN' }, { status: 400 }) : Response.json(null))));
+  const r = await post({ amal: 'tuzat', kompaniya_id: 1, sklad_id: 9, harakat_id: 5, yangi: null, sabab: 'Adashdim', operation_id: crypto.randomUUID() });
+  expect([r.status, ((await r.json()) as { code: string }).code]).toEqual([409, 'KIRIM_QAYTARILGAN']);
+});
