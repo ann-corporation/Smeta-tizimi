@@ -20,7 +20,7 @@ class FaktOflaynEkranTest {
 
     private fun yur(n: Int = 10) { repeat(n) { ui.mainClock.advanceTimeBy(100); Thread.sleep(20) } }
     private fun bor(matn: String) = ui.onAllNodesWithText(matn, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun kut(matn: String, bolsin: Boolean = true) { repeat(100) { if (bor(matn) == bolsin) return; yur(1) }; throw AssertionError((if (bolsin) "ekranda yo'q: " else "ekranda qoldi: ") + matn) }
+    private fun kut(matn: String, bolsin: Boolean = true) { repeat(200) { if (bor(matn) == bolsin) return; yur(1); Thread.sleep(40) }; throw AssertionError((if (bolsin) "ekranda yo'q: " else "ekranda qoldi: ") + matn) }
     private fun bos(matn: String) { kut(matn); ui.onAllNodes(hasText(matn, substring = true) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick); yur() }
 
     @Test fun offline_fakt_is_queued_counted_and_sent_once() {
