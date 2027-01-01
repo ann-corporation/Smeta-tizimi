@@ -13,7 +13,8 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKorinadiganObyektlar, type KorinadiganObyekt } from '../../qobiq/korinadiganObyektlar';
-import { rolNomi } from '../../qobiq/tomon/ulashilgan';
+import { moliyachiRolimi } from '../../api/t2-moliyachi';
+import { buyurtmachiRolimi, nazoratRolimi, rolNomi } from '../../qobiq/tomon/ulashilgan';
 import { oxirgiObyektOl, oxirgiObyektYoz } from '../../umumiy/kontekst/oxirgiObyekt';
 import { keshOqi, keshYoz } from '../../lib/usta/navbat';
 import { NavbatHolati } from './NavbatHolati';
@@ -53,12 +54,30 @@ export function Tanlov({ children }: { children: ReactNode }) {
 }
 const inp = 'mt-1 block min-h-[40px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
 
+/** Buyurtmachi, nazorat, bank va investorda brigada, texnika, tabel va ijro yozuvi bo'lmaydi: bo'limlar ularga «0» yoki ruxsat xatosi ko'rsatardi, ya'ni yolg'on «ish yo'q». */
+const KUZATUVCHI_TABLARI: ReadonlySet<MaydonTab> = new Set(['bugun', 'eslatma']);
+const kuzatuvchimi = (o: KorinadiganObyekt | null): boolean => { const rol = o?.rol ?? null; return !!o?.faqatOqish && (buyurtmachiRolimi(rol) || nazoratRolimi(rol) || moliyachiRolimi(rol)); };
+
+/** Ulashilgan obyektda «Bugun»: reja, zayavka va tabel pudratchining ichki yozuvi, hamkorga ochilmaydi. Ruxsat xatolari o'rniga nima qila olishi va qayerdan ko'rishi aytiladi. */
+function UlashilganMaydon({ o, tabga }: { o: KorinadiganObyekt; tabga: (k: MaydonTab) => void }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-md border border-border p-3" data-testid="maydon-ulashilgan">
+      <p className="m-0 text-[13px]" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')} {t('Kunlik reja, material va tabel pudratchining ichki yozuvi. Sizga ochilgan ma’lumotlar obyekt sahifasida.')}</p>
+      <div className="flex flex-wrap gap-2">
+        {o.aloqaId != null && <Link className="fz-btn fz-btn--primary min-h-[44px]" to={`/admin/zakazchik/obyekt/${o.aloqaId}/${o.id}`}>{t('Obyekt sahifasi')}</Link>}
+        {nazoratRolimi(o.rol) && o.aloqaId != null && <Link className="fz-btn min-h-[44px]" to={`/admin/nazorat/tekshiruv?aloqa=${o.aloqaId}&obyekt=${o.id}`}>{t('Yangi tekshiruv')}</Link>}
+        <button type="button" className="fz-btn min-h-[44px]" onClick={() => tabga('eslatma')}>{t('Remark va predpisaniya')}</button>
+      </div>
+    </section>
+  );
+}
+
 export default function QurilishMaydoni() {
   const { joriy, foydalanuvchi, superadmin } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   const uid = foydalanuvchi?.id ?? null;
   const [qs, setQs] = useSearchParams();
-  const tab: MaydonTab = tabMi(qs.get('tab')) ? (qs.get('tab') as MaydonTab) : 'bugun';
+  const urlTab: MaydonTab = tabMi(qs.get('tab')) ? (qs.get('tab') as MaydonTab) : 'bugun';
   const setTab = (k: MaydonTab) => { const n = new URLSearchParams(qs); n.set('tab', k); setQs(n, { replace: true }); };
   const bugun = bugunToshkent(); const yolOchiq = useYolOchiq();
   /* Boshqa sahifalar bilan umumiy kesh: ro'yxat qayta so'ralmaydi (ochilishdagi kutish shundan edi). */
@@ -113,11 +132,13 @@ export default function QurilishMaydoni() {
     setObyektId(id); setObyektManba(id == null ? null : 'tanlandi');
     const n = new URLSearchParams(qs); if (id == null) n.delete('obyekt'); else n.set('obyekt', String(id)); setQs(n, { replace: true });
   };
+  const tanlangan = obyektlar?.find((o) => o.id === obyektId) ?? null;
+  const tablar = kuzatuvchimi(tanlangan) ? MAYDON_TABLAR.filter((m) => KUZATUVCHI_TABLARI.has(m.kod)) : MAYDON_TABLAR;
+  const tab: MaydonTab = tablar.some((m) => m.kod === urlTab) ? urlTab : 'bugun';
   /* 390 px: havola bilan ochilgan bo'lim tugmasi tasmadan tashqarida qolmasin. */
   const tasma = useRef<HTMLDivElement | null>(null);
   useEffect(() => { tasma.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [tab]);
 
-  const tanlangan = obyektlar?.find((o) => o.id === obyektId) ?? null;
   const obyektNom = tanlangan?.nom ?? null;
   if (!kompaniyaId) return <KompaniyaKerak nima="Qurilish maydoni" />;
   const hafta = { dan: haftaBosh, gacha: kunQosh(haftaBosh, 6) };
@@ -127,7 +148,7 @@ export default function QurilishMaydoni() {
     <Sahifa sarlavha="Qurilish maydoni" tavsif="Prorab, master va rahbar uchun: bugungi ishlar, brigada, texnika, kelgan materiallar, ijro hujjatlari va remarklar — tizimdagi yozuvlardan, qayta kiritmasdan.">
       <div className="flex flex-col gap-3 p-3 md:p-4" data-testid="maydon">
         <div ref={tasma} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label={t('Qurilish maydoni bo‘limlari')}>
-          {MAYDON_TABLAR.map((m) => (
+          {tablar.map((m) => (
             <button key={m.kod} type="button" role="tab" aria-selected={tab === m.kod} className={`fz-chip shrink-0 ${tab === m.kod ? 'fz-chip--accent' : ''}`} onClick={() => setTab(m.kod)} data-testid={`maydon-tab-${m.kod}`}>{t(m.nom)}</button>
           ))}
         </div>
@@ -161,9 +182,8 @@ export default function QurilishMaydoni() {
         {obyektId != null && obyektNom != null && (
           <FaqatOqishKontekst.Provider value={!!tanlangan?.faqatOqish}>
           <div role="tabpanel" aria-label={t(MAYDON_TABLAR.find((m) => m.kod === tab)!.nom)}>
-            {tab === 'bugun' && <div className="flex flex-col gap-3">{tanlangan?.faqatOqish
-              ? <p className="m-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>
-              : <><ProrabBugun kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} yangilik={yangilik} /><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} yangilik={yangilik} /></>}<BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
+            {tab === 'bugun' && tanlangan?.faqatOqish && <UlashilganMaydon o={tanlangan} tabga={setTab} />}
+            {tab === 'bugun' && !tanlangan?.faqatOqish && <div className="flex flex-col gap-3"><ProrabBugun kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} yangilik={yangilik} /><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} yangilik={yangilik} /><BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
             {tanlangan?.faqatOqish && tab !== 'bugun' && <p className="mb-2 mt-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>}
             {tab === 'brigada' && <div className="flex flex-col gap-3">{!tanlangan?.faqatOqish && <BrigadaYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} />}<BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /></div>}
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}

@@ -81,6 +81,7 @@ data class KutilmoqdaKarta(
             "t2_usta_fakt_qoralama" -> if (id != null) "/admin/fakt?obyekt=$id" else "/admin/fakt"
             "t2_naryad" -> if (id != null) "/admin/naryad?id=$id" else "/admin/naryad"
             "t2_erp_taminot", "t2_zayavka_xarid" -> "/admin/xarid"
+            "t2_planyorka" -> "/admin/murojaatlar?bolim=planyorka" + (if (id != null) "&id=$id" else "")
             "t2_topshiriq" -> "/admin/topshiriqlar"
             "t2_izoh" -> "/admin/taqdimlar"
             else -> "/admin/bugun"

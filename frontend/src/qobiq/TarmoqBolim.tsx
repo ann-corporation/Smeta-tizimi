@@ -3,7 +3,7 @@
  * tashkilot nom/STIR bo'yicha ochiq profil), hamkor so'rovi -> qabul, hamkorlarim va «Obyektlar» umumiy maydoni (munosabat bo'yicha).
  * Hammasi mavjud /api/tomon, /api/bitim, /api/shaxsiy-ish-joyi ustida; ruxsat va maxfiylik serverda. /q/tarmoq (qobiq sinov darvozasi ichida).
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { hamkorlarOl, type Hamkor } from '../api/t2-katalog';
@@ -11,6 +11,9 @@ import { taklifgaJavob } from '../api/t2-tomon';
 import { hamkorSurash, shaxsiyModulQoy, shaxsiyStolOl, SURASH_XATO, tomonQidir, umumiyObyektlarOl, type QidiruvOdam, type ShaxsiyStol, type TomonQidiruv, type UmumiyObyekt } from '../api/t2-ekotizim';
 import { HAMKOR_XATO } from '../api/t2-katalog';
 import { t } from '../i18n/til';
+import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
+import { useUlashilgan } from './tomon/ulashilgan';
+import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
 
 const ROL_NOMI: Record<string, string> = { egasi: 'Egasi', buyurtmachi: 'Buyurtmachi', ijrochi: 'Ijrochi', nazoratchi: 'Nazoratchi', vakil: 'Vakil' };
 const BOSQICH_NOMI: Record<string, string> = { qurilish: 'Qurilish', qabul: 'Topshirilgan' };
@@ -28,6 +31,8 @@ export function TarmoqBolim() {
   const k = useKompaniya();
   const navigate = useNavigate();
   const kid = k.joriy?.id ?? null;
+  const { obyektlar: oz } = useT2ObyektlarRoyxati(kid);
+  const ulashilgan = useUlashilgan(kid, useMemo(() => new Set(oz.map((o) => o.id)), [oz]));
   const [stol, setStol] = useState<ShaxsiyStol | null>(null);
   const [hamkorlar, setHamkorlar] = useState<Hamkor[]>([]);
   const [obyektlar, setObyektlar] = useState<UmumiyObyekt[] | null>(null);
@@ -142,7 +147,9 @@ export function TarmoqBolim() {
 
       <section data-testid="tarmoq-obyektlar">
         <h2 className={h2}>{t('Obyektlar umumiy maydoni')}{obyektlar ? ` · ${obyektlar.length}` : ''}</h2>
-        {obyektlar && obyektlar.length === 0 && <p className="text-[15px] text-text-dim">{t('Siz bog‘langan obyekt yo‘q.')}</p>}
+        {obyektlar && obyektlar.length === 0 && ulashilgan.royxat.length === 0 && !ulashilgan.yuklanmoqda && <p className="text-[15px] text-text-dim">{t('Siz bog‘langan obyekt yo‘q.')}</p>}
+        {/* Aloqa grantlari bilan ochilgan obyektlar bu ro'yxatga kirmaydi (u bitim bo'yicha): hamkor «yo'q» deb o'ylamasin. */}
+        {obyektlar && obyektlar.length === 0 && <UlashilganRoyxat u={ulashilgan} />}
         <ul className="flex flex-col gap-2">
           {obyektlar?.map((o) => {
             /* Har element qaysi ish joyimniki ekani yozilgan; joriy ish joyida bo'lmasa bir bosishda o'tib ochiladi. */

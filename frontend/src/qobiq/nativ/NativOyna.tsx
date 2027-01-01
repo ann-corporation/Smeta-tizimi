@@ -152,11 +152,11 @@ function oldingiBor(): boolean {
   try { const i = (window.history.state as { idx?: number } | null)?.idx; return typeof i === 'number' && i > 0; } catch { return false; }
 }
 
-/** `oldin`/`keyin` — yo'l izi va sevimli yulduzcha sarlavha qatorining O'ZIDA (qo'shimcha balandlik yo'q: Fakt jadvali joyi saqlanadi). */
-function PaneBosh({ sarlavha, orqaga, amallar, oldin, keyin }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; oldin?: ReactNode; keyin?: ReactNode }) {
+/** `ozNom` — shu tomon uchun boshqa nom (bankda «Buyurtmachi kabineti» emas), sahifa nomidan ustun. `oldin`/`keyin` — yo'l izi va sevimli yulduzcha sarlavha qatorining O'ZIDA (qo'shimcha balandlik yo'q: Fakt jadvali joyi saqlanadi). */
+function PaneBosh({ sarlavha, ozNom, orqaga, amallar, oldin, keyin }: { sarlavha?: string; ozNom?: string; orqaga?: () => void; amallar?: ReactNode; oldin?: ReactNode; keyin?: ReactNode }) {
   const joy = useLocation();
   const navigate = useNavigate();
-  const nom = nativSarlavha(joy.pathname) ?? sarlavha ?? t('Asbob');
+  const nom = ozNom ?? nativSarlavha(joy.pathname) ?? sarlavha ?? t('Asbob');
   return (
     <div className="flex items-center gap-2 border-b border-border bg-surface px-2 py-2" data-testid="nativ-sarlavha">
       <button type="button" aria-label={t('Orqaga')} data-testid="nativ-orqaga" onClick={() => { if (oldingiBor()) navigate(-1); else orqaga?.(); }}
@@ -171,12 +171,12 @@ function PaneBosh({ sarlavha, orqaga, amallar, oldin, keyin }: { sarlavha?: stri
   );
 }
 
-function Ichki({ sarlavha, orqaga, amallar, oldin, keyin, bosh, tabli }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; oldin?: ReactNode; keyin?: ReactNode; bosh: boolean; tabli: boolean }) {
+function Ichki({ sarlavha, ozNom, orqaga, amallar, oldin, keyin, bosh, tabli }: { sarlavha?: string; ozNom?: string; orqaga?: () => void; amallar?: ReactNode; oldin?: ReactNode; keyin?: ReactNode; bosh: boolean; tabli: boolean }) {
   const { pathname } = useLocation();
   useEffect(() => { asbobBolaginiYukla(pathname); }, [pathname]);
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="nativ-oyna" data-obyekt-sarlavhada={bosh && amallar ? "1" : undefined}>
-      {bosh && <PaneBosh sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} oldin={oldin} keyin={keyin} />}
+      {bosh && <PaneBosh sarlavha={sarlavha} ozNom={ozNom} orqaga={orqaga} amallar={amallar} oldin={oldin} keyin={keyin} />}
       {/* Oy va manba hujjati tanlovi (PTO sahifalarida); obyekt sarlavhada bo'lsa takrorlanmaydi. */}
       <PTOWorkspaceProvider panel={bosh ? { faqatDavr: !!amallar } : undefined}>
         <div className="nativ-tana flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="nativ-tana">
@@ -201,10 +201,10 @@ function Ichki({ sarlavha, orqaga, amallar, oldin, keyin, bosh, tabli }: { sarla
  * Sukut: joylashuv haqiqiy `/q/a/<yo'l>` URL dan olinadi (sahifalararo o'tish URL ga yoziladi). `manzil` (`/admin/...`) berilsa — qat'iy
  * (Bosh ichidagi panel kabi, /q yo'li /admin yo'li emas): sahifadan chiqish baribir /q/a/... ga o'tadi. `bosh=false` — sarlavhasiz (ota o'z sarlavhasini chizadi).
  */
-export default function NativOyna({ manzil, sarlavha, orqaga, amallar, oldin, keyin, bosh = true }: { manzil?: string; sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; oldin?: ReactNode; keyin?: ReactNode; bosh?: boolean }) {
+export default function NativOyna({ manzil, sarlavha, ozNom, orqaga, amallar, oldin, keyin, bosh = true }: { manzil?: string; sarlavha?: string; ozNom?: string; orqaga?: () => void; amallar?: ReactNode; oldin?: ReactNode; keyin?: ReactNode; bosh?: boolean }) {
   return (
     <SanalYonaltirgich manzil={manzil}>
-      <Ichki sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} oldin={oldin} keyin={keyin} bosh={bosh} tabli={bosh && !manzil} />
+      <Ichki sarlavha={sarlavha} ozNom={ozNom} orqaga={orqaga} amallar={amallar} oldin={oldin} keyin={keyin} bosh={bosh} tabli={bosh && !manzil} />
     </SanalYonaltirgich>
   );
 }

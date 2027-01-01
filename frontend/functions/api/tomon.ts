@@ -83,6 +83,10 @@ const OQISH: Record<string, string> = {
   /* 20270303182000: shartnoma tugash sanasi va bank/investor/sug'urta ko'rinishi (faqat o'qish) */
   shartnoma_muddat: 't2_shartnoma_muddat_ol_v1',
   moliyachi: 't2_moliyachi_korinish_v1',
+  /* 20270304130000: planyorka (obyekt yig'ilishi) bayoni; qarorlar holati mavjud topshiriqlardan (/api/topshiriq) */
+  planyorkalar: 't2_planyorkalar_v1',
+  planyorka: 't2_planyorka_v1',
+  planyorka_tanlov: 't2_planyorka_tanlov_v1',
 };
 /** Yozish amallari: amal → RPC. */
 const YOZISH: Record<string, string> = {
@@ -151,6 +155,9 @@ const YOZISH: Record<string, string> = {
   ichki_qaror: 't2_nazorat_ichki_qaror_v1',
   shartnoma_muddat_yoz: 't2_shartnoma_muddat_yoz_v1',
   korik_chaqir: 't2_tomon_korik_chaqir_v1',          // 20270303183000: АОСР ko'rigiga sana bilan chaqiruv
+  planyorka_saqla: 't2_planyorka_saqla_v1',
+  planyorka_yakunla: 't2_planyorka_yakunla_v1',
+  planyorka_bekor: 't2_planyorka_bekor_v1',
 };
 /** T5: obyektni havola bilan ulashishda ochiladigan resurslar (faqat ko'rish). */
 const ULASH_RESURSLARI = ['shartnoma_xulosa', 'f2'];
@@ -237,6 +244,27 @@ function eslatmaYuki(so: Yuk, p_kompaniya_id: number): Yuk | string {
       if (!sonmi(so.obyekt_id) && !sonmi(so.qator_id)) return 'obyekt_id yoki qator_id kerak';
       return { p_kompaniya_id, p_aloqa_id: son(so.aloqa_id), p_turi: String(so.turi), p_sarlavha: sarlavha, p_matn: matn(so.matn, 4000), p_muhimlik: muhimlik, p_muddat: muddat,
                p_obyekt_id: ixtSon(so.obyekt_id), p_qator_id: ixtSon(so.qator_id), p_joy: matn(so.joy, 300), p_document_ids: idlar.map(Number), p_operation_id: opId(so.operation_id) };
+}
+
+/** Planyorka qoralamasi: faqat ma'lum maydonlar o'tadi; mas'uli yo'q band - ma'lumot (topshiriq bo'lmaydi). */
+function planyorkaYuki(p_kompaniya_id: number, so: Yuk): Yuk | string {
+  const sana = String(so.sana ?? '');
+  if (!sonmi(so.obyekt_id) || !SANA.test(sana)) return 'obyekt_id va sana (YYYY-MM-DD) kerak';
+  if (so.id != null && (!sonmi(so.id) || !sonmi(so.versiya))) return 'id bilan versiya kerak';
+  const tomonlar = Array.isArray(so.tomonlar) ? (so.tomonlar as Array<Record<string, unknown>>) : [];
+  const bandlar = Array.isArray(so.bandlar) ? (so.bandlar as Array<Record<string, unknown>>) : [];
+  if (tomonlar.length > 30 || !tomonlar.every((x) => obyektmi(x) && sonmi(x.kompaniya_id))) return 'tomonlar: ko‘pi bilan 30 ta, har birida kompaniya_id';
+  if (bandlar.length > 100) return 'bandlar: ko‘pi bilan 100 ta';
+  const toza: Yuk[] = [];
+  for (const [i, e] of bandlar.entries()) {
+    const m = obyektmi(e) ? matn(e.matn, 1000) : null;
+    if (!m || m.length < 3) return `${i + 1}-band: matn kamida 3 belgi`;
+    const muddat = e.muddat == null || e.muddat === '' ? null : String(e.muddat);
+    if (muddat != null && !SANA.test(muddat)) return `${i + 1}-band: muddat YYYY-MM-DD bo‘lishi kerak`;
+    toza.push({ matn: m, ijrochi_kompaniya_id: ixtSon(e.ijrochi_kompaniya_id), ijrochi_foydalanuvchi_id: ixtSon(e.ijrochi_foydalanuvchi_id), muddat });
+  }
+  return { p_kompaniya_id, p_operation_id: opId(so.operation_id), p_id: ixtSon(so.id), p_kutilgan_versiya: ixtSon(so.versiya), p_obyekt_id: son(so.obyekt_id), p_sana: sana,
+           p_joy: matn(so.joy, 200), p_izoh: matn(so.izoh, 2000), p_tomonlar: tomonlar.map((x) => ({ kompaniya_id: son(x.kompaniya_id), vakillar: matn(x.vakillar, 500) })), p_bandlar: toza };
 }
 
 const obyektmi = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -657,6 +685,9 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       const r = Array.isArray(so.resurslar) ? [...new Set((so.resurslar as unknown[]).map(String))].filter((x) => ULASH_RESURSLARI.includes(x)) : [];
       return { p_kompaniya_id, p_obyekt_id: son(so.obyekt_id), p_resurslar: r, p_kod_xesh: null, p_izoh: matn(so.izoh, 1000) };
     }
+    case 'planyorka_saqla': return planyorkaYuki(p_kompaniya_id, so);
+    case 'planyorka_yakunla': case 'planyorka_bekor':
+      return sonmi(so.id) && sonmi(so.versiya) ? { p_kompaniya_id, p_id: son(so.id), p_kutilgan_versiya: son(so.versiya) } : 'id va versiya kerak';
     default: return 'Amal ochiq emas';
   }
 }
@@ -759,6 +790,9 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
       const inn = (q.get('inn') ?? '').trim();
       return /^[0-9]{9}$/.test(inn) ? { p_kompaniya_id, p_inn: inn } : 'INN 9 raqamdan iborat bo‘lishi kerak';
     }
+    case 'planyorkalar': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_limit: Math.min(ixtSon(q.get('limit')) ?? 30, 100), p_keyin_id: ixtSon(q.get('keyin_id')) };
+    case 'planyorka': return sonmi(q.get('id')) ? { p_kompaniya_id, p_id: Number(q.get('id')) } : 'id kerak';
+    case 'planyorka_tanlov': return sonmi(q.get('obyekt_id')) ? { p_kompaniya_id, p_obyekt_id: Number(q.get('obyekt_id')) } : 'obyekt_id kerak';
     default: return 'Bo‘lim ochiq emas';
   }
 }
@@ -811,6 +845,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
     if (/TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };
     return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
   }
+  if (code === '22023' && /PREDPISANIYA_XATO: .*bir kunlik chegara/.test(msg)) return { status: 409, body: { ok: false, code: 'KUNLIK_CHEK', error: 'Bu hamkorga bugun 100 ta murojaat yuborilgan, shuning uchun tekshiruv yakunlanmadi. Ertaga yakunlang' } };
   if (code === '22023' && /PREDPISANIYA_XATO/.test(msg)) return { status: 409, body: { ok: false, code: 'PREDPISANIYA_XATO', error: 'Predpisaniya yaratilmadi, tekshiruv yakunlanmadi. Qayta urinib koʻring.' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };
@@ -823,6 +858,7 @@ async function rpc(env: Env, nom: string, yuk: Yuk): Promise<Response> {
   const text = await r.text();
   if (!r.ok && /^t2_sub_(qamrov_|f2_yubor)/.test(nom) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB);
   if (!r.ok && (nom === OQISH.hajm || nom === OQISH.sverka || nom === OQISH.nazorat_qabul || nom === OQISH.shartnoma_muddat || nom === OQISH.moliyachi) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB);
+  if (!r.ok && nom.startsWith('t2_planyorka') && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB); // sayt migratsiyadan oldin chiqsa: bo'lim «hali yoqilmagan» deydi
   if (!r.ok && nom === OQISH.yol && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB); // main bazadan oldin chiqadi: ekran eski ko'rinishda qoladi
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   let d: unknown = null;

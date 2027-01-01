@@ -250,7 +250,7 @@ export default function TaqdimlarInbox() {
         {reestr && yonalish === 'kelgan' ? <TaqdimReestri royxat={obyektniki} /> : <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           <Bolim sarlavha="Ro‘yxat">
             {korinadi.length === 0 ? (xato ? null : <><p className="text-[13px] text-text-mute">{!yuklandi ? t('Yuklanmoqda…') : qidiruv.trim() ? t('«{q}» bo‘yicha topilmadi', { q: qidiruv.trim() }) : t('Hujjat yo‘q')}</p>
-              {yuklandi && yonalish === 'kelgan' && royxat.length === 0 && !holat && <p className="mt-1 text-[13px] text-text-mute" data-testid="navbat-bosh">{t('Ro‘yxatga hujjatni pudratchi yuboradi (F2, АОСР). Yuborilgach, shu yerda qaroringizni kutadi.')}</p>}</>) : (
+              {yuklandi && yonalish === 'kelgan' && royxat.length === 0 && !holat && <p className="mt-1 text-[13px] text-text-mute" data-testid="navbat-bosh">{t('Ro‘yxatga hujjatni pudratchi yuboradi (F2, АОСР). Yuborilgach, shu yerda chiqadi.')}</p>}</>) : (
               <ul className="fz-list max-h-[70vh] overflow-auto p-0">{korinadi.map((x) => (
                 <li key={x.id}><button type="button" onClick={() => setTanlangan(x.id)} aria-current={tanlangan === x.id} className="fz-list__q">
                   <span className="min-w-0"><span className="fz-list__nom block truncate">{x.nom}</span>

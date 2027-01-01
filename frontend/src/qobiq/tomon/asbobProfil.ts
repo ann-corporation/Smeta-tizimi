@@ -14,6 +14,8 @@ export type TomonProfili = {
   havolalar: readonly { sahifa: string; nom: string }[];
   /** Bosh «Tez amallar» (berilmasa — havolalarning birinchi uchtasi). */
   tez?: readonly { sahifa: string; nom: string }[];
+  /** Shu tomon uchun asbob nomi (sahifa o'sha, ko'rinishi boshqa): bank kartasida «Buyurtmachi kabineti» yozilmaydi. */
+  nomlar?: Readonly<Record<string, string>>;
 };
 
 const HUJJAT = { sahifa: 'taqdimlar', nom: 'Qabul navbati' };
@@ -27,7 +29,7 @@ export const TOMON_PROFILLARI_KORINISH: readonly TomonProfili[] = [
     tez: [{ sahifa: 'taqdimlar', nom: 'Aktlar' }, { sahifa: 'zakazchik', nom: 'To‘lovlar' }, CHIZMA] },
   /* Bank, investor, sug'urta faqat ko'radi: birinchi ishi - ochilgan obyektlar. Kabinet kartasi ham shu sahifaga o'tkazadi (ZakazchikKabinet). */
   { kod: 'moliyachi', nom: 'Bank va investor', yonalish: 'bank', yonalishlar: ['bank', 'investor', 'sugurta'],
-    asboblar: ['zakazchik', 'kontragent', 'murojaat', 'disk', 'aylanish', 'bitimlar'],
+    asboblar: ['zakazchik', 'kontragent', 'murojaat', 'disk', 'aylanish', 'bitimlar'], nomlar: { zakazchik: 'Sizga ochilgan obyektlar' },
     havolalar: [{ sahifa: 'zakazchik', nom: 'Sizga ochilgan obyektlar' }, { sahifa: 'murojaatlar', nom: 'Savol va murojaatlar' }] },
   { kod: 'texnadzor', nom: 'Texnik nazorat', yonalish: 'texnadzor', yonalishlar: ['texnadzor', 'mualliflik_nazorati', 'inspeksiya'],
     asboblar: ['aosr', 'maydon', 'nazorat', 'qabul', 'murojaat', 'foto', 'disk', 'aylanish', 'chizma', 'smeta-fakt'],
@@ -91,10 +93,13 @@ export function ozObyektsizKatalog(katalog: readonly KorinadiGuruh[], ps: readon
   return katalog.map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => !ozObyektsizYashirin(a.kod, ps)) })).filter((g) => g.asboblar.length > 0);
 }
 
+/** Tomonning o'z nomi bo'lsa shu (bir nechta tomon bo'lsa - umumiy nom). */
+export const asbobNomi = (kod: string, ps: readonly TomonProfili[]): string | undefined => (ps.length === 1 ? ps[0].nomlar?.[kod] : undefined);
+
 /** Katalogni qayta tartiblaydi: «sizning» guruhi + qolganlari. Kartalar soni o'zgarmaydi. */
 export function ishingizBirinchi(katalog: readonly KorinadiGuruh[], ps: readonly TomonProfili[]): KorinadiGuruh[] {
   const kodlar = [...new Set(ps.flatMap((p) => p.asboblar))];
-  const hammasi = new Map<string, KorinadiAsbob>(katalog.flatMap((g) => g.asboblar.map((a) => [a.kod, a] as const)));
+  const hammasi = new Map<string, KorinadiAsbob>(katalog.flatMap((g) => g.asboblar.map((a) => [a.kod, { ...a, nom: asbobNomi(a.kod, ps) ?? a.nom }] as const)));
   const sizning = kodlar.flatMap((k) => { const a = hammasi.get(k); return a ? [a] : []; });
   if (sizning.length === 0) return [...katalog];
   const olingan = new Set(sizning.map((a) => a.kod));
