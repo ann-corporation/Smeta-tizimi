@@ -21,6 +21,8 @@ export const OQISH: Record<string, string> = {
   buyurtmachi: 't2_chizma_buyurtmachi_v1',
   bolimlar: 't2_chizma_bolimlar_v1',
   tasir_karta: 't2_chizma_tasir_karta_v1',
+  tasir_belgi: 't2_chizma_tasir_belgi_v1',
+  kutilmoqda: 't2_chizma_kutilmoqda_v1',
 };
 export const YOZISH: Record<string, string> = {
   toplam_saqla: 't2_chizma_toplam_saqla_v1',
@@ -129,10 +131,11 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
   const p_kompaniya_id = Number(k);
   switch (bolim) {
     case 'bugun': return { p_kompaniya_id };
-    case 'royxat': case 'taasir': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')) };
+    case 'royxat': case 'taasir': case 'kutilmoqda': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')) };
     case 'olchov': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     case 'buyurtmachi': return sonmi(q.get('toplam_id')) ? { p_kompaniya_id, p_toplam_id: Number(q.get('toplam_id')) } : 'toplam_id kerak';
-    case 'bolimlar': case 'tasir_karta':
+    // tasir_belgi: varaq belgisi ham, mos bo'limlar ham serverda aniqlanadi - mijozdan faqat revizya.
+    case 'tasir_belgi': case 'bolimlar': case 'tasir_karta':
     case 'takliflar': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     default: return 'Bo‘lim ochiq emas';
   }
