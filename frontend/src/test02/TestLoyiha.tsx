@@ -14,7 +14,7 @@ import { Sahifa } from '../umumiy/ui/Sahifa';
 import { t } from '../i18n/til';
 import { shartnomaSvodOl } from '../api/t2-nakopitelniy';
 import { shartnomaSvodi, type ShartnomaSvodi } from '../lib/nakopitelniy-svod';
-import { loyihaChizigi } from '../lib/shartnoma-zanjir-korinish';
+import { debitorSvodlar, loyihaChizigi } from '../lib/shartnoma-zanjir-korinish';
 import { PortfelSummaJuft } from '../umumiy/ui/PortfelSummaJuft';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { HisobStack, type HisobQator } from '../components/pto-workspace/ObyektGrafik';
@@ -69,7 +69,7 @@ export default function TestLoyiha() {
   }, [svod]);
   const hisobQatorlari = useMemo<HisobQator[]>(() => filtered.flatMap((l) => {
     const sv = loyihaSvod.get(l.id) ?? [];
-    const c = sv.length ? loyihaChizigi(sv) : null;
+    const c = sv.length ? loyihaChizigi(debitorSvodlar(sv)) : null;
     if (!c || c.shartnoma == null) return [];
     return [{ kalit: String(l.id), nom: l.nom, tolov: c.tolov, qarz: Math.max(0, c.f3 - (c.tolov ?? 0)), qolgan: Math.max(0, c.shartnoma - c.f3) }];
   }), [filtered, loyihaSvod]);
@@ -137,7 +137,7 @@ export default function TestLoyiha() {
                   <tr><td colSpan={7}><div className="skel h-24 rounded-md" /></td></tr>
                 ) : filtered.map(l => {
                   const sv = loyihaSvod.get(l.id) ?? [];
-                  const c = sv.length ? loyihaChizigi(sv) : null;
+                  const c = sv.length ? loyihaChizigi(debitorSvodlar(sv)) : null;
                   const h = HOLAT[l.holat] ?? { nom: l.holat, cls: '' };
                   const obSoni = l.obyekt_soni ?? l.obyektlar?.length ?? 0;
                   return (
