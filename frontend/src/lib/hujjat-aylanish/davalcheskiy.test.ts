@@ -127,9 +127,9 @@ describe('давальческие: Excel (fayldan qayta o‘qiladi)', () => {
     expect(son(jt('D'))).toBe(48);
     expect(jt('E')?.v ?? null).toBeNull();
     expect(son(jt('G'))).toBe(28);
-    // Noma'lum katakda 0 yo'q: nol faqat M-29 o'zi hisoblagan joyda (Арматура: kirim bor, chiqim yo'q → fakt 0).
-    expect(son(a('F'))).toBe(0);
-    expect(katak(r.bytes).filter((x) => x.v != null && x.matn == null && Number(x.v) === 0)).toHaveLength(1);
+    // Noma'lum katakda 0 yo'q. Арматура: kirim bor, chiqim yozilmagan → fakt noma'lum (bo'sh), «sarflanmagan» (0) emas.
+    expect(a('F')?.v ?? null).toBeNull();
+    expect(katak(r.bytes).filter((x) => x.v != null && x.matn == null && Number(x.v) === 0)).toHaveLength(0);
   });
 
   it('qabul akti: ustunlar, qabul miqdori, smeta miqdori, imzolar (ЗАКАЗЧИК/ПОДРЯДЧИК), ma‘lumot yetishmasa diqqat bloki', () => {
@@ -161,7 +161,7 @@ describe('давальческие: ma‘lumot yetishmaydigan holatlar', () => {
   it('hisobotda norma/fakt noma‘lum pozitsiya raqami bilan; to‘liq ma‘lumotda bo‘sh ro‘yxat', () => {
     const y = davalcheskiyToliqligi('hisobot', kirish());
     expect(y.find((x) => x.nom === 'Расход по норме по позициям')?.sabab).toContain('в позициях: 1, 2');
-    expect(y.find((x) => x.nom === 'Фактический расход по позициям')?.sabab).toContain('в позициях: 2');
+    expect(y.find((x) => x.nom === 'Фактический расход по позициям')?.sabab).toContain('в позициях: 1, 2'); // 1 — faqat kirim bor
     const toliq = [{ kalit: 'a', nom: 'Цемент', birlik: 'т', smeta: 1, qabul: 1, norma: 1, fakt: 1, qoldiq: 0, farq: 0 }];
     expect(davalcheskiyToliqligi('hisobot', kirish({ qatorlar: toliq }))).toEqual([]);
     expect(davalcheskiyToliqligi('qabul', kirish({ qatorlar: toliq }))).toEqual([]);

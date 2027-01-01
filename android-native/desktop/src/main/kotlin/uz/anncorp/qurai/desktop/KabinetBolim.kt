@@ -7,14 +7,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uz.anncorp.qurai.ui.asbob.AObyekt
+import uz.anncorp.qurai.ui.asbob.AjratishEkran
+import uz.anncorp.qurai.ui.asbob.AsbobCtx
 import uz.anncorp.qurai.ui.components.QLoading
 import uz.anncorp.qurai.ui.kabinet.KABINET_NATIV
 import uz.anncorp.qurai.ui.kabinet.KabCtx
@@ -23,6 +29,7 @@ import uz.anncorp.qurai.ui.kabinet.KabinetEkran
 import uz.anncorp.qurai.ui.kabinet.KabinetEkrani
 import uz.anncorp.qurai.ui.kabinet.KbContext
 import uz.anncorp.qurai.ui.kabinet.KbFayl
+import uz.anncorp.qurai.ui.kompaniya.KEskiQator
 import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KRes
@@ -74,19 +81,22 @@ internal fun windowsKbFayl(sv: Services, companyId: Long, lang: String): KbFayl 
 private fun NazoratKabinet(sv: Services, place: Workplace, kod: String) {
     val lang = I18n.lang
     val scope = rememberCoroutineScope()
+    var eski by remember(place.companyId) { mutableStateOf<Long?>(null) }
+    val oqish = remember(place.companyId, sv) { keshliTransport(sv, place.companyId) { eski = it } }
     val ctx = remember(place.companyId, lang, sv) {
         val tr = KTransport { path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
         val fayl = windowsKbFayl(sv, place.companyId, lang)
         KbContext(
-            api = KabinetApi(tr, place.companyId) { UUID.randomUUID().toString() },
+            api = KabinetApi(oqish, place.companyId) { UUID.randomUUID().toString() },
             t = { SiteI18n.t(it, lang) }, bugun = { LocalDate.now().toString() }, fayl = fayl,
             openWeb = { k -> scope.launch { openWebSigned(sv, QobiqIlova.biletYol(k), QobiqIlova.vebYol(k)) } },
             // Excel jurnal / oylik hisobot: native (token tasdig'i -> yechish -> saqlash oynasi -> Disk).
             hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, place.companyId, { UUID.randomUUID().toString() }, DesktopHujjatPlatforma(sv.api)),
-            kompaniyaNom = place.nom,
+            kompaniyaNom = place.nom, tr = oqish,
         )
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        KEskiQator(eski, ctx.t)
         key(kod, place.companyId) { KabinetEkran(kod, ctx) }
     }
 }
@@ -101,10 +111,13 @@ private fun NazoratKabinet(sv: Services, place: Workplace, kod: String) {
 private fun SavdoKabinet(sv: Services, place: Workplace, tick: Int, kod: String) {
     val lang = I18n.lang
     val scope = rememberCoroutineScope()
+    var eski by remember(place.companyId) { mutableStateOf<Long?>(null) }
+    val oqish = remember(place.companyId, sv) { keshliTransport(sv, place.companyId) { eski = it } }
+    val keng = Q.layout.wide
     val ctx = remember(place.companyId, lang, sv) {
         val tr = KTransport { path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
         KabCtx(
-            api = KabinetApi(tr, place.companyId) { UUID.randomUUID().toString() },
+            api = KabinetApi(oqish, place.companyId) { UUID.randomUUID().toString() },
             t = { SiteI18n.t(it, lang) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L }, newOp = { UUID.randomUUID().toString() },
             openWeb = { sahifa -> QobiqBitim.kabinetlar().firstOrNull { it.kod == sahifa }?.let { k -> scope.launch { openWebSigned(sv, QobiqBitim.biletYol(k), QobiqBitim.vebYol(k)) } } },
             hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, place.companyId, { UUID.randomUUID().toString() }, DesktopHujjatPlatforma(sv.api)),
@@ -113,6 +126,16 @@ private fun SavdoKabinet(sv: Services, place: Workplace, tick: Int, kod: String)
     val nom = QobiqBitim.kabinetlar().firstOrNull { it.kod == kod }?.nom ?: kod
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(SiteI18n.t(nom, lang), style = Q.type.titleLarge, color = Q.colors.text)
-        key(kod, tick, place.companyId) { KabinetEkrani(kod, ctx) }
+        KEskiQator(eski, ctx.t)
+        key(kod, tick, place.companyId) {
+            KabinetEkrani(kod, ctx) { obyektlar, obyektId ->
+                AjratishEkran(remember(obyektlar, obyektId, keng) {
+                    AsbobCtx(
+                        oqish, place.companyId, ctx.t, { LocalDate.now().toString() }, ctx.newOp, obyektlar.map { AObyekt(it.id, it.nom) }, obyektId, keng,
+                        openWeb = { k -> scope.launch { openWebSigned(sv, QobiqIlova.biletYol(k), QobiqIlova.vebYol(k)) } },
+                    )
+                })
+            }
+        }
     }
 }

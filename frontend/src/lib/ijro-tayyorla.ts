@@ -11,7 +11,8 @@ import type { AosrKomissiyaYozuv, AosrMalumot, AosrV2 } from '../api/t2-ijro';
 import type { ObyektImzochi } from '../api/obyekt-imzochi';
 import { aosrKomissiyaTartibi } from './aosr-export';
 import { qoralamaTanlangandan } from './aosr-qoralama';
-import { materialTokenlar } from './ijro-qoida';
+import { materiallarMatni } from './aosr-sertifikat';
+import type { NazoratYozuv } from './quruvchi/sifat';
 
 import { RAZDELSIZ, razdelXaritasi, type QatorMeta, type RazdelInfo } from './razdel-xaritasi';
 export { RAZDELSIZ };
@@ -112,6 +113,10 @@ export type QoralamaOpsiya = {
   imzochilar?: readonly ObyektImzochi[] | null;
   /** Reestrda bo'lmagan rol uchun ZAXIRA — oxirgi aktning sukut qiymatlari. */
   sukut?: { komissiya?: AosrKomissiyaYozuv[]; blank?: 'subpudratchili' | 'subpudratchisiz'; loyihaTashkiloti?: string | null };
+  /** Kirish nazorati yozuvlari: materialning sertifikat/pasport raqami shu yerdan yoziladi. O'qilmasa — raqamsiz. */
+  nazorat?: readonly NazoratYozuv[] | null;
+  /** Material qatori → turgan ishi (tanlovga qo'lda qo'shilgan materiallar uchun); razdel resurslarida ish ma'lum. */
+  otaOf?: ReadonlyMap<number, number | null>;
 };
 
 const bosh = (s: string | null | undefined) => (s ?? '').trim();
@@ -173,6 +178,7 @@ export function qoralamaYetishmaydi(m: Pick<AosrMalumot, 'komissiya' | 'loyiha_t
 export function qoralamaGuruhdan(g: Pick<YetishmaydiGuruh, 'nom' | 'resurslar'>, tanlangan: readonly AosrCoverage[], o: QoralamaOpsiya): AosrMalumot {
   const resurslar = g.resurslar.filter((r) => tanlangan.some((t) => t.qator_id === r.ishId)).map((r) => r.c);
   const bazaMalumot = qoralamaTanlangandan([...tanlangan, ...resurslar]);
+  const ishOf = (id: number) => g.resurslar.find((r) => r.c.qator_id === id)?.ishId ?? o.otaOf?.get(id) ?? null;
   const ishSoni = tanlangan.filter((c) => !resursmi(c)).length;
   const kom = komissiyaToldir(o.imzochilar, o.sukut);
   const loyihachi = o.imzochilar?.find((x) => x.rol === 'loyihachi')?.effektiv;
@@ -181,7 +187,7 @@ export function qoralamaGuruhdan(g: Pick<YetishmaydiGuruh, 'nom' | 'resurslar'>,
   return {
     tur: 'aosr', holat: 'yangi', raqam: o.raqam,
     ...bazaMalumot,
-    materiallar: materialTokenlar(bazaMalumot.materiallar).join('; '),
+    materiallar: materiallarMatni([...tanlangan.filter(resursmi), ...resurslar], o.nazorat ?? [], ishOf).matn,
     ish_nomi: ishSoni > 1 && g.nom ? g.nom : bazaMalumot.ish_nomi,
     sana: tugash ?? o.bugun, boshlanish_sana: boshlanish, tugash_sana: tugash,
     blank_varianti: kom.blank,

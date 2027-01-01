@@ -9,12 +9,15 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { aloqalarOl, taqdimlarOl, zakazchikObyektlarOl, type Aloqa, type TaqdimQisqa, type ZakazchikObyekt } from '../../api/t2-tomon';
+import { moliyachiRolimi } from '../../api/t2-moliyachi';
 import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi } from './tomon-ui';
 import NazoratTayinlash from './NazoratTayinlash';
+import MoliyachiKorinish from '../moliyachi/MoliyachiKorinish';
 import BugunBolimi from './BugunBolimi';
 import F2Bayroqlar from './F2Bayroqlar';
 import { inp, oyMatn, pul, rolMatni, sana } from './tomon-yordam';
+import { pulHuquqiYoq } from './pul-yopiq';
 import { YuklashXatosi } from './YuklashXatosi';
 import { bajarilishFoizi, foizMatni } from './obyekt-portali-yordam';
 import { raqamTozala } from '../../lib/raqam-belgi';
@@ -84,7 +87,7 @@ export default function ZakazchikKabinet() {
   const kutayotgan = useMemo(() => (kelgan ? kelgan.filter((x) => x.holat === 'yuborilgan' || x.holat === 'ko_rilmoqda') : null), [kelgan]);
   const f2Jami = useMemo(() => (obyektlar ? obyektlar.reduce((s, o) => s + (o.f2?.jami ?? 0), 0) : null), [obyektlar]);
   // Server F2 jamini bermasa (buyurtmachi/nazoratdan ustamasiz yashirin) — karta va ustun chizilmaydi; 0 emas.
-  const f2JamiYashirin = !!obyektlar?.some((o) => o.f2 != null && o.f2.jami == null);
+  const f2JamiYashirin = !!obyektlar?.some((o) => o.f2 != null && o.f2.jami == null) || (pulHuquqiYoq(joriy?.permissions) && !obyektlar?.some((o) => o.f2?.jami != null));
   const guruhlar = useMemo(() => {
     const m = new Map<number, { nom: string; rol: string; obyektlar: ZakazchikObyekt[] }>();
     const q = qidiruv.trim().toLowerCase();
@@ -95,6 +98,9 @@ export default function ZakazchikKabinet() {
   // Manba yiqilgan bo'lsa «—» (noma'lum), skelet yoki 0 emas.
   const nomalum = xato ? '—' : null;
   if (!kompaniyaId) return <KompaniyaKerak nima="Buyurtmachi kabineti" />;
+  // Bank, investor, sug'urta: qaror ham, to'lov xabari ham yo'q — o'z ko'rinishi bor.
+  const faqatMoliyachi = Boolean(faol?.length) && (faol ?? []).every((a) => moliyachiRolimi(a.men_rol));
+  if (faqatMoliyachi) return <MoliyachiKorinish />;
   return (
     <Sahifa sarlavha="Buyurtmachi kabineti" tavsif="Ulangan pudratchilar, ularning sizga ochilgan obyektlari, sertifikatlangan ishlar va qaror kutayotgan hujjatlar">
       <div className="space-y-4">

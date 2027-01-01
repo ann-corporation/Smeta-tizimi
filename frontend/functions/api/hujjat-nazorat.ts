@@ -82,6 +82,7 @@ function reply(_name: string, res: { httpOk: boolean; status: number; j: any; te
     const code = (j && j.code) || failCode;
     const status = /42501|a'zo|azo|membership|DENIED/i.test(code + text) ? 403
       : /does not exist|PGRST202|not applied/i.test(text) ? 501
+      : httpOk && j?.ok === false && j.code ? 409 // server javob berdi, biznes qoidasi rad etdi: «yuklab bo'lmadi» (502) emas
       : 502;
     const safe = xavfsizUpstream(upstreamStatus, j || text, status);
     return safe;

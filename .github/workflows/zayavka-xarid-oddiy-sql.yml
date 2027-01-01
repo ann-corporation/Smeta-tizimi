@@ -14,6 +14,11 @@ on:
       - 'supabase/tests/yuk-park-qayd-pglite.mjs'
       - 'supabase/migrations/*t2_ombor_qayd*'
       - 'supabase/tests/ombor-qayd-pglite.mjs'
+      - 'supabase/migrations/*t2_ombor_asbob*'
+      - 'supabase/tests/ombor-asbob-pglite.mjs'
+      - 'supabase/migrations/*t2_tr_tamir*'
+      - 'supabase/tests/texnika-tamir-pglite.mjs'
+      - 'frontend/src/lib/texnika-tamir/muddat-namunalar.json'
       - 'supabase/migrations/*t2_ombor_obyektga*'
       - 'supabase/tests/ombor-obyektga-pglite.mjs'
       - 'supabase/migrations/*t2_ai_oqish*'
@@ -21,6 +26,8 @@ on:
       - 'supabase/migrations/*t2_taminot_chegara*'
       - 'supabase/migrations/*t2_kompaniya_sozlama*'
       - 'supabase/tests/taminot-chegara-pglite.mjs'
+      - 'supabase/migrations/*t2_m29_manba*'
+      - 'supabase/tests/m29-manba-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -50,9 +57,15 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yuk-park-qayd-pglite.mjs
       - name: Ombor qaydlari (sanoq, perasxod sababi)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-qayd-pglite.mjs
+      - name: Asbob va uskunalar (kimda, qaytarish, storno, invariant)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-asbob-pglite.mjs
+      - name: Texnika TO va ta'mir (muddat, chiqim havolasi, bekor qilish)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/texnika-tamir-pglite.mjs
       - name: Ombordan obyektga kochirish (juft yozuv, tuzatish)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-obyektga-pglite.mjs
       - name: Bepul AI savollari - oqish funksiyalari (tenant, ruxsat, pulsiz)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ai-oqish-pglite.mjs
       - name: Ta'minot chegaralari (kompaniya sozlamasi kaliti)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/taminot-chegara-pglite.mjs
+      - name: M-29 manbalari (sabab oyi, kochirish, obyekt doirasi)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/m29-manba-pglite.mjs

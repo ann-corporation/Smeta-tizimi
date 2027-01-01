@@ -17,6 +17,7 @@ import {
   aloqaHolati, aloqaTafsilotOl, aloqalarOl, grantBekor, grantSaqla, kodBilanQabul, kompaniyaQidir, resurslarOl, taklifYubor, taklifgaJavob,
   type Aloqa, type AloqaTafsilot, type GrantKirish, type TomonResurs,
 } from '../../api/t2-tomon';
+import { moliyachiRolimi } from '../../api/t2-moliyachi';
 import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi } from './tomon-ui';
 import IchkiNazorat from './IchkiNazorat';
@@ -24,6 +25,8 @@ import { HODISA_NOMI, ROL_TAKLIFLARI, TUR_TAKLIFLARI, inp, resursNomi, rolMatni,
 
 /** Zakazchikka sukut bo'yicha beriladigan kuzatuv to'plami (foydalanuvchi o'zgartira oladi). */
 const KOD_NAMUNA = 'XXXX-XXXX-XXXX';
+/** Bank, investor va sug'urtaga faqat shu amallar beriladi (server ham shunday tekshiradi: MOLIYACHI_FAQAT_KORISH). */
+const MOLIYACHI_AMALLARI: readonly string[] = ['korish', 'tafsilot'];
 const STANDART_TOPLAM: Record<string, string[]> = { obyekt_holat: ['korish'], shartnoma_xulosa: ['korish'], f2: ['korish'] };
 
 function YangiAloqa({ kompaniyaId, onYaratildi }: { kompaniyaId: number; onYaratildi: () => void }) {
@@ -86,6 +89,7 @@ function YangiAloqa({ kompaniyaId, onYaratildi }: { kompaniyaId: number; onYarat
           <input className={`${inp} mt-1 block w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={t('masalan: Navoiy bog‘i asosiy shartnomasi')} /></label>
         <button type="button" className={tugmaAsosiy} disabled={band || !qidirildi || !tayyor} onClick={() => void yubor()}>{t('Taklif yuborish')}</button>
       </div>
+      {moliyachiRolimi(qarshiRol) && <p className="fz-note mt-2" data-testid="moliyachi-taklif-izoh">{t('Bank, investor va sug‘urtaga taklifning o‘zi bilan hech narsa ochilmaydi: aloqa faol bo‘lgach, obyekt va ko‘rsatkichlarni «Yangi ruxsat berish»da o‘zingiz belgilaysiz.')}</p>}
       <datalist id="tomon-rollar">{ROL_TAKLIFLARI.map((r) => <option key={r} value={r} />)}</datalist>
       <datalist id="tomon-turlar">{TUR_TAKLIFLARI.map((r) => <option key={r} value={r} />)}</datalist>
       {kod && (
@@ -127,7 +131,8 @@ function GrantEditor({ kompaniyaId, aloqa, tafsilot, resurslar, yangila }: { kom
   useEffect(() => { void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => setObyektlar((r.ok ? r.qatorlar ?? [] : []) as T2Obyekt[])); }, [kompaniyaId]);
 
   const ochiq = aloqa.holat === 'faol';
-  const beriladigan = useMemo(() => resurslar.filter((r) => r.amallar.length), [resurslar]);
+  const moliyachi = moliyachiRolimi(aloqa.qarshi_rol);
+  const beriladigan = useMemo(() => resurslar.map((r) => (moliyachi ? { ...r, amallar: r.amallar.filter((a) => MOLIYACHI_AMALLARI.includes(a)) } : r)).filter((r) => r.amallar.length), [resurslar, moliyachi]);
   const belgila = (kalit: string, amal: string, on: boolean) => setTanlanganResurs((s) => {
     const n = { ...s }; const set = new Set(n[kalit] ?? []);
     if (on) set.add(amal); else set.delete(amal);
@@ -172,6 +177,7 @@ function GrantEditor({ kompaniyaId, aloqa, tafsilot, resurslar, yangila }: { kom
         <div className="rounded border border-border p-2">
           <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">{t('Yangi ruxsat berish')}</span>
             <button type="button" className={tugma} onClick={standart}>{t('Kuzatuv to‘plami (holat + shartnoma + F2)')}</button></div>
+          {moliyachi && <p className="fz-note mt-2" data-testid="moliyachi-ruxsat-izoh">{t('Bu tomon faqat ko‘radi. Hech narsa o‘zi ochilmaydi: obyekt va ko‘rsatkichlarni shu yerda belgilang. Obyekt unga ko‘rinishi uchun «Obyekt holati» ham belgilangan bo‘lsin.')}</p>}
           <div className="mt-2 grid gap-3 md:grid-cols-2">
             <div>
               <div className="text-[11px] uppercase text-text-dim">{t('Obyektlar')}</div>

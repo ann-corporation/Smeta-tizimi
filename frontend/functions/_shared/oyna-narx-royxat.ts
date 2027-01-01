@@ -41,6 +41,9 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
   // Nom va hajm kerak, puli emas. Ish / resurs qidiruvi butun kompaniya smetalaridan narx qaytaradi: narxi null bo'lib qaytadi.
   ...bir(`mindmap_grafi mindmap_grafi_v2 mindmap_grafi_v4 ish_turi_qidir_v1 resurs_qidir_v1 ish_kartasi_ol_v1 naryad_ol_v1 akt_reestr_kompaniya_v1 f2_oylik_paket_v1
     shartnoma_hujjat_royxat_v1 shartnoma_oylik_paket_royxat_v1 shartnoma_liniya_v1`, { tur: 'niqob' }),
+  /* #1361 ning yangi o'qishlari (ijro rejasi, to'lov zanjiri, yakuniy qabul, pretenziya, M-29 manbalari, texnika ta'miri): boshqa rollarning ekranlari.
+     Yozilmagan nom ham yopiq edi, ya'ni hech narsa ochilmadi. Bittasini ochish alohida qaror. */
+  ...bir(`aosr_ijro_reja_royxat_v1 tolov_zanjir_v1 shartnoma_tolov_qabul_holat_v1 shartnoma_pretenziya_royxat_v1 shartnoma_pretenziya_ol_v1 shartnoma_pretenziya_manba_v1 m29_manba_v1 tr_tamir_ol_v1`, YOPIQ),
   // Faqat pul uchun mavjud yoki boshqa obyekt narxini beradi (resurs_narx_taklif_v1: «boshqa shartnoma» narxi).
   ...bir(`ai_umumiy resurs_narx_taklif_v1 narx_anomaliya_v1 f2_import_draft_royxat_v1 nakrutka_koef_ol_v1 obyekt_nakrutka_paket_v1 shartnoma_qamrov_ol_v1 qarzdorlik_royxat_v1 qarz_svod_v1
     bux_holat_v1 bux_jurnal_v1 bux_osv_v1 bux_kontragent_v1 bux_nds_v1 bux_qqs_holat_v1 bux_tolov_v1 bux_tolov_muddat_v1 bux_yozilmagan_v1 bux_topilma_yopish_ol_v1 bux_akt_sverka_v1

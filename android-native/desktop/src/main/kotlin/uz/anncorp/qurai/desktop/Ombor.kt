@@ -79,6 +79,8 @@ fun OmborScreen(c: Ctx) {
             OTab.entries.forEach { t ->
                 if (t == tab) QPrimaryButton(onClick = { tab = t }) { Text(t.title) } else QSecondaryButton(onClick = { tab = t }) { Text(t.title) }
             }
+            // Object-to-object transfer needs no central warehouse: its own screen.
+            QSecondaryButton(onClick = { ModNav.go?.invoke("kochirish") }) { Text(st("Boshqa obyektga ko‘chirish")) }
         }
         if (whs == null) { QLoading(); return@Column }
         val w = wh

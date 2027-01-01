@@ -29,7 +29,7 @@ class F2RegistryRepository @Inject constructor(private val api: BffApi, private 
     fun lastUpdated(companyId: Long): Flow<Long?> = db.meta().observe("f2reg_ts:$companyId").map { it?.toLongOrNull() }
 
     suspend fun refresh(companyId: Long, now: Long = System.currentTimeMillis()): SyncResult {
-        val r = api.bff("/api/sb", "POST", registryRequest(companyId))
+        val r = fetchRegistry(api, companyId)
         if (!r.ok) return when { r.networkError -> SyncResult.Offline; r.status == 403 -> SyncResult.Forbidden; else -> SyncResult.Failed(r.code ?: "HTTP ${r.status}") }
         val acts = parseRegistry(r.body) ?: return SyncResult.Failed("BAD_SHAPE")
         db.meta().put(MetaEntity("f2reg:$companyId", json.encodeToString(acts)))

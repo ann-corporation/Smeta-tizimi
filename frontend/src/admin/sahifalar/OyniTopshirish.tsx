@@ -84,7 +84,7 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
   const tay = tayyorlik(tek);
   const yollar = useMemo(() => (manba ? kamchilikQatorlari(manba, obyektId) : {}), [manba, obyektId]);
   const sublar = useMemo(() => (manba ? shuOySubAktlar(manba.subAktlar, obyektId, manba.oy) : []), [manba, obyektId]);
-  const kamchiliklar = tek.filter((x) => x.holat !== 'ok' && x.kod !== 'tasdiq').map((x) => (x.holat === 'nomalum' ? `${NOMI[x.kod].yoq}: ${t('tekshirib bo‘lmadi')}` : NOMI[x.kod].yoq));
+  const kamchiliklar = tek.filter((x) => x.holat !== 'ok' && x.kod !== 'tasdiq').map((x) => (x.holat === 'nomalum' ? (x.soni ? t('Akt bor, akt hajmi noma’lum: {n} ta ish', { n: x.soni }) : `${NOMI[x.kod].yoq}: ${t('tekshirib bo‘lmadi')}`) : NOMI[x.kod].yoq));
 
   /* To'plam to'liq bo'lsa hujjat o'zi tayyorlanadi - «ko'rish» kutmasdan ochiladi. */
   const [tayyorF2, setTayyorF2] = useState<KorinishVaraq[] | null>(null);
@@ -128,12 +128,12 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
           <li key={x.kod} className="rounded-lg border border-border px-2.5 py-1.5 text-[13px]" data-testid={`tekshiruv-${x.kod}`} data-holat={x.holat}>
             <div className="flex items-center gap-2">
               {x.holat === 'ok' ? <CheckCircle2 size={15} className="shrink-0 text-ok" /> : x.holat === 'kamchilik' ? <AlertTriangle size={15} className="shrink-0 text-warn" /> : <HelpCircle size={15} className="shrink-0 text-text-mute" />}
-              <span className="min-w-0 flex-1">{t(shaxsiy && x.kod === 'tasdiq' && x.holat === 'ok' ? 'F-2 yakunlangan (pudratchi tomonidan, buyurtmachi tasdig‘i emas)' : x.holat === 'ok' ? NOMI[x.kod].ok : NOMI[x.kod].yoq)}
+              <span className="min-w-0 flex-1">{t(shaxsiy && x.kod === 'tasdiq' && x.holat === 'ok' ? 'F-2 yakunlangan (pudratchi tomonidan, buyurtmachi tasdig‘i emas)' : x.holat === 'ok' ? NOMI[x.kod].ok : x.holat === 'nomalum' && x.soni ? 'Yashirin ishlar akti bor, hajmi tekshirilmagan' : NOMI[x.kod].yoq)}
                 {x.holat === 'kamchilik' && x.kod !== 'tasdiq' && <b> — {x.soni}</b>}
-                {x.holat === 'nomalum' && <span className="text-text-mute"> — {t('tekshirib bo‘lmadi')}</span>}</span>
+                {x.holat === 'nomalum' && <span className="text-text-mute"> — {x.soni ? t('{n} ta ishda akt hajmi noma’lum', { n: x.soni }) : t('tekshirib bo‘lmadi')}</span>}</span>
               {x.holat === 'kamchilik' && NOMI[x.kod].yol && <Link className="text-[12px] text-accent underline" to={`${NOMI[x.kod].yol}?obyekt=${obyektId}${NOMI[x.kod].yol === '/admin/aosr' ? `&oy=${oy}` : ''}`}>{t('Tuzatish')}</Link>}
             </div>
-            {x.holat === 'kamchilik' && (yollar[x.kod]?.length ?? 0) > 0 && (
+            {(x.holat === 'kamchilik' || (x.holat === 'nomalum' && x.soni > 0)) && (yollar[x.kod]?.length ?? 0) > 0 && (
               <ul className="max-h-32 overflow-auto pl-6 text-[11.5px]" data-testid={`qatorlar-${x.kod}`}>
                 {yollar[x.kod]!.map((q, i) => <li key={i} className="truncate"><Link className="text-accent underline" to={q.yol} title={q.nom}>{q.nom}</Link></li>)}
               </ul>

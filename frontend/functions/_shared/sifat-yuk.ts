@@ -30,6 +30,10 @@ const CHETLANISH_KALIT = ['nom', 'loyiha', 'haqiqiy', 'birlik', 'dopusk_minus', 
 const GEODEZ_KALIT = ['tur', 'raqam', 'sana', 'joy', 'asbob_nom', 'asbob_raqam', 'asbob_tekshiruv_sana', 'asbob_amal_gacha', 'dopusk_plan_mm',
   'dopusk_balandlik_mm', 'bajardi_fio', 'izoh'] as const;
 const NUQTA_KALIT = ['nom', 'x_l', 'y_l', 'z_l', 'x_h', 'y_h', 'z_h'] as const;
+const PPR_KALIT = ['tur', 'nom', 'raqam', 'reviziya', 'izoh', 'tasdiqladi_fio', 'tasdiq_sana', 'amal_boshi', 'sabab', 'versiya'] as const;
+const PPR_AMAL = ['saqla', 'reviziya', 'tasdiqla', 'bogla', 'bekor'];
+const NUQTA_KALITLARI = ['tur', 'nima', 'masul', 'dalil', 'talab', 'davriylik'] as const;
+const NUQTA_AMAL = ['qosh', 'tahrir', 'belgila', 'belgi_yech', 'bekor'];
 const IMZO_ROLLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'texnadzor', 'loyihachi'] as const;
 
 export const SIFAT_AMALLAR = {
@@ -38,6 +42,9 @@ export const SIFAT_AMALLAR = {
   aosr_ijro_sxema_yoz_v1: 't2_aosr_ijro_sxema_yoz_v1',
   aosr_ijro_geodez_yoz_v1: 't2_aosr_ijro_geodez_yoz_v1',
   aosr_ijro_bekor_v1: 't2_aosr_ijro_bekor_v1',
+  /* PPR reestri va sifat rejasi (20270303164000). */
+  aosr_ijro_ppr_yoz_v1: 't2_aosr_ijro_ppr_yoz_v1',
+  aosr_ijro_nuqta_yoz_v1: 't2_aosr_ijro_nuqta_yoz_v1',
 } as const;
 export type SifatAmal = keyof typeof SIFAT_AMALLAR;
 export const sifatAmalmi = (a: string): a is SifatAmal => Object.prototype.hasOwnProperty.call(SIFAT_AMALLAR, a);
@@ -92,6 +99,27 @@ export function sifatYuk(amal: SifatAmal, so: So, actorId: number): Yuk | string
       const yid = id(so.yozuv_id); const sabab = typeof so.sabab === 'string' ? so.sabab.trim() : '';
       if (!yid || !['sxema', 'geodez'].includes(String(so.tur)) || sabab.length < 3) return 'Yozuv, tur (sxema | geodez) va sabab kerak';
       return { ...bosh, p_tur: so.tur, p_yozuv_id: yid, p_sabab: sabab.slice(0, 1000), p_operation_id: op };
+    }
+    case 'aosr_ijro_ppr_yoz_v1': {
+      const oid = id(so.obyekt_id); const yid = ixtiyoriyId(so.yozuv_id); const did = ixtiyoriyId(so.document_id); const a = String(so.ppr_amal ?? '');
+      if (!oid || yid === undefined || did === undefined) return 'obyekt_id va to‘g‘ri ID lar kerak';
+      if (!PPR_AMAL.includes(a) || (a !== 'saqla' && !yid)) return 'Amal: saqla | reviziya | tasdiqla | bogla | bekor';
+      const m = oq(so.malumot, PPR_KALIT, 1000);
+      if (!m) return 'Hujjat maydonlari kerak';
+      const q = so.qator_ids;
+      if (q != null && (!Array.isArray(q) || q.length > 5000 || q.some((x) => !id(x)))) return 'Ishlar ro‘yxati noto‘g‘ri (≤5000)';
+      return { ...bosh, p_obyekt_id: oid, p_amal: a, p_yozuv_id: yid, p_document_id: did, p_qator_ids: Array.isArray(q) ? q.map(Number) : null, p_malumot: m, p_operation_id: op };
+    }
+    case 'aosr_ijro_nuqta_yoz_v1': {
+      const oid = id(so.obyekt_id); const yid = ixtiyoriyId(so.yozuv_id); const a = String(so.nuqta_amal ?? '');
+      if (!oid || yid === undefined) return 'obyekt_id va to‘g‘ri ID lar kerak';
+      if (!NUQTA_AMAL.includes(a) || (a === 'qosh') === !!yid) return 'Amal: qosh | tahrir | belgila | belgi_yech | bekor';
+      const q = so.nuqtalar;
+      if (a === 'qosh' && (!Array.isArray(q) || !q.length || q.length > 1000 || q.some((x) => !id((x as So | null)?.qator_id)))) return 'Nazorat nuqtalari: 1..1000, har birida ish';
+      const m = oq(so.malumot ?? {}, [...NUQTA_KALITLARI, 'belgi_fio', 'belgi_sana', 'belgi_izoh', 'sabab', 'versiya'], 1000);
+      if (!m) return 'Nuqta maydonlari kerak';
+      return { ...bosh, p_obyekt_id: oid, p_amal: a, p_yozuv_id: yid, p_malumot: m, p_operation_id: op,
+        p_qatorlar: a === 'qosh' ? (q as So[]).map((x) => ({ ...oq(x, [...NUQTA_KALITLARI, 'manba'], 500), qator_id: Number(x.qator_id) })) : null };
     }
   }
 }

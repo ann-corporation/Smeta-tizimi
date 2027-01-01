@@ -279,6 +279,13 @@ export function PTOWorkspaceProvider({ children, panel }: { children: ReactNode;
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const companyId = kompaniya.globalRejim ? null : kompaniya.joriyId;
+  /* Huquqi yo'q ro'yxat so'ralmaydi (server baribir 403 beradi va qizil xato chiqardi): omborchida loyiha va F-2 o'qish yo'q, obyekt va hujjat bor.
+   * Shartlar serverdagi bilan bir xil (_shared/permission-policy.ts). Ruxsatlar ro'yxati kelmagan bo'lsa avvalgidek so'raladi. */
+  const ruxsatlar = kompaniya.superadmin ? undefined : kompaniya.joriy?.permissions;
+  const oqiydi = (...kodlar: string[]) => !ruxsatlar || kodlar.some((k) => ruxsatlar.includes(k));
+  const loyihaOqiydi = oqiydi('project.read', 'financial.read');
+  const f2Oqiydi = oqiydi('f2.read');
+  const hujjatOqiydi = oqiydi('document.read');
 
   const latest = useRef(searchParams);
   const rendered = useRef(searchParams);
@@ -344,7 +351,7 @@ export function PTOWorkspaceProvider({ children, panel }: { children: ReactNode;
     let alive = true;
     setLoading((old) => ({ ...old, hierarchy: true }));
     // Obyektlar umumiy keshdan; qo'lda yangilash (refresh) keshni chetlab o'tadi.
-    Promise.all([sbT2LoyihalarOl(companyId), obyektlarKeshdan(qc, companyId, refreshToken > 0)])
+    Promise.all([loyihaOqiydi ? sbT2LoyihalarOl(companyId) : Promise.resolve({ ok: true as const, qatorlar: [] as Loyiha[], error: undefined }), obyektlarKeshdan(qc, companyId, refreshToken > 0)])
       .then(([projectResult, objectResult]) => {
         if (!alive) return;
         if (!projectResult.ok || !objectResult.ok) {
@@ -363,7 +370,7 @@ export function PTOWorkspaceProvider({ children, panel }: { children: ReactNode;
       .catch(() => { if (alive) setError('PTO iyerarxiyasini yuklab bo‘lmadi.'); })
       .finally(() => { if (alive) setLoading((old) => ({ ...old, hierarchy: false })); });
     return () => { alive = false; };
-  }, [companyId, refreshToken, qc]);
+  }, [companyId, refreshToken, qc, loyihaOqiydi]);
 
   useEffect(() => {
     if (companyId == null || loading.hierarchy || loadedCompany !== companyId) return;
@@ -400,8 +407,8 @@ export function PTOWorkspaceProvider({ children, panel }: { children: ReactNode;
     const objectId = scope.objectId;
     setLoading((old) => ({ ...old, periods: true, documents: true }));
     Promise.all([
-      sbT2AktReestrOl(objectId),
-      hujjatRoyxatOl({ kompaniyaId: companyId, loyihaId: scope.projectId, obyektId: objectId, limit: 500 }),
+      f2Oqiydi ? sbT2AktReestrOl(objectId) : Promise.resolve({ ok: true, qatorlar: [] as T2AktReestr[] }),
+      hujjatOqiydi ? hujjatRoyxatOl({ kompaniyaId: companyId, loyihaId: scope.projectId, obyektId: objectId, limit: 500 }) : Promise.resolve({ documents: [] as CenterDocument[] } as DocRegistry),
     ])
       .then(([periodResult, documentResult]: [{ ok: boolean; qatorlar?: T2AktReestr[]; error?: string }, DocRegistry]) => {
         if (!alive) return;
@@ -416,7 +423,7 @@ export function PTOWorkspaceProvider({ children, panel }: { children: ReactNode;
       })
       .finally(() => { if (alive) setLoading((old) => ({ ...old, periods: false, documents: false })); });
     return () => { alive = false; };
-  }, [companyId, refreshToken, scope.objectId, scope.projectId]);
+  }, [companyId, refreshToken, scope.objectId, scope.projectId, f2Oqiydi, hujjatOqiydi]);
 
   // Only the CURRENT object's lists validate period/document/revision.
   const current = detail && detail.objectId === scope.objectId ? detail : null;

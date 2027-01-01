@@ -10,9 +10,11 @@ import { mavqeYonalishi, profillar } from './asbobProfil';
 export type Partiya = 'loyihachi' | 'texnadzor' | 'laboratoriya' | 'yetkazuvchi' | 'buyurtmachi';
 const PARTIYALAR: readonly string[] = ['loyihachi', 'texnadzor', 'laboratoriya', 'yetkazuvchi', 'buyurtmachi'];
 
+/** Bank/investor/sug'urta («moliyachi» profili) ham pudratchi emas: smeta → F-2 yo'li va modul tanlovi unga ko'rsatilmaydi. O'z «birinchi qadamlar»i
+ *  bo'lguncha buyurtmachinikini oladi — uning kabineti moliyachiga faqat ko'riladigan ko'rinishni chizadi (ZakazchikKabinet). */
 export function partiyaKodi(yonalishlar: string[]): Partiya | null {
-  const pr = profillar(yonalishlar);
-  return pr.length > 0 && pr.every((x) => PARTIYALAR.includes(x.kod)) ? (pr[0].kod as Partiya) : null;
+  const kodlar = profillar(yonalishlar).map((x) => (x.kod === 'moliyachi' ? 'buyurtmachi' : x.kod));
+  return kodlar.length > 0 && kodlar.every((k) => PARTIYALAR.includes(k)) ? (kodlar[0] as Partiya) : null;
 }
 
 const KESH = new Map<number, Partiya | null>();

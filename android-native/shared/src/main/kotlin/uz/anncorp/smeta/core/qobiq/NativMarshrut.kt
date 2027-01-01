@@ -2,8 +2,8 @@ package uz.anncorp.smeta.core.qobiq
 
 /*
  * Catalog tools whose screen already exists in the Android app (cabinets, logistics) but whose tile still carried a signed site link.
- * Only an EXACT page link is taken over; a link with a query stays on the site. «/admin/subpudrat» stays web on purpose: the tools
- * «Subchilar» and «Sub ajratish» share it and the app cannot allocate work (`sub_topshir` is not opened to devices).
+ * Only an EXACT page link is taken over; a link with a query stays on the site. «/admin/subpudrat» is not here on purpose: the tools
+ * «Subchilar» and «Sub ajratish» share it, so each opens its own screen by tool code ([AsbobKatalog.ANDROID_YOL]).
  */
 private val KABINET_EKRAN = mapOf(
     "zakazchik" to "kabinet/zakazchik",

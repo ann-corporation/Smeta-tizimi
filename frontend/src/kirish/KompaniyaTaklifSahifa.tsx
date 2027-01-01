@@ -2,7 +2,7 @@
  * /kompaniya-taklif/:kod — tashqi kompaniya taklifini qabul qilish ekrani (KOMPANIYA-ONBOARDING-20261203).
  * Odam allaqachon kirgan (mavjud sessiya). Taklif oldindan ko'rsatiladi; «Kompaniyani ochish» yangi kompaniya yaratadi (o'zi boss)
  * va shartnoma tomoni avtomatik ulanadi. INN mavjud kompaniyaga to'g'ri kelsa — faqat o'sha kompaniya boshqaruvchisi ulay oladi,
- * qolgan hollarda superadmin ko'rigi. Taklif qiluvchi kompaniyada hech qanday huquq berilmaydi.
+ * qolgan hollarda superadmin ko'rigi. Yakka texnik nazoratchi (kompaniyasi yo'q) o'z shaxsiy ish joyi bilan STIRsiz qabul qiladi. Taklif qiluvchi kompaniyada hech qanday huquq berilmaydi.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -22,6 +22,8 @@ const BOSHQARUVCHI = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director
 export function kutilayotganKompaniyaTaklifKodi(): string | null {
   try { const k = sessionStorage.getItem(KALIT); return k ? tozala(k) : null; } catch { return null; }
 }
+/** Texnik nazoratchi taklifi, unda STIR oldindan ko'rsatilmagan: shaxsiy ish joyi bilan STIRsiz qabul mumkin (server `_t2_yakka_texnadzor_mi_v1`). */
+const stirsizTaklif = (x: TaklifKoruv) => x.qabul_rol.trim().toLowerCase() === 'texnadzor' && !x.qabul_inn;
 const eslab = (kod: string) => { try { sessionStorage.setItem(KALIT, kod); } catch { /* havola qayta ochiladi */ } };
 const unut = () => { try { sessionStorage.removeItem(KALIT); } catch { /* yo'q bo'lsa ham */ } };
 
@@ -38,6 +40,8 @@ export default function KompaniyaTaklifSahifa() {
   const [inn, setInn] = useState('');
   const [telefon, setTelefon] = useState('');
   const [xabar, setXabar] = useState('');
+  /** Server shu joy uchun ham STIR so'radi (baza hali yangilanmagan) — maydon qaytariladi. */
+  const [stirSoraldi, setStirSoraldi] = useState(false);
   const uid = useRef<number | null>(null);
 
   useEffect(() => {
@@ -51,16 +55,26 @@ export default function KompaniyaTaklifSahifa() {
       if (!tirik) return;
       if (!k.ok) { setXabar(k.error); setHolat('xato'); return; }
       setTaklif(k.natija); setNom(k.natija.qabul_nom ?? ''); setInn(k.natija.qabul_inn ?? '');
-      try { const q = (await ishJoylarim()).ishJoylari.filter((j) => BOSHQARUVCHI.has(j.rol)); if (tirik) { setJoylar(q); setMavjud(q[0]?.kompaniya_id ?? null); } } catch { /* ixtiyoriy */ }
+      try {
+        const q = (await ishJoylarim()).ishJoylari.filter((j) => BOSHQARUVCHI.has(j.rol));
+        if (tirik) {
+          setJoylar(q); setMavjud(q[0]?.kompaniya_id ?? null);
+          // Faqat shaxsiy ish joyi bor nazoratchi: kompaniya ochish (STIR) emas, darrov o'zi bilan ulash.
+          if (stirsizTaklif(k.natija) && q.length > 0 && q.every((j) => j.turi === 'shaxsiy')) setRejim('mavjud');
+        }
+      } catch { /* ixtiyoriy */ }
       setHolat('tayyor');
     }).catch(() => { if (tirik) { eslab(kod); setHolat('kirish'); } });
     return () => { tirik = false; };
   }, [kod]);
 
+  const yakka = !!taklif && stirsizTaklif(taklif) && rejim === 'mavjud' && joylar.find((j) => j.kompaniya_id === mavjud)?.turi === 'shaxsiy';
+  const stirKerak = !yakka || stirSoraldi;
+
   async function bos() {
     setHolat('band');
-    const r = await taklifQabul(kod, rejim === 'mavjud' ? { rejim, mavjud_kompaniya_id: mavjud ?? undefined, inn } : { rejim, nom, inn, telefon });
-    if (!r.ok) { setXabar(r.error); setHolat('xato'); return; }
+    const r = await taklifQabul(kod, rejim === 'mavjud' ? { rejim, mavjud_kompaniya_id: mavjud ?? undefined, ...(stirKerak ? { inn } : {}) } : { rejim, nom, inn, telefon });
+    if (!r.ok) { if (r.code === 'INN_KERAK') setStirSoraldi(true); setXabar(r.error); setHolat('xato'); return; }
     unut();
     if (r.natija.holat === 'tekshiruvda') { setXabar(t('Taklif qabul qilindi. Kompaniya platforma administratori tekshiruvidan so‘ng ochiladi.')); setHolat('ko_rik'); return; }
     setXabar(t('Kompaniya ulandi')); setHolat('ok');
@@ -97,9 +111,10 @@ export default function KompaniyaTaklifSahifa() {
           </> : <label className="block text-[12.5px] text-text-dim">{t('Qaysi kompaniya')}
             <select className="mt-1 w-full rounded-lg border border-border bg-bg p-2 text-sm text-text" value={mavjud ?? ''} onChange={(e) => setMavjud(Number(e.target.value))}>
               {joylar.map((j) => <option key={j.kompaniya_id} value={j.kompaniya_id}>{j.nom}</option>)}</select></label>}
-          <label className="block text-[12.5px] text-text-dim">{t('STIR (INN)')}
-            <input className="mt-1 w-full rounded-lg border border-border bg-bg p-2 text-sm text-text" inputMode="numeric" value={inn} onChange={(e) => setInn(e.target.value.replace(/\D/g, '').slice(0, 9))} /></label>
-          <button type="button" className="tugma tugma-asosiy w-full" disabled={holat === 'band' || taklif.ozi_azo || inn.length !== 9 || (rejim === 'yangi' && nom.trim().length < 2)} onClick={() => void bos()}>
+          {yakka && !stirSoraldi && <p className="text-[12.5px] text-text-dim">{t('Shaxsiy ish joyingiz bilan ulanasiz — kompaniya va STIR kerak emas.')}</p>}
+          {stirKerak && <label className="block text-[12.5px] text-text-dim">{t('STIR (INN)')}
+            <input className="mt-1 w-full rounded-lg border border-border bg-bg p-2 text-sm text-text" inputMode="numeric" value={inn} onChange={(e) => setInn(e.target.value.replace(/\D/g, '').slice(0, 9))} /></label>}
+          <button type="button" className="tugma tugma-asosiy w-full" disabled={holat === 'band' || taklif.ozi_azo || (stirKerak && inn.length !== 9) || (rejim === 'yangi' && nom.trim().length < 2)} onClick={() => void bos()}>
             {holat === 'band' ? <Loader2 size={14} className="animate-spin" /> : null} {rejim === 'yangi' ? t('Kompaniyani ochish') : t('Ulash')}</button>
         </>}
         {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}

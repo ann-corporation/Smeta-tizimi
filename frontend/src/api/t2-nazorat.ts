@@ -14,6 +14,8 @@ export type NazoratObyektSon = {
 };
 export type NazoratUy = {
   obyektlar: NazoratObyektSon[];
+  /** Menga kelgan ko'rik chaqiruvlari (20270303183000); eski serverda kalit yo'q. */
+  chaqiruvlar?: import('./t2-korik-chaqiruv').MengaChaqiruv[];
   jami: { aosr_kutayotgan: number; f2_kutayotgan: number; pred_ochiq: number; pred_qayta_tekshiruv: number; pred_kechikkan: number; bugungi_tekshiruv: number; qoralama_tekshiruv: number };
 };
 export type TekshiruvQisqa = {
@@ -70,7 +72,7 @@ export type AosrQamrov = {
   akt_id: number; qisqartirilgan: boolean;
   xulosa: { jami_qator: number; resurs_qatori: number; qoplangan: number; qisman: number; hajm_nomalum: number; kutmoqda: number; yoq: number; nomalum: number; kerak_emas: number; ochiq_soni: number; fakt_korinadi: boolean };
   qatorlar: Array<{ akt_qator_id: number; qator_id: number; kod: string | null; nom: string | null; birlik: string | null; f2_hajm: number | null; fakt_hajm: number | null; yashirin: boolean | null;
-    holat: QamrovHolat; tasdiq_hajm: number | null; aosrlar: Array<{ aosr_id: number; asos: string; hajm: number | null }> }>;
+    holat: QamrovHolat; tasdiq_hajm: number | null; /** Hajmsiz eski aktlar bo'yicha pudratchi operatori tasdiqlagan hajm (20270303162000). */ oldingi_tasdiq_hajm?: number; aosrlar: Array<{ aosr_id: number; asos: string; hajm: number | null }> }>;
 };
 export type AosrRemark = {
   id: number; turi: string; sarlavha: string; matn: string | null; muhimlik: Muhimlik; muddat: string | null; holat: 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor'; raund: number;
@@ -116,6 +118,9 @@ export type QabulQator = import('./t2-tomon').HajmQator & {
   lab: Array<{ protokol_id: number; raqam: string; sana: string | null; natija: string; document_id: number | null }>;
   foto: number[];
   chizma: Array<{ taqdim_id: number; marka: string; varaq: string; revizya: number }>;
+  /** 20270303182100 dan: yuborilgan AOSR ga tegishli sxema va sertifikatlar; eski serverda maydon yo'q. `document_id` — faqat fayl o'zi yuborilgan bo'lsa. */
+  sxema?: Array<{ id: number; nom: string; raqam: string | null; varaq: string | null; sana: string; olchov_soni: number; chetda_soni: number; fayl_bor: boolean; document_id: number | null }>;
+  sertifikat?: Array<{ id: number; material: string; turi: 'sertifikat' | 'pasport' | 'deklaratsiya' | null; raqam: string | null; sana: string | null; bergan: string | null; amal_gacha: string | null; natija: 'qabul' | 'izohli'; fayl_bor: boolean; document_id: number | null }>;
 };
 export type QabulMurojaat = { id: number; turi: string; sarlavha: string; muhimlik: Muhimlik; muddat: string | null; holat: string; joy: string | null; qator_id: number | null; meniki: boolean; raqam: string | null };
 export type QabulJavob = { ruxsat: { smeta: boolean; f2: boolean; fakt: boolean; lab: boolean }; akt_soni: number; xulosa: { jami: number }; qatorlar: QabulQator[]; murojaatlar: QabulMurojaat[] };

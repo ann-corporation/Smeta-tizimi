@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, QrCode, Building2, History, Layers, FileSpreadsheet, Plus, Warehouse } from 'lucide-react';
+import { Box, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, QrCode, Building2, History, Layers, FileSpreadsheet, Plus, Warehouse, Wrench } from 'lucide-react';
 import { useKompaniya } from './KompaniyaTanlov';
 import { FmtN } from '../lib/format';
 import { toast } from '../umumiy/ui/Toast';
@@ -20,8 +20,10 @@ import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
 import { OmborHisobotPaneli } from '../components/ombor/OmborHisobot';
 import { ObyektKochirish } from '../components/ombor/ObyektKochirish';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
+import { OmborAsbob } from '../components/ombor/OmborAsbob';
 import { OmborOxirgiHarakat } from '../components/ombor/OmborOxirgiHarakat';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
+import { asbobYozadi } from '../lib/ombor-asbob/model';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
@@ -44,7 +46,7 @@ function vaqtKorinishi(v: string | null | undefined): string {
  * Jamlangan ombor: har material bo'yicha jami qoldiq va uning obyektlar orasida taqsimoti (chiziq).
  * Obyekt qoldiqlari: manfiy qoldiq (kirim kiritilmagan chiqim) qizil bilan aniq belgilanadi.
  */
-type Tab = 'omborchi' | 'ombor-kirim' | 'ombor-qoldiq' | 'qoldiq' | 'kirim' | 'm29' | 'konsolidatsiya';
+type Tab = 'omborchi' | 'ombor-kirim' | 'ombor-qoldiq' | 'qoldiq' | 'kirim' | 'm29' | 'konsolidatsiya' | 'asbob';
 const OBYEKT_RANGLARI = ['var(--kat-chel)', 'var(--kat-mat)', 'var(--kat-mash)', 'var(--kat-ob)', 'var(--accent)', 'var(--info)'];
 
 export default function TestSklad() {
@@ -217,6 +219,7 @@ export default function TestSklad() {
           { id: 'konsolidatsiya', nom: t('Jamlangan ombor'), ikon: <Layers /> },
           { id: 'qoldiq', nom: t('Obyekt qoldiqlari'), ikon: <Box />, soni: skladQoldiq.length },
           { id: 'kirim', nom: t('Harakatlar tarixi'), ikon: <History /> },
+          { id: 'asbob', nom: t('Asboblar'), ikon: <Wrench /> },
           { id: 'm29', nom: t('M-29 hisobot'), ikon: <ClipboardCheck /> },
         ]} />
 
@@ -255,6 +258,11 @@ export default function TestSklad() {
             {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-qoldiq' && <OmborQoldiqJadval kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yangilash={kirimYangilash} />}
           </div>
         )}
+
+        {activeTab === 'asbob' && !ruxsat.korish && <p className="m-0 text-[12px] text-warn">{t('Omborni ko‘rish uchun «Hujjatlarni ko‘rish» huquqi kerak.')}</p>}
+        {activeTab === 'asbob' && ruxsat.korish && !tanlanganSklad && <p className="m-0 text-[13px] text-text-mute">{skladlarYuklandi ? t('Yuqoridan omborni tanlang.') : t('Yuklanmoqda...')}</p>}
+        {activeTab === 'asbob' && ruxsat.korish && tanlanganSklad && <OmborAsbob key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} kompaniyaNomi={joriy?.nom} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi}
+          skladlar={markaziySkladlar.map((s) => ({ id: s.id, nom: s.nomi }))} obyektlar={obyektlar} yozishMumkin={asbobYozadi(joriy?.permissions)} />}
 
         {activeTab === 'konsolidatsiya' && (
           <div className="flex flex-col gap-3">

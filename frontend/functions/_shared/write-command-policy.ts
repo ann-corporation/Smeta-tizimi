@@ -100,6 +100,12 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   shartnoma_narx_shart_saqla_v1: 'financial.write',
   /* WP-17 (20270212012100): shartnoma kartasi — RPC ham aynan shu capability ni tekshiradi. */
   shartnoma_karta_saqla_v1: 'financial.write',
+  /* Ushlanma/avans/kafolat parametrlari (20270208001300) va yakuniy qabul sanasi (20270303163000). */
+  shartnoma_tolov_param_v1: 'financial.write',
+  shartnoma_tolov_qabul_yoz_v1: 'financial.write',
+  /* Pretenziyalar (20270303164200): yuridik qayd — document.write, USTIGA shartnomani yuritish huquqi yoki yurist (lib/pretenziya/ruxsat, sb-yoz.ts); summa — faqat financial.write. RPC ham shuni tekshiradi. */
+  shartnoma_pretenziya_saqla_v1: 'document.write', shartnoma_pretenziya_holat_v1: 'document.write', shartnoma_pretenziya_dalil_v1: 'document.write',
+  shartnoma_pretenziya_summa_v1: 'financial.write',
   /* Uy sotish (20261124000000): RPC ham aynan shu capability ni tekshiradi. */
   sotuv_loyiha_saqla_v1: 'sales.price', sotuv_ochiq_sozla_v1: 'sales.price', sotuv_narx_ozgartir_v1: 'sales.price', sotuv_birlik_holat_v1: 'sales.price',
   sotuv_birlik_saqla_v1: 'sales.write', sotuv_bitim_saqla_v1: 'sales.write', sotuv_bron_v1: 'sales.write', sotuv_bron_bekor_v1: 'sales.write',
@@ -247,6 +253,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   aosr_ijro_sxema_yoz_v1: 'document.write',
   aosr_ijro_geodez_yoz_v1: 'document.write',
   aosr_ijro_bekor_v1: 'document.write',
+  aosr_ijro_ppr_yoz_v1: 'document.write',
+  aosr_ijro_nuqta_yoz_v1: 'document.write',
   kompaniya_logo_saqla: 'company.profile.update',
   nakrutka_podval_saqla: 'narx.write',
   nakrutka_podval_ochir: 'narx.write',
@@ -306,6 +314,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   transport_reys_yop_v1: 'logistics.dispatch',
   transport_reys_bekor_v1: 'logistics.dispatch',
   transport_xarajat_otkaz_v1: 'financial.write',
+  tr_tamir_yoz_v1: 'machinery.write',
   /* YUK BIRJASI v1: e'lon/bekor/baho/nizo — procurement.write; taklifga javob (qabul/qarshi) va yetkazishni tasdiqlash — procurement.approve (RPC ham shuni tekshiradi). */
   yb_yuk_saqla_v1: 'procurement.write', yb_yuk_elon_v1: 'procurement.write', yb_yuk_bekor_v1: 'procurement.write', yb_yuk_baho_v1: 'procurement.write', yb_yuk_nizo_v1: 'procurement.write',
   yb_yuk_javob_v1: 'procurement.approve', yb_yuk_tasdiq_v1: 'procurement.approve',
@@ -352,6 +361,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   mindmap_masul: 'company.member.manage',
 };
 
+/** Reyestrdagi aniq ruxsat (dinamik amallar bundan mustasno). dataPermission yozishda avval shuni oladi: sb-yoz ichki tekshiruvi va middleware bitta manbada. */
+export function reyestrRuxsati(amal: string): string | undefined {
+  return !DINAMIK_BUYRUQLAR.has(amal) && Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : undefined;
+}
 export function writeCommandPermission(amal: string, body: Record<string, unknown> = {}): string {
   if (DINAMIK_BUYRUQLAR.has(amal)) return dataPermission(amal, true, body);
   return Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : RUXSATSIZ_BUYRUQ;

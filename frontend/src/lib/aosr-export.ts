@@ -320,7 +320,7 @@ function aosrVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string, logoId: 
 }
 
 /* ── Ilova varaqlari ─────────────────────────────────────────────── */
-const sonMatni = (v: number | null | undefined): string => (v == null ? '' : v.toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
+const sonMatni = (v: number | null | undefined): string => (v == null ? '' : v.toLocaleString('ru-RU', { maximumFractionDigits: 6 }));
 
 /** Ilova varag'i uchun umumiy asos: A4, Times New Roman, ustun kengliklari. */
 function ilovaVaraq(wb: ExcelJS.Workbook, nom: string, eni: number[], orientatsiya: 'portrait' | 'landscape') {
@@ -400,7 +400,8 @@ function labVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string): void {
   };
   const jadvalQator = (...v: string[]) => {
     v.forEach((x, i) => { const c = ws.getCell(r, i + 1); c.value = x; c.font = { name: SHRIFT, size: 10 }; c.alignment = { wrapText: true, vertical: 'middle', horizontal: i === 1 ? 'left' : 'center' }; c.border = RAMKA; });
-    ws.getRow(r).height = Math.max(22, Math.ceil((v[1] ?? '').length / 40) * 15 + 6); r++;
+    const satr = Math.max(...v.map((x, i) => (x ?? '').split('\n').reduce((s, b) => s + Math.max(1, Math.ceil(b.length / (i === 1 ? 40 : 20))), 0)));
+    ws.getRow(r).height = Math.max(22, satr * 15 + 6); r++;
   };
   qator(`ПРИЛОЖЕНИЕ к АОСР № ${toza(k.raqam) || '____'}`, { qalin: true, olcham: 12, markaz: true, balandlik: 24 });
   qator('Лабораторные испытания и документы о качестве', { qalin: true, olcham: 11, markaz: true, balandlik: 22 });
@@ -420,14 +421,15 @@ function labVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string): void {
     qator('2. Арматура — сертификат / паспорт, испытания', { qalin: true });
     jadvalBosh('№', 'Показатель', 'Значение', 'Сертификат № / дата', 'Протокол № (при необходимости)');
     const d = lab.armatura.diametrlar.length ? lab.armatura.diametrlar.map((x) => `Ø${x}`).join(', ') : '';
-    jadvalQator(String(++n), 'Диаметры', d, '', '');
+    const armHujjat = (lab.hujjatlar ?? []).filter((h) => h.raqam && /арматур/i.test(h.material)).map((h) => [h.raqam, h.sana].filter(Boolean).join(' / ').replace(/\n/g, ', ')).join('\n');
+    jadvalQator(String(++n), 'Диаметры', d, armHujjat, '');
     jadvalQator(String(++n), 'Класс арматуры', lab.armatura.klasslar.join(', '), '', '');
     r++;
   }
   if (lab?.materiallar?.length) {
     qator('3. Материалы и изделия — сертификаты / паспорта', { qalin: true });
-    jadvalBosh('№', 'Наименование материала', 'Сертификат / паспорт №', 'Дата', 'Изготовитель');
-    lab.materiallar.forEach((m, i) => jadvalQator(String(i + 1), m, '', '', ''));
+    jadvalBosh('№', 'Наименование материала', 'Сертификат / паспорт №', 'Дата', 'Кем выдан');
+    lab.materiallar.forEach((m, i) => { const h = lab.hujjatlar?.[i]; jadvalQator(String(i + 1), h?.material ?? m, h?.raqam ?? '', h?.sana ?? '', h?.bergan ?? ''); });
     r++;
   }
   if (lab?.talablar?.length && !lab.beton) {

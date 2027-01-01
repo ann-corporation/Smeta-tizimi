@@ -112,6 +112,7 @@ fun HomeScreen(
     var bitimKab by rememberSaveable { mutableStateOf<String?>(null) }
     var obunaOpen by rememberSaveable { mutableStateOf(false) }
     var kutOpen by rememberSaveable { mutableStateOf(false) }
+    var menNativ by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var cabinetSheet by rememberSaveable { mutableStateOf(false) }
     var searchSheet by rememberSaveable { mutableStateOf(false) }
@@ -186,7 +187,7 @@ fun HomeScreen(
     val korinish = rememberQobiqKorinish()
     val tor5 = if (state.session?.rol == "superadmin") null else uz.anncorp.smeta.core.qobiq.rolUyi(state.selected?.rol)
     val holat = QobiqHolat(tab, bitimOpen, obunaOpen, kutOpen)
-    fun qoy(h: QobiqHolat) { tab = h.tab; bitimOpen = h.bitim; obunaOpen = h.obuna; kutOpen = h.kut }
+    fun qoy(h: QobiqHolat) { tab = h.tab; bitimOpen = h.bitim; obunaOpen = h.obuna; kutOpen = h.kut; menNativ = null }
 
     fun ochModul(m: ModuleDef) {
         when (val t = m.target ?: return) {
@@ -223,6 +224,7 @@ fun HomeScreen(
             is QobiqNishon.Sozlama -> when {
                 n.qatlam == "kompaniya" -> onKompaniya()
                 n.kod == null -> qoy(qobiqBolimga(TAB_MEN))
+                n.kod!! in MEN_NATIV_ANDROID -> { qoy(qobiqBolimga(TAB_MEN)); menNativ = n.kod }
                 else -> when (val a = QobiqNav.menAmal(n.kod!!)) {
                     QobiqNav.MenAmal.Sozlamalar -> onSettings()
                     QobiqNav.MenAmal.Bildirishnoma -> onNotifications()
@@ -231,7 +233,7 @@ fun HomeScreen(
                 }
             }
             QobiqNishon.Ai -> onJarvis()
-            is QobiqNishon.Veb -> if (n.biletYol.startsWith("dala/")) onRoute(n.biletYol) else uz.anncorp.smeta.core.qobiq.nativMarshrut(n.biletYol)?.let(onRoute) ?: vebOch(n.biletYol, SiteI18n.t(n.nom, til))
+            is QobiqNishon.Veb -> if (!n.biletYol.startsWith("/")) onRoute(n.biletYol) else uz.anncorp.smeta.core.qobiq.nativMarshrut(n.biletYol)?.let(onRoute) ?: vebOch(n.biletYol, SiteI18n.t(n.nom, til))
             QobiqNishon.Yoq -> Unit
         }
     }
@@ -267,6 +269,7 @@ fun HomeScreen(
                 obunaOpen -> ObunaScreen(hiltViewModel(), QobiqBalans.shaxsiy(state.workplaces)?.companyId, QobiqBalans.tashkilot(state.selected)?.companyId, state.selected?.companyId) { obunaOpen = false }
                 bitimOpen -> uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }, onKabinet = onKabinet)
                 kutOpen -> QobiqKutilmoqdaOyna(onOrqaga = { kutOpen = false }, yol = { QobiqNav.hal(it, korinish.korinadi) }, onOch = ::och)
+                menNativ != null -> MenNativSahifa(menNativ!!, state.selected, onObuna = { obunaOpen = true }, onOrqaga = { menNativ = null })
                 tab == TAB_ASBOB -> QobiqAsboblarA(korinish, onOch = ::och, onModul = ::ochModul) { a ->
                     QobiqXotira.oxirgiYoz(ctx, state.selected?.companyId, uz.anncorp.smeta.core.qobiq.QobiqBoshTarkib.Oxirgi(uz.anncorp.smeta.core.qobiq.QobiqBoshTarkib.ASBOB, a.id, ctx.asbobNomi(a)))
                 }
@@ -280,7 +283,7 @@ fun HomeScreen(
                 )
                 tab == TAB_OMBOR -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(stringResource(R.string.mod_warehouse), { qoy(qobiqBolimga(TAB_ASBOB)) }, orqagaMatn = orqagaMatn)
-                    Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
+                    Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29, onKochirish = { onRoute("asbob/kochirish") }) }
                 }
                 tab == TAB_OBYEKTLAR -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(SiteI18n.t("Barcha obyektlar", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)

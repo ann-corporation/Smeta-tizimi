@@ -1,0 +1,238 @@
+{
+  "fayli sizga yuborilmagan": {
+    "ru": "файл вам не отправлен",
+    "en": "the file was not sent to you"
+  },
+  "dopuskdan chetda: {n}": {
+    "ru": "вне допуска: {n}",
+    "en": "out of tolerance: {n}"
+  },
+  "sifat hujjati raqami yo‘q": {
+    "ru": "нет номера документа о качестве",
+    "en": "no quality document number"
+  },
+  "izoh bilan qabul qilingan": {
+    "ru": "принято с замечанием",
+    "en": "accepted with a remark"
+  },
+  "Material sifat hujjati yo‘q": {
+    "ru": "Нет документа о качестве материала",
+    "en": "No material quality document"
+  },
+  "material sifat hujjati yo‘q": {
+    "ru": "нет документа о качестве материала",
+    "en": "no material quality document"
+  },
+  "Akt hajmi yetarli: {a} {b}": {
+    "ru": "Объём акта достаточен: {a} {b}",
+    "en": "Act volume is sufficient: {a} {b}"
+  },
+  "Fakt o‘sgan: {x} {b} ga akt yo‘q (akt {a}, fakt {f})": {
+    "ru": "Факт вырос: на {x} {b} акта нет (акт {a}, факт {f})",
+    "en": "Actual volume grew: no act for {x} {b} (act {a}, actual {f})"
+  },
+  "Fakt akt hajmidan {x} {b} kam (akt {a}, fakt {f})": {
+    "ru": "Факт меньше объёма акта на {x} {b} (акт {a}, факт {f})",
+    "en": "Actual volume is {x} {b} below the act (act {a}, actual {f})"
+  },
+  "Akt hajmi noma’lum: {n} ta aktda hajm yozilmagan": {
+    "ru": "Объём акта неизвестен: не указан в {n} акт.",
+    "en": "Act volume unknown: not recorded in {n} acts"
+  },
+  "Qolgan hajmga akt qoralamasi tayyor: № {r}": {
+    "ru": "Черновик акта на остаток готов: № {r}",
+    "en": "Draft act for the remaining volume is ready: No. {r}"
+  },
+  "Akt hajmini kiriting": {
+    "ru": "Введите объём акта",
+    "en": "Enter the act volume"
+  },
+  "Akt hajmi yozildi": {
+    "ru": "Объём акта сохранён",
+    "en": "Act volume saved"
+  },
+  "Akt o‘zi o‘zgartirilmaydi. Tekshiring: {x}": {
+    "ru": "Сам акт не изменяется. Проверьте: {x}",
+    "en": "The act itself is not changed. Check: {x}"
+  },
+  "Qolgan hajmga akt qoralamasi": {
+    "ru": "Черновик акта на остаток",
+    "en": "Draft act for the remaining volume"
+  },
+  "Akt {r} dagi hajm": {
+    "ru": "Объём в акте {r}",
+    "en": "Volume in act {r}"
+  },
+  "Akt {r}: hajm yozilmagan": {
+    "ru": "Акт {r}: объём не указан",
+    "en": "Act {r}: volume not recorded"
+  },
+  "Akt {r} imzolangan — hajm bu yerdan yozilmaydi, qog‘ozdagi hajmni solishtiring": {
+    "ru": "Акт {r} подписан — объём здесь не вносится, сверьте с бумажным актом",
+    "en": "Act {r} is signed — the volume cannot be entered here, compare with the paper act"
+  },
+  "Keyingi qadam: yashirin ish akti": {
+    "ru": "Следующий шаг: акт на скрытые работы",
+    "en": "Next step: hidden works act"
+  },
+  "{x} {b} ga akt yo‘q": {
+    "ru": "на {x} {b} нет акта",
+    "en": "no act for {x} {b}"
+  },
+  "AOSR tayyorlash": {
+    "ru": "Подготовить АОСР",
+    "en": "Prepare the act"
+  },
+  "Qolgan hajmga akt": {
+    "ru": "Акт на остаток",
+    "en": "Act for the remainder"
+  },
+  "Yana {n} ta yashirin ish": {
+    "ru": "Ещё скрытых работ: {n}",
+    "en": "{n} more hidden works"
+  },
+  "Yana {n} ta ishda akt bor, lekin akt hajmi noma’lum — qoplangan deb sanalmadi": {
+    "ru": "Ещё у {n} работ акт есть, но его объём неизвестен — не считаются закрытыми",
+    "en": "{n} more works have an act of unknown volume — not counted as covered"
+  },
+  "Material sifat hujjati ishga bog‘lanmagan: {n} ta ish": {
+    "ru": "Документ о качестве материала не привязан к работе: {n}",
+    "en": "Material quality document not linked to the work: {n} works"
+  },
+  "Ish ulandi, lekin akt hajmi yozilmadi: {x}": {
+    "ru": "Работа привязана, но объём акта не записан: {x}",
+    "en": "The work is linked, but the act volume was not saved: {x}"
+  },
+  "Fakt akt hajmidan ko‘p": {
+    "ru": "Факт больше объёма акта",
+    "en": "Actual exceeds the act volume"
+  },
+  "Fakt akt hajmidan kam": {
+    "ru": "Факт меньше объёма акта",
+    "en": "Actual is below the act volume"
+  },
+  "fakt akt hajmidan ko‘p": {
+    "ru": "факт больше объёма акта",
+    "en": "actual exceeds the act volume"
+  },
+  "fakt akt hajmidan kam": {
+    "ru": "факт меньше объёма акта",
+    "en": "actual is below the act volume"
+  },
+  "Akt hajmi noma’lum": {
+    "ru": "Объём акта неизвестен",
+    "en": "Act volume unknown"
+  },
+  "akt hajmi noma’lum": {
+    "ru": "объём акта неизвестен",
+    "en": "act volume unknown"
+  },
+  "Material hujjati ishga bog‘lanmagan": {
+    "ru": "Документ материала не привязан к работе",
+    "en": "Material document not linked to the work"
+  },
+  "Akt hajmlari o‘qilmadi — faktga mosligi noma’lum.": {
+    "ru": "Объёмы актов не прочитаны — соответствие факту неизвестно.",
+    "en": "Act volumes could not be read — match with actual is unknown."
+  },
+  "Oraliq qabul akti: {n} ta, imzoli {i}": {
+    "ru": "Акты промежуточной приёмки: {n}, подписано {i}",
+    "en": "Interim acceptance acts: {n}, signed {i}"
+  },
+  "Akt bor, akt hajmi noma’lum: {n} ta ish": {
+    "ru": "Акт есть, объём акта неизвестен: {n} раб.",
+    "en": "Act exists, act volume unknown: {n} works"
+  },
+  "{n} ta ishda akt hajmi noma’lum": {
+    "ru": "объём акта неизвестен: {n} раб.",
+    "en": "act volume unknown for {n} works"
+  },
+  "Yashirin ishlar akti bor, hajmi tekshirilmagan": {
+    "ru": "Акты на скрытые работы есть, объём не проверен",
+    "en": "Hidden works acts exist, volume not checked"
+  },
+  "Fakt tuzatilgan yoki qaytarilgan: akt hajmi endi faktdan katta. Akt o‘zi o‘zgarmaydi — tekshirib, kerak bo‘lsa bekor qiling yoki qayta tuzing.": {
+    "ru": "Факт исправлен или сторнирован: объём акта теперь больше факта. Сам акт не меняется — проверьте и при необходимости отмените или составьте заново.",
+    "en": "The actual volume was corrected or reversed: the act volume now exceeds it. The act itself does not change — check it and cancel or redo it if needed."
+  },
+  "fakt akt hajmidan kam: {n} ish": {
+    "ru": "факт меньше объёма акта: {n} раб.",
+    "en": "actual below the act volume: {n} works"
+  },
+  "Fakt aktdan keyin o‘sgan: qolgan hajmga alohida akt kerak": {
+    "ru": "Факт вырос после акта: на остаток нужен отдельный акт",
+    "en": "Actual volume grew after the act: the remainder needs its own act"
+  },
+  "fakt akt hajmidan ko‘p: {n} ish": {
+    "ru": "факт больше объёма акта: {n} раб.",
+    "en": "actual exceeds the act volume: {n} works"
+  },
+  "Aktga ish ulangan, lekin akt hajmi yozilmagan — faktga mosligi tekshirilmaydi": {
+    "ru": "Работа привязана к акту, но объём акта не указан — соответствие факту не проверяется",
+    "en": "The work is linked, but the act volume is not recorded — it cannot be compared with the actual"
+  },
+  "akt hajmi noma’lum: {n} ish": {
+    "ru": "объём акта неизвестен: {n} раб.",
+    "en": "act volume unknown: {n} works"
+  },
+  "Mas’ul konstruksiyani oraliq qabul qilish dalolatnomasi (акт промежуточной приёмки ответственных конструкций)": {
+    "ru": "Акт промежуточной приёмки ответственных конструкций",
+    "en": "Interim acceptance act for critical structures"
+  },
+  "Bu hajmga akt yoki qoralama allaqachon bor": {
+    "ru": "На этот объём акт или черновик уже есть",
+    "en": "An act or draft for this volume already exists"
+  },
+  "Bu ishda fakt hajmi yo‘q": {
+    "ru": "По этой работе нет фактического объёма",
+    "en": "This work has no actual volume"
+  },
+  "Avval oldingi akt hajmini yozing": {
+    "ru": "Сначала укажите объём предыдущего акта",
+    "en": "Enter the volume of the previous act first"
+  },
+  "Qoralama yozilmadi": {
+    "ru": "Черновик не сохранён",
+    "en": "The draft was not saved"
+  },
+  "АОСР qoralamalari yaratilmadi": {
+    "ru": "Черновики АОСР не созданы",
+    "en": "Hidden works act drafts were not created"
+  },
+  "Bu bog‘da natural hajm yozilgan — hajmni AOSR sahifasida tuzating": {
+    "ru": "В этой связи записан натуральный объём — исправьте его на странице АОСР",
+    "en": "This link has a natural-unit volume — correct it on the hidden works acts page"
+  },
+  "Hajm yozilmadi": {
+    "ru": "Объём не записан",
+    "en": "The volume was not saved"
+  },
+  "Bog‘lanmadi": {
+    "ru": "Не привязано",
+    "en": "Not linked"
+  },
+  "hajm yozilmadi": {
+    "ru": "объём не записан",
+    "en": "volume not saved"
+  },
+  "Fakt aktdan keyin o‘sgan — qolgan hajmga akt kerak": {
+    "ru": "Факт вырос после акта — нужен акт на остаток",
+    "en": "Actual volume grew after the act — the remainder needs an act"
+  },
+  "Fakt akt hajmidan kam — aktni tekshiring": {
+    "ru": "Факт меньше объёма акта — проверьте акт",
+    "en": "Actual is below the act volume — check the act"
+  },
+  "imzo yo‘q": {
+    "ru": "нет подписи",
+    "en": "no signature"
+  },
+  "ijro sxemasi yo‘q": {
+    "ru": "нет исполнительной схемы",
+    "en": "no as-built scheme"
+  },
+  "laboratoriya protokoli yo‘q": {
+    "ru": "нет протокола испытаний",
+    "en": "no laboratory protocol"
+  }
+}

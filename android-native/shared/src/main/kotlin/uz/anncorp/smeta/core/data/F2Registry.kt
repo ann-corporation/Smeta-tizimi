@@ -27,17 +27,22 @@ data class RegistryAct(
 
 fun registryRequest(companyId: Long): JsonObject = buildJsonObject { put("soro", "akt_reestr_kompaniya_v1"); put("kompaniya_id", companyId); put("tur", "f2") }
 
-/** `{ok:true, natija:{ok:true, qatorlar:[...]}}` -> acts of every object. Null for any other shape. */
+/** The registry read for both apps: the acts plus the sample objects' ids ([namunaBilan]). */
+suspend fun fetchRegistry(api: BffApi, companyId: Long): ApiResult = namunaBilan(api, companyId) { api.bff("/api/sb", "POST", registryRequest(companyId)) }
+
+/** `{ok:true, natija:{ok:true, qatorlar:[...]}}` -> acts of every object, the sample object's acts left out like in the site's registry. Null for any other shape. */
 fun parseRegistry(body: JsonElement?): List<RegistryAct>? {
     val root = body.obj() ?: return null
     if ((root["ok"] as? JsonPrimitive)?.booleanOrNull != true) return null
     val natija = root["natija"].obj() ?: return null
     if ((natija["ok"] as? JsonPrimitive)?.booleanOrNull != true) return null
     val list: JsonArray = natija["qatorlar"].arr() ?: return null
+    val namuna = javobdagiNamuna(root)
     return list.mapNotNull { e ->
         val o = e.obj() ?: return@mapNotNull null
         val id = o["id"].num()?.toLong() ?: return@mapNotNull null
         val oid = o["obyekt_id"].num()?.toLong() ?: return@mapNotNull null
+        if (oid in namuna) return@mapNotNull null
         RegistryAct(
             id, oid, o["obyekt"].str()?.takeIf { it.isNotBlank() }, o["raqam"].str(), o["oy"].str(), o["lifecycle_status"].str(),
             o["qator_soni"].num()?.toInt(), o["narxsiz_qator"].num()?.toInt(), o["manfiy_qator"].num()?.toInt(),

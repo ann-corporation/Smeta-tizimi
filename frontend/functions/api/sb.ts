@@ -21,6 +21,7 @@
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
 import { narxNiqob, oynaJadval } from '../_shared/oyna-narx';
 import { cachedAuthority, hajmOqishi, hajmUstunlari, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
+import { PRETENZIYA_OQISH, pretenziyaOqiydimi, pretenziyaSoromi } from '../_shared/pretenziya-yuk';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizUpstream } from '../_shared/xato';
@@ -32,6 +33,8 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { jsonPulsiz, NARXLI_SOROLAR, narxsizReja, pulKorinadi } from '../_shared/narxsiz-korinish';
+import { texnikaTamirOlYuki } from '../_shared/texnika-tamir';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -181,8 +184,12 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
+      /* Pretenziya: middleware dagi umumiy document.read ustiga document.write yoki financial.read (usta, ombor, mexanik matnni ko'rmaydi). */
+      const permission=pretenziyaSoromi(so.soro)?PRETENZIYA_OQISH:so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
+      /* Yana tor: document.write laborant va ekspertda ham bor, shuning uchun faqat pretenziya yozadigan odam yoki financial.read. */
+      if (pretenziyaSoromi(so.soro)) sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>pretenziyaOqiydimi(sess!.permissionsByCompany![a.kompaniya_id],a.rol))};
+      if (pretenziyaSoromi(so.soro) && !sess.kompaniyalar?.some(a=>a.kompaniya_id===Number(so.kompaniya_id))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Pretenziyalarni ko‘rishga ruxsat yo‘q.' }, { status: 403 });
     }
 
     /* ══════════ O'QISH-RPC (AI konteksti) ══════════════════════════════
@@ -257,6 +264,8 @@ export const onRequestPost: PagesFunction<{
         /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati jurnali va ijro sxemalari / geodezik hujjatlar (obyekt bo'yicha). stable; a'zolik + document.read RPC ichida. */
         sklad_kirish_nazorat_royxat_v1: 'obyekt_kompaniya_actor',
         aosr_ijro_royxat_v1: 'obyekt_kompaniya_actor',
+        /* PPR reestri va sifat rejasi (20270303164000) - stable; a'zolik + document.read + obyekt doirasi bazada. */
+        aosr_ijro_reja_royxat_v1: 'obyekt_kompaniya_actor',
         /* Ijro reestri: aktlarga biriktirilgan fayllar (20270221153000) - stable; a'zolik + document.read bazada. */
         aosr_fayl_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
@@ -335,6 +344,15 @@ export const onRequestPost: PagesFunction<{
         shartnoma_narx_shart_royxat_v1: 'kompaniya_actor',
         /* WP-17: shartnoma kartasi (to'liq qiymat/limit/ekspertiza, sana manbasi). stable; a'zolik + financial.read RPC ichida. */
         shartnoma_karta_royxat_v1: 'kompaniya_actor',
+        /* To'lov zanjiri (20270208000500): bitta shartnomaning aktlari, ushlanma va avans zachoti (server hisobi); yakuniy qabul sanasi va kafolat
+           (20270303163000). Yozmaydi; a'zolik + financial.read RPC ichida; shartnoma_id MAJBURIY (butun kompaniya bo'yicha og'ir so'ralmaydi). */
+        tolov_zanjir_v1: 'kompaniya_actor',
+        shartnoma_tolov_qabul_holat_v1: 'kompaniya_actor',
+        /* Pretenziyalar (20270303164200): ro'yxat (shartnoma yoki kompaniya bo'yicha ochiqlar), bitta qayd, shakl manbalari. stable; a'zolik + (pretenziya yozadigan odam yoki financial.read),
+           pul kalitlari financial.read bo'lmasa qaytmaydi - hammasi RPC ichida. */
+        shartnoma_pretenziya_royxat_v1: 'kompaniya_actor',
+        shartnoma_pretenziya_ol_v1: 'kompaniya_actor',
+        shartnoma_pretenziya_manba_v1: 'kompaniya_actor',
         shartnoma_oylik_paket_tekshir_v1: 'obyekt_actor',
         /* Egasi 2026-10-23: shartnoma svodi (nakopitelniy F2 nazorati) va akt-sverka — DS, F2 reestri, sotuv, to'lov. `stable`, a'zolik + f2.read ichida. */
         shartnoma_svod_v1: 'kompaniya_actor',
@@ -360,6 +378,8 @@ export const onRequestPost: PagesFunction<{
         rahbar_pult_pnl_v1: 'obyekt_kompaniya_actor',
         /* Material izi 1-bosqich (20270212009100): obyekt chiqimlari -> smeta qatori/ishi. stable; a'zolik + fakt.read RPC ichida, actor sessiyadan. */
         m29_chiqim_izi_v1: 'obyekt_kompaniya_actor',
+        /* M-29 qo'shimcha manbalari (20270303160000): og'ish sabablari, obyektlararo ko'chirish, tasdiqlangan nomlar, davrlar holati. STABLE; hisob yo'q. */
+        m29_manba_v1: 'obyekt_kompaniya_actor',
         /* Material izi 2-bosqich (20270212009200): obyekt MJSh holati, partiya izi (ixtiyoriy nomi), shaxsiy navbat. STABLE. */
         sklad_mjsh_holat_v1: 'obyekt_kompaniya_actor',
         sklad_partiya_izi_v1: 'obyekt_kompaniya_actor',
@@ -397,6 +417,8 @@ export const onRequestPost: PagesFunction<{
         sklad_markaziy_qoldiq_v1: 'kompaniya_actor',
         /* TRANSPORT v1 (20261123000000): park, reyslar, tannarx, KPI. `stable`; a'zolik + logistics.read/machinery.read RPC ichida. */
         transport_ol_v1: 'kompaniya_actor',
+        /* TEXNIKA TO VA TA'MIR (20270303164100): park, muddat, ta'mir jurnali. `stable`; a'zolik + machinery.read/logistics.read RPC ichida; pul yo'q. */
+        tr_tamir_ol_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
@@ -614,10 +636,20 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if (so.soro === 'shartnoma_hujjat_royxat_v1' || so.soro === 'shartnoma_narx_shart_royxat_v1' || so.soro === 'shartnoma_karta_royxat_v1') {
+      if (so.soro === 'shartnoma_hujjat_royxat_v1' || so.soro === 'shartnoma_narx_shart_royxat_v1' || so.soro === 'shartnoma_karta_royxat_v1'
+          || so.soro === 'tolov_zanjir_v1' || so.soro === 'shartnoma_tolov_qabul_holat_v1') {
         const sid = Number(so.shartnoma_id);
         if (!Number.isSafeInteger(sid) || sid <= 0) return Response.json({ ok: false, error: "shartnoma_id majburiy" });
         q.set('p_shartnoma_id', String(sid));
+      }
+      if (so.soro === 'shartnoma_pretenziya_royxat_v1' || so.soro === 'shartnoma_pretenziya_ol_v1' || so.soro === 'shartnoma_pretenziya_manba_v1') {
+        const b = so as unknown as Record<string, unknown>; const kerak = so.soro === 'shartnoma_pretenziya_ol_v1' ? ['id'] : so.soro === 'shartnoma_pretenziya_manba_v1' ? ['shartnoma_id', 'obyekt_id'] : ['shartnoma_id'];
+        for (const k of kerak) {
+          if (b[k] == null || b[k] === '') { if (k === 'id') return Response.json({ ok: false, error: 'id majburiy' }); continue; }
+          const n = Number(b[k]);
+          if (!Number.isSafeInteger(n) || n <= 0) return Response.json({ ok: false, error: `${k} noto'g'ri` });
+          q.set('p_' + k, String(n));
+        }
       }
       if (so.soro === 'hr_oy_v1' || so.soro === 'hr_kpi_v1' || so.soro === 'hr_oylik_buxgalteriya_v1') {
         const oy = (so as { oy?: unknown }).oy;
@@ -931,6 +963,12 @@ export const onRequestPost: PagesFunction<{
         q.set('p_bolim', bolim);
         q.set('p_filtr', JSON.stringify(filtr));
       }
+      if (so.soro === 'tr_tamir_ol_v1') {
+        const k = texnikaTamirOlYuki(so as Record<string, unknown>);
+        if (typeof k === 'string') return Response.json({ ok: false, error: k });
+        q.set('p_bolim', k.bolim);
+        q.set('p_filtr', JSON.stringify(k.filtr));
+      }
       if (so.soro === 'tender_tafsilot_v2') {
         const xs = so as Record<string, unknown>;
         const rid = Number(xs.rfq_id);
@@ -1100,8 +1138,23 @@ export const onRequestPost: PagesFunction<{
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
         }
+        if (so.soro === 'tr_tamir_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Texnika TO va ta’mir jurnali bu bazada hali yoqilmagan.' });
+        }
+        if (so.soro === 'm29_manba_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'M-29 qo‘shimcha manbalari serverda hali yoqilmagan.' });
+        }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && String(so.soro).startsWith('shartnoma_pretenziya_')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Pretenziyalar reestri bu bazada hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && (so.soro === 'tolov_zanjir_v1' || so.soro === 'shartnoma_tolov_qabul_holat_v1')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ushlanma va yakuniy qabul hisobi bu bazada hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && so.soro === 'aosr_ijro_reja_royxat_v1') {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Sifat rejasi va PPR reestri bu bazada hali yoqilmagan.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
@@ -1118,6 +1171,10 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
+      if (NARXLI_SOROLAR.has(String(so.soro)) && !azoKompaniyalar(sess).every((k) => pulKorinadi(sess!, k))) {
+        const kid = await otaKompaniyasi(ctx.env, 't2_akt', Number((so as { akt_id?: unknown }).akt_id)).catch(() => null);
+        if (kid == null || !pulKorinadi(sess, kid)) natija = jsonPulsiz(natija);
+      }
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 
@@ -1133,6 +1190,7 @@ export const onRequestPost: PagesFunction<{
     if (!qaror.ok) {
       return Response.json({ ok: false, code: qaror.code, error: qaror.error }, { status: qaror.status });
     }
+    let otaKid: number | null = null;
     if (qaror.ota) {
       let okid: number | null;
       try { okid = await otaKompaniyasi(ctx.env, qaror.ota.jadval, qaror.ota.id); }
@@ -1142,7 +1200,13 @@ export const onRequestPost: PagesFunction<{
       }
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
+      otaKid = okid;
     }
+    /* Pul huquqi yo'q a'zo (kuzatuvchi): qatorlar hajmi bilan, narx va summa null; pul ustuni bo'yicha filtr/tartib rad. */
+    const birKompaniya = /(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/.exec(so.filtr || '');
+    const narxsiz = narxsizReja(sess, jadval, so, birKompaniya ? [Number(birKompaniya[1])] : azoKompaniyalar(sess), otaKid);
+    if (!narxsiz.ok) return Response.json({ ok: false, code: narxsiz.code, error: narxsiz.error }, { status: narxsiz.status });
+    so.ustunlar = narxsiz.ustunlar;
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
@@ -1358,6 +1422,9 @@ export const onRequestPost: PagesFunction<{
       }
     }
 
+    const { qatorlar: korinadigan, yopildi: narxYopiq } = narxsiz.qoll(qatorlar);
+    qatorlar = korinadigan;
+
     /* HALOL BAYROQ: hammasini oldikmi? Ko'zgu to'liq bo'lmasa
        chaqiruvchi buni bilishi SHART — yarim ma'lumot ustida
        hisob-kitob qilinmasin. */
@@ -1396,6 +1463,8 @@ export const onRequestPost: PagesFunction<{
       msQolgan,
       ms,
       ...(sekin ? { sekin: true } : {}),
+      /* Ekran «0» yoki «narxsiz» o'rniga sababini ayta olsin. */
+      ...(narxYopiq ? { pul_yopiq: true } : {}),
     });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);

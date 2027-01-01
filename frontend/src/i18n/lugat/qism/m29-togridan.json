@@ -1,0 +1,78 @@
+{
+ "Og‘ish sabablari, obyektlararo ko‘chirish, markaziy ombordan to‘g‘ridan chiqimlar va tasdiqlangan nomlar serverda hali yoqilmagan — hisobotga kirmadi.": {
+  "ru": "Причины отклонений, перемещения между объектами, прямая выдача с центрального склада и подтверждённые наименования ещё не включены на сервере — в отчёт не вошли.",
+  "en": "Deviation reasons, transfers between sites, direct issues from the central warehouse and confirmed names are not enabled on the server yet — not included in the report."
+ },
+ "Og‘ish sabablari, obyektlararo ko‘chirish, markaziy ombordan to‘g‘ridan chiqimlar va tasdiqlangan nomlar o‘qilmadi — hisobotga kirmadi.": {
+  "ru": "Причины отклонений, перемещения между объектами, прямая выдача с центрального склада и подтверждённые наименования не прочитаны — в отчёт не вошли.",
+  "en": "Deviation reasons, transfers between sites, direct issues from the central warehouse and confirmed names could not be read — not included in the report."
+ },
+ "Markaziy ombordan obyektga to‘g‘ridan berilgan, sarfi yozilmagan — qayerga ishlatildi?": {
+  "ru": "Выдано на объект напрямую с центрального склада, расход не записан — где использовано?",
+  "en": "Issued to the site directly from the central warehouse, consumption not recorded — where was it used?"
+ },
+ "to‘g‘ridan berilgan — sarfi noma’lum": {
+  "ru": "выдано напрямую — расход неизвестен",
+  "en": "issued directly — consumption unknown"
+ },
+ "Markaziy ombordan to‘g‘ridan: {j} ({n} ta yozuv), shu oyda {o}. Sarfi tasdiqlanmagan, haqiqiy sarfga kirmagan.": {
+  "ru": "Напрямую с центрального склада: {j} (записей: {n}), за этот месяц {o}. Расход не подтверждён, в фактический не входит.",
+  "en": "Directly from the central warehouse: {j} ({n} entries), this month {o}. Consumption not confirmed, not in the actual figure."
+ },
+ "shundan M-29 siz: {n} ({s} ta yozuv)": {
+  "ru": "в т. ч. без М-29: {n} (записей: {s})",
+  "en": "of which without M-29: {n} ({s} entries)"
+ },
+ "Shu sonning ichida: M-29 hujjati tuzilmay yozilgan sklad chiqimi (qo‘lda yoki eski avtomatik).": {
+  "ru": "Входит в это число: списание со склада, записанное без документа М-29 (вручную или старое автоматическое).",
+  "en": "Included in this figure: warehouse issue recorded without an M-29 document (manual or old automatic)."
+ },
+ "{n} ta material to‘g‘ridan berilgan — sarfi yozilsa tejash kamayadi": {
+  "ru": "Выдано напрямую, материалов: {n} — после записи расхода экономия уменьшится",
+  "en": "{n} materials issued directly — savings will shrink once consumption is recorded"
+ },
+ "Markaziy ombordan obyektga to‘g‘ridan berilgan material bor-yo‘qligi o‘qilmadi — hisobotda ko‘rinmaydi.": {
+  "ru": "Не удалось прочитать, есть ли прямая выдача на объект с центрального склада — в отчёте она не показана.",
+  "en": "Could not read whether anything was issued to the site directly from the central warehouse — not shown in the report."
+ },
+ "Markaziy ombordan to‘g‘ridan": {
+  "ru": "Напрямую с центрального склада",
+  "en": "Directly from the central warehouse"
+ },
+ "Markaziy ombordan to‘g‘ridan berilgan (balansdan tashqari)": {
+  "ru": "Выдано напрямую с центрального склада (вне баланса)",
+  "en": "Issued directly from the central warehouse (outside the balance)"
+ },
+ "Bu material markaziy ombordan chiqqan, lekin obyekt skladiga kirim qilinmagan va sarfi yozilmagan. Tartibga keltirish: omborda shu yozuvni bekor qilib, obyektga qayta bering — u obyekt kirimi bo‘ladi va M-29 bilan chiqim qilinadi.": {
+  "ru": "Материал ушёл с центрального склада, но на склад объекта не оприходован и расход не записан. Как привести в порядок: отмените эту запись на складе и выдайте на объект заново — она станет поступлением объекта и спишется по М-29.",
+  "en": "This material left the central warehouse but was never received at the site warehouse and its consumption is not recorded. To fix it: cancel that entry in the warehouse and issue it to the site again — it becomes a site receipt and is written off by M-29."
+ },
+ "To‘g‘ridan berilgan, sarfi noma’lum": {
+  "ru": "Выдано напрямую, расход неизвестен",
+  "en": "Issued directly, consumption unknown"
+ },
+ "{n} ta material markaziy ombordan to‘g‘ridan berilgan — sarfi noma’lum": {
+  "ru": "Выдано напрямую с центрального склада, материалов: {n} — расход неизвестен",
+  "en": "{n} materials issued directly from the central warehouse — consumption unknown"
+ },
+ "ma’lumot o‘zgardi — qayta hisoblang": {
+  "ru": "данные изменились — пересчитайте",
+  "en": "data changed — recalculate"
+ },
+ "{n} ta obyekt o‘qilmadi — jamiga kirmagan": {
+  "ru": "Не прочитано объектов: {n} — в итог не вошли",
+  "en": "{n} sites could not be read — not in the totals"
+ },
+ "{n} ta obyekt ma’lumoti o‘zgardi — qayta hisoblang": {
+  "ru": "Данные изменились, объектов: {n} — пересчитайте",
+  "en": "Data changed for {n} sites — recalculate"
+ },
+ "Hisoblangan obyektlar serverdan qayta o‘qiladi": {
+  "ru": "Рассчитанные объекты будут прочитаны с сервера заново",
+  "en": "Calculated sites are read from the server again"
+ },
+ "ma’lumot vaqti: {v}": {
+  "ru": "данные на {v}",
+  "en": "data as of {v}"
+ }
+}

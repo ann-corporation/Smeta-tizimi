@@ -3909,5 +3909,262 @@
   "holat": "xavfli",
   "sabab": "buxgalteriya jurnali: qayta o'tkazish, arxivlanmaydi",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_tolov_qabul_yoz_v1",
+  "imzo": "t2_shartnoma_tolov_qabul_yoz_v1(bigint,bigint,bigint,date,text,text,integer,uuid)",
+  "command": "shartnoma_yakuniy_qabul_v1",
+  "natija_kalitlari": [
+   "amal",
+   "code",
+   "id",
+   "joriy_sana",
+   "kafolat_tugash",
+   "ogohlantirish",
+   "ok",
+   "ozgarish_yoq",
+   "sana",
+   "shartnoma",
+   "shartnoma_yakuniy_qabul",
+   "shartnoma_yakuniy_qabul_v1",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ogohlantirish",
+   "ok",
+   "shartnoma"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-tolov-shart.ts",
+   "frontend/src/components/shartnoma-liniya/ShartnomaTolovShart.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: ogohlantirish,shartnoma",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "_t2_shartnoma_pretenziya_takror",
+  "imzo": "_t2_shartnoma_pretenziya_takror(uuid,bigint,bigint,text,jsonb)",
+  "command": null,
+  "natija_kalitlari": [
+   "code",
+   "ok"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "t2_shartnoma_pretenziya_saqla_v1",
+  "imzo": "t2_shartnoma_pretenziya_saqla_v1(bigint,bigint,bigint,bigint,jsonb,jsonb,text,integer,uuid)",
+  "command": "shartnoma_pretenziya_saqla_v1",
+  "natija_kalitlari": [
+   "bizdan",
+   "code",
+   "dalil",
+   "dalil_soni",
+   "eski",
+   "holat",
+   "hujjat",
+   "id",
+   "javob_muddati",
+   "kechikish",
+   "masul_id",
+   "matn",
+   "mavzu",
+   "obyekt_id",
+   "ok",
+   "ozgarish_yoq",
+   "qabul_summa",
+   "raqam",
+   "sana",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_pretenziya_saqla",
+   "shartnoma_pretenziya_saqla_v1",
+   "sifat",
+   "talab",
+   "talab_asos",
+   "talab_summa",
+   "tolov_kechikishi",
+   "tomon_inn",
+   "tomon_nom",
+   "tomon_rol",
+   "tur",
+   "tuzatildi",
+   "versiya",
+   "xat_document_id",
+   "yangi",
+   "yaratildi",
+   "yetkazib_bermaslik",
+   "yonalish",
+   "yopildi"
+  ],
+  "mijoz_maydonlari": [
+   "id",
+   "ok",
+   "shartnoma"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/pretenziya-yuk.ts",
+   "frontend/src/api/t2-pretenziya.ts",
+   "frontend/src/components/pretenziya/PretenziyaKarta.tsx",
+   "frontend/src/components/pretenziya/PretenziyaQoralama.tsx",
+   "frontend/src/components/pretenziya/ShartnomaPretenziya.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: shartnoma",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "t2_shartnoma_pretenziya_holat_v1",
+  "imzo": "t2_shartnoma_pretenziya_holat_v1(bigint,bigint,bigint,text,jsonb,text,integer,uuid)",
+  "command": "shartnoma_pretenziya_holat_v1",
+  "natija_kalitlari": [
+   "amal",
+   "code",
+   "document_id",
+   "eski",
+   "holat",
+   "hujjat",
+   "id",
+   "javob",
+   "javob_matn",
+   "javob_muddati",
+   "javob_natija",
+   "javob_sana",
+   "matn",
+   "ochiq",
+   "ok",
+   "ozgarish_yoq",
+   "qayta_och",
+   "qisman",
+   "qoralama",
+   "raqam",
+   "sana",
+   "shartnoma",
+   "shartnoma_pretenziya_holat",
+   "shartnoma_pretenziya_holat_v1",
+   "toliq",
+   "topshir",
+   "versiya",
+   "yangi",
+   "yop"
+  ],
+  "mijoz_maydonlari": [
+   "shartnoma"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-pretenziya.ts",
+   "frontend/src/components/pretenziya/PretenziyaKarta.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: shartnoma",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "t2_shartnoma_pretenziya_summa_v1",
+  "imzo": "t2_shartnoma_pretenziya_summa_v1(bigint,bigint,bigint,text,numeric,text,text,text,integer,uuid)",
+  "command": "shartnoma_pretenziya_summa_v1",
+  "natija_kalitlari": [
+   "_summa",
+   "asos",
+   "code",
+   "eski",
+   "id",
+   "ok",
+   "ozgarish_yoq",
+   "shartnoma",
+   "shartnoma_pretenziya_summa",
+   "shartnoma_pretenziya_summa_v1",
+   "summa",
+   "talab",
+   "tur",
+   "versiya",
+   "yangi",
+   "yopildi"
+  ],
+  "mijoz_maydonlari": [
+   "id",
+   "shartnoma"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/pretenziya-yuk.ts",
+   "frontend/src/api/t2-pretenziya.ts",
+   "frontend/src/components/pretenziya/PretenziyaKarta.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: shartnoma",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "t2_shartnoma_pretenziya_dalil_v1",
+  "imzo": "t2_shartnoma_pretenziya_dalil_v1(bigint,bigint,bigint,jsonb,bigint[],text,uuid)",
+  "command": "shartnoma_pretenziya_dalil_v1",
+  "natija_kalitlari": [
+   "code",
+   "dalil",
+   "id",
+   "ok",
+   "olindi",
+   "qoshildi",
+   "shartnoma",
+   "shartnoma_pretenziya_dalil",
+   "shartnoma_pretenziya_dalil_v1",
+   "tur",
+   "yopildi"
+  ],
+  "mijoz_maydonlari": [
+   "id",
+   "shartnoma"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/pretenziya-yuk.ts",
+   "frontend/src/api/t2-pretenziya.ts",
+   "frontend/src/components/pretenziya/PretenziyaKarta.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: shartnoma",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "t2_shartnoma_muddat_yoz_v1",
+  "imzo": "t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid)",
+  "command": "shartnoma_muddat",
+  "natija_kalitlari": [
+   "boshlanish",
+   "code",
+   "error",
+   "ok",
+   "qolgan_kun",
+   "ring",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_muddat",
+   "tugash"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/tomon.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "argument of OR must be type boolean, not type jsonb; takror supabase/tests/tashqi-tomon-pglite.mjs da haqiqiy ruxsat funksiyasi bilan sinaladi"
  }
 ]
