@@ -12,12 +12,14 @@ import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
 import { TasdiqContainer } from './umumiy/ui/Tasdiq';
 import { ToastContainer } from './umumiy/ui/Toast';
 import { StandartQatlam } from './umumiy/ui/StandartQatlam';
-import SahifaTopilmadi from './umumiy/ui/SahifaTopilmadi';
-import KirishSahifa from './kirish/KirishSahifa';
+import { KirishYuklagich } from './kirish/kirish-yuklagich';
+import { qobiqniOldindanYukla } from './lib/oldindan-yuklash';
+const SahifaTopilmadi = lazy(() => import('./umumiy/ui/SahifaTopilmadi'));
 const OchiqTopilmadi = lazy(() => import('./components/public-entry/OchiqTopilmadi'));
 import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
-const AdminShell = lazy(() => import('./admin/AdminShell'));
+/* Brauzerda /admin darhol /q ga o'tadi (YangiQobiqDarvoza): qobiq bo'laklari sessiya so'rovi bilan parallel yuklanadi. */
+const AdminShell = lazy(() => { qobiqniOldindanYukla(); return import('./admin/AdminShell'); });
 const BossShell = lazy(() => import('./boss/BossShell'));
 /* QOBIQ (Faza 1): yangi Telegramsimon qobiq — eski admin qobig'iga PARALLEL, ixtiyoriy (/q/*). Eski sahifalar o'ng oynada ochiladi. */
 const QobiqShell = lazy(() => import('./qobiq/QobiqShell'));
@@ -193,7 +195,7 @@ export default function App() {
       <SahifaKuzatuvchi />
       <GlobalAiHelper />
       <Routes>
-        <Route path="/" element={<KirishSahifa />} />
+        <Route path="/" element={<KirishYuklagich />} />
         {/* «Telegram modeli»: ish joyiga taklif havolasi (kirish talab qilinsa — kirgach shu yerga qaytadi). */}
         <Route path="/brauzer-kirish" element={<BrauzerKirish />} />
         <Route path="/ilova-qaytdi" element={<IlovaQaytdi />} />
@@ -455,7 +457,7 @@ export default function App() {
               "шартномалар табига кирсам кириш панелига қайтариб юборайапди"
               shikoyatining ildizi shu. Adashgan manzil chiqarib yuborish
               uchun sabab EMAS. */}
-          <Route path="*" element={<SahifaTopilmadi />} />
+          <Route path="*" element={<Suspense fallback={<SahifaYuklanmoqda />}><SahifaTopilmadi /></Suspense>} />
         </Route>
 
         {/* Qobiq (yangi ko'rinish, sinov): bo'limlar qobiq/qobiq-reestr.json da; /q/a/* — mavjud /admin sahifasi o'ng oynada. */}

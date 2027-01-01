@@ -17,11 +17,11 @@ const holatFe = (h: HolatRow[]) => h as unknown as JurnalHolat[];
 
 export const obyektlar = tool({
   nom: 'obyektlar',
-  tavsif: 'Obyektlar ro\'yxati (t2_obyekt + t2_obyekt_jami): id, nom, kompaniya, holat, loyiha, qator soni, smeta jami (ustamasiz, NDS siz).',
+  tavsif: 'Obyektlar ro\'yxati (t2_obyekt + t2_obyekt_jami): id, nom, kompaniya, holat, loyiha, qator soni, smeta jami (ustamasiz, NDS siz). namuna=true — uydirma namuna obyekt: jamiga QO\'SHILMAYDI.',
   kirish: { kompaniya_id: z.number().int().positive().optional(), qidir: z.string().optional(), limit: z.number().int().positive().max(2000).optional() },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
-    const r = await m.query(`select o.id, o.nom, o.kompaniya_id, k.nom as kompaniya, o.holat, o.loyiha_id, j.qator_soni, j.jami as smeta_jami_ustamasiz, j.narxsiz
+    const r = await m.query(`select o.id, o.nom, o.kompaniya_id, k.nom as kompaniya, o.holat, o.namuna, o.loyiha_id, j.qator_soni, j.jami as smeta_jami_ustamasiz, j.narxsiz
                                from public.t2_obyekt o left join public.t2_kompaniya k on k.id = o.kompaniya_id left join public.t2_obyekt_jami j on j.id = o.id
                               where ($1::bigint is null or o.kompaniya_id = $1) and ($2::text is null or o.nom ilike '%'||$2||'%')
                                 and ($4::bigint[] is null or o.kompaniya_id = any($4::bigint[]))

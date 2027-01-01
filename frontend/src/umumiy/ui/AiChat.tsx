@@ -733,7 +733,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       davomRef.current = null;
       setXabarlar((p) => [...p, { id, rol: 'user', matn: s }, { id: id + 'a', rol: 'ai', jarvis: true, matn: '', jonli: true, qadamlar: [] }]);
       setBand(true); busy.current = true;
-      const r = await tezSavolJavob(tez, { kompaniyaId, ruxsatlar: ya.kim.ruxsatlar, superadmin: ya.kim.platformSuperadmin, obyektSoni: ya.obyektlar.length || null });
+      const r = await tezSavolJavob(tez, { kompaniyaId, ruxsatlar: ya.kim.ruxsatlar, superadmin: ya.kim.platformSuperadmin, /* Namuna (uydirma) obyekt ro'yxatda bo'lsa son undan emas, namunasiz o'qishdan olinadi. */ obyektSoni: ya.obyektlar.some((o) => /^Namuna obyekt/i.test(o.nom)) ? null : ya.obyektlar.length || null });
       if (gen.current !== boshlangich) return;
       busy.current = false; setBand(false);
       xabarYangila(id + 'a', (x) => ({ ...x, jonli: false, matn: r.matn, sahifalar: r.sahifalar.length ? r.sahifalar : undefined }));

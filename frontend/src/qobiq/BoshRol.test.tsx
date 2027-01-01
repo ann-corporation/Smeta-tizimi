@@ -20,8 +20,8 @@ afterEach(cleanup);
 describe('Bosh har rolning o‘z ishidan boshlanadi', () => {
   it('buxgalter: moliya va buxgalteriya; fakt kiritish emas', () => { och('bugalter'); expect(havolalar()).toEqual(expect.arrayContaining(['/q/a/moliya', '/q/a/buxgalteriya'])); expect(havolalar()).not.toContain('/q/a/fakt'); });
   it('kadr: kadrlar bo‘limi birinchi', () => { och('kadr'); expect(havolalar()[0]).toBe('/q/a/hr'); });
-  it.each(['boss', 'rahbar'])('%s: pul, kechikish, zarar birinchi ekranda va qobiq ichida ochiladi', (rol) => {
-    och(rol); expect(within(screen.getByTestId('bugun-rahbar')).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/q/a/moliya?tab=qotgan', '/q/a/moliya?tab=kechikish', '/q/a/moliya?tab=zarar']);
+  it.each(['boss', 'rahbar'])('%s: pul, kechikish, zarar birinchi ekranda va qobiq ichida ochiladi', async (rol) => {
+    och(rol); expect((await within(screen.getByTestId('bugun-rahbar')).findAllByRole('link')).map((a) => a.getAttribute('href'))).toEqual(['/q/a/moliya?tab=qotgan', '/q/a/moliya?tab=kechikish', '/q/a/moliya?tab=zarar']);
   });
   it('kadr va PTO da pul kartalari chiqmaydi', () => { for (const r of ['kadr', 'pto']) { och(r); expect(screen.queryByTestId('bugun-rahbar')).toBeNull(); cleanup(); } });
 });

@@ -30,6 +30,12 @@ describe('company pricing by names and units, not codes',()=>{
   expect(r.map(x => x.id)).toEqual([5]);
   expect(read.mock.calls[1][0].filtr).toContain('nom.ilike.*ПЕСОК*');
  });
+ it('made-up sample prices are never offered as company experience',async()=>{
+  read.mockResolvedValueOnce({ok:true,toliq:true,qatorlar:[{id:1,nom:'ПЕСОК',birlik:'М3',narx:100000,obyekt_id:7,manba_id:3,yangilandi:null},{id:2,nom:'ПЕСОК',birlik:'М3',narx:77,obyekt_id:8,manba_id:null,yangilandi:null}]})
+   .mockResolvedValueOnce({ok:true,qatorlar:[{id:7,nom:'Obyekt A',namuna:false},{id:8,nom:'Namuna obyekt',namuna:true}]})
+   .mockResolvedValue({ok:true,qatorlar:[{id:3,fayl_nom:'Smeta A.xlsx',varaq:'LRV'}]});
+  expect((await kompaniyaKuzatuvlari(901,['ПЕСОК'])).map(x=>x.id)).toEqual([1]);
+ });
  it('does not interpret a failed or truncated query as missing prices',async()=>{
   read.mockResolvedValueOnce({ok:false}); await expect(kompaniyaKuzatuvlari(17,['ПЕСОК'])).rejects.toThrow('COMPANY_PRICES_UNAVAILABLE');
   read.mockResolvedValueOnce({ok:true,toliq:false,qatorlar:[]}); await expect(kompaniyaKuzatuvlari(17,['ПЕСОК'])).rejects.toThrow('COMPANY_PRICES_INCOMPLETE');

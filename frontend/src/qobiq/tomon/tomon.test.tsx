@@ -165,15 +165,23 @@ describe('tomon asboblari', () => {
 });
 
 describe('modullar oynasi', () => {
-  it('Escape va fon bosilishi «Keyinroq» kabi yopadi', () => {
+  it('Escape va fon bosilishi «Keyinroq» kabi yopadi', async () => {
     javob = () => ({ ok: true });
     qur(<ModullarimBirinchi kompaniyaId={5} />);
+    await screen.findByTestId('modullarim-fon');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('tanlagich')).toBeNull();
     expect(localStorage.getItem('fz-modullarim-korildi:5')).toBe('1');
     cleanup(); localStorage.clear();
     qur(<ModullarimBirinchi kompaniyaId={5} />);
-    fireEvent.click(screen.getByTestId('modullarim-fon'));
+    fireEvent.click(await screen.findByTestId('modullarim-fon'));
     expect(screen.queryByTestId('tanlagich')).toBeNull();
+  });
+  it('birinchi F-2 hali yo‘q — oyna birinchi qadamlarni to‘smaydi', async () => {
+    javob = (_u, body) => ((body as { soro?: string } | undefined)?.soro === 'faollik_holat_v1' ? { ok: true, natija: { f2: false, tayyor: false } } : { ok: true });
+    qur(<ModullarimBirinchi kompaniyaId={5} />);
+    await waitFor(() => expect(yuborilgan.some((x) => (x as { soro?: string })?.soro === 'faollik_holat_v1')).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('modullarim-fon')).toBeNull();
   });
 });

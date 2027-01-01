@@ -14,7 +14,7 @@ import { obyektNomlariOl } from '../../api/t2-document-control';
 import { t, TILLAR, type Til } from '../../i18n/til';
 import { tilAlmashtir, tilSoroviMi } from '../../qobiq/tilTanlov';
 import { AMAL_MAP } from '../../lib/reestr/amal';
-import { IJROCHILAR } from '../../lib/reestr/amal-ijro';
+import { AMAL_IJRO_KALITLAR } from '../../lib/reestr/amal-ijro-kalitlar';
 import { amalIshga } from '../../lib/reestr/amal-mavzu';
 import { sahifaVaAmalQidir, yozuvQidir, type QidiruvNatija } from '../../lib/reestr/qidiruv';
 
@@ -133,7 +133,7 @@ export function CommandPalette({ bandlar, permissions, rol, marshrut, sozlamalar
     }
     /* Amal reestri: ijrochisi bor amal Jarvis oqimini ochadi (savol -> ko'rinish -> tasdiq); aks holda amal sahifasiga o'tadi. */
     const amalKalit = n?.tur === 'amal' ? n.kalit.replace(/^amal:/, '') : null;
-    if (amalKalit && IJROCHILAR[amalKalit]) { const a = AMAL_MAP.get(amalKalit); if (a) { amalIshga(a); setIsOpen(false); setQuery(''); return; } }
+    if (amalKalit && AMAL_IJRO_KALITLAR.has(amalKalit)) { const a = AMAL_MAP.get(amalKalit); if (a) { amalIshga(a); setIsOpen(false); setQuery(''); return; } }
     navigate(marshrut ? marshrut(route) : route);
     setIsOpen(false);
     setQuery('');
