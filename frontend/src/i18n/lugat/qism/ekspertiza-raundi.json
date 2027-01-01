@@ -314,5 +314,9 @@
  "Obyekt ruxsatlari reestriga yozilmadi": {
   "ru": "В реестр разрешений объекта не записано",
   "en": "Not added to the site’s permit register"
+ },
+ "Obyekt ruxsatlari reestridagi oldingi yozuvni ham tuzating": {
+  "ru": "Исправьте и прежнюю запись в реестре разрешений объекта",
+  "en": "Also correct the earlier entry in the site’s permit register"
  }
 }

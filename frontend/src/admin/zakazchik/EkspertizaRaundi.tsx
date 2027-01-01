@@ -25,7 +25,10 @@ import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
 
 const TUS: Record<EkspertizaHolat, HolatTusi> = { tayyorlanmoqda: 'draft', topshirildi: 'progress', izoh: 'late', ijobiy: 'done', salbiy: 'late', bekor: 'draft' };
 const BOSQICH_NOMI: Record<Ekspertiza['bosqich'], string> = { PD: 'PD — loyiha hujjati', RD: 'RD — ishchi hujjat', smeta: 'Smeta', boshqa: 'Boshqa' };
-const REESTR_SABAB: Record<string, string> = { ROL_RUXSATSIZ: 'Obyekt ruxsatlari reestriga yozilmadi: bunga direktor, PTO yoki admin ruxsati kerak' };
+const REESTR_SABAB: Record<string, string> = {
+  TUZATING: 'Obyekt ruxsatlari reestridagi oldingi yozuvni ham tuzating',
+  ROL_RUXSATSIZ: 'Obyekt ruxsatlari reestriga yozilmadi: bunga direktor, PTO yoki admin ruxsati kerak',
+};
 
 function Holat({ e }: { e: Ekspertiza }) {
   return <StatusBadge tone={e.kechikkan ? 'late' : TUS[e.holat]}>{t(EKSPERTIZA_HOLAT_NOMI[e.holat])}{e.kechikkan ? ` · ${t('muddat o‘tgan')}` : ''}</StatusBadge>;
@@ -36,6 +39,7 @@ function Forma({ kompaniyaId, aloqalar, mavjud, tayyor, yop }: { kompaniyaId: nu
   const [f, setF] = useState<EkspertizaKirish>(() => ({
     obyektId: mavjud?.obyekt_id ?? null, nom: mavjud?.nom ?? '', bosqich: mavjud?.bosqich ?? 'PD', tashkilot: mavjud?.tashkilot ?? '', tashkilotKompaniyaId: mavjud?.tashkilot_kompaniya_id ?? null,
     arizaRaqam: mavjud?.ariza_raqam ?? '', rejaSana: mavjud?.reja_sana ?? '', masulId: mavjud?.masul_id ?? null, izoh: mavjud?.izoh ?? '',
+    ...(mavjud && (mavjud.holat === 'topshirildi' || mavjud.holat === 'izoh') ? { joriyMuddat: mavjud.muddat ?? '' } : {}),
   }));
   const [obyektlar, setObyektlar] = useState<Array<{ id: number; nom: string }>>([]);
   const [azolar, setAzolar] = useState<KompaniyaAzo[]>([]);
@@ -80,6 +84,7 @@ function Forma({ kompaniyaId, aloqalar, mavjud, tayyor, yop }: { kompaniyaId: nu
         }}><option value="">{t('— yo‘q, natijani o‘zim yozaman —')}</option>{faol.map((a) => <option key={a.id} value={a.qarshi_kompaniya_id ?? ''}>{a.qarshi_nom}</option>)}</select></label>}
       <label className="text-xs text-text-dim">{t('Ariza raqami')}<input className={`${inp} mt-1 block w-full`} maxLength={60} value={f.arizaRaqam} onChange={(e) => ol({ arizaRaqam: e.target.value })} /></label>
       <label className="text-xs text-text-dim">{t('Topshirish rejasi')}<input type="date" className={`${inp} mt-1 block w-full`} value={f.rejaSana} onChange={(e) => ol({ rejaSana: e.target.value })} /></label>
+      {mavjud && f.joriyMuddat !== undefined && <label className="text-xs text-text-dim">{t(MUDDAT_NOMI[mavjud.holat] ?? 'Muddat')}<input type="date" className={`${inp} mt-1 block w-full`} value={f.joriyMuddat} onChange={(e) => ol({ joriyMuddat: e.target.value })} /></label>}
       {azolar.length > 0 && <label className="text-xs text-text-dim">{t('Mas’ul (muddat eslatmasi shu odamga boradi)')}
         <select className={`${inp} mt-1 block w-full`} value={f.masulId ?? ''} onChange={(e) => ol({ masulId: e.target.value ? Number(e.target.value) : null })}>
           <option value="">{t('Men')}</option>{azolar.map((a) => <option key={a.azolik_id} value={a.foydalanuvchi_id}>{a.ism || a.login}</option>)}</select></label>}
@@ -115,7 +120,7 @@ function Topshirish({ d, yur, band }: { d: EkspertizaTafsilot; yur: Yur; band: b
 }
 
 function Xulosa({ kompaniyaId, e, yur, band, faylYukla }: { kompaniyaId: number; e: Ekspertiza; yur: Yur; band: boolean; faylYukla: FaylYukla }) {
-  const tayyor = e.holat === 'ijobiy' || e.holat === 'salbiy';
+  const tayyor = e.zanjir_id != null; // natijani tashkilotning o'zi chiqargan: faqat raqam, sana va fayl yoziladi
   const [natija, setNatija] = useState<'ijobiy' | 'salbiy'>(e.holat === 'salbiy' ? 'salbiy' : 'ijobiy');
   const [raqam, setRaqam] = useState(e.xulosa_raqam ?? '');
   const [sana, setSana] = useState(e.xulosa_sana ?? bugunToshkent());
@@ -174,9 +179,10 @@ function KeyingiQadam({ kompaniyaId, d, yur, band, faylYukla }: { kompaniyaId: n
     </div>);
   return (
     <div className="space-y-3">
-      {e.xulosa_raqam ? <p className="text-sm">{t('Xulosa')} № <b>{e.xulosa_raqam}</b>{e.xulosa_sana && <> · <DateText value={e.xulosa_sana} /></>}
-        {e.xulosa_document_id != null && <> · <KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(e.xulosa_document_id)} kalit={`doc:${e.xulosa_document_id}`}>{t('Xulosa fayli')}</KorishHavola></>}</p>
-        : <Xulosa kompaniyaId={kompaniyaId} e={e} yur={yur} band={band} faylYukla={faylYukla} />}
+      {e.xulosa_raqam && <p className="text-sm">{t('Xulosa')} № <b>{e.xulosa_raqam}</b>{e.xulosa_sana && <> · <DateText value={e.xulosa_sana} /></>}
+        {e.xulosa_document_id != null && <> · <KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(e.xulosa_document_id)} kalit={`doc:${e.xulosa_document_id}`}>{t('Xulosa fayli')}</KorishHavola></>}
+        <button type="button" className={`${tugma} ml-2`} onClick={() => setOchiq(ochiq === 'xulosa' ? null : 'xulosa')}>{t('Tuzatish')}</button></p>}
+      {(!e.xulosa_raqam || ochiq === 'xulosa') && <Xulosa kompaniyaId={kompaniyaId} e={e} yur={yur} band={band} faylYukla={faylYukla} />}
       {e.holat === 'salbiy' && <><p className="text-sm">{t('Tuzatib, yangi raund bilan qayta topshirish mumkin.')}</p><Topshirish d={d} yur={yur} band={band} /></>}
     </div>);
 }

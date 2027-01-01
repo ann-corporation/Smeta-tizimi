@@ -72,9 +72,12 @@ function ekspertizaYuki(amal: string, p_kompaniya_id: number, so: Yuk): Yuk | st
     if (reja === 'xato') return 'reja_sana YYYY-MM-DD bo‘lishi kerak';
     const id = ixtSon(so.ekspertiza_id);
     if (!id && !sonmi(so.obyekt_id)) return 'obyekt_id kerak';
+    const joriy = 'joriy_muddat' in so ? ixtSana(so.joriy_muddat) : undefined;
+    if (joriy === 'xato') return 'joriy_muddat YYYY-MM-DD bo‘lishi kerak';
     return { p_kompaniya_id, p_ekspertiza_id: id, p_operation_id: opId(so.operation_id),
       p_yuk: { obyekt_id: ixtSon(so.obyekt_id), nom: matn(so.nom, 161), bosqich: matn(so.bosqich, 20), tashkilot: matn(so.tashkilot, 161), tashkilot_kompaniya_id: ixtSon(so.tashkilot_kompaniya_id),
-        ariza_raqam: matn(so.ariza_raqam, 61), reja_sana: reja, masul_id: ixtSon(so.masul_id), izoh: matn(so.izoh, 1001), versiya } };
+        ariza_raqam: matn(so.ariza_raqam, 61), reja_sana: reja, masul_id: ixtSon(so.masul_id), izoh: matn(so.izoh, 1001), versiya,
+        ...(joriy !== undefined ? { joriy_muddat: joriy } : {}) } };
   }
   if (!sonmi(so.ekspertiza_id)) return 'ekspertiza_id kerak';
   const p_ekspertiza_id = Number(so.ekspertiza_id);

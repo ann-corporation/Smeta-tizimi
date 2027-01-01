@@ -104,10 +104,10 @@ export type EkspertizaTafsilot = { ekspertiza: Ekspertiza; ekspert_matni: string
 const eksYoz = <T = { id: number; versiya: number }>(amal: string, k: number, yuk: Record<string, unknown>) => aylanishYoz<T>(amal, k, yuk);
 export const ekspertizalarOl = (k: number, obyektId?: number | null) => aylanishOqi<{ qatorlar: Ekspertiza[] }>('ekspertizalar', k, { obyekt_id: obyektId }, royxatlar('qatorlar'));
 export const ekspertizaOl = (k: number, id: number) => aylanishOqi<EkspertizaTafsilot>('ekspertiza', k, { ekspertiza_id: id }, { ekspertiza: 'obyekt', ...royxatlar('raundlar', 'izohlar') });
-export type EkspertizaKirish = { obyektId: number | null; nom: string; bosqich: string; tashkilot: string; tashkilotKompaniyaId: number | null; arizaRaqam: string; rejaSana: string; masulId: number | null; izoh: string };
+export type EkspertizaKirish = { obyektId: number | null; nom: string; bosqich: string; tashkilot: string; tashkilotKompaniyaId: number | null; arizaRaqam: string; rejaSana: string; masulId: number | null; izoh: string; /** Yurayotgan muddat (ko'rish yoki javob) uzaytirilsa. */ joriyMuddat?: string };
 export const ekspertizaSaqla = (k: number, p: EkspertizaKirish, operationId: string, mavjud?: { id: number; versiya: number }) => eksYoz('ekspertiza_saqla', k, {
   ekspertiza_id: mavjud?.id ?? null, versiya: mavjud?.versiya ?? null, obyekt_id: p.obyektId, nom: p.nom, bosqich: p.bosqich, tashkilot: p.tashkilot, tashkilot_kompaniya_id: p.tashkilotKompaniyaId,
-  ariza_raqam: p.arizaRaqam, reja_sana: p.rejaSana || null, masul_id: p.masulId, izoh: p.izoh, operation_id: operationId,
+  ariza_raqam: p.arizaRaqam, reja_sana: p.rejaSana || null, masul_id: p.masulId, izoh: p.izoh, operation_id: operationId, ...(p.joriyMuddat !== undefined ? { joriy_muddat: p.joriyMuddat || null } : {}),
 });
 export type EkspertizaAmalJavobi = { id: number; holat: EkspertizaHolat; raund: number; versiya: number; qoshildi: number; takror: number; qaytgan: number; reestr: string | null };
 export const ekspertizaAmali = (k: number, e: { id: number; versiya: number }, harakat: 'topshirildi' | 'izoh_keldi' | 'xulosa' | 'bekor', yuk: Record<string, unknown> = {}) =>

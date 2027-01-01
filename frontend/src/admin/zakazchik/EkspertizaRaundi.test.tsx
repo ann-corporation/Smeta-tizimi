@@ -107,6 +107,22 @@ describe('Ekspertiza bo‘limi', () => {
     faylYukla.mockResolvedValueOnce('xato' as never); fireEvent.click(saqla); await waitFor(() => expect(faylYukla).toHaveBeenCalledTimes(1)); await waitFor(() => expect(saqla.disabled).toBe(false)); expect(yozuv).toHaveLength(0);
     fireEvent.click(saqla); await waitFor(() => expect(yozuv[0]).toMatchObject({ harakat: 'xulosa', natija: 'ijobiy', raqam: 'X-9', document_id: 77, reestrga: true }));
   });
+  it('xato yozilgan xulosa tuzatiladi; tashkilot QURAI da bo‘lsa natijasi tanlanmaydi', async () => {
+    d.ekspertiza = eks({ holat: 'ijobiy', xulosa_raqam: 'X-9', xulosa_sana: '2026-12-25', muddat: null, kechikkan: false });
+    och(); fireEvent.click(await screen.findByRole('button', { name: 'Tuzatish' }));
+    let x = screen.getByTestId('ekspertiza-xulosa'); fireEvent.change(within(x).getByLabelText('Xulosa'), { target: { value: 'salbiy' } });
+    yozJavob = { ok: true, id: 7, versiya: 5, takror: 0, reestr: 'TUZATING' }; faylYukla.mockResolvedValueOnce(null);
+    fireEvent.click(within(x).getByRole('button', { name: 'Xulosani yozish' }));
+    await waitFor(() => expect(yozuv[0]).toMatchObject({ harakat: 'xulosa', natija: 'salbiy', raqam: 'X-9', sana: '2026-12-25', document_id: null, reestrga: false }));
+    cleanup(); d.ekspertiza = eks({ holat: 'ijobiy', tashkilot_kompaniya_id: 9, zanjir_id: 3 });
+    och(); x = await screen.findByTestId('ekspertiza-xulosa'); expect(within(x).queryByLabelText('Xulosa')).toBeNull();
+  });
+  it('yurayotgan muddat tahrirda uzaytiriladi', async () => {
+    och(); fireEvent.click(await screen.findByRole('button', { name: 'Tahrirlash' }));
+    const f = screen.getByTestId('ekspertiza-forma'); fireEvent.change(within(f).getByLabelText('Ko‘rib chiqish muddati'), { target: { value: '2027-02-01' } });
+    fireEvent.click(within(f).getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(yozuv[0]).toMatchObject({ amal: 'ekspertiza_saqla', ekspertiza_id: 7, versiya: 4, joriy_muddat: '2027-02-01', tashkilot: 'Sinov ekspertizasi' }));
+  });
   it('eskirgan sahifadan yozilsa — qayta o‘qiladi', async () => {
     d.ekspertiza = eks({ holat: 'tayyorlanmoqda', raund: 0 }); yozJavob = { ok: false, code: 'ESKIRGAN', error: 'Ma’lumot yangilangan. Sahifani yangilang' };
     och(); fireEvent.click(await screen.findByRole('button', { name: 'Topshirildi' }));

@@ -98,6 +98,7 @@ describe('ekspertiza raundi', () => {
     expect(yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, obyekt_id: 2, reja_sana: '1.2.2027' })).toMatch(/reja_sana/);
     const y = yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, obyekt_id: 2, nom: ' Maktab ', holat: 'ijobiy', raund: 9, operation_id: U }) as { p_yuk: Record<string, unknown>; p_operation_id: string };
     expect(y.p_yuk.nom).toBe('Maktab'); expect(y.p_operation_id).toBe(U); expect(y.p_yuk).not.toHaveProperty('holat'); expect(y.p_yuk).not.toHaveProperty('raund');
+    expect(y.p_yuk).not.toHaveProperty('joriy_muddat'); expect((yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, ekspertiza_id: 7, joriy_muddat: '' }) as { p_yuk: Record<string, unknown> }).p_yuk.joriy_muddat).toBeNull();
   });
   it('amal: har harakatga faqat o‘z maydonlari', () => {
     expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'ochir' })).toMatch(/harakat/);

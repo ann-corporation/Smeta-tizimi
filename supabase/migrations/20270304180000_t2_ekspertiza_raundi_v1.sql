@@ -119,6 +119,7 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare e public.t2_hujjat_ekspertiza; v_id bigint; v_ob bigint := nullif(p_yuk->>'obyekt_id', '')::bigint; v_tk bigint := nullif(p_yuk->>'tashkilot_kompaniya_id', '')::bigint;
   v_nom text := btrim(coalesce(p_yuk->>'nom', '')); v_t text := btrim(coalesce(p_yuk->>'tashkilot', '')); v_b text := coalesce(nullif(p_yuk->>'bosqich', ''), 'PD');
   v_m bigint := nullif(p_yuk->>'masul_id', '')::bigint; v_a text := nullif(btrim(coalesce(p_yuk->>'ariza_raqam', '')), ''); v_iz text := nullif(btrim(coalesce(p_yuk->>'izoh', '')), '');
+  v_h text; v_r integer; v_jm date := nullif(p_yuk->>'joriy_muddat', '')::date;
 begin
   if p_ekspertiza_id is not null then
     select * into e from public.t2_hujjat_ekspertiza where id = p_ekspertiza_id and kompaniya_id = p_kompaniya_id for update;
@@ -161,6 +162,18 @@ begin
   if e.raund > 0 and (v_tk is distinct from e.tashkilot_kompaniya_id or (v_tk is null and v_t is distinct from e.tashkilot)) then
     return jsonb_build_object('ok', false, 'code', 'TASHKILOT_QULF', 'error', 'Topshirilgandan keyin tashkilot o‘zgarmaydi. Yangi ekspertiza oching');
   end if;
+  -- Joriy muddat (ko'rish yoki javob): uzaytirilsa shu yerda tuzatiladi; kalit yuborilmasa — tegilmaydi.
+  if p_yuk ? 'joriy_muddat' then
+    v_h := public._t2_hujjat_ekspertiza_holat(e); v_r := public._t2_hujjat_ekspertiza_raund(e);
+    if v_h in ('topshirildi', 'izoh') then
+      if v_jm < (select coalesce(case when v_h = 'izoh' then r.izoh_sana end, r.topshirildi) from public.t2_hujjat_ekspertiza_raund r where r.ekspertiza_id = e.id and r.raund = v_r) then
+        return jsonb_build_object('ok', false, 'code', 'MUDDAT', 'error', 'Muddat sanadan oldin bo‘lolmaydi');
+      end if;
+      update public.t2_hujjat_ekspertiza_raund set korish_muddat = case when v_h = 'topshirildi' then v_jm else korish_muddat end, javob_muddat = case when v_h = 'izoh' then v_jm else javob_muddat end
+       where ekspertiza_id = e.id and raund = v_r;
+      if v_h = 'topshirildi' and e.zanjir_id is not null then update public.t2_hujjat_zanjir_qadam set muddat = v_jm where zanjir_id = e.zanjir_id and holat = 'navbat'; end if;
+    end if;
+  end if;
   update public.t2_hujjat_ekspertiza set nom = v_nom, bosqich = v_b, tashkilot = v_t, tashkilot_kompaniya_id = v_tk, ariza_raqam = v_a, reja_sana = nullif(p_yuk->>'reja_sana', '')::date,
     masul_id = v_m, izoh = v_iz, versiya = versiya + 1, yangilandi = now() where id = e.id;
   perform public.t2_audit_yoz(p_kompaniya_id, 'ekspertiza_tahrir', 'hujjat_ekspertiza', v_ob, format('ekspertiza_id=%s', e.id), 'actor:' || p_actor_id, null);
@@ -172,7 +185,7 @@ create or replace function public.t2_hujjat_ekspertiza_amal_v1(p_actor_id bigint
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare e public.t2_hujjat_ekspertiza; v_h text; v_r integer; v_n integer; v_takror integer := 0; v_tartib integer; j jsonb; x jsonb; v_i integer := 0; v_zh text;
   v_sana date := nullif(p_yuk->>'sana', '')::date; v_muddat date := nullif(p_yuk->>'muddat', '')::date; v_doc bigint := nullif(p_yuk->>'document_id', '')::bigint;
-  v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_natija text := p_yuk->>'natija'; v_oldin date; v_ob bigint; v_reestr text; v_ids bigint[] := '{}';
+  v_bugun date := (now() at time zone 'Asia/Tashkent')::date; v_natija text := p_yuk->>'natija'; v_oldin date; v_ob bigint; v_reestr text; v_rid bigint; v_ids bigint[] := '{}';
 begin
   select * into e from public.t2_hujjat_ekspertiza where id = p_ekspertiza_id and kompaniya_id = p_kompaniya_id for update;
   if not found then
@@ -251,7 +264,8 @@ begin
   elsif p_amal = 'xulosa' then
     if v_natija is null or v_natija not in ('ijobiy', 'salbiy') then return jsonb_build_object('ok', false, 'code', 'NATIJA', 'error', 'Xulosa: ijobiy yoki salbiy'); end if;
     if e.zanjir_id is not null and v_h <> v_natija then return jsonb_build_object('ok', false, 'code', 'EKSPERT_QARORI', 'error', 'Bu tashkilot QURAI da: xulosani u o‘zi beradi'); end if;
-    if v_h not in ('topshirildi', 'izoh', v_natija) then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Hozir xulosa yozib bo‘lmaydi'); end if;
+    -- Qog'ozdan yozilgan xulosa xato bo'lsa (raqam, sana yoki natija) tuzatiladi; zanjirda natija faqat tashkilotniki.
+    if v_h not in ('topshirildi', 'izoh', 'ijobiy', 'salbiy') then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Hozir xulosa yozib bo‘lmaydi'); end if;
     if nullif(btrim(coalesce(p_yuk->>'raqam', '')), '') is null or length(btrim(p_yuk->>'raqam')) > 60 then return jsonb_build_object('ok', false, 'code', 'RAQAM', 'error', 'Xulosa raqamini yozing'); end if;
     if v_doc is not null and not exists (select 1 from public.t2_document_registry d where d.id = v_doc and d.kompaniya_id = p_kompaniya_id and d.canonical_storage_status = 'stored') then
       return jsonb_build_object('ok', false, 'code', 'HUJJAT_BEGONA', 'error', 'Fayl sizniki emas yoki saqlanmagan'); end if;
@@ -262,10 +276,14 @@ begin
       update public.t2_hujjat_ekspertiza_izoh set holat = 'yopildi', versiya = versiya + 1, yangilandi = now() where ekspertiza_id = e.id and holat = 'javob';
     end if;
     -- Obyekt ruxsatlari reestriga ham yozish (faqat so'ralsa va obyekt o'ziniki bo'lsa): mavjud RPC, o'z ruxsat qoidasi bilan.
-    if v_natija = 'ijobiy' and coalesce((p_yuk->>'reestrga')::boolean, false) then
+    -- Shu raund uchun yozuv oldin qo'shilgan bo'lsa — yangisi ochilmaydi, o'shasi tuzatiladi.
+    select x.id into v_rid from public.t2_obyekt_ruxsat x where x.kompaniya_id = p_kompaniya_id and x.operation_id = md5('ekspertiza:' || e.id || ':' || v_r)::uuid;
+    if v_natija = 'salbiy' and v_rid is not null then v_reestr := 'TUZATING';
+    elsif v_natija = 'ijobiy' and coalesce((p_yuk->>'reestrga')::boolean, false) then
       begin
-        j := public.t2_obyekt_ruxsat_saqla_v1(p_actor_id, p_kompaniya_id, e.obyekt_id, null, 'ekspertiza', e.tashkilot, btrim(p_yuk->>'raqam'), v_sana, v_muddat, 'amalda', null, null,
-               null, md5('ekspertiza:' || e.id || ':' || v_r || ':' || btrim(p_yuk->>'raqam'))::uuid);
+        select public.t2_obyekt_ruxsat_saqla_v1(p_actor_id, p_kompaniya_id, e.obyekt_id, v_rid, 'ekspertiza', e.tashkilot, btrim(p_yuk->>'raqam'), v_sana, coalesce(v_muddat, x.muddat), 'amalda',
+                 x.masul_id, x.fayl_id, x.izoh, md5('ekspertiza:' || e.id || ':' || v_r)::uuid) into j
+          from (select 1) b left join public.t2_obyekt_ruxsat x on x.id = v_rid;
         v_reestr := case when (j->>'ok')::boolean then 'yozildi' else coalesce(j->>'code', 'XATO') end;
       exception when insufficient_privilege then v_reestr := 'ROL_RUXSATSIZ';
       end;

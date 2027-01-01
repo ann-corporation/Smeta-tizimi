@@ -136,7 +136,10 @@ ok(t.ekspertiza.kechikkan === true && t.ekspertiza.zanjir_id === null, "eksperti
 ok(Number(await V(`select count(*) from t2_outbox where mavzu = 'hujjat.tasdiq_kutmoqda'`)) === 0, "o'z kompaniyasiga «tasdiqlang» xabari ketmaydi");
 ok((await call('t2_hujjat_ekspertiza_amal_v1', 21, 2, E1, 'bekor', { versiya: 1 })).code === 'ESKIRGAN', 'eski sahifadan bosilgan amal rad etiladi');
 ok((await saqla(21, 2, E1, { ...YOZ, versiya: t.ekspertiza.versiya, tashkilot: 'Boshqa tashkilot' })).code === 'TASHKILOT_QULF', 'topshirilgach tashkilot almashmaydi');
-ok((await saqla(21, 2, E1, { ...YOZ, versiya: t.ekspertiza.versiya, ariza_raqam: 'A-1' })).ok, 'ariza raqami keyin ham yoziladi');
+ok((await saqla(21, 2, E1, { ...YOZ, versiya: t.ekspertiza.versiya, joriy_muddat: await kun(-9) })).code === 'MUDDAT', "uzaytirilgan muddat topshirilgan sanadan oldin bo'lmaydi");
+ok((await saqla(21, 2, E1, { ...YOZ, versiya: t.ekspertiza.versiya, ariza_raqam: 'A-1', joriy_muddat: await kun(4) })).ok && (await taf(21, 2, E1)).ekspertiza.muddat === await kun(4), 'ariza raqami va uzaytirilgan muddat keyin ham yoziladi');
+await saqla(21, 2, E1, { ...YOZ, versiya: (await taf(21, 2, E1)).ekspertiza.versiya, ariza_raqam: 'A-1' });
+ok((await taf(21, 2, E1)).ekspertiza.muddat === await kun(4), "muddat yuborilmasa tegilmaydi");
 ok(await rad(amal(21, 2, E1, 'izoh_keldi', { izohlar: [{ raqam: '1', matn: 'Yaxshi izoh' }, { raqam: '', matn: 'raqamsiz' }] }), /EKSPERTIZA_IZOH_NOTOGRI/)
   && (await taf(21, 2, E1)).izohlar.length === 0, "bitta qator noto'g'ri bo'lsa hech biri yozilmaydi");
 r = await amal(21, 2, E1, 'izoh_keldi', { sana: await kun(-2), muddat: await kun(3), izohlar: [
@@ -192,6 +195,10 @@ ok(r.ok && r.holat === 'ijobiy' && r.reestr === 'yozildi', "ijobiy xulosa yozild
 ok(Number(await V(`select count(*) from t2_obyekt_ruxsat where obyekt_id = 700 and tur = 'ekspertiza' and raqam = 'X-1' and holat = 'amalda'`)) === 1, 'ruxsat reestrida bitta yozuv');
 t = await taf(21, 2, E1);
 ok(iz('1', 'KJ').holat === 'yopildi' && iz('1', 'AR').holat === 'ochiq' && t.ekspertiza.ochiq_soni === 1, "javobli izohlar yopildi, javobsizi yashirilmaydi");
+r = await amal(21, 2, E1, 'xulosa', { natija: 'ijobiy', raqam: 'X-1a', muddat: await kun(700), reestrga: true });
+ok(r.reestr === 'yozildi' && (await q(`select raqam from t2_obyekt_ruxsat where obyekt_id = 700 and tur = 'ekspertiza'`)).map((x) => x.raqam).join() === 'X-1a', "xato raqam tuzatilsa reestrda ikkinchi yozuv ochilmaydi");
+ok((await amal(21, 2, E1, 'xulosa', { natija: 'salbiy', raqam: 'X-1a' })).reestr === 'TUZATING' && (await taf(21, 2, E1)).ekspertiza.holat === 'salbiy', "natija xato yozilgan bo'lsa tuzatiladi, reestr haqida aytiladi");
+ok((await amal(21, 2, E1, 'xulosa', { natija: 'ijobiy', raqam: 'X-1a' })).holat === 'ijobiy', 'natija qaytarib tuzatildi');
 ok((await amal(21, 2, E1, 'bekor')).code === 'HOLAT' && (await amal(21, 2, E1, 'topshirildi')).code === 'HOLAT', 'yakunlangani bekor qilinmaydi va qayta topshirilmaydi');
 
 // ───── 6. Tashkilot QURAI da: holat ekspertizaning o'z qaroridan ─────
@@ -200,6 +207,8 @@ const E2 = Number(await V(`select max(id) from t2_hujjat_ekspertiza where kompan
 ok((await taf(21, 2, E2)).code === 'TOPILMADI', "loyihachining yozuvi buyurtmachiga o'zi ochilib qolmaydi");
 r = await amal(11, 1, E2, 'topshirildi', { muddat: await kun(5) });
 t = await taf(11, 1, E2); const Z = t.ekspertiza.zanjir_id;
+await saqla(11, 1, E2, { ...YOZ, tashkilot_kompaniya_id: 5, versiya: t.ekspertiza.versiya, joriy_muddat: await kun(6) });
+ok((await V(`select muddat::text from t2_hujjat_zanjir_qadam where zanjir_id = ${Z}`)) === await kun(6), "uzaytirilgan muddat ekspertiza tashkilotida ham ko'rinadi");
 ok(r.ok && Z && t.ekspertiza.holat === 'topshirildi' && t.ekspertiza.obyekt_ozimniki === false, "zanjir ochildi: boshqa kompaniya obyekti bilan ham");
 ok(Number(await V(`select count(*) from t2_outbox where mavzu = 'hujjat.tasdiq_kutmoqda' and 5 = any(qabul_kompaniya_idlar)`)) === 1, 'ekspertizaga xabar bordi');
 ok((await amal(11, 1, E2, 'izoh_keldi', { izohlar: [{ raqam: '1', matn: 'Soxta' }] })).code === 'EKSPERT_QARORI' && (await amal(11, 1, E2, 'xulosa', { natija: 'ijobiy', raqam: 'S' })).code === 'EKSPERT_QARORI',
