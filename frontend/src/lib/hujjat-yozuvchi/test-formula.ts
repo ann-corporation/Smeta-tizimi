@@ -1,6 +1,6 @@
 /**
  * TEST YORDAMCHISI: xlsx formulalarini JS bilan qayta hisoblab, keshlangan qiymat (`v`) bilan solishtiradi (LibreOffice yo'q muhit).
- * Qo'llab-quvvatlanadi: + − * /, taqqoslash, SUM, ROUND, IF, OR, AND, SUMIF, SUMIFS, varaqlararo havola ('Nom'!A1), diapazon.
+ * Qo'llab-quvvatlanadi: + − * /, taqqoslash, SUM, ROUND, IF, OR, AND, COUNT, SUMIF, SUMIFS, varaqlararo havola ('Nom'!A1), diapazon.
  * Faqat testlarda ishlatiladi (ishlab chiqarish kodida import qilinmaydi).
  */
 import { hujjatTekshir } from './tekshir';
@@ -31,7 +31,8 @@ export type FormulaNatija = { soni: number; xato: string[]; farq: string[] };
 
 /** Barcha formulalarni qayta hisoblaydi; xato (parse/#DIV) va keshdan farq (>0.005) ro'yxati qaytadi. */
 /** `chegara` — keshdan ruxsat etilgan farq (sukut 0.005). Qat'iy tekshiruv (`1e-6`): Excel qayta hisoblaganda ham tizim qiymati chiqadi. */
-export function formulalarniQaytaHisobla(bytes: Uint8Array, o: { chegara?: number } = {}): FormulaNatija {
+/** `boshQatiy` — bo'sh ("") va 0 farqlanadi: kesh bo'sh, formula esa son bersa (yoki aksincha) — farq. */
+export function formulalarniQaytaHisobla(bytes: Uint8Array, o: { chegara?: number; boshQatiy?: boolean } = {}): FormulaNatija {
   const chegara = o.chegara ?? 0.005;
   const t = hujjatTekshir(bytes);
   const sheets = new Map<string, Map<string, { f: string | null; v: Val }>>();
@@ -153,6 +154,7 @@ export function formulalarniQaytaHisobla(bytes: Uint8Array, o: { chegara?: numbe
         };
         switch (o.s) {
           case 'SUM': return () => args.reduce((s, a) => s + vals(a).reduce<number>((t2, x) => t2 + (typeof x === 'number' ? x : 0), 0), 0);
+          case 'COUNT': return () => args.reduce((s, a) => s + vals(a).filter((x) => typeof x === 'number').length, 0);
           case 'ROUND': return () => { const n = num(val(args[0]())), d = num(val(args[1]())); const k = 10 ** d; return Math.round((n + Math.sign(n) * 1e-12) * k) / k; };
           case 'IF': return () => { const c = val(args[0]()); return (typeof c === 'number' ? c !== 0 : c !== '' && c != null) ? val(args[1]()) : args[2] ? val(args[2]()) : 0; };
           case 'OR': return () => (args.some((a) => { const x = val(a()); return typeof x === 'number' ? x !== 0 : false; }) ? 1 : 0);
@@ -183,7 +185,8 @@ export function formulalarniQaytaHisobla(bytes: Uint8Array, o: { chegara?: numbe
         const a = typeof x === 'number' ? x : x === '' || x == null ? 0 : Number(x);
         const b = typeof c.v === 'number' ? c.v : c.v === '' || c.v == null ? 0 : Number(c.v);
         const ikkisiMatn = (typeof x === 'string' && x !== '' && Number.isNaN(Number(x))) || (typeof c.v === 'string' && c.v !== '' && Number.isNaN(Number(c.v)));
-        if (ikkisiMatn ? String(x) !== String(c.v) : Math.abs(a - b) > chegara) natija.farq.push(`${sh}!${ref}: formula=${String(x)} kesh=${String(c.v)} f=${c.f}`);
+        const boshNomos = !!o.boshQatiy && (x === '' || x == null) !== (c.v === '' || c.v == null);
+        if (boshNomos || (ikkisiMatn ? String(x) !== String(c.v) : Math.abs(a - b) > chegara)) natija.farq.push(`${sh}!${ref}: formula=${String(x)} kesh=${String(c.v)} f=${c.f}`);
       } catch (e) { natija.xato.push(`${sh}!${ref}: ${e instanceof Error ? e.message : String(e)} f=${c.f}`); }
     }
   }

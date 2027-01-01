@@ -46,7 +46,7 @@ Egasi ruxsat bermagan yozuvlar (`taqdim_yarat`, `qaror`, `sub_akt`, bitim `yangi
 
 | Qatlam | N | V | — |
 | --- | --- | --- | --- |
-| Men (12) | profil, pin, seans, korinish, bildirish, kompaniyalarim (6) | kirish, imzo, maxfiylik, xizmatlar, token, korzinka (6) | 0 |
+| Men (12) | profil, pin, seans, korinish, bildirish, kompaniyalarim, maxfiylik, token (8) | kirish, imzo, xizmatlar, korzinka (4) | 0 |
 | Kompaniya (7) | hammasi (7) | 0 | 0 |
 | Pult (7) | 0 | 0 | 7 (faqat veb, superadmin) |
 
@@ -86,15 +86,15 @@ Kirish: Bosh → **Bugun** → «Obyektda» bloki (rolga qarab tartiblangan katt
 | n | Remark / predpisaniya muddatlari | V (murojaatlar ro'yxati) | **N (wave 12)** «Remarklar» tab, sahifalab (40) | kesh | `/api/tomon?bolim=eslatmalar` — shlyuz o'qish ro'yxatiga qo'shildi. Bitim nuqsonlari manbasi portlanmagan (saytda) |
 | o | Foto: EXIF sana, joylashuv, fakt yozuviga bog'lash | N (foto + qator) | **N (wave 12)** | outbox | Sana = EXIF `DateTimeOriginal` (kelajak emas); joylashuv — yoqilganda ruxsat so'raladi, ruxsatsiz ham ishlaydi; fakt yozuvi = `manba_turi:'fakt'`, `manba_id = t2_akt_qator.id` (server tekshiradi) |
 | p | Eslatmalar (lokal bildirishnoma) | — | **N (wave 12)** `core/eslatma` | kesh | WorkManager ~2 soatda: «Sizdan kutilmoqda» + kechikkan remarklar; faqat YANGI narsa; Sozlamalardagi o'chirilgan guruhlar hisobga olinadi; bosilganda tegishli sahifa (tasdiq zanjiri, taqdim, xat, remark). AOSR imzo navbati faqat u «Sizdan kutilmoqda» ga taqdim/zanjir bo'lib tushsa eslatiladi — alohida AOSR havolasi yo'q |
-| q | Naryad qabuli (prorab) | V | V (o'zgarmadi) | — | Yozuvchi bor (`naryad_yoz_v1` 'qabul', `fakt_hozir` bilan) — bu to'lqinda telefonga ko'chirilmadi; ro'yxat va usta «Bajardim» N |
+| q | Naryad qabuli (prorab) | V | **N** | onlayn | `naryad_yoz_v1` 'qabul', `fakt_hozir` bilan. Fakt jonli o'qilmasa qabul to'xtaydi (eski nusxadagi fakt yuborilmaydi); «Bajardim» outbox orqali |
 | e | Ta'minot so'rovi | N (Zayavka) | N (Bugun'dan 1 bosish → yangi so'rov) | outbox | |
-| f | AOSR imzo navbati | N (`AosrBolimi`, texnadzor: nazorat kabineti) | N | onlayn | |
+| f | AOSR imzo navbati | N (`AosrBolimi`, texnadzor: nazorat kabineti) | N | o'qish: kesh (qisman), imzo: onlayn | |
 | g | Mehnat muhofazasi: instruktaj | — | **N (yangi)** `feature/hse` | kesh + outbox | o'qish `/api/sb hr_hse_royxat_v1`, yozish `/api/sb-yoz hse_instruktaj_yoz_v1`; Excel hujjatlari (jurnal, ruxsatnoma) saytda |
 | h | Haydovchi qadamlari | N | N (o'zgarmadi) | outbox | |
 | i | AI (joriy ekran konteksti) | N (Jarvis tugmasi, obyekt ekranlarida obyekt id) | N | — | |
 | j | Bildirishnomalar | N (tasdiq zanjiri, xat — chuqur havola) | N | kesh | boshqa turdagilar faqat «o'qildi» |
 
-Wave 12, shu 17 oqim bo'yicha: oldin N 10, telefonda o'z ekrani yo'q 7 (c, k, l, m, n, p, q) → keyin N 15 + 1 qisman (l), V 1 (q: naryad qabuli).
+Wave 12, shu 17 oqim bo'yicha: oldin N 10, telefonda o'z ekrani yo'q 7 (c, k, l, m, n, p, q) → keyin N 15 + 1 qisman (l), V 1 (q: naryad qabuli). 2026-12-30: q ham N, V 0.
 Kompilyatsiya va birlik testlari bilan tekshirilgan; ekranlar qurilmada/emulyatorda KO'RILMAGAN. Allaqachon N bo'lib qolganlar:
 M-29 (omborchi), shartnoma kartasi (`shartnoma-liniya`), qarzdorlik (rahbar), hujjat paketi (ochish/ulashish).
 
@@ -104,3 +104,18 @@ AOSR (umumiy `ui-common`): avto qoralamalarni tasdiqlash, halol imzo holati, o't
 (o'qish), «Sifat va geodeziya» (kirish nazorati yozish/yopish onlayn; sxema va geodeziya o'qish). Skaner: yuborishdan oldin
 bet soni va hajmi; ekran mantig'i `SkanBoshqaruv` (test bor). Suhbatga fayl biriktirish yo'q: `/api/suhbat` shlyuzida
 fayl amali yo'q. Bu ekranlar qurilmada/emulyatorda KO'RILMAGAN.
+
+## 9. 2026-12-30: asboblar katalogi (52)
+
+| Holat | Asboblar |
+| --- | --- |
+| O'z ekrani (43) | modullar (25), kabinet va havola orqali ochiladiganlar (9), umumiy ekranlar: versiya, sub-ajratish, subchilar, chizma, sverka, f3, kontragent, taminot-nazorat; bitimlar |
+| AI (3) | Jarvis |
+| Sayt (3) | smeta-studiya, darvoza, yuk-dispetcher |
+| Keyin (3) | normativ, kalk, sxema |
+
+Marshrutlar: `AsbobKatalog.ANDROID_YOL` (`asbob/{kod}`, `dala/{kod}`, `bitim-kabinet/{kod}`). Ko'chirish: Ombor → «Boshqa obyektga ko‘chirish».
+
+Oflayn: umumiy ekranlar (`asbob`, `dala`, kabinetlar) oxirgi javobning shifrlangan nusxasini 72 soatgacha ko'rsatadi va sanasini yozadi; yozuvlar onlayn, forma saqlanib qoladi. Server ruxsatni rad etsa, o'sha nusxa o'chadi.
+Oflayn o'qilmaydi: «Sizdan kutilmoqda» va balanslar, foto lentasi rasmlari, nakopitelniy qatorlari, Disk va paket ro'yxati, logist doskasi, bitim suhbati, QR va imzo holati (oxirgi ikkitasi ataylab jonli).
+Bu ekranlar qurilmada/emulyatorda KO'RILMAGAN.

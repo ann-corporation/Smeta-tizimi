@@ -5,7 +5,7 @@
  */
 import { urinishTugadi } from '../qayta-urinish';
 
-export type NavbatTur = 'fakt' | 'zayavka' | 'naryad' | 'darvoza';
+export type NavbatTur = 'fakt' | 'zayavka' | 'naryad' | 'tabel' | 'darvoza' | 'geodez' | 'lab' | 'maydon';
 export type NavbatYozuv = {
   /** operation_id (UUID) — yozuv kaliti va server idempotentlik kaliti. */
   id: string;
@@ -17,6 +17,8 @@ export type NavbatYozuv = {
   foto?: Blob | null;
   fotoOperationId?: string;
   fotoHujjatId?: number | null;
+  /** Kim yozgan: bitta telefonda ikki odam navbatma-navbat kirsa, birining yozuvi boshqasi nomidan ketmasin. Eski yozuvlarda yo'q. */
+  egasi?: number | null;
   yaratildi: number;
   urinish: number;
   /** Birinchi vaqtinchalik xato vaqti — umumiy muddat chegarasi shundan (oflayn yotgan vaqt hisobga kirmaydi). */
@@ -78,11 +80,23 @@ export function navbatOmbori(dbNom: string = DB_NOM): NavbatOmbor {
   if (!idb) return ram;
   const xavfsiz = async <T,>(f: () => Promise<T>, zaxira: () => Promise<T>): Promise<T> => { try { return await f(); } catch { return zaxira(); } };
   return {
-    hammasi: async () => xavfsiz(async () => [...await idb.hammasi(), ...await ram.hammasi()], () => ram.hammasi()),
+    // Bitta yozuv bir marta: RAM dagi nusxa (IndexedDB yozolmagan payt) bazadagini almashtiradi.
+    hammasi: async () => xavfsiz(async () => [...new Map([...await idb.hammasi(), ...await ram.hammasi()].map((y) => [y.id, y])).values()], () => ram.hammasi()),
     qosh: (y) => xavfsiz(() => idb.qosh(y), () => ram.qosh(y)),
-    yangila: async (y) => { await ram.yangila(y).catch(() => undefined); await xavfsiz(() => idb.yangila(y), async () => undefined); },
+    // RAM ga faqat o'zi RAM da turgan (yoki bazaga yozilmagan) yozuv kiradi — aks holda har qator ikkilanadi.
+    yangila: async (y) => {
+      if ((await ram.hammasi()).some((x) => x.id === y.id)) await ram.yangila(y);
+      await xavfsiz(() => idb.yangila(y), () => ram.yangila(y));
+    },
     ochir: async (id) => { await ram.ochir(id).catch(() => undefined); await xavfsiz(() => idb.ochir(id), async () => undefined); },
   };
+}
+
+/** Shu odamning navbati: o'z yozuvlari (va egasi yozilmagan eskilari); boshqa odamniki telefonda uning o'zini kutadi. */
+export function ozNavbati(ombor: NavbatOmbor, foydalanuvchiId: number | null): NavbatOmbor {
+  /* Prorab ekrani shu omborga egasini payload.aktorId da yozadi (lib/quruvchi/maydon-navbat.ts). */
+  const egasi = (y: NavbatYozuv) => y.egasi ?? (y.payload.aktorId as number | null | undefined) ?? null;
+  return { ...ombor, hammasi: async () => (await ombor.hammasi()).filter((y) => egasi(y) == null || egasi(y) === foydalanuvchiId), qosh: (y) => ombor.qosh({ ...y, egasi: foydalanuvchiId }) };
 }
 
 export type YuborNatija =

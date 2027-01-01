@@ -8,6 +8,7 @@ import { RasmiyVaraq, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, type ImzoNomla
 import { r3 } from './umumiy';
 import type { FaktKirish } from './brigada-hisobot';
 import type { TexnikaKunQator } from './texnika-kunlik';
+import { JAVOBGAR_RU, PROSTOY_RU } from './maydon-ru';
 import { JAVOBGAR_NOMI, KELMASLIK_NOMI, PROSTOY_SABAB_NOMI, type Javobgar, type KelmaslikSabab, type ProstoySabab } from './maydon';
 
 export type HisobotFakt = { kod: string | null; nom: string; birlik: string | null; hajm: number };
@@ -21,7 +22,7 @@ export type HisobotTarkib = {
   fakt: HisobotFakt[]; texnika: HisobotTexnika[]; foto_soni: number | null; izoh: string | null;
   manba?: Record<string, string>;
 };
-export type KunlikHisobot = { id: number; obyekt_id: number; sana: string; raqam: string; versiya: number; tarkib: HisobotTarkib; yaratildi: string };
+export type KunlikHisobot = { id: number; obyekt_id: number; sana: string; raqam: string; versiya: number; tarkib: HisobotTarkib; yaratildi: string; yuborildi?: string | null };
 
 /** Mijoz bo'limlari: shu kun fakti (qator bo'yicha yig'ilgan, 0 tashlanadi), shu kun texnikasi, foto soni. */
 export function kunlikBolimlar(p: { sana: string; fakt: readonly FaktKirish[]; texnika: readonly TexnikaKunQator[]; fotoSoni: number | null; izoh?: string | null }): HisobotBolimlar {
@@ -105,7 +106,5 @@ export function kunlikHisobotHujjat(h: KunlikHisobot, o: { pudratchi?: string | 
 
 /* Hujjat tili — rus (buyurtmachi hujjati); UI nomlari o'zbekcha (maydon.ts). */
 const KELMASLIK_RU: Record<KelmaslikSabab, string> = { kasal: 'болезнь', tatil: 'отпуск', otgul: 'отгул', sababsiz: 'прогул', boshqa_obyekt: 'на другом объекте', ob_havo: 'погода', boshqa: 'прочее' };
-const PROSTOY_RU: Record<ProstoySabab, string> = { ob_havo: 'Погодные условия', material_yoq: 'Отсутствие материала', front_yoq: 'Нет фронта работ', texnika: 'Техника', buyurtmachi: 'По вине заказчика', boshqa: 'Прочее' };
-const JAVOBGAR_RU: Record<Javobgar, string> = { pudratchi: 'подрядчик', buyurtmachi: 'заказчик', yetkazuvchi: 'поставщик', subpudratchi: 'субподрядчик', tabiat: 'форс-мажор', nomalum: 'не определён' };
 /** UI uchun o'zbekcha nomlar qayta eksport (bir manba). */
 export const NOMLAR = { KELMASLIK_NOMI, PROSTOY_SABAB_NOMI, JAVOBGAR_NOMI };

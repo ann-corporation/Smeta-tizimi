@@ -21,7 +21,7 @@ export type CanonicalDoc = {
 
 export type UploadNatija =
   | { ok: true; data: CanonicalDoc }
-  | { ok: false; code: string; xato?: string; r2_key?: string; sha256?: string };
+  | { ok: false; code: string; xato?: string; r2_key?: string; sha256?: string; /** HTTP holati (javob kelgan bo'lsa): 5xx, 202 va 401 - keyin qayta yuborsa bo'ladi. */ status?: number };
 
 /** SHA-256 (hex) of a File — computed in the browser (two-phase commit needs
  *  it before the bytes are streamed to the private canonical bucket). */
@@ -58,15 +58,16 @@ export async function hujjatYukla(p: {
   fd.append('sha256', sha);
   fd.append('size', String(p.file.size));
   fd.append('operation_id', p.operationId || yangiOperationId());
-  let j: any = null;
+  let j: any = null; let status: number | undefined;
   try {
     const r = await fetch('/api/hujjat-yukla', { method: 'POST', body: fd });
+    status = r.status;
     j = await r.json();
   } catch (e: any) {
     return { ok: false, code: 'NETWORK', xato: 'Tarmoq: ' + (e?.message || String(e)) };
   }
   if (j && j.ok) return { ok: true, data: j as CanonicalDoc };
-  return { ok: false, code: (j && j.code) || 'UPLOAD_FAILED', xato: j && j.xato, r2_key: j && j.r2_key, sha256: j && j.sha256 };
+  return { ok: false, code: (j && j.code) || 'UPLOAD_FAILED', xato: j && j.xato, r2_key: j && j.r2_key, sha256: j && j.sha256, status };
 }
 
 // ── Canonical registry read model (DOCUMENT CENTER list) ────────────────────

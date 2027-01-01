@@ -8,6 +8,7 @@ import { ShieldCheck } from 'lucide-react';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { t } from '../../i18n/til';
 import { davlatKartaOl, type DavlatKartaMalumot } from '../../api/t2-davlat-nazorat';
+import { nazoratTayinlarOl, type NazoratTayinlar } from '../../api/t2-tomon';
 import { davlatKarta, type PredQator, type YopishQadam } from '../../lib/nazorat/davlat-nazorat';
 
 const QADAM_NOMI: Record<YopishQadam['kalit'], string> = {
@@ -16,7 +17,22 @@ const QADAM_NOMI: Record<YopishQadam['kalit'], string> = {
   yopildi: 'Inspektor qabul qilib yopadi',
 };
 
-export function DavlatNazoratKartaKorinish({ malumot, bugun }: { malumot: DavlatKartaMalumot; bugun: string }) {
+type Tekshiruvchi = NazoratTayinlar['kim_tekshiradi'][number];
+
+/** `tekshiruvchilar` — shu obyektni buyurtmachi nomidan tekshiradiganlar: ular bilan bevosita aloqam yo'q, lekin predpisaniyasi menga keladi. */
+export function DavlatNazoratKartaKorinish({ malumot, bugun, tekshiruvchilar = [] }: { malumot: DavlatKartaMalumot; bugun: string; tekshiruvchilar?: readonly Tekshiruvchi[] }) {
+  if (!malumot.ulangan && tekshiruvchilar.length > 0) {
+    return (
+      <section className="fz-card flex flex-col gap-2 p-3" aria-label={t('Davlat nazorati')} data-testid="davlat-karta">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} aria-hidden />{t('Davlat nazorati')}</h3>
+        <p className="text-sm text-text-dim">{t('Davlat inspeksiyasi siz bilan bevosita ulanmagan. Bu obyektni buyurtmachi tayinlagan nazoratchi tekshiradi:')}</p>
+        <ul className="text-[13px]" data-testid="davlat-tayinlangan">
+          {tekshiruvchilar.map((x) => <li key={`${x.vakil_nom}-${x.nomidan_nom}`}><b>{x.vakil_nom}</b> · {t('{nom} nomidan', { nom: x.nomidan_nom })}</li>)}
+        </ul>
+        <Link className="fz-btn fz-btn--sm w-fit" to="/admin/murojaatlar?yonalish=menga&turi=predpisaniya">{t('Menga berilgan predpisaniyalar')}</Link>
+      </section>
+    );
+  }
   if (!malumot.ulangan) {
     return (
       <section className="fz-card flex flex-col gap-2 p-3" aria-label={t('Davlat nazorati')} data-testid="davlat-karta">
@@ -71,15 +87,24 @@ function PredSatr({ q }: { q: PredQator }) {
 export function DavlatNazoratKarta({ kompaniyaId, obyektId }: { kompaniyaId: number | null | undefined; obyektId: number | null | undefined }) {
   const [d, setD] = useState<DavlatKartaMalumot | null>(null);
   const [xato, setXato] = useState('');
+  const [tekshiruvchilar, setTekshiruvchilar] = useState<Tekshiruvchi[]>([]);
   useEffect(() => {
-    setD(null); setXato('');
+    setD(null); setXato(''); setTekshiruvchilar([]);
     if (!kompaniyaId || !obyektId) return;
     let tirik = true;
-    void davlatKartaOl(kompaniyaId, obyektId).then((r) => { if (!tirik) return; if (r.ok) setD(r.natija); else setXato(r.error); });
+    void davlatKartaOl(kompaniyaId, obyektId).then(async (r) => {
+      if (!tirik) return;
+      if (!r.ok) { setXato(r.error); return; }
+      // «Ulanmagan» deyishdan oldin: inspektorni buyurtmachi tayinlagan bo'lishi mumkin (u bilan bevosita aloqam yo'q).
+      const n = r.natija.ulangan ? null : await nazoratTayinlarOl(kompaniyaId);
+      if (!tirik) return;
+      if (n?.ok) setTekshiruvchilar(n.natija.kim_tekshiradi.filter((x) => x.obyekt_id === obyektId));
+      setD(r.natija);
+    });
     return () => { tirik = false; };
   }, [kompaniyaId, obyektId]);
   if (!kompaniyaId || !obyektId) return null;
   if (xato) return <p role="alert" className="fz-note fz-note--warn" data-testid="davlat-xato">{t('Davlat nazorati yuklanmadi')}: {xato}</p>;
   if (!d) return <div className="skel h-20 rounded-xl" aria-label={t('Yuklanmoqda…')} />;
-  return <DavlatNazoratKartaKorinish malumot={d} bugun={bugunToshkent()} />;
+  return <DavlatNazoratKartaKorinish malumot={d} bugun={bugunToshkent()} tekshiruvchilar={tekshiruvchilar} />;
 }

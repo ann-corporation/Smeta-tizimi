@@ -35,6 +35,13 @@ describe('Haydovchi tablari', () => {
     const r = ol(tor('daromad')); expect(await screen.findByText('Shu hafta')).toBeTruthy(); expect(screen.queryByRole('switch')).toBeNull(); r.unmount();
     ol(tor('men')); expect(await screen.findByText('Chiqish')).toBeTruthy(); expect(screen.getByText('01A123BC')).toBeTruthy(); expect(screen.getByText('+998901234567')).toBeTruthy(); expect(screen.queryByText('Shu hafta')).toBeNull();
   });
+  it('firma tayinlagan haydovchi: narx yopiq — daromad 0 yoki chiziqcha emas, izoh; faol reysda ham narx yo‘q', async () => {
+    bronlar = [bron({ narx_qqs_siz: null, pul_korinadi: false, mening: true })];
+    const r = ol(tor('daromad')); expect(await screen.findByText(/Reys narxini firma dispetcheri ko‘radi/)).toBeTruthy(); expect(screen.getByText('Sement')).toBeTruthy();
+    expect(screen.queryByText('Shu hafta')).toBeNull(); expect(screen.queryByText('QQS siz')).toBeNull(); r.unmount();
+    bronlar = [bron({ holat: 'yolda', qadam: 'yolda', yetkazildi_vaqt: null, narx_qqs_siz: null, pul_korinadi: false })];
+    ol(tor('reys')); expect((await screen.findAllByText('Navoiy')).length).toBeGreaterThan(0); expect(screen.queryByText(/UZS/)).toBeNull();
+  });
   it('oddiy qobiq: hammasi bir varaqda, «Haydovchi rejimi» bor; darvozasiz (Android oynasi) — tugma yo‘q', async () => {
     const r = ol(tor(null, 'oddiy')); fireEvent.click(await screen.findByRole('button', { name: 'Haydovchi rejimi' })); expect(och).toHaveBeenCalled(); expect(screen.getByText('YUK-TOPISH')).toBeTruthy(); expect(screen.getByText('Shu hafta')).toBeTruthy(); r.unmount();
     ol(null); expect(await screen.findByText('YUK-TOPISH')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Haydovchi rejimi' })).toBeNull();

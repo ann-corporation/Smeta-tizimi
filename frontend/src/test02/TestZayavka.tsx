@@ -6,7 +6,7 @@ import { ClipboardList, Plus, Building2, Calendar, Send, RefreshCw, AlertTriangl
 import { useKompaniya } from './KompaniyaTanlov';
 import { toast } from '../umumiy/ui/Toast';
 import { nusxaBandi, useKontekstMenyu, type Band } from '../umumiy/ui/KontekstMenyu';
-import { materialSora } from '../api/t2-xarid';
+import { materialSora, xaridNavbatOl } from '../api/t2-xarid';
 import { sbZayavkalarOl, sbZayavkaYoz, sbZayavkaHolatYoz, type T2Zayavka, type ZayavkaHolat } from '../api/t2-zayavka';
 import { sbOqi, sbT2ObyektlarOlKomp, type T2Obyekt } from '../api/supabase';
 import { usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
@@ -74,6 +74,8 @@ export default function TestZayavka() {
   /** Boshqaruvchi bo'lmagan so'rovchi (prorab, ta'minotchi) zayavkani «Material kerak» yo'li bilan beradi: darhol ta'minot tasdig'iga tushadi.
    *  Avval forma to'ldirilib, «Yuborish»da rad etilardi. */
   const soraydi = holatBoshqaradi || !!zPerm?.includes('procurement.write');
+  /** To'g'ridan-to'g'ri buyurtma: ta'minotdagi so'rovga; ta'minotchi tasdiqlangan so'rovga ham beradi (so'rovni «Ta’minotga» suradigan boshqaruvchini kutmaydi). */
+  const buyurtmaBeradi = (z: T2Zayavka) => z.status === 'procurement' ? soraydi : z.status === 'approved' ? !holatBoshqaradi && soraydi : soraydi && (qoldiq[z.id] ?? 0) > 0;
   const smetaOqiydi = !zPerm || zPerm.includes('smeta.read');
   const [params] = useSearchParams();
   const ws = usePTOWorkspace();
@@ -112,6 +114,8 @@ export default function TestZayavka() {
   const yetkazuvchilar = useFaolAloqalar(joriy?.id);
   const [buyurtmaZ, setBuyurtmaZ] = useState<T2Zayavka | null>(null);
   const [buyurtmaKalit, setBuyurtmaKalit] = useState(0);
+  /** Buyurtmasi rad etilgan, kam kelgan yoki qaytarilgan so'rovning hali hech kimga buyurtma qilinmagan qismi (xarid navbati hisobi). Qatori yo'q - qolmagan yoki noma'lum. */
+  const [qoldiq, setQoldiq] = useState<Record<number, number>>({});
 
   /** Buyurtma yuborildi: zayavka «Buyurtma berildi» holatiga o'tadi (mavjud holat mashinasi), ro'yxatlar yangilanadi. */
   const buyurtmaBerildi = async (z: T2Zayavka) => {
@@ -121,7 +125,10 @@ export default function TestZayavka() {
     /* Holatni qo'lda surish - faqat boshqaruvchida; ta'minotchiga «qo'lda o'zgartiring» deyish foydasiz edi. */
     if (!holatBoshqaradi) { toast(t('Buyurtma yetkazuvchiga yuborildi. Javobi shu sahifadagi buyurtmalar ro‘yxatida ko‘rinadi.'), 'ok'); void yukla(); return; }
     try {
-      const natija = await sbZayavkaHolatYoz(joriy.id, z, 'ordered');
+      /* Baza buyurtma bilan birga so'rovni o'zi suradi (20270304100100): faqat hali ta'minotda tursa qo'lda suriladi, aks holda versiya to'qnashardi. */
+      const yangi = (await sbZayavkalarOl(joriy.id)).qatorlar?.find((x) => x.id === z.id) ?? z;
+      if (yangi.status !== 'procurement') { void yukla(); return; }
+      const natija = await sbZayavkaHolatYoz(joriy.id, yangi, 'ordered');
       if (!natija.ok) toast(t('Buyurtma yuborildi, lekin zayavka holatini yangilab bo‘lmadi. Holatni qo‘lda o‘zgartiring.'), 'warn');
     } catch {
       toast(t('Buyurtma yuborildi, lekin zayavka holatini yangilab bo‘lmadi. Holatni qo‘lda o‘zgartiring.'), 'warn');
@@ -154,6 +161,14 @@ export default function TestZayavka() {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void yukla(); }, [joriy]);
+
+  const kid = joriy?.id;
+  useEffect(() => {
+    if (!kid || !soraydi || !zayavkalar.some((z) => z.status === 'ordered' || z.status === 'partially_delivered')) { setQoldiq({}); return; }
+    let bekor = false;
+    void (async () => xaridNavbatOl(kid))().then((r) => { if (!bekor) setQoldiq(r.ok ? Object.fromEntries(r.natija.sotib_olish.map((q) => [q.id, q.qolgan])) : {}); }, () => { if (!bekor) setQoldiq({}); });
+    return () => { bekor = true; };
+  }, [kid, soraydi, zayavkalar]);
 
   useEffect(() => {
     if (!initialObyekt) { setFormObyektId(''); return; }
@@ -331,7 +346,7 @@ export default function TestZayavka() {
                 const tenderYol = `/admin/tender-ochiq?yarat=1&nom=${encodeURIComponent(z.itemText)}&birlik=${encodeURIComponent(z.unit ?? '')}&hajm=${qolgan != null && qolgan > 0 ? qolgan : z.requestedQty}&zayavka_id=${z.id}&obyekt_id=${z.obyektId}`;
                 const bandlar = (): Band[] => {
                   const amal: Band[] = amalId === z.id ? [] : [
-                    ...(z.status === 'procurement' ? [{ nom: t('Buyurtma berish'), bos: () => setBuyurtmaZ(z) }] : []),
+                    ...(buyurtmaBeradi(z) ? [{ nom: t('Buyurtma berish'), bos: () => setBuyurtmaZ(z) }] : []),
                     ...(['approved', 'procurement', 'ordered'].includes(z.status) ? [{ nom: t('Mashina top'), bos: () => navigate(yukHavola(z)) }] : []),
                     ...(z.status === 'approved' || z.status === 'procurement' ? [
                       { nom: t('Bozordan narx so‘rash'), bos: () => navigate(sorovHavolasi({ nom: z.itemText, birlik: z.unit ?? '', hajm: qolgan != null && qolgan > 0 ? qolgan : z.requestedQty, zayavka_id: z.id, obyekt_id: z.obyektId })) },
@@ -373,7 +388,7 @@ export default function TestZayavka() {
                         <span className="animate-pulse text-[12px] text-text-mute">{t('Kuting…')}</span>
                       ) : (
                         <span className="inline-flex flex-wrap items-center justify-end gap-1">
-                          {z.status === 'procurement' && (
+                          {buyurtmaBeradi(z) && (
                             <button type="button" onClick={() => setBuyurtmaZ(z)} className="fz-btn fz-btn--sm fz-btn--primary" title={t('Yetkazuvchiga buyurtma berish')}>{t('Buyurtma berish')}</button>
                           )}
                           {['approved', 'procurement', 'ordered'].includes(z.status) && (
@@ -400,12 +415,12 @@ export default function TestZayavka() {
           </table>
         </div>
 
-        {joriy && <BuyurtmaRoyxati kompaniyaId={joriy.id} yetkazuvchilar={yetkazuvchilar} yangilash={buyurtmaKalit} />}
+        {joriy && <BuyurtmaRoyxati kompaniyaId={joriy.id} yetkazuvchilar={yetkazuvchilar} yangilash={buyurtmaKalit} xaridQiladi={soraydi} onOzgardi={() => void yukla()} />}
       </div>
 
       {menyu}
       {joriy && buyurtmaZ && (
-        <BuyurtmaBerish kompaniyaId={joriy.id} zayavka={buyurtmaZ} yetkazuvchilar={yetkazuvchilar}
+        <BuyurtmaBerish kompaniyaId={joriy.id} zayavka={buyurtmaZ} qolgan={qoldiq[buyurtmaZ.id]} yetkazuvchilar={yetkazuvchilar}
           onYop={() => setBuyurtmaZ(null)} onBerildi={() => void buyurtmaBerildi(buyurtmaZ)} />
       )}
 

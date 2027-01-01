@@ -26,14 +26,15 @@ import { KorinishHolati } from '../pul-va-zarar/Holat';
 import { Sahna, Xulosa } from '../nazorat-2/Umumiy';
 import { shkala, Ustun } from '../vizual/Chizma';
 import { SmetaBugun, SmetaHaqiqiy, YutildiYoqotildi } from './Rasm';
+import { MashinaBolimi, MashinaEslatma } from './MashinaIshi';
 import { DalilServer, TarixTanasi, YetkazuvchiTanasi } from './Narxlar';
 import { Blok, Daraxt, Farq, Pul, Qator, Royxat, Tugmalar, useManba } from './Qismlar';
 
-export type Savol = 'turdi' | 'qolgan' | 'yopilgan' | 'tarix' | 'yetkazuvchi';
+export type Savol = 'turdi' | 'mashina' | 'qolgan' | 'yopilgan' | 'tarix' | 'yetkazuvchi';
 const savollar = (): { id: Savol; nom: string }[] => [
-  { id: 'turdi', nom: t('Aslida qancha turdi') }, { id: 'qolgan', nom: t('Qolgan ish') }, { id: 'yopilgan', nom: t('Yopilgan qatorlar') }, { id: 'tarix', nom: t('Narx tarixi') }, { id: 'yetkazuvchi', nom: t('Yetkazib beruvchi') },
+  { id: 'turdi', nom: t('Aslida qancha turdi') }, { id: 'mashina', nom: t('Mashina ishi') }, { id: 'qolgan', nom: t('Qolgan ish') }, { id: 'yopilgan', nom: t('Yopilgan qatorlar') }, { id: 'tarix', nom: t('Narx tarixi') }, { id: 'yetkazuvchi', nom: t('Yetkazib beruvchi') },
 ];
-const obyektlilar: readonly Savol[] = ['turdi', 'qolgan', 'yopilgan'];
+const obyektlilar: readonly Savol[] = ['turdi', 'mashina', 'qolgan', 'yopilgan'];
 const tugun = (o: TannarxObyekt) => ({ ...o, id: o.obyekt_id });
 const davrNomi = (d: string | null) => (d == null ? t('Sanasi yozilmagan') : d.length === 4 ? d : d.includes('Q') ? chorakNomi(d) : oyNomi(d));
 const KAT = (k: string) => ({ 'ЧЕЛ': t('Ish haqi'), 'МАШ': t('Mashina'), 'ОБ': t('Uskuna'), 'МАТ': t('Material'), SUB: t('Subpudrat') } as Record<string, string>)[k] ?? t('Boshqa xarajat');
@@ -177,6 +178,7 @@ export default function NarxTannarx() {
   const tana = () => {
     if (savol === 'tarix') return asos ? <TarixTanasi a={asos} /> : holat(n);
     if (savol === 'yetkazuvchi') return kid == null ? holat(q) : <YetkazuvchiServer kid={kid} bugun={bugun} />;
+    if (savol === 'mashina') return kid == null ? holat(q) : <MashinaBolimi kid={kid} oid={oid} manba={manba} onTanla={tanla} />;
     if (!q.data) return holat(q);
     if (oid == null) return savol === 'turdi' ? <TurdiTanasi xom={q.data} manba={manba} onTanla={tanla} /> : savol === 'qolgan' ? <QolganTanasi xom={q.data} manba={manba} onTanla={tanla} /> : <YopilganKompaniya kid={kid} xom={q.data} manba={manba} onTanla={tanla} />;
     if (!d.data) return holat(d);
@@ -187,6 +189,7 @@ export default function NarxTannarx() {
   return <Sahna testId="narx-tannarx">
     <Tugmalar<Savol> yorliq={t('Savollar')} xs={xs} joriy={savol} onTanla={(x) => ot({ savol: x })} />
     {oid != null && <div className="mb-3 flex flex-wrap items-center gap-2"><button type="button" className="fz-btn min-h-[40px]" onClick={() => ot({ obyekt: null })}><ArrowLeft aria-hidden="true" />{t('Hamma obyekt')}</button><h2 className="min-w-0 break-words text-[16px] font-semibold">{o?.nom ?? d.data?.nom ?? ''}</h2></div>}
+    {savol === 'turdi' && kid != null && <MashinaEslatma kid={kid} oid={oid} onOch={() => ot({ savol: 'mashina' })} />}
     {tana()}
   </Sahna>;
 }

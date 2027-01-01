@@ -1,6 +1,8 @@
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Check, MessageCircleQuestion, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { sorovHavolasi } from '../../lib/bozor/havola';
 import { t, raqamFormatla } from '../../i18n/til';
 import { useChegara } from '../../components/ombor/OmborOgohlar';
 import { narxSakrashi } from '../../lib/ombor-prixod/tekshiruv';
@@ -16,6 +18,9 @@ import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { HujjatdanToldirish } from '../../components/ombor/HujjatdanToldirish';
 import { OmborHujjatTugma } from '../../components/ombor/OmborHujjatTugma';
+import { TolanganXaridlar } from '../../components/ombor/TolanganXaridlar';
+import { KelganXaridlar } from '../../components/ombor/KelganXaridlar';
+import { XaridZanjir } from '../../components/ombor/XaridZanjir';
 import { buyurtmaModeli, zayavkaModeli } from '../../lib/ombor-hujjat/model';
 import { menikidanZayavka, sotibdanBuyurtma, tasdiqdanZayavka, xariddanBuyurtma } from '../../lib/ombor-hujjat/manba';
 import { xaridTaklifOl, type XaridTaklif } from '../../lib/xarid-taklif';
@@ -23,6 +28,7 @@ import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
 } from '../../api/t2-xarid';
+import { SOROV_HOLATI } from '../../lib/sorov-holati';
 import { sbZayavkaHolatYoz, sbZayavkalarOl } from '../../api/t2-zayavka';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
@@ -39,12 +45,6 @@ const fmt = (x: number | null | undefined) => (x == null || !Number.isFinite(x) 
 const pul = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? '—' : Math.round(x).toLocaleString('ru-RU'));
 const sanaKor = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '');
 const sonOl = (s: string): number | null => { const v = Number(String(s).replace(/\s/g, '').replace(',', '.')); return s.trim() !== '' && Number.isFinite(v) ? v : null; };
-
-/** So'rov holati — oddiy so'z bilan (mening so'rovlarim uchun). */
-const HOLAT_MATN: Readonly<Record<string, string>> = {
-  draft: 'Qoralama', submitted: 'Tasdiq kutilmoqda', approved: 'Tasdiqlandi, sotib olinadi', procurement: 'Sotib olinmoqda',
-  ordered: 'Sotib olindi, kelishi kutilmoqda', partially_delivered: 'Qisman keldi', delivered: 'Keldi', closed: 'Yopildi', cancelled: 'Rad etildi',
-};
 
 type YozFn = { (): Promise<YozNatija> };
 type Bajar = { (fn: YozFn, ok: string): Promise<boolean> };
@@ -120,15 +120,17 @@ export default function Xarid() {
               <GuruhliBandlar kompaniyaId={kid} bandlar={n.kelishi} obyektId={(x) => x.obyekt_id} band={(x) => <KeldiKarta key={x.id} x={x} kompaniyaId={kid} bekorQila={n.imkon.xarid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
+          {n.imkon.qabul && <KelganXaridlar kompaniyaId={kid} boglash={n.imkon.xarid} yangilash={n} onOzgardi={() => void yukla()} />}
           {n.imkon.tolov && n.tolash.length > 0 && (
             <Bolim nom={t('To‘lash')} soni={n.jami.tolash}>
               <TolashJami qatorlar={n.tolash} />
               {n.tolash.map((x) => <TolashKarta key={x.id} x={x} kompaniyaId={kid} band={band} bajar={bajar} />)}
             </Bolim>
           )}
+          {n.imkon.tolov && <TolanganXaridlar kompaniyaId={kid} yangilash={n} onOzgardi={() => void yukla()} />}
           {n.meniki.length > 0 && (
             <Bolim nom={t('Mening so‘rovlarim')} soni={n.jami.meniki}>
-              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} xaridBor={[...n.kelishi, ...n.tolash].some((x) => x.zayavka_id === z.id)} band={band} bajar={bajar} />} />
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} boglash={n.imkon.xarid} xaridBor={[...n.kelishi, ...n.tolash].some((x) => x.zayavka_id === z.id)} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {!n.imkon.sorov && !n.imkon.tasdiq && !n.imkon.xarid && !n.imkon.qabul && !n.imkon.tolov && (
@@ -256,20 +258,25 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
     if (sabab) await bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'rad', izoh: sabab }), 'Rad etildi.');
   };
   const tasdiqla = () => void bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'tasdiq' }), 'Tasdiqlandi.');
+  // O'z so'rovi (20270303133000): boshqa tasdiqlovchi bo'lsa tugma o'rniga kim tasdiqlashi; bo'lmasa o'zi tasdiqlaydi va bu yozilib qoladi.
+  const oziniki = z.ozSorovi != null, yopiq = !!z.ozSorovi?.length;
   const { bog, menyu } = useKontekstMenyu();
   const bandlar = (): Band[] => [
-    ...(band ? [] : [{ nom: t('Tasdiqlash'), belgi: <Check size={16} />, tasdiq: t('«{nom}» tasdiqlansinmi?', { nom: z.nomi }), bos: tasdiqla }]),
+    ...(band || yopiq ? [] : [{ nom: t('Tasdiqlash'), belgi: <Check size={16} />, tasdiq: t('«{nom}» tasdiqlansinmi?', { nom: z.nomi }), bos: tasdiqla }]),
     nusxaBandi(t('Nomni nusxalash'), z.nomi),
     ...(band ? [] : [{ nom: t('Rad etish'), belgi: <X size={16} />, xavfli: true, bos: () => void rad() }]),
   ];
   return (<>
     {menyu}
-    <div {...bog(bandlar, { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
+    <div {...bog(bandlar, { nom: z.nomi })} className="fz-card flex flex-wrap items-center gap-2 p-3" data-testid="tasdiq-karta">
       <Qator z={z} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void rad()} aria-label={t('Rad etish')}><X /></button>
-      <button type="button" className="fz-btn fz-btn--primary" disabled={band}
-        onClick={tasdiqla}><Check />{t('Tasdiqlash')}</button>
+      {!yopiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band}
+        onClick={tasdiqla}><Check />{t('Tasdiqlash')}</button>}
+      {oziniki && <p className="m-0 w-full text-[12px] text-text-dim" data-testid="oz-sorovi">{yopiq
+        ? t('Bu so‘rovni o‘zingiz yuborgansiz. Tasdiqlashi mumkin: {kim}.', { kim: z.ozSorovi!.slice(0, 5).join(', ') + (z.ozSorovi!.length > 5 ? '…' : '') })
+        : t('Bu so‘rovni o‘zingiz yuborgansiz. Boshqa tasdiqlovchi yo‘q, shuning uchun o‘zingiz tasdiqlaysiz va bu so‘rov tarixiga yoziladi.')}</p>}
     </div>
   </>);
 }
@@ -324,6 +331,8 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
+      {!ochiq && <XaridZanjir kompaniyaId={kompaniyaId} zayavkaId={z.id} boglash />}
+      {!ochiq && <Link className="dz-havola" to={sorovHavolasi({ nom: z.nomi, birlik: z.birligi ?? '', hajm: z.qolgan, zayavka_id: z.id, obyekt_id: z.obyekt_id })}><MessageCircleQuestion size={16} aria-hidden="true" />{t('Bozordan narx so‘rash')}</Link>}
       {ochiq && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
@@ -404,6 +413,7 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
       {hujjatBelgi && <div className="text-[12px] text-text-dim" data-testid="keldi-hujjat">{t('Hujjatdan to‘ldirildi: {h}. Tekshirib «Tasdiqlash» ni bosing.', { h: hujjatBelgi })}</div>}
       {!ochiq && <HujjatdanToldirish kompaniyaId={kompaniyaId} rejim="xarid" skladId={skladId} xarid={{ nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor, obyektId: x.obyekt_id }}
         onXaridTanlandi={(r) => { setMiqdor(String(r.miqdor)); setHujjatBelgi(r.hujjat || t('hujjat')); setOchiq(true); }} />}
+      {!ochiq && <XaridZanjir kompaniyaId={kompaniyaId} zayavkaId={x.zayavka_id} boglash={bekorQila} />}
     </div>
   </>);
 }
@@ -456,21 +466,24 @@ async function zayavkaBekor(kompaniyaId: number, z: MenikiQator): Promise<YozNat
   return y.ok ? { ok: true, takror: false, javob: {} } : { ok: false, xato: 'So‘rovni bekor qilib bo‘lmadi (ruxsat yo‘q yoki holat o‘zgargan).' };
 }
 
-function MenikiKarta({ z, kompaniyaId, xaridBor, band, bajar }: { z: MenikiQator; kompaniyaId: number; xaridBor: boolean; band: boolean; bajar: Bajar }) {
+function MenikiKarta({ z, kompaniyaId, boglash, xaridBor, band, bajar }: { z: MenikiQator; kompaniyaId: number; boglash: boolean; xaridBor: boolean; band: boolean; bajar: Bajar }) {
   const bekorMumkin = BEKOR_HOLATLAR.has(z.holat) && !(z.yetkazildi != null && z.yetkazildi > 0) && !xaridBor;
   const bekor = async () => {
     if (await tasdiqSora({ matn: t('«{nom}» so‘rovi bekor qilinsinmi?', { nom: z.nomi }) })) await bajar(() => zayavkaBekor(kompaniyaId, z), 'So‘rov bekor qilindi.');
   };
-  const holat = HOLAT_MATN[z.holat] ?? z.holat;
+  const holat = SOROV_HOLATI[z.holat] ?? z.holat;
   const yetdi = z.yetkazildi != null && z.yetkazildi > 0 && z.holat !== 'delivered' ? ' · ' + t('keldi: {n}', { n: fmt(z.yetkazildi) }) : '';
   const { bog, menyu } = useKontekstMenyu();
   return (<>
     {menyu}
-    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi), ...(bekorMumkin && !band ? [{ nom: t('So‘rovni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => void bekor() }] : [])], { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
-      <Qator z={z} tepa={yetdi} />
-      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
-      <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
-      {bekorMumkin && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('So‘rovni bekor qilish')}><X /></button>}
+    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi), ...(bekorMumkin && !band ? [{ nom: t('So‘rovni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => void bekor() }] : [])], { nom: z.nomi })} className="fz-card space-y-2 p-3" data-testid="meniki-karta">
+      <div className="flex items-center gap-2">
+        <Qator z={z} tepa={yetdi} />
+        <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
+        <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
+        {bekorMumkin && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('So‘rovni bekor qilish')}><X /></button>}
+      </div>
+      <XaridZanjir kompaniyaId={kompaniyaId} zayavkaId={z.id} boglash={boglash} />
     </div>
   </>);
 }

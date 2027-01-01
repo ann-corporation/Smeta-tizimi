@@ -1,0 +1,45 @@
+{
+  "id": "TAKLIF-BIRINCHI-KUN-20261231",
+  "title": "Taklif qilingan odamning birinchi kuni: havoladan birinchi haqiqiy ishgacha boshi berk joysiz",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/taklif-birinchi-kun",
+  "base_sha": "8a44114c0",
+  "status": "in_progress",
+  "depends_on": [
+    "YANGI-MIJOZ-YOLI-20261231"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    ".github/workflows/kompaniya-taklif-sql.yml",
+    "frontend/functions/api/kirish-taklif.test.ts",
+    "frontend/functions/api/kirish-taklif.ts",
+    "frontend/src/admin/components/TaklifHavolalari.tsx",
+    "frontend/src/admin/nazorat/NazoratUy.tsx",
+    "frontend/src/admin/sahifalar/FaktNative.tsx",
+    "frontend/src/admin/zakazchik/ZakazchikKabinet.tsx",
+    "frontend/src/api/kirish-taklif.ts",
+    "frontend/src/i18n/lugat/qism/taklif-birinchi-kun.json",
+    "frontend/src/kirish/KompaniyaTaklifSahifa.tsx",
+    "frontend/src/kirish/QoshilSahifa.tsx",
+    "frontend/src/kirish/TaklifKimdan.tsx",
+    "frontend/src/kirish/TaklifSahifalari.test.tsx",
+    "frontend/src/kirish/UlashSahifa.tsx",
+    "frontend/src/kirish/kutilayotgan-kod.test.ts",
+    "frontend/src/kirish/kutilayotgan-kod.ts",
+    "frontend/src/lib/taklif/birinchi-ish.ts",
+    "frontend/src/lib/taklif/yangi-azo.test.ts",
+    "frontend/src/lib/taklif/yangi-azo.ts",
+    "frontend/yangiliklar/20261231-2200-taklif-birinchi-kun.json",
+    "ops/tasks/TAKLIF-BIRINCHI-KUN-20261231.json",
+    "supabase/migrations/20270304150000_t2_kirish_taklif_korish_v1.acceptance.sql",
+    "supabase/migrations/20270304150000_t2_kirish_taklif_korish_v1.rollback.sql",
+    "supabase/migrations/20270304150000_t2_kirish_taklif_korish_v1.sql",
+    "supabase/tests/taklif-korish-pglite.mjs"
+  ],
+  "note": "Migratsiyani egasi qo'llaydi, prodga yozilmaydi. Rol ro'yxati, ruxsat yadrosi va birinchi ekran yo'naltirishi #1352 da: bu yerda o'zgarmagan. Quyidagi fayllar boshqa ochiq qulflarda turgani uchun owns ga yozilmadi, lekin shu PR da ham o'zgaradi: android-native/shared/src/main/resources/site-i18n/en.json (SAYT-SOTUV-20261215/YANGI-MIJOZ-YOLI-20261231/TELEGRAM-BOT-SOGLIK-20261213/HISOB-EKSPORT-20261215), android-native/shared/src/main/resources/site-i18n/ru.json (SAYT-SOTUV-20261215/YANGI-MIJOZ-YOLI-20261231/TELEGRAM-BOT-SOGLIK-20261213/HISOB-EKSPORT-20261215), frontend/src/admin/pages/KompaniyaPage.tsx (HISOB-EKSPORT-20261215), frontend/src/kirish/KirishSahifa.tsx (SAYT-SOTUV-20261215), frontend/src/kirish/TaklifSahifa.tsx (SAYT-SOTUV-20261215), frontend/src/qobiq/bolimlar.tsx (YANGI-MIJOZ-YOLI-20261231), frontend/src/qobiq/BirinchiKun.test.tsx (IA-DAVOMI-VARIANT-A-20261217), frontend/src/qobiq/BirinchiKun.tsx (IA-DAVOMI-VARIANT-A-20261217), frontend/src/qobiq/reestr.ts (IA-DAVOMI-VARIANT-A-20261217)"
+}

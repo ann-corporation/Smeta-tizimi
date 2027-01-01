@@ -43,6 +43,7 @@ describe('rahbar markazi yordamchilari', () => {
   });
   it('diqqat yo‘li — mavjud sahifalarga; obyekt bilan', () => {
     expect(diqqatYoli({ kod: 'fakt_topshirilmagan', obyekt_id: 7, nom: 'x', summa_tasir: 1, soni: null })).toBe('/admin/f2-tayyorlash?obyekt=7');
+    expect(diqqatYoli({ kod: 'fakt_topshirilmagan', obyekt_id: 7, nom: 'x', summa_tasir: 1, soni: null }, false)).toBe('/admin/f2-reestr?obyekt=7'); // buxgalter F-2 tayyorlamaydi
     expect(diqqatYoli({ kod: 'narxsiz', obyekt_id: null, nom: null, summa_tasir: null, soni: 3 })).toBe('/admin/smeta-narxlash');
     expect(diqqatYoli({ kod: 'nomalum_kod', obyekt_id: 4, nom: null, summa_tasir: null, soni: null })).toBe('/admin/holat/4');
   });

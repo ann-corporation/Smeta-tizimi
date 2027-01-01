@@ -57,7 +57,7 @@ export const ILOVA_MODUL_KODLARI: readonly string[] = ILOVALAR.flatMap((i) => (i
 export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   // Moliya
   tolov_yoz: 'moliya', tolov_tahrir: 'moliya', tolov_ochir: 'moliya', tolov_taqsimot_saqla_v1: 'moliya',
-  xarajat_yoz: 'moliya', xarajat_tahrir: 'moliya', xarajat_ochir: 'moliya', xarajat_kirit_v1: 'moliya', xarajat_bekor_v1: 'moliya',
+  xarajat_yoz: 'moliya', xarajat_tahrir: 'moliya', xarajat_ochir: 'moliya', xarajat_kirit_v1: 'moliya', xarajat_bekor_v1: 'moliya', mashina_xarajat_v1: 'moliya', tr_shina_yoz_v1: 'hr',
   qarzdorlik_saqla_v1: 'moliya', qarzdorlik_import_v1: 'moliya', sverka_yozuv_v1: 'moliya', sverka_import_v1: 'moliya',
   moliya_qolda_yoz_v1: 'moliya', solishtiruv_tushuntir_v1: 'moliya', solishtiruv_yangila_v1: 'moliya', faktura_yoz: 'moliya',
   // Xarid va tender
@@ -65,7 +65,7 @@ export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   // Logistika va ombor
   sklad_kirim_import_v1: 'logistika', sklad_kirim_storno_v1: 'logistika', skladga_yozish: 'logistika', sklad_mustaqil_yarat: 'logistika',
   // Kadrlar
-  kadr_mustaqil_yarat: 'hr', texnika_mustaqil_yarat: 'hr',
+  kadr_mustaqil_yarat: 'hr', texnika_mustaqil_yarat: 'hr', tr_tamir_yoz_v1: 'hr',
   hr_xodim_saqla_v1: 'hr', hr_sxema_saqla_v1: 'hr', hr_kalendar_saqla_v1: 'hr', hr_tabel_saqla_v1: 'hr', hr_tuzatma_saqla_v1: 'hr', hr_tuzatma_qaror_v1: 'hr', hr_oylik_v1: 'hr', hr_kpi_qoida_saqla_v1: 'hr',
   hse_instruktaj_yoz_v1: 'hr', hse_instruktaj_bekor_v1: 'hr',
   hse_sozlama_yoz_v1: 'hr', hse_naryad_yoz_v1: 'hr', hse_naryad_amal_v1: 'hr', hse_siz_yoz_v1: 'hr',
@@ -80,7 +80,7 @@ export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   aosr_yoz: 'hujjat', aosr_yoz_v2: 'hujjat', aosr_tahrir_v1: 'hujjat', aosr_reestr_sinx_v1: 'hujjat', aosr_bekor: 'hujjat', aosr_bog_saqla: 'hujjat', aosr_bog_ochir: 'hujjat', aosr_bog_hajm_v1: 'hujjat', aosr_asos_qoralama_v1: 'hujjat', aosr_komissiya_toldir_v1: 'hujjat', aosr_fayl_biriktir_v1: 'hujjat', aosr_tasdiqla_v1: 'hujjat', aosr_kochir_v1: 'hujjat', aosr_nusxa_v1: 'hujjat', aosr_bog_ommaviy_v1: 'hujjat', aosr_avto_qoralama_v1: 'hujjat',
   lab_protokol_yoz: 'hujjat', lab_protokol_bekor: 'hujjat', lab_protokol_bog_saqla: 'hujjat',
   // Sifat va geodeziya (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjatlar
-  sklad_kirish_nazorat_yoz_v1: 'hujjat', sklad_kirish_nazorat_yop_v1: 'hujjat', aosr_ijro_sxema_yoz_v1: 'hujjat', aosr_ijro_geodez_yoz_v1: 'hujjat', aosr_ijro_bekor_v1: 'hujjat',
+  sklad_kirish_nazorat_yoz_v1: 'hujjat', sklad_kirish_nazorat_yop_v1: 'hujjat', yetkazuvchiga_qaytar_v1: 'hujjat', aosr_ijro_sxema_yoz_v1: 'hujjat', aosr_ijro_geodez_yoz_v1: 'hujjat', aosr_ijro_bekor_v1: 'hujjat', aosr_ijro_hajm_yoz_v1: 'hujjat', aosr_ijro_hajm_holat_v1: 'hujjat', aosr_ijro_chokish_yoz_v1: 'hujjat',
 };
 
 /** Prefiks qoidalari (amal va so'rov nomlari uchun): `sotuv_*`, `tender_*`, `transport_*`. */
@@ -95,15 +95,16 @@ export function amalIlovasi(amal: string | null | undefined): IlovaKod | null {
 
 /** `/api/sb` o'qish RPC (`soro`) → ilova. */
 export const SORO_ILOVA: Readonly<Record<string, IlovaKod>> = {
-  qarzdorlik_royxat_v1: 'moliya', qarz_svod_v1: 'moliya',
+  qarzdorlik_royxat_v1: 'moliya', qarz_svod_v1: 'moliya', tolov_zanjir_v1: 'moliya',
   sklad_kirim_royxat_v1: 'logistika',
-  hr_xodimlar_v1: 'hr', hr_oy_v1: 'hr', hr_kpi_v1: 'hr', hr_oylik_buxgalteriya_v1: 'hr', hr_men_v1: 'hr', hr_qoida_v1: 'hr',
-  bux_holat_v1: 'moliya', bux_jurnal_v1: 'moliya', bux_osv_v1: 'moliya', bux_kontragent_v1: 'moliya', bux_nds_v1: 'moliya', bux_qqs_holat_v1: 'moliya', bux_tolov_v1: 'moliya', bux_kartochka_v1: 'moliya', bux_pul_korinish_v1: 'moliya', bux_sverka_v1: 'moliya', bux_bank_taklif_v1: 'moliya', bux_kassa_kitob_v1: 'moliya', bux_sverka_tomonlar_v1: 'moliya', bux_hisobot_v1: 'moliya', bux_sozlama_v1: 'moliya', bux_os_v1: 'moliya', bux_mat_sverka_v1: 'moliya',
+  hr_xodimlar_v1: 'hr', hr_oy_v1: 'hr', hr_kpi_v1: 'hr', hr_oylik_buxgalteriya_v1: 'hr', hr_men_v1: 'hr', hr_taqsim_ol_v1: 'hr', hr_qoida_v1: 'hr',
+  bux_holat_v1: 'moliya', bux_jurnal_v1: 'moliya', bux_osv_v1: 'moliya', bux_kontragent_v1: 'moliya', bux_nds_v1: 'moliya', bux_qqs_holat_v1: 'moliya', bux_tolov_v1: 'moliya', bux_kartochka_v1: 'moliya', bux_pul_korinish_v1: 'moliya', bux_sverka_v1: 'moliya', bux_bank_taklif_v1: 'moliya', bux_kassa_kitob_v1: 'moliya', bux_kassa_royxat_v1: 'moliya', bux_sverka_tomonlar_v1: 'moliya', bux_hisobot_v1: 'moliya', bux_sozlama_v1: 'moliya', bux_os_v1: 'moliya', bux_mat_sverka_v1: 'moliya',
   bux_m29_narxsiz_v1: 'moliya',
-  bux_obyekt_pnl_v1: 'moliya',
+  bux_obyekt_pnl_v1: 'moliya', bux_oy_solishtir_v1: 'moliya', tr_mashina_tannarx_v1: 'moliya', tr_shina_ol_v1: 'hr',
   bux_ustama_holat_v1: 'moliya',
   bux_ish_haqi_holat_v1: 'moliya',
   yb_ol_v1: 'logistika',
+  tr_tamir_ol_v1: 'hr',
 };
 
 export function soroIlovasi(soro: string | null | undefined): IlovaKod | null {

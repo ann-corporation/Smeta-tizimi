@@ -38,4 +38,6 @@
     <string name="ier_d_close">Закрыть</string>
     <string name="ier_today_title">Главная</string>
     <string name="ier_today_go">Открыть</string>
+    <string name="ier_namuna">Образец</string>
+    <string name="ier_namuna_izoh">Образец в итоги не входит.</string>
 </resources>

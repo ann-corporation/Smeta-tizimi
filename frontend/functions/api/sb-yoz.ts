@@ -22,7 +22,8 @@
  */
 import { tokenJavobTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
-import { writeCommandPermission } from '../_shared/write-command-policy';
+import { buyruqSohasi, sohaYetadimi, writeCommandPermission } from '../_shared/write-command-policy';
+import { TAKLIF_ROLLARI } from '../_shared/ish-joyi-yuk';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
@@ -34,6 +35,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
+import { pretenziyaAmalmi, pretenziyaYozadimi, pretenziyaYuk } from '../_shared/pretenziya-yuk';
 import { jurnalAmalmi, jurnalYuk } from '../_shared/jurnal-yuk';
 import { kirishRadBlokXabari, sifatAmalmi, sifatFunksiyaYoqmi, sifatYuk } from '../_shared/sifat-yuk';
 import { namunaAktXabari } from '../_shared/namuna-akt';
@@ -43,6 +45,7 @@ import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
 import { BUYURTMA_AMALLAR, buyurtmaYuk } from '../_shared/buyurtma-yuk';
 import { fonda } from '../_shared/telegram';
 import { type TolovSorovXabarEnv, tolovSorovlarXabar } from '../_shared/tolov-xabar';
+import { begonaObyekt } from '../_shared/dala-doira';
 
 /** HR: jsonb obyektidan oq ro'yxatdagi skalyar maydonlarni oladi (matn ≤500); noto'g'ri tur yoki obyekt emas - null. */
 function hrPick(src: unknown, kalitlar: readonly string[]): Record<string, unknown> | null {
@@ -56,6 +59,9 @@ function hrPick(src: unknown, kalitlar: readonly string[]): Record<string, unkno
   }
   return r;
 }
+
+/** `korrektirovka_yoz_v1` ichki amallari (RPC dagi ro'yxat bilan bir xil). */
+const KORREKTIROVKA_AMALLARI: ReadonlySet<string> = new Set(['yarat', 'sarlavha', 'qator_qosh', 'qator_tahrir', 'qator_olib_tashla', 'qator_ish', 'qator_bogla', 'holat', 'ds_bogla']);
 
 /** Har amal → qaysi RPC va uni kim chaqira oladi. */
 const AMALLAR = {
@@ -78,6 +84,8 @@ const AMALLAR = {
   smeta_bolim_yarat_v1: { rpc: 't2_smeta_bolim_yarat_v1' },
   /* Egasi 2026-11-05: ish kartasi (amaliy ish birligi ↔ smeta qatorlari, ishora va koef bilan) + bosqich ulushlari.
      RPC a'zolik + smeta.write ni o'zi tekshiradi; idempotent (operation_id), CAS (kutilgan_versiya). */
+  /* Korrektirovka paketi (20270303220000): bitta yozuvchi RPC, ichki amal oq ro'yxatdan; a'zolik + smeta.write RPC da; idempotent, CAS. */
+  korrektirovka_yoz_v1: { rpc: 't2_korrektirovka_yoz_v1' },
   ish_kartasi_saqla_v1: { rpc: 't2_ish_kartasi_saqla_v1' },
   ish_kartasi_arxiv_v1: { rpc: 't2_ish_kartasi_arxiv_v1' },
   ish_kartasi_ulush_saqla_v1: { rpc: 't2_ish_kartasi_ulush_saqla_v1' },
@@ -114,6 +122,9 @@ const AMALLAR = {
   hse_hodisa_yoz_v1: { rpc: 't2_hse_hodisa_yoz_v1' },
   hse_chora_yoz_v1: { rpc: 't2_hse_chora_yoz_v1' },
   hse_bekor_v1: { rpc: 't2_hse_bekor_v1' },
+  /* Xavf xabari (20270303204000): ko'rildi / bartaraf / hodisa ochildi; hodisa surati. */
+  hse_xabar_yoz_v1: { rpc: 't2_hse_xabar_yoz_v1' },
+  hse_hodisa_foto_v1: { rpc: 't2_hse_hodisa_foto_v1' },
   /* Egasi 2026-11-04: buxgalteriya (reja, o'zgarmas jurnal, avto-provodka, davr, bank importi, HR ilgagi). RPC a'zolik + accounting.* ni o'zi tekshiradi; idempotent (operation_id). */
   bux_boshlash_v1: { rpc: 't2_bux_boshlash_v1' },
   bux_hisob_saqla_v1: { rpc: 't2_bux_hisob_saqla_v1' },
@@ -161,6 +172,14 @@ const AMALLAR = {
   shartnoma_narx_shart_saqla_v1: { rpc: 't2_shartnoma_narx_shart_saqla_v1' },
   /* WP-17: shartnoma kartasi (to'liq qiymat, yillik limit, ekspertiza, sana manbasi, tender koef). RPC a'zolik + financial.write ni o'zi tekshiradi; idempotent. */
   shartnoma_karta_saqla_v1: { rpc: 't2_shartnoma_karta_saqla_v1' },
+  /* Ushlanma/avans/kafolat parametrlari (20270208001300) va yakuniy qabul sanasi (20270303163000). RPC a'zolik va rol/financial.write ni o'zi tekshiradi; idempotent. */
+  shartnoma_tolov_param_v1: { rpc: 't2_shartnoma_tolov_param_v1' },
+  shartnoma_tolov_qabul_yoz_v1: { rpc: 't2_shartnoma_tolov_qabul_yoz_v1' },
+  /* Shartnoma pretenziyalari (20270303164200): qayd, holat, dalil — document.write; summa — financial.write. Yuk: _shared/pretenziya-yuk.ts. */
+  shartnoma_pretenziya_saqla_v1: { rpc: 't2_shartnoma_pretenziya_saqla_v1' },
+  shartnoma_pretenziya_holat_v1: { rpc: 't2_shartnoma_pretenziya_holat_v1' },
+  shartnoma_pretenziya_dalil_v1: { rpc: 't2_shartnoma_pretenziya_dalil_v1' },
+  shartnoma_pretenziya_summa_v1: { rpc: 't2_shartnoma_pretenziya_summa_v1' },
   /* Egasi 2026-11-03: UY SOTISH (20261124000000) — inventar, narx, bitim, bron, grafik, to'lov. Yuk: _shared/sotuv-yuk.ts (oq ro'yxat);
      RPC a'zolik + sales.* ni o'zi tekshiradi; idempotent (operation_id). */
   sotuv_loyiha_saqla_v1: { rpc: 't2_sotuv_loyiha_saqla_v1' },
@@ -297,6 +316,8 @@ const AMALLAR = {
   buyurtma_royxat_v1: { rpc: 't2_buyurtmalar_v1' },
   buyurtma_tafsilot_v1: { rpc: 't2_buyurtma_tafsilot_v1' },
   buyurtma_tolov_holati_v1: { rpc: 't2_yet_tolov_holati_v1' },
+  /* Yetkazuvchi ish joyi (20270302230000_t2_yet_ish_joyi_v1). */
+  buyurtma_prays_saqla_v1: { rpc: 't2_yet_prays_saqla_v1' },
   /* TENDER protsessi (2026-11-03, 20261122000200_t2_tender_protsess_v1): qoralama → tasdiq → e'lon → ochish → baholash → g'olib. Argumentlar `_shared/tender-yuk.ts` da. */
   tender_saqla_v1: { rpc: 't2_tender_saqla_v1' },
   tender_otish_v1: { rpc: 't2_tender_otish_v1' },
@@ -313,7 +334,7 @@ const AMALLAR = {
   tender_taklif_fayl_bogla_v1: { rpc: 't2_tender_taklif_fayl_bogla_v1' },
   viborka_smetadan_toldir: { rpc: 't2_viborka_smetadan_toldir' },
   viborka_qabul_yoz: { rpc: 't2_viborka_qabul_yoz' },
-  shartnoma_saqla: { rpc: 't2_shartnoma_saqla' },
+  shartnoma_saqla: { rpc: 't2_shartnoma_saqla_v3' },
   shartnoma_ochir: { rpc: 't2_shartnoma_ochir' },
   shartnoma_bog_saqla: { rpc: 't2_shartnoma_bog_saqla' },
   nakrutka_saqla: { rpc: 't2_nakrutka_saqla' },
@@ -353,9 +374,17 @@ const AMALLAR = {
      RPC a'zolik + document.write ni o'zi tekshiradi; idempotent (operation_id). Bazada hali yo'q bo'lsa — FUNKSIYA_YOQ (501). */
   sklad_kirish_nazorat_yoz_v1: { rpc: 't2_sklad_kirish_nazorat_yoz_v1' },
   sklad_kirish_nazorat_yop_v1: { rpc: 't2_sklad_kirish_nazorat_yop_v1' },
+  yetkazuvchiga_qaytar_v1: { rpc: 't2_yetkazuvchiga_qaytar_v1' },
   aosr_ijro_sxema_yoz_v1: { rpc: 't2_aosr_ijro_sxema_yoz_v1' },
   aosr_ijro_geodez_yoz_v1: { rpc: 't2_aosr_ijro_geodez_yoz_v1' },
   aosr_ijro_bekor_v1: { rpc: 't2_aosr_ijro_bekor_v1' },
+  /* PPR / texnologik karta reestri va sifat rejasi nuqtalari (20270303164000) - yuk ham _shared/sifat-yuk.ts da. */
+  aosr_ijro_ppr_yoz_v1: { rpc: 't2_aosr_ijro_ppr_yoz_v1' },
+  aosr_ijro_nuqta_yoz_v1: { rpc: 't2_aosr_ijro_nuqta_yoz_v1' },
+  /* Syomkadan hajm va cho'kish kuzatuvi (20270304120000, 20270304120100). Fakt yozilmaydi: taklif prorab tasdig'iga tushadi. */
+  aosr_ijro_hajm_yoz_v1: { rpc: 't2_aosr_ijro_hajm_yoz_v1' },
+  aosr_ijro_hajm_holat_v1: { rpc: 't2_aosr_ijro_hajm_holat_v1' },
+  aosr_ijro_chokish_yoz_v1: { rpc: 't2_aosr_ijro_chokish_yoz_v1' },
   /* ISH JURNALLARI (20270222180000): kunlik qism va maxsus jurnallar. Yuk: _shared/jurnal-yuk.ts; RPC a'zolik + fakt.write; idempotent. */
   aosr_jurnal_kun_yoz_v1: { rpc: 't2_aosr_jurnal_kun_yoz_v1' },
   aosr_jurnal_import_v1: { rpc: 't2_aosr_jurnal_import_v1' },
@@ -429,6 +458,9 @@ const AMALLAR = {
   transport_mashina_saqla_v1: { rpc: 't2_tr_mashina_saqla_v1' },
   transport_haydovchi_saqla_v1: { rpc: 't2_tr_haydovchi_saqla_v1' },
   transport_hujjat_saqla_v1: { rpc: 't2_tr_hujjat_saqla_v1' },
+  /* Mexanik (20270303210400): buzildi / ishga qaytdi va yo'l varag'i, mashina soati (pulsiz). */
+  transport_mashina_holat_v1: { rpc: 't2_tr_mashina_holat_v1' },
+  transport_varaq_v1: { rpc: 't2_tr_varaq_v1' },
   transport_yoqilgi_narx_saqla_v1: { rpc: 't2_tr_yoqilgi_narx_saqla_v1' },
   transport_tarif_saqla_v1: { rpc: 't2_tr_tarif_saqla_v1' },
   transport_reys_saqla_v1: { rpc: 't2_tr_reys_saqla_v1' },
@@ -436,6 +468,12 @@ const AMALLAR = {
   transport_reys_yop_v1: { rpc: 't2_tr_reys_yop_v1' },
   transport_reys_bekor_v1: { rpc: 't2_tr_reys_bekor_v1' },
   transport_xarajat_otkaz_v1: { rpc: 't2_tr_xarajat_otkaz_v1' },
+  /* Texnika TO va ta'mir (20270303164100): yuk shakli transport bilan bir xil; amal turi `data.amal` ichida, ruxsat machinery.write (RPC ham tekshiradi). */
+  tr_tamir_yoz_v1: { rpc: 't2_tr_tamir_yoz_v1' },
+  /* Qabul qilingan ijara akti yoki yopilgan reysni obyekt xarajatiga yozish (20270304110000): bitta hujjat - bitta xarajat. */
+  mashina_xarajat_v1: { rpc: 't2_tr_mashina_xarajat_v1' },
+  /* Shina hisobi: qo'shish, o'rnatish, yechish, chiqarish (20270304110200). */
+  tr_shina_yoz_v1: { rpc: 't2_tr_shina_yoz_v1' },
   /* Egasi 2026-10-27: moliyaviy tahlil — tizimda yo'q ko'rsatkichni qo'lda kiritish/almashtirish/bekor (append-only, idempotent). */
   /* YUK BIRJASI v1 (20261201000000): egasi tomoni. Yuk: _shared/yuk-birjasi-yuk.ts (oq ro'yxat). Tashuvchi/haydovchi amallari BU YERDA YO'Q (service_role, bot). */
   yb_yuk_saqla_v1: { rpc: 't2_yb_yuk_saqla_v1' },
@@ -462,7 +500,10 @@ const AMALLAR = {
   maydon_prostoy_bekor_v1: { rpc: 't2_maydon_prostoy_bekor_v1' },
   maydon_material_sorov_v1: { rpc: 't2_maydon_material_sorov_v1' },
   maydon_naryad_imzo_v1: { rpc: 't2_maydon_naryad_imzo_v1' },
+  maydon_naryad_taqsim_v1: { rpc: 't2_maydon_naryad_taqsim_v1' },
   maydon_kunlik_hisobot_v1: { rpc: 't2_maydon_kunlik_hisobot_v1' },
+  maydon_hisobot_yubor_v1: { rpc: 't2_maydon_hisobot_yubor_v1' },
+  maydon_odam_biriktir_v1: { rpc: 't2_obyekt_odam_biriktir_v1' },
   /* Xarid oddiy yo'li (egasi 2026-12-14, 20270212009300): prorab so'rovi -> tasdiq -> sotib oldim (yetkazuvchi tizimda bo'lmasa ham)
      -> keldi (obyekt kirimi) -> to'landi belgisi. Har biri operation_id bilan idempotent; ruxsat va holat qoidalari RPC ichida. */
   zayavka_sorov_v1: { rpc: 't2_zayavka_sorov_v1' },
@@ -471,6 +512,10 @@ const AMALLAR = {
   zayavka_xarid_keldi_v1: { rpc: 't2_zayavka_xarid_keldi_v1' },
   zayavka_xarid_tolandi_v1: { rpc: 't2_zayavka_xarid_tolandi_v1' },
   zayavka_xarid_bekor_v1: { rpc: 't2_zayavka_xarid_bekor_v1' },
+  /* 20270303131000: kelgan xarid kirimini qaytarish, «To'landi» belgisini qaytarish va so'rovni smeta qatoriga ixtiyoriy bog'lash. */
+  zayavka_xarid_storno_v1: { rpc: 't2_zayavka_xarid_storno_v1' },
+  zayavka_xarid_tolov_bekor_v1: { rpc: 't2_zayavka_xarid_tolov_bekor_v1' },
+  zayavka_qator_bogla_v1: { rpc: 't2_zayavka_qator_bogla_v1' },
   fakt_belgila_v2: { rpc: 't2_fakt_belgila_v2' },
   fakt_belgila: { rpc: 't2_fakt_belgila' },
   /* ⚠️ P0 SECURITY (2026-09-03): bu uchtasi avval to'g'ridan-to'g'ri
@@ -1330,6 +1375,20 @@ export const onRequestPost: PagesFunction<{
           yuk = { ...asos, p_karta_id: kid, p_kutilgan_versiya: kv, p_karta: karta, p_bog: boglar };
         }
       }
+    } else if (amal === 'korrektirovka_yoz_v1') {
+      const ichki = String(so.korrektirovka_amal || '');
+      const id = so.korrektirovka_id == null ? null : Number(so.korrektirovka_id);
+      const kv = so.kutilgan_versiya == null ? null : Number(so.kutilgan_versiya);
+      const m = so.malumot;
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !KORREKTIROVKA_AMALLARI.has(ichki)
+          || !m || typeof m !== 'object' || Array.isArray(m) || JSON.stringify(m).length > 400_000
+          || (ichki === 'yarat' ? id != null : !Number.isSafeInteger(id) || Number(id) <= 0 || !Number.isSafeInteger(kv))) {
+        return Response.json({ ok: false, error: 'Korrektirovka: amal, ma‘lumot, versiya yoki operatsiya noto‘g‘ri.' }, { status: 400 });
+      }
+      yuk = {
+        p_kompaniya_id: so.kompaniya_id, p_actor_id: sess.foydalanuvchi_id, p_obyekt_id: so.obyekt_id, p_id: id, p_amal: ichki,
+        p_yuk: m, p_kutilgan_versiya: kv, p_operation_id: so.operation_id,
+      };
     } else if (amal === 'naryad_yoz_v1') {
       /* Naryad: ichki amal va yuk oq ro'yxatdan (faqat tipli maydonlar); biznes qoidalari va tenant (har smeta qatori, obyekt) — RPC da. */
       const xato400 = (x: string) => Response.json({ ok: false, error: 'Naryad: ' + x }, { status: 400 });
@@ -1490,7 +1549,11 @@ export const onRequestPost: PagesFunction<{
           if (!b || !Number.isSafeInteger(Number(b.kadr_id)) || Number(b.kadr_id) <= 0 || !kun || typeof kun !== 'object' || Array.isArray(kun) || Object.keys(kun).length > 31) return yaroqsiz('Tabel: qator noto‘g‘ri.');
           const kunlar: Record<string, string> = {};
           for (const [k, v] of Object.entries(kun as Record<string, unknown>)) { if (typeof v !== 'string' || v.length !== 1) return yaroqsiz('Tabel: kun belgisi noto‘g‘ri.'); kunlar[k.slice(0, 2)] = v; }
-          qatorlar.push({ ...b, kunlar });
+          /* Telefon navbati (20270303200000 DD-7/8): belgilayotganda ko'ringan qiymatlar - orada o'zgargan kun ustidan yozilmaydi. */
+          const ka = (q as Record<string, unknown>).kun_asos;
+          if (ka != null && (typeof ka !== 'object' || Array.isArray(ka) || Object.keys(ka).length > 31
+            || Object.entries(ka as Record<string, unknown>).some(([k, v]) => !/^\d{1,2}$/.test(k) || !Array.isArray(v) || v.length > 10 || v.some((x) => typeof x !== 'string' || x.length > 1)))) return yaroqsiz('Tabel: kun belgisi noto‘g‘ri.');
+          qatorlar.push({ ...b, kunlar, ...(ka != null ? { kun_asos: ka } : {}) });
         }
         yuk = { ...asos, p_oy: String(so.oy), p_qatorlar: qatorlar };
       } else if (amal === 'hr_tuzatma_saqla_v1') {
@@ -1539,7 +1602,7 @@ export const onRequestPost: PagesFunction<{
         const id = Number(so.id);
         if (!Number.isSafeInteger(id) || id <= 0 || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) return yaroqsiz('Storno: yozuv va sabab (3..300 belgi) talab qilinadi.');
         yuk = { ...asos, p_id: id, p_sabab: so.sabab.trim() };
-      } else if (amal.startsWith('hse_') && !/^hse_(sozlama_yoz|naryad_yoz|naryad_amal|siz_yoz|guvohnoma_yoz|hodisa_yoz|chora_yoz|bekor)_v1$/.test(amal)) {
+      } else if (amal.startsWith('hse_') && !/^hse_(sozlama_yoz|naryad_yoz|naryad_amal|siz_yoz|guvohnoma_yoz|hodisa_yoz|chora_yoz|bekor|xabar_yoz|hodisa_foto)_v1$/.test(amal)) {
         return yaroqsiz('Mehnat muhofazasi amali noma’lum.');
       } else {
         /* Kengaytma (20270212014300): shakl tekshiriladi, mazmun (muddat, brigada, holat) RPC ichida — xato kodi bilan qaytadi. */
@@ -1593,6 +1656,15 @@ export const onRequestPost: PagesFunction<{
         } else if (amal === 'hse_chora_yoz_v1') {
           if ((so.id != null && !idOk(so.id)) || !obj(so.chora) || JSON.stringify(so.chora).length > 5000) return yaroqsiz('Chora: ma’lumot (ob’ekt) talab qilinadi.');
           yuk = { ...asos, p_id: so.id == null ? null : Number(so.id), p_chora: so.chora };
+        } else if (amal === 'hse_xabar_yoz_v1') {
+          const xa = String(so.xabar_amal);
+          if (!idOk(so.yozuv_id) || !['korildi', 'bartaraf', 'hodisa'].includes(xa) || !mtn(so.izoh, 500) || (xa === 'hodisa' && (!obj(so.hodisa) || JSON.stringify(so.hodisa).length > 60000))) {
+            return yaroqsiz('Xavf xabari: xabar, amal (korildi | bartaraf | hodisa) va uning maydonlari noto‘g‘ri.');
+          }
+          yuk = { ...asos, p_yozuv_id: Number(so.yozuv_id), p_amal: xa, p_izoh: nul(so.izoh), p_hodisa: xa === 'hodisa' ? so.hodisa : null };
+        } else if (amal === 'hse_hodisa_foto_v1') {
+          if (!idOk(so.hodisa_id) || !idOk(so.hujjat_id)) return yaroqsiz('Hodisa surati: hodisa va rasm talab qilinadi.');
+          yuk = { ...asos, p_hodisa_id: Number(so.hodisa_id), p_hujjat_id: Number(so.hujjat_id) };
         } else {
           if (!['siz', 'guvohnoma', 'hodisa'].includes(String(so.jadval)) || !idOk(so.id) || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) {
             return yaroqsiz('Storno: yozuv turi, yozuv va sabab (3..300 belgi) talab qilinadi.');
@@ -1682,6 +1754,36 @@ export const onRequestPost: PagesFunction<{
         toza[k] = typeof v === 'string' ? v.slice(0, 600) : v;
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_shartnoma_id: Number(so.shartnoma_id), p_malumot: toza, p_kutilgan_versiya: kv, p_operation_id: so.operation_id };
+    } else if (amal === 'shartnoma_tolov_param_v1') {
+      /* Faqat 4 kalit; yo'q kalit = o'zgarmaydi, null = belgilanmagan (0 emas). Qiymat chegaralarini RPC tekshiradi; manba har doim 'qolda' (odam kiritdi). */
+      const kv = Number(so.kutilgan_versiya);
+      const m = so.param && typeof so.param === 'object' && !Array.isArray(so.param) ? so.param as Record<string, unknown> : null;
+      const toza: Record<string, number | string | null> = {};
+      let yaroqli = m != null;
+      for (const k of ['retention_foiz', 'avans_zachet_foiz', 'kafolat_oy', 'retention_baza']) {
+        if (!m || !Object.prototype.hasOwnProperty.call(m, k)) continue;
+        const v = m[k];
+        if (v === null) toza[k] = null;
+        else if (k === 'retention_baza' ? v === 'f3_qqs' || v === 'f2_ustamali' : typeof v === 'number' && Number.isFinite(v)) toza[k] = v as number | string;
+        else yaroqli = false;
+      }
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.shartnoma_id)) || Number(so.shartnoma_id) <= 0
+          || !Number.isSafeInteger(kv) || kv <= 0 || !yaroqli || Object.keys(toza).length === 0) {
+        return Response.json({ ok: false, error: 'To‘lov parametrlari: shartnoma, kamida bitta to‘g‘ri qiymat, versiya va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_shartnoma_id: Number(so.shartnoma_id), p_kutilgan_versiya: kv, p_param: toza,
+        p_manba: 'qolda', p_tasdiq: false, p_operation_id: so.operation_id };
+    } else if (amal === 'shartnoma_tolov_qabul_yoz_v1') {
+      /* sana null = bekor qilish (sabab bilan). Hujjat asosi, kelajak sana va tuzatish sababini RPC ham tekshiradi. */
+      const kv = Number(so.kutilgan_versiya);
+      const sana = so.sana === null ? null : typeof so.sana === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(so.sana) ? so.sana : undefined;
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.shartnoma_id)) || Number(so.shartnoma_id) <= 0
+          || !Number.isSafeInteger(kv) || kv <= 0 || sana === undefined) {
+        return Response.json({ ok: false, error: 'Yakuniy qabul: shartnoma, sana, versiya va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      const matnMi = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_shartnoma_id: Number(so.shartnoma_id), p_sana: sana,
+        p_hujjat_ref: matnMi(so.hujjat_ref, 300), p_sabab: matnMi(so.sabab, 500), p_kutilgan_versiya: kv, p_operation_id: so.operation_id };
     } else if (amal === 'shartnoma_narx_shart_saqla_v1') {
       /* Shartnoma narx-o'zgarish sharti: rejim oq ro'yxatdan; qolgan qiymatlar RPC da tekshiriladi; optimistik versiya (0 = hali saqlanmagan). */
       const kv = Number(so.kutilgan_versiya ?? 0);
@@ -2300,6 +2402,7 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
       }
       yuk = {
+        p_actor_id: sess.foydalanuvchi_id,
         p_kompaniya_id: shKomp,
         p_raqam: String(so.raqam).slice(0, 100),
         p_nom: so.nom ? String(so.nom).slice(0, 500) : null,
@@ -2323,6 +2426,7 @@ export const onRequestPost: PagesFunction<{
         p_zakazchik_oked: so.zakazchik_oked ? String(so.zakazchik_oked).slice(0, 30) : null,
         /* Kanonik bog'lanish — t2_kompaniya registriga (egasi 2026-09-28: rekvizit bir marta kiritiladi, ko'p joyda ishlatiladi). */
         p_zakazchik_kompaniya_id: so.zakazchik_kompaniya_id == null ? null : Number(so.zakazchik_kompaniya_id),
+        p_operation_id: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(so.operation_id ?? '')) ? String(so.operation_id) : null,
       };
 
     /* ══════════ ШАРТНОМА BEKOR QILISH ══════════ */
@@ -2434,6 +2538,9 @@ export const onRequestPost: PagesFunction<{
     /* ══════════ XARAJAT YOZISH ══════════ */
     } else if (amal === 'xarajat_yoz') {
       const summa = Number(so.summa);
+      /* Kompaniya har doim aniq: usiz SQL xarajatni bazadagi birinchi kompaniyaga yozardi. */
+      const xarajatKompaniya = Number(so.kompaniya_id) || (sess.kompaniyalar?.length === 1 ? sess.kompaniyalar[0].kompaniya_id : 0);
+      if (!xarajatKompaniya) return Response.json({ ok: false, code: 'KOMPANIYA_REQUIRED', error: 'Kompaniyani tanlang' }, { status: 400 });
       if (!Number.isFinite(summa) || summa === 0) {
         return Response.json({ ok: false, error: 'summa 0 yoki bo\'sh bo\'lishi mumkin emas' });
       }
@@ -2448,6 +2555,7 @@ export const onRequestPost: PagesFunction<{
         p_sana: so.sana || null,
         p_izoh: so.izoh ? String(so.izoh).slice(0, 500) : null,
         p_operation_id: so.operation_id,
+        p_kompaniya_id: xarajatKompaniya,
         p_manba: 'frontend',
         p_kim: sess.email || '',
       };
@@ -2752,6 +2860,13 @@ export const onRequestPost: PagesFunction<{
       const idlar = Array.isArray(so.qator_ids) ? so.qator_ids.slice(0, 200).map(Number).filter((v: number) => Number.isInteger(v) && v > 0) : [];
       if (!idlar.length) return Response.json({ ok: false, error: 'qator_ids majburiy' });
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_qator_ids: idlar, p_operation_id: operationId, p_kim: sess.email || 'slichitelniy' };
+      // Operator tasdiqlagan oldingi hajm (oldingi aktda yozilmagan): faqat shu ikki maydon, faqat tanlangan qatorlar, faqat musbat son.
+      if (so.hajm != null) {
+        const h: Record<string, Record<string, number>> = {};
+        for (const id of idlar) for (const m of ['oldingi_hajm', 'oldingi_natural']) { const v = so.hajm?.[id]?.[m]; if (typeof v === 'number' && Number.isFinite(v) && v > 0) h[id] = { ...h[id], [m]: v }; }
+        if (!Object.keys(h).length) return Response.json({ ok: false, error: 'hajm noto\'g\'ri: musbat son bo\'lishi kerak' });
+        yuk.p_hajm = h;
+      }
 
     } else if (amal === 'aosr_komissiya_toldir_v1') {
       const kompaniyaId = Number(so.kompaniya_id);
@@ -2907,6 +3022,10 @@ export const onRequestPost: PagesFunction<{
       const id = Number(so.protokol_id);
       if (!Number.isInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isInteger(id) || id <= 0) {
         return Response.json({ ok: false, error: 'kompaniya_id va protokol_id majburiy' });
+      }
+      /* Bu yozuv protokolning hamma akt bog'ini almashtiradi va aktning holatini tekshirmaydi: laborant uchun tekshiruvli yo'l - /api/laboratoriya (oz_protokol). */
+      if (Array.isArray(sess.kompaniyalar) && sess.kompaniyalar.some((a) => a.kompaniya_id === kompaniyaId && a.rol === 'laborant')) {
+        return Response.json({ ok: false, code: 'PTO_KERAK', error: 'Protokolni aktga PTO ulaydi. Laborant protokolni «Laboratoriya» sahifasida yozadi' }, { status: 403 });
       }
       const sonlar = (x: unknown, n: number) => (Array.isArray(x) ? x.slice(0, n).map(Number).filter((v) => Number.isInteger(v) && v > 0) : []);
       yuk = { p_kompaniya_id: kompaniyaId, p_protokol_id: id, p_aosr_ids: sonlar(so.aosr_ids, 200), p_qator_ids: sonlar(so.qator_ids, 1000) };
@@ -3497,7 +3616,7 @@ export const onRequestPost: PagesFunction<{
       }
       yuk = { p_kompaniya_id: kompaniyaId, p_actor_id: sess.foydalanuvchi_id, p_xarajat_id: id,
         p_kutilgan_versiya: so.versiya == null ? null : Number(so.versiya) };
-    } else if (amal.startsWith('transport_')) {
+    } else if (amal.startsWith('transport_') || amal === 'tr_tamir_yoz_v1' || amal === 'mashina_xarajat_v1' || amal === 'tr_shina_yoz_v1') {
       /* TRANSPORT v1: bitta umumiy shakl. ID lar `data` ichida — egalik (kompaniya) RPC ichida tekshiriladi. */
       const kompaniyaId = Number(so.kompaniya_id);
       if (!Number.isInteger(kompaniyaId) || kompaniyaId <= 0) return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
@@ -3986,7 +4105,20 @@ export const onRequestPost: PagesFunction<{
           p_kerak_sana: kerak, p_izoh: matn(so.izoh, 300) };
       } else if (amal === 'maydon_naryad_imzo_v1') {
         if (!id(so.naryad_id) || !['master', 'brigadir'].includes(String(so.rol))) return yomon('naryad_id va rol (master | brigadir) kerak');
-        yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_rol: String(so.rol), p_izoh: matn(so.izoh, 500) };
+        if (so.versiya != null && !id(so.versiya)) return yomon('versiya noto\'g\'ri');
+        yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_rol: String(so.rol), p_izoh: matn(so.izoh, 500),
+          /* Odam ko'rgan naryad versiyasi: faqat server ro'yxatda bergan bo'lsa keladi (eski bazada bu parametr yo'q). */ ...(so.versiya == null ? {} : { p_versiya: id(so.versiya) }) };
+      } else if (amal === 'maydon_naryad_taqsim_v1') {
+        /* Son va yig'indi qoidalari bazada; bu yerda faqat shakl va hajm. */
+        const v = so.kutilgan_versiya == null ? 0 : Number(so.kutilgan_versiya);
+        if (!id(so.naryad_id) || !Number.isSafeInteger(v) || v < 0 || typeof so.jami !== 'number' || !Array.isArray(so.qatorlar) || !so.qatorlar.length || so.qatorlar.length > 100) return yomon('naryad_id, jami va qatorlar (1-100) kerak');
+        yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_kutilgan_versiya: v, p_usul: String(so.usul), p_asos: String(so.asos), p_jami: so.jami, p_qatorlar: so.qatorlar };
+      } else if (amal === 'maydon_hisobot_yubor_v1') {
+        if (!id(so.hisobot_id)) return yomon('hisobot_id kerak');
+        yuk = { ...asos, p_hisobot_id: id(so.hisobot_id) };
+      } else if (amal === 'maydon_odam_biriktir_v1') {
+        if (!id(so.obyekt_id) || !id(so.foydalanuvchi_id) || typeof so.biriktir !== 'boolean') return yomon('obyekt_id, foydalanuvchi_id va biriktir (true | false) kerak');
+        yuk = { ...asos, p_obyekt_id: id(so.obyekt_id), p_foydalanuvchi_id: id(so.foydalanuvchi_id), p_biriktir: so.biriktir };
       } else if (amal === 'maydon_kunlik_hisobot_v1') {
         if (!id(so.obyekt_id) || !SANA_RE.test(String(so.sana || ''))) return yomon('obyekt_id va sana kerak');
         const b = so.bolimlar && typeof so.bolimlar === 'object' && !Array.isArray(so.bolimlar) ? so.bolimlar as Record<string, unknown> : {};
@@ -3998,7 +4130,8 @@ export const onRequestPost: PagesFunction<{
     /* Xarid oddiy yo'li (20270212009300): faqat shakl tekshiruvi; actor sessiyadan; ruxsat (procurement.write/approve,
        warehouse.receive, accounting.write), tenant va holat qoidalari RPC ichida. */
     } else if (amal === 'zayavka_sorov_v1' || amal === 'zayavka_tasdiq_v1' || amal === 'zayavka_xarid_oldim_v1'
-        || amal === 'zayavka_xarid_keldi_v1' || amal === 'zayavka_xarid_tolandi_v1' || amal === 'zayavka_xarid_bekor_v1') {
+        || amal === 'zayavka_xarid_keldi_v1' || amal === 'zayavka_xarid_tolandi_v1' || amal === 'zayavka_xarid_bekor_v1'
+        || amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_xarid_tolov_bekor_v1' || amal === 'zayavka_qator_bogla_v1') {
       const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const kid = Number(so.kompaniya_id);
       const opId = String(so.operation_id || '');
@@ -4035,6 +4168,14 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'zayavka_xarid_tolandi_v1') {
         if (!butun(so.xarid_id)) return Response.json({ ok: false, error: 'Xarid kerak.' }, { status: 400 });
         yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_izoh: matn(so.izoh, 1000) };
+      } else if (amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_xarid_tolov_bekor_v1') {
+        // Sabab kesilmaydi: uzun yoki qisqa bo'lsa RPC aniq kod bilan rad etadi.
+        if (!butun(so.xarid_id) || typeof so.sabab !== 'string') return Response.json({ ok: false, error: 'Xarid va sabab kerak.' }, { status: 400 });
+        yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_sabab: so.sabab.trim().slice(0, 2000) };
+      } else if (amal === 'zayavka_qator_bogla_v1') {
+        // qator_id aniq null — bog'ni olib tashlash; umuman yo'q bo'lsa — xato (jim uzib qo'yilmaydi).
+        if (!butun(so.zayavka_id) || so.qator_id === undefined || (so.qator_id !== null && !butun(so.qator_id))) return Response.json({ ok: false, error: 'Zayavka va smeta qatori kerak.' }, { status: 400 });
+        yuk = { ...asos, p_zayavka_id: Number(so.zayavka_id), p_qator_id: so.qator_id === null ? null : Number(so.qator_id) };
       } else {
         if (!butun(so.xarid_id) || !matn(so.sabab, 1000)) return Response.json({ ok: false, error: 'Xarid va sabab kerak.' }, { status: 400 });
         yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_sabab: matn(so.sabab, 1000) };
@@ -4102,9 +4243,8 @@ export const onRequestPost: PagesFunction<{
       if (!String(so.login || '').trim()) {
         return Response.json({ ok: false, error: 'login bo\'sh bo\'lishi mumkin emas' });
       }
-      const ROL_RUXSAT = ['boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'];
-      if (!ROL_RUXSAT.includes(String(so.rol))) {
-        return Response.json({ ok: false, error: 'rol noto\'g\'ri: ' + ROL_RUXSAT.join('|') });
+      if (!AZO_ROLLARI.includes(String(so.rol))) {
+        return Response.json({ ok: false, error: 'rol noto\'g\'ri: ' + AZO_ROLLARI.join('|') });
       }
       yuk = {
         p_actor_id: sess.foydalanuvchi_id,
@@ -4121,9 +4261,8 @@ export const onRequestPost: PagesFunction<{
       if (!Number.isFinite(azolikId) || azolikId <= 0) {
         return Response.json({ ok: false, error: 'azolik_id noto\'g\'ri' });
       }
-      const ROL_RUXSAT = ['boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'];
-      if (!ROL_RUXSAT.includes(String(so.yangi_rol))) {
-        return Response.json({ ok: false, error: 'yangi_rol noto\'g\'ri: ' + ROL_RUXSAT.join('|') });
+      if (!AZO_ROLLARI.includes(String(so.yangi_rol))) {
+        return Response.json({ ok: false, error: 'yangi_rol noto\'g\'ri: ' + AZO_ROLLARI.join('|') });
       }
       yuk = {
         p_actor_id: sess.foydalanuvchi_id, p_azolik_id: azolikId,
@@ -4364,6 +4503,11 @@ export const onRequestPost: PagesFunction<{
       const y = sotuvYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
       if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
       yuk = y;
+    } else if (pretenziyaAmalmi(amal)) {
+      /* Shartnoma pretenziyalari: yuk oq ro'yxatdan (_shared/pretenziya-yuk.ts); actor sessiyadan. */
+      const y = pretenziyaYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
+      if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
+      yuk = y;
     } else if (jurnalAmalmi(amal)) {
       /* Ish jurnallari: yuk oq ro'yxatdan (_shared/jurnal-yuk.ts); actor sessiyadan. */
       const y = jurnalYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
@@ -4394,10 +4538,33 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi. */
-      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish') {
-        if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
-      } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
+      const kerak = writeCommandPermission(amal, so);
+      const platforma = sess.rol === 'superadmin' && (!targets.size || kerak.startsWith('control.global'));
+      if ((kerak.includes('|') || /^(maydon|hr|hse|aosr_ijro)_/.test(amal)) && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad.
+          // hr_*, hse_*, aosr_ijro_*: dataPermission ularni document.write deb tasniflaydi (brigadir tabeli, kadrlar, inspektor javobi rad etilardi) - reyestr hukmi olinadi
+        if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      } else if (!platforma) {
+        if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+        /* Pretenziya: document.write laborant, ekspert, loyihachida ham bor. Shartnomani yuritadigan odam yoki yurist yozadi (RPC ham shuni tekshiradi). */
+        if (sess.permissionsByCompany && pretenziyaAmalmi(amal) && kerak === 'document.write' && ![...targets].every((id) => pretenziyaYozadimi(sess.permissionsByCompany![id], sess.kompaniyalar!.find((a) => a.kompaniya_id === id)?.rol)))
+          return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Pretenziya yozishga ruxsat yo‘q.' }, { status: 403 });
+      }
+      /* Shartnoma, AOSR, ombor ...: document.write ning o'zi yetmaydi (write-command-policy.ts, YOZUV SOHASI). Har nishon kompaniyada. */
+      const soha = buyruqSohasi(amal, yuk);
+      if (soha && sess.permissionsByCompany) {
+        const nishonlar = targets.size ? [...targets] : sess.kompaniyalar.map((a) => a.kompaniya_id);
+        const ruxsatlar = sess.permissionsByCompany, azo = sess.kompaniyalar;
+        if (!nishonlar.every((id) => sohaYetadimi(soha, ruxsatlar[id], azo.find((a) => a.kompaniya_id === id)?.rol))) {
+          return Response.json({ ok: false, code: 'PERMISSION_DENIED', soha, error: 'Bu yozuv sizning lavozimingizga berilmagan. Kerak bo‘lsa kompaniya rahbaridan so‘rang.' }, { status: 403 });
+        }
+      }
+      /* Bu RPC aktorni bilmaydi: biriktirilmagan obyekt omboriga yozish shu yerda to'xtatiladi (boshqa maydon yozuvlari - bazada, 20270303205000). */
+      if (amal === 'skladga_yozish' && sess.foydalanuvchi_id) {
+        const begona = await begonaObyekt(ctx.env, Number(sess.foydalanuvchi_id), Number(so.kompaniya_id), Number(so.obyekt_id));
+        if (begona == null) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', error: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+        if (begona) return Response.json({ ok: false, code: 'OBYEKT_DOIRA', error: 'Bu obyekt sizga biriktirilmagan. Rahbaringizga ayting.' }, { status: 403 });
+      }
     }
 
     /* Keep the public action names stable for old clients/tests, while
@@ -4438,10 +4605,11 @@ export const onRequestPost: PagesFunction<{
         try { matn = JSON.stringify({ ...JSON.parse(matn), izi_yoqilmagan: true }); } catch { /* quyida xavfsiz xato */ }
       }
     }
-    /* To'lov va AOSR: actor argumentli RPC (20270212014500) hali bazada yo'q — avvalgi RPC, avvalgi yuk (o'sha operation_id). */
+    /* To'lov, AOSR va shartnoma: actor argumentli RPC (20270212014500, 20270303210800) hali bazada yo'q — avvalgi RPC, avvalgi yuk (o'sha operation_id). */
     const eskiRpc = ESKI_RPC[amal];
     if (!r.ok && eskiRpc && r.status === 404 && /PGRST202/.test(matn)) {
       const { p_actor_id: _actor, ...eskiYuk } = yuk;
+      if (amal === 'shartnoma_saqla') delete eskiYuk.p_operation_id; // t2_shartnoma_saqla da bunday argument yo'q
       r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + eskiRpc, {
         method: 'POST',
         headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -4461,13 +4629,29 @@ export const onRequestPost: PagesFunction<{
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'akt_rekvizit_yoz_v1') {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Akt rekvizitlari bu bazada hali yoqilmagan.' }, { status: 501 });
     }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'shartnoma_tolov_param_v1' || amal === 'shartnoma_tolov_qabul_yoz_v1')) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ushlanma va yakuniy qabul yozuvi bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && pretenziyaAmalmi(amal)) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Pretenziyalar reestri bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
     /* Mehnat muhofazasi kengaytmasi: migratsiya (20270212014300) hali qo'llanmagan — aniq 501 + FUNKSIYA_YOQ. */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal.startsWith('hse_') && !amal.startsWith('hse_instruktaj_')) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mehnat muhofazasi kengaytmasi bu bazada hali yoqilmagan.' }, { status: 501 });
       }
+    /* Korrektirovka: migratsiya (20270303220000) hali qo'llanmagan — 501 + FUNKSIYA_YOQ. */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'korrektirovka_yoz_v1') {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Korrektirovka bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
+    }
     /* Qurilish maydoni: migratsiya (20270212014100) hali qo'llanmagan — 501 + FUNKSIYA_YOQ (UI shaklni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^maydon_/.test(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'tr_tamir_yoz_v1') {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Texnika TO va ta’mir jurnali bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'tr_shina_yoz_v1' || amal === 'mashina_xarajat_v1')) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: amal === 'tr_shina_yoz_v1' ? 'Shina hisobi serverda hali yoqilmagan.' : 'Mashina ishi hisobi serverda hali yoqilmagan.' }, { status: 501 });
     }
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && jurnalAmalmi(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' }, { status: 501 });
@@ -4484,12 +4668,23 @@ export const onRequestPost: PagesFunction<{
       if (namuna) return Response.json({ ok: false, code: 'NAMUNA_AKT', error: namuna }, { status: 409 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
+      const biznes = bazaBiznesKodi(matn);
+      if (biznes) return xavfsizXato(biznes, 409, matn);
       let code = '';
       try { code = JSON.parse(matn).code || ''; } catch { /* Faqat xavfsiz xabar qaytadi. */ }
       return Response.json({ ok: false, error: code === '40001' || code === 'PT409'
         ? 'Ma’lumot yangilangan. Yangi versiyani yuklab oling.'
         : code === '42501' ? 'Bu amal uchun ruxsat yo‘q.'
         : 'Qator yaratilmadi. Bog‘lanish, tartib va kiritilgan ma’lumotlarni tekshiring.' }, { status: code === '42501' ? 403 : 409 });
+    }
+    /* Korzinka qaytarilgan xarid kirimini tiriltirmaydi va o'chirmaydi, xaridga bog'langan kirimni esa o'ziga olmaydi (20270303131000 triggeri). */
+    if (!r.ok && /^(korzinkaga_tashlash|korzinkadan_tiklash|butunlay_ochirish)$/.test(amal)) {
+      if (matn.includes('KIRIM_QAYTARILGAN')) return Response.json({ ok: false, code: 'KIRIM_QAYTARILGAN', error: 'Bu kirim «Xarid» bo‘limida bekor qilingan: uni tiklab ham, o‘chirib ham bo‘lmaydi. Mol kelgan bo‘lsa «Xarid» da qayta qabul qiling.' }, { status: 409 });
+      if (matn.includes('KIRIM_XARIDDAN')) return Response.json({ ok: false, code: 'KIRIM_XARIDDAN', error: 'Bu kirim xaridga bog‘langan. Uni «Xarid» → «Kelgan xaridlar» da «Kirimni bekor qilish» bilan qaytaring.' }, { status: 409 });
+    }
+    /* Xarid kirimini qaytarish / smeta bog'i: migratsiya (20270303131000) hali qo'llanmagan — FUNKSIYA_YOQ (UI sababini aytadi, qolgani ishlaydi). */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_xarid_tolov_bekor_v1' || amal === 'zayavka_qator_bogla_v1')) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu amal serverda hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
     }
     /* Xarid oddiy yo'li: migratsiya (20270212009300) hali qo'llanmagan bo'lsa — tushunarli kod, xom matn qaytmaydi. */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^zayavka_(sorov|tasdiq|xarid_)/.test(amal)) {
@@ -4551,10 +4746,13 @@ export const onRequestPost: PagesFunction<{
   }
 };
 
+/** A'zoga beriladigan lavozimlar: taklif qilinadigan hammasi + boss/admin (t2_membership_command_v3 bilan bir xil; daraja qoidasi bazada). */
+const AZO_ROLLARI: readonly string[] = ['boss', 'admin', ...TAKLIF_ROLLARI];
+
 /** A duplicate act number is a business conflict, not a stale-version instruction. */
 /** Actor argumentli RPC hali qo'llanmagan bazada (PGRST202) chaqiriladigan avvalgi RPC: yuk aynan o'sha, faqat p_actor_id siz.
     A'zolik va ruxsatni bu yo'lda shlyuzning o'zi tekshiradi (mayWriteCompanies, avvalgidek). */
-const ESKI_RPC: Partial<Record<Amal, string>> = { tolov_yoz: 't2_tolov_yoz', aosr_yoz_v2: 't2_aosr_yoz_v2' };
+const ESKI_RPC: Partial<Record<Amal, string>> = { tolov_yoz: 't2_tolov_yoz', aosr_yoz_v2: 't2_aosr_yoz_v2', shartnoma_saqla: 't2_shartnoma_saqla' };
 
 export function f2AktRaqamZiddiyati(amal: string, matn: string): boolean {
   if (amal !== 'akt_yarat_v2') return false;

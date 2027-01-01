@@ -1,0 +1,19 @@
+{
+  "Birliklar ro‘yxati": { "ru": "Список объектов", "en": "Unit list" },
+  "Birlik raqami": { "ru": "Номер объекта", "en": "Unit number" },
+  "Bron muddati": { "ru": "Бронь до", "en": "Booked until" },
+  "Bron, narx, bitim va to‘lov yozuvlari saytda: «Saytda ochish».": { "ru": "Бронь, цены, сделки и оплаты вносятся на сайте: «Открыть на сайте».", "en": "Bookings, prices, deals and payments are entered on the site: “Open on the site”." },
+  "CSV yuklash": { "ru": "Скачать CSV", "en": "Download CSV" },
+
+  "Kassa va bank qoldig‘i": { "ru": "Остаток кассы и банка", "en": "Cash and bank balance" },
+  "Boshqa debet qoldiqlar": { "ru": "Прочие дебетовые остатки", "en": "Other debit balances" },
+  "Pul hisoblari": { "ru": "Денежные счета", "en": "Money accounts" },
+  "Qabul qilingan Forma-2": { "ru": "Принятая Форма-2", "en": "Accepted Form 2" },
+  "Kassa orderi": { "ru": "Кассовый ордер", "en": "Cash order" },
+  "Buyurtmachi avansi hisobga olindi": { "ru": "Зачёт аванса заказчика", "en": "Customer advance offset" },
+  "Yetkazuvchi avansi hisobga olindi": { "ru": "Зачёт аванса поставщику", "en": "Supplier advance offset" },
+  "Ish haqi hisoblandi": { "ru": "Начислена зарплата", "en": "Payroll accrued" },
+  "Ish haqi hujjati": { "ru": "Документ по зарплате", "en": "Payroll document" },
+  "Tannarx yopish": { "ru": "Списание себестоимости", "en": "Cost of sales closing" },
+  "Amortizatsiya": { "ru": "Амортизация", "en": "Depreciation" }
+}

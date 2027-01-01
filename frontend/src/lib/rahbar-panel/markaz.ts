@@ -40,6 +40,7 @@ export function kartaHolati(kod: 'portfel' | 'fakt' | 'bajarildi' | 'tolandi' | 
     case 'rentabellik': {
       const f = k.rentabellik.foiz;
       if (f == null) return 'nomalum';
+      if (f >= 0 && k.rentabellik.toliqlik?.toliq === false) return 'etibor'; // tannarx to'liq emas: «yaxshi» deb bo'lmaydi
       return f < 0 ? 'xavf' : f < 10 ? 'etibor' : 'yaxshi';
     }
   }
@@ -82,12 +83,12 @@ export function trendNuqtalari(oylar: readonly RahbarOy[], kalit: 'bajarildi' | 
   });
 }
 
-/** Diqqat bandi qayerga olib boradi (amal tugmasi). Obyektga bog'liq bo'lsa — obyekt sahifasi bo'limi. */
-export function diqqatYoli(d: RahbarDiqqat): string {
+/** Diqqat bandi qayerga olib boradi (amal tugmasi). Obyektga bog'liq bo'lsa — obyekt sahifasi bo'limi. F-2 tayyorlay olmaydigan odam (buxgalter) o'sha obyektning F-2 reestriga boradi. */
+export function diqqatYoli(d: RahbarDiqqat, f2Tayyorlaydi = true): string {
   const o = d.obyekt_id;
   const ob = (bolim: string) => (o != null ? `/admin/${bolim}?obyekt=${o}` : `/admin/${bolim}`);
   switch (d.kod) {
-    case 'fakt_topshirilmagan': return ob('f2-tayyorlash');
+    case 'fakt_topshirilmagan': return ob(f2Tayyorlaydi ? 'f2-tayyorlash' : 'f2-reestr');
     case 'f2_faktdan_oshgan': return ob('fakt');
     case 'smetadan_oshgan': return ob('nakopitelniy');
     case 'f3_chiqarilmagan': return ob('f2-reestr');

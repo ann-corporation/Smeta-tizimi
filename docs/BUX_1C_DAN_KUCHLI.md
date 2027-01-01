@@ -139,3 +139,32 @@ Hammasi o'qiydi yoki miqdorni ko'chiradi. Foyda, xarajat va jurnal raqamlari ko'
 | 9 | Ta'til, kasallik, qayta hisob | Kadr hisobi to'liq | buxgalter bilan qoidalar |
 
 1–4 bajarilsa obyekt foydasi bo'yicha 1C dan aniqroq bo'lamiz. 7–9 bajarilmaguncha soliq hisoboti uchun 1C yoki shunga o'xshash dastur kerak bo'ladi.
+
+## 6. Bitta oyni boshidan oxirigacha yopish
+
+Sinov: `supabase/tests/oy-yopilishi-pglite.mjs` (to'qima ma'lumot). Tabel va naryaddan oylik, ushlanma, obyektga taqsimot, material kirimi va M-29, texnika ijarasi akti, subpudrat akti, F-3 daromadi, jurnal, tekshiruv va yopish haqiqiy funksiyalar bilan yuradi. Oxirida har obyektning tannarxi («Narx va tannarx») jurnalning 2010 hisobi bilan solishtiriladi.
+
+**Natija.** Ikki raqam teng emas va teng bo'lishi ham shart emas: ular boshqa narsani o'lchaydi (3.1, 3.4). Lekin farqning har tiyini nomlanadi, nomsiz qoldiq yo'q. Buni «Oy yopish» ustasidagi «Tannarx va jurnal» ko'rsatadi (`t2_bux_oy_solishtir_v1`, faqat o'qiydi).
+
+| Sabab | Nega | Nima qilinadi |
+|---|---|---|
+| Xodimlar oyligi | Jurnalda bor, tannarx sahifasida yo'q | 6-savol |
+| Material | Tannarx kelganini, jurnal ishlatilganini oladi | 3.4 |
+| Shtatdagi usta naryadi | Oyligi tasdiqlangach naryadi jurnalga yozilmaydi | 1-savol |
+| Jurnalga tushmaydigan xarajat | Subpudrat akti shartnomasiz yoki xarajat turining qoidasi yo'q | Topshiriqda shartnoma tanlanadi |
+| Provodkasi yozilmagan | Hujjat bor, jurnal yangilanmagan | «Hujjatlardan yangilash» |
+
+**Eski tekshiruv ko'rmagan joylar endi ro'yxatda:** tabeli bor, oyligi hisoblanmagan xodim; obyektga taqsimlanmagan oylik; oylikka ham, jurnalga ham tushmagan naryad; hisoblanmagan yoki boshqa oyga yozilgan naryad; xarajatga yozilmagan mashina hujjati; jurnalga tushmaydigan xarajat; narxi keyin kiritilgan M-29 materiali; qaror kutayotgan subpudrat akti.
+
+### Buxgalter va rahbar hal qiladigan savollar
+
+Quyidagilar hisob yoki soliq qoidasi, shuning uchun kodda taxmin qilinmadi.
+
+1. **Shtatdagi usta naryadi qayerga yoziladi?** Hozir naryad kunlari oylik bazasidan chiqariladi, naryad summasi esa oylikka qo'shilmaydi va jurnalga ham tushmaydi. Oylikka qo'shilsa undan ushlanma ham hisoblanadi.
+2. **Naryad qaysi oyga yoziladi?** Hozir hisoblangan kun sanasi bilan. Noyabr ishi dekabrda hisoblansa, noyabr oyligi to'liq chiqadi va o'sha kunlar ikki marta to'lanishi mumkin.
+3. **Narxi keyin kiritilgan material M-29 da shu narxda baholansinmi?** Hozir jurnal faqat kirim hujjatidagi narxni o'qiydi, keyin kiritilgani xarajatga tushmaydi. Yoqilsa ochiq oylarning summasi o'zgaradi.
+4. **Ofis xodimlarining oyligi qaysi hisobga?** Hozir obyekti ko'rsatilmagan oylik ham 2010 ga tushadi va hech qaysi obyekt tannarxiga kirmaydi.
+5. **Umumiy xarajat (ofis ijarasi, aloqa) qo'lda kiritilsinmi?** Hozir faqat 1C dan import qilinadi, import bo'lmasa ustama taqsimoti bo'sh qoladi.
+6. **«Narx va tannarx» sahifasi oylikni qo'shsinmi?** Hozir faqat naryad va qo'lda yozilgan mehnat xarajatini oladi.
+7. **Obyekt ulushi oyma-oy saqlansinmi?** Hozir xodimning ulushi bitta: o'zgartirilsa yopilmagan eski oylar ham qayta taqsimlanadi. Yopiq oy o'zgarmaydi (sinalgan).
+8. **Shartnomasiz subpudrat akti qabul qilinsinmi?** Hozir qabul qilinadi, tannarxga kiradi, lekin qarzga ham, jurnalga ham tushmaydi.

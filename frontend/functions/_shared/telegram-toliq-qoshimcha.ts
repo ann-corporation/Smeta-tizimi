@@ -16,6 +16,7 @@ import { type BotJavob, type Callback, limitOshdi } from './telegram-bot';
 import { obyektOl, opId, pulMatni, sbOqi } from './telegram-bot-oqim';
 import { type BotEnv, type CbNatija, XATO_OQISH, bosh, musbat, navQatori, orqaQatori, rolOl, sahifala, soraydi, xatoMatni, yol } from './telegram-toliq-yadro';
 import { bildirishnomalarRoyxati } from './telegram-toliq-hujjat';
+import { f2OgohXabari } from './telegram-f2-ogoh';
 import { f2KeyingiQadam, f2LifecycleError } from '../../src/lib/f2-lifecycle-workflow';
 import type { PtoLifecycleStatus } from '../../src/api/t2-akt-lifecycle';
 import { onRequest as middleware } from '../api/_middleware';
@@ -111,9 +112,9 @@ async function aktHolatiOl(env: BotEnv, uid: number, kid: number, oid: number, a
   const r = await botChaqiruv<{ ok?: boolean; akt?: AktHolat }>(env, uid, { api: 'f2-buyruq', json: { amal: 'vosita', kompaniya_id: kid, nom: 'f2', args: { akt_id: aktId, limit: 1 } } }, middleware, f2Post);
   return r.status === 200 && r.body?.ok && r.body.akt?.id === aktId && r.body.akt.obyekt_id === oid ? r.body.akt : r.status === 200 ? 404 : r.status;
 }
-const lcTasdiqEkrani = (til: TgTil, oid: number, a: AktHolat, k: LcKod, sabab: string | null): BotJavob => ({
+const lcTasdiqEkrani = (til: TgTil, oid: number, a: AktHolat, k: LcKod, sabab: string | null, ogoh: string | null = null): BotJavob => ({
   matn: [yol(til, tgT('Obyektlar', til), `#${oid}`, `F-2 № ${bosh(a.raqam, 20) || a.id}`, tgT(LC_NOM[k], til)),
-    tgT('F-2 holati: {a} → {b}', til, { a: bosh(a.lifecycle_status, 20), b: LC[k] }), ...(sabab ? [tgT('Sabab: {v}', til, { v: sabab })] : []),
+    tgT('F-2 holati: {a} → {b}', til, { a: bosh(a.lifecycle_status, 20), b: LC[k] }), ...(sabab ? [tgT('Sabab: {v}', til, { v: sabab })] : []), ...(ogoh ? ['', ogoh, ''] : []),
     tgT('Bu amal hujjat holatini o‘zgartiradi (rol/ketma-ketlik qoidalari serverda tekshiriladi). Davom etasizmi?', til)].join('\n') + (sabab ? '\n#SB:' + sabab : ''),
   markup: { inline_keyboard: [[{ text: tgT(LC_NOM[k], til), callback_data: `g:lo:${oid}:${a.id}:${k}:${a.versiya ?? 0}` }, bekorTugma(til)]] },
 });
@@ -127,7 +128,8 @@ export async function lifecycleSorovi(env: BotEnv, uid: number, til: TgTil, oid:
   const orqa = { inline_keyboard: [orqaQatori(til, `g:a:${oid}:${aktId}`)] };
   if (typeof a === 'number') return { matn: xatoMatni(til, a), markup: orqa };
   if (!lcMumkin(String(a.lifecycle_status ?? '')).includes(k)) return { matn: f2LifecycleError('INVALID_LIFECYCLE_TRANSITION'), markup: orqa };
-  return k === 4 ? soraydi(til, tgT('Rad etish sababini yozing — shu xabarga javob bering.', til), `[gz:${oid}:${aktId}]`, 'sabab…') : lcTasdiqEkrani(til, oid, a, k, null);
+  return k === 4 ? soraydi(til, tgT('Rad etish sababini yozing — shu xabarga javob bering.', til), `[gz:${oid}:${aktId}]`, 'sabab…')
+    : lcTasdiqEkrani(til, oid, a, k, null, await f2OgohXabari(env, uid, til, ob.kompaniya_id, oid, aktId));
 }
 
 /** Rad sababi yozildi (force_reply) → tasdiq ekrani (sabab xabar oxirida). */

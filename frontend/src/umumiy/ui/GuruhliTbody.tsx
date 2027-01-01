@@ -8,7 +8,7 @@ import { t } from '../../i18n/til';
 import { useKompaniya } from '../kontekst/KompaniyaKontekst';
 import { GuruhQatori } from './IyerarxiyaRoyxat';
 import { useJadvalGuruhlari } from './iyerarxiya-holat';
-import { loyihaNomi, shartnomaNomi, useIyerarxiya } from './useIyerarxiya';
+import { loyihaNomi, shartnomaNomi, useIyerarxiya, useLoyihaOqiydi } from './useIyerarxiya';
 
 export function GuruhliTbody<Q>(p: {
   qatorlar: readonly Q[];
@@ -26,15 +26,16 @@ export function GuruhliTbody<Q>(p: {
 }) {
   const k = useKompaniya();
   const kid = p.kompaniyaId ?? k?.joriy?.id ?? null;
+  const oqiydi = useLoyihaOqiydi();
   const [tugadi, setTugadi] = useState<number | null>(null);
   useEffect(() => {
     if (!p.kutish || kid == null) return;
     let faol = true;
     const belgi = () => { if (faol) setTugadi(kid); };
     /* Keshlangan o'qish: useIyerarxiya bilan bitta so'rov. O'qilmasa ham tugaydi (tekis ko'rinish). */
-    void Promise.resolve(ierarxiyaBoglariOl(kid)).then(belgi, belgi);
+    void Promise.resolve(oqiydi ? ierarxiyaBoglariOl(kid) : null).then(belgi, belgi);
     return () => { faol = false; };
-  }, [p.kutish, kid]);
+  }, [p.kutish, kid, oqiydi]);
   const m = useIyerarxiya(p.qatorlar.length ? kid : null, true);
   const { qatorlar, obyektId } = p;
   const daraxt = useMemo(() => daraxtQur([...new Set(qatorlar.map((q) => obyektId(q) ?? 0))].map((id) => ({ id, nom: null })), m), [qatorlar, obyektId, m]);

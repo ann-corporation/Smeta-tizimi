@@ -8,7 +8,10 @@ import { grafikOl, grafikSozlamaSaqla } from '../../api/t2-grafik-avto';
 import { cashflowHisobla, grafikHisobla, type GrafikMalumot, type GrafikQator } from '../../lib/grafik/reja';
 import { GrafikGantt } from '../../components/grafik/GrafikGantt';
 import { HOLAT_NOMI, foizMatni } from '../../lib/grafik/gantt';
+import { KechikishSabablari } from '../../components/grafik/KechikishSabablari';
 import { GrafikPulOqimi } from '../../components/grafik/GrafikPulOqimi';
+import { pulHuquqiYoq } from '../zakazchik/pul-yopiq';
+import { PulsizIzoh } from '../zakazchik/tomon-ui';
 import { KalendarReja } from '../../components/kalendar-reja/KalendarReja';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
@@ -58,6 +61,8 @@ export default function GrafikSahifa() {
   const g = useMemo(() => (m ? grafikHisobla(m) : null), [m]);
   const cf = useMemo(() => (m && g ? cashflowHisobla(m, g) : null), [m, g]);
   const nega = useMemo(() => (g && !tomon ? negaGrafik(g, obyektId) : null), [g, tomon, obyektId]);
+  // Pul huquqi yo'q a'zoga server pulni bermaydi: bo'sh ro'yxatdan «0» yoki «Smeta kiritilmagan» chiqmasin (eski server pulni bersa — avvalgidek).
+  const pulsiz = tomon && !!m && pulHuquqiYoq(joriy?.permissions) && !m.paketSmeta && !m.paketFakt && !m.f2Oylik.length && !m.tolovOylik.length;
   const sozOb = m?.sozlama.find((s) => s.razdel_id === 0);
 
   const saqla = async (razdelId: number, p: { brigada?: number | null; smenaSoat?: number | null; boshlanishSana?: string | null; kun?: number | null }, tozala = false) => {
@@ -134,6 +139,8 @@ export default function GrafikSahifa() {
                   </div>
                 )}
 
+                {!tomon && kompaniyaId != null && <KechikishSabablari key={obyektId} natija={g} bugun={m.bugun} kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={m.obyekt.nom} />}
+
                 {tahrirlanadigan && ozli.length > 0 && (
                   <details className="rounded-md border border-border bg-surface p-3" data-testid="grafik-override">
                     <summary className="cursor-pointer text-sm">{t('Razdel bo‘yicha brigada va sanalar (faqat o‘zgartirish uchun)')}</summary>
@@ -163,7 +170,7 @@ export default function GrafikSahifa() {
               </>
             )}
 
-            {tab === 'pul' && <GrafikPulOqimi malumot={m} cf={cf} />}
+            {tab === 'pul' && (pulsiz ? <PulsizIzoh /> : <GrafikPulOqimi malumot={m} cf={cf} />)}
 
             {tab === 'kalendar' && kompaniyaId != null && <KalendarReja malumot={m} kompaniyaId={kompaniyaId} obyektId={obyektId} tahrir={tahrirlanadigan} onSozlama={(id, p) => saqla(id, p)} />}
           </>

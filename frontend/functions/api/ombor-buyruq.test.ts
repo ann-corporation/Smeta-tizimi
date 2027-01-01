@@ -9,7 +9,8 @@ vi.mock('../_shared/ai-hisobli', () => ({
   AiByudjetXatosi: class extends Error { constructor(readonly kod: string, readonly xabar: string) { super(kod); } },
 }));
 import { AiByudjetXatosi } from '../_shared/ai-hisobli';
-import { onRequestPost, taklifKeshTozala } from './ombor-buyruq';
+import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-authorization';
+import { omborPulsiz, onRequestPost, taklifKeshTozala } from './ombor-buyruq';
 import { toshkentBugun } from '../../src/lib/ombor-moslash/davr';
 
 // Faqat sintetik ma'lumot.
@@ -17,7 +18,7 @@ const env = { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synt
 const mk = (perms: string[], denials: string[] = []): Sess => ({ rol: 'omborchi', exp: Date.now() + 600000, jti: 'synthetic', foydalanuvchi_id: 7,
   kompaniyalar: [{ kompaniya_id: 1, rol: 'omborchi' }], permissionsByCompany: { 1: perms }, explicitDenialsByCompany: { 1: denials } } as unknown as Sess);
 const OMBORCHI = mk(['warehouse.write', 'warehouse.read']);
-const OQUVCHI = mk(['warehouse.read']);
+const OQUVCHI = mk(['warehouse.read', 'procurement.read']);
 const post = (body: unknown, sess: Sess | null = OMBORCHI) => onRequestPost({
   request: new Request('https://smeta.example/api/ombor-buyruq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   env, data: sess ? { roleAuthority: structuredClone(sess) } : {},
@@ -366,4 +367,38 @@ it('tasdiq (matn/Jarvis): QQS bilan hisoblangan qiymat kuzatuvga nds_bilan + xom
   d = await olish('siz');
   await post({ amal: 'vosita', nom: 'ombor_tasdiq', kompaniya_id: 1, sklad_id: 9, args: { token: d.token, tasdiqlayman: true } });
   expect(yozuvlar()[0].body).toMatchObject({ p_narx: 1120, p_nds_holati: 'nds_siz', p_narx_xom: null, p_ishonch: 'kuzatilgan' });
+});
+
+// Haqiqiy rol ruxsatlari bilan: document.write ombor yozuvini o'zi ochmaydi, narx esa faqat pul, ta'minot yoki ombor ruxsati bilan ko'rinadi.
+const rol = (r: keyof typeof ROLE_PERMISSIONS, rad: string[] = []) => mk([...ROLE_PERMISSIONS[r]], rad);
+it('laborant, smetachi, yurist, mehnat muhofazasi: kirim, tuzatish va narx yozolmaydi; omborchi, prorab, PTO yozadi', async () => {
+  const amallar = [{ amal: 'narx_qoy', harakat_id: 5, narx: '900', operation_id: crypto.randomUUID() },
+    { amal: 'yoz', operatsiya: 'prixod', nomi: 'Qum', birligi: 'm3', miqdor: '5', operation_id: crypto.randomUUID() }];
+  for (const a of amallar) {
+    for (const r of ['laborant', 'smetachi', 'yurist', 'mehnat_muhofaza', 'loyihachi', 'ekspert', 'bosh_muhandis', 'usta', 'mexanik'] as const) {
+      const j = await post({ ...a, kompaniya_id: 1, sklad_id: 9 }, rol(r)); expect(j.status, `${r} ${a.amal}`).toBe(403); expect(await j.json()).toMatchObject({ code: 'PERMISSION_DENIED' });
+    }
+    expect(yozuvlar(), a.amal).toHaveLength(0);
+    for (const r of ['omborchi', 'prorab', 'pto'] as const) expect((await post({ ...a, kompaniya_id: 1, sklad_id: 9 }, rol(r))).status, `${r} ${a.amal}`).not.toBe(403);
+    expect((await post({ ...a, kompaniya_id: 1, sklad_id: 9 }, rol('pto', ['fakt.write']))).status, 'shaxsiy taqiq ishlaydi').toBe(403);
+    chaqiruvlar = [];
+  }
+});
+it('narx: usta, brigadir, mexanik, laborant hajmni ko\'radi, narx va summa null (0 emas), narxli Excel yopiq; omborchi, ta\'minotchi, buxgalter to\'liq ko\'radi', async () => {
+  harakatQator = tarixQatorlar();
+  const ol = async (r: keyof typeof ROLE_PERMISSIONS) => (await (await post({ amal: 'taklif', kompaniya_id: 1, sklad_id: 9, q: 'sem', tur: 'prixod' }, rol(r))).json()) as { takliflar: Record<string, unknown>[]; pul_yashirin?: boolean };
+  for (const r of ['usta', 'brigadir', 'mexanik', 'laborant'] as const) {
+    const j = await ol(r); expect(j.takliflar[0], r).toMatchObject({ nomi: 'Цемент ПЦ-400', miqdor_oxirgi: 2000, narx_oxirgi: null, narx_ortacha: null, narx_oxirgi_qqs: null }); expect(j.pul_yashirin).toBe(true);
+    const e = await post({ amal: 'eksport', kompaniya_id: 1, sklad_id: 9, tur: 'hisobot' }, rol(r)); expect(e.status, r).toBe(403); expect(await e.json()).toMatchObject({ code: 'NARX_YOPIQ' });
+  }
+  for (const r of ['omborchi', 'taminotchi', 'bugalter', 'pto'] as const) { const j = await ol(r); expect(j.takliflar[0].narx_oxirgi, r).toBe(1200); expect(j.pul_yashirin).toBeUndefined(); }
+});
+it('omborPulsiz: ichma-ich ham yopadi, belgi, hajm va ro\'yxat shakli buzilmaydi', () => {
+  expect(omborPulsiz({ ok: true, jami: { miqdor: 5, summa: 9, narxsiz: true }, narxlar: [{ nomi: 'x', v: 3 }], qatorlar: [{ nomi: 'Qum', narx: '12', sana: '2026-11-01' }] }))
+    .toEqual({ ok: true, jami: { miqdor: 5, summa: null, narxsiz: true }, narxlar: [{ nomi: null, v: null }], qatorlar: [{ nomi: 'Qum', narx: null, sana: '2026-11-01' }] });
+});
+it('yetkazuvchiga qaytarilgan kirimni tuzatish: baza rad etsa aniq kod qaytadi, xom matn chiqmaydi', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: unknown) => (/rpc\/t2_ombor_tuzat_v1/.test(String(url)) ? Response.json({ code: 'P0001', message: 'KIRIM_QAYTARILGAN' }, { status: 400 }) : Response.json(null))));
+  const r = await post({ amal: 'tuzat', kompaniya_id: 1, sklad_id: 9, harakat_id: 5, yangi: null, sabab: 'Adashdim', operation_id: crypto.randomUUID() });
+  expect([r.status, ((await r.json()) as { code: string }).code]).toEqual([409, 'KIRIM_QAYTARILGAN']);
 });

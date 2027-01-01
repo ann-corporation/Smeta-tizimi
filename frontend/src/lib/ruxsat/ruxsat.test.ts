@@ -1,5 +1,6 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { bosForma, formaTekshir, formadan, guruhlash, holatTon, muddatBelgisi, RUXSAT_TURLARI, TSH_TURLARI, TUR_NOMI, type RuxsatQator } from './ruxsat';
+import { bosForma, formaTekshir, formadan, guruhlash, holatTon, muddatBelgisi, RUXSAT_KATALOG_TURLARI, RUXSAT_TURLARI, ruxsatKamlari, TSH_TURLARI, TUR_NOMI, TUR_RU, yozuvsizTurlar, type RuxsatQator } from './ruxsat';
+import { HUJJAT_TURLARI_KATALOG } from '../hujjat-katalog/turlar';
 
 const q = (o: Partial<RuxsatQator> = {}): RuxsatQator => ({
   id: 1, obyekt_id: 31, obyekt_nom: 'Bog‘', tur: 'elektr_tsh', guruh: 'tsh', beruvchi_nom: 'Navoiyelektr', raqam: 'TSh-1', sana: '2026-12-01', muddat: '2027-01-10',
@@ -11,6 +12,17 @@ describe('ruxsat lib', () => {
     for (const x of [...RUXSAT_TURLARI, ...TSH_TURLARI]) expect(TUR_NOMI[x]).toBeTruthy();
     expect(RUXSAT_TURLARI.filter((x) => (TSH_TURLARI as readonly string[]).includes(x))).toEqual([]);
     expect(TSH_TURLARI).toEqual(['elektr_tsh', 'suv_tsh', 'gaz_tsh', 'kanal_tsh', 'issiqlik_tsh']);
+  });
+  it('kengaytma turlari hujjat katalogidan: kod va nomlar bir xil', () => {
+    for (const x of RUXSAT_KATALOG_TURLARI) { const k = HUJJAT_TURLARI_KATALOG.find((y) => y.kod === x); expect([x, k?.nom.uz, k?.nom.ru]).toEqual([x, TUR_NOMI[x], TUR_RU[x]]); }
+  });
+  it('nima yetishmaydi: faqat berilgan hujjatda; bekor yozuv turni yopmaydi', () => {
+    expect(ruxsatKamlari(q({ raqam: null, sana: null, fayl_id: null }))).toEqual(['raqam', 'sana', 'fayl']);
+    expect(ruxsatKamlari(q())).toEqual([]);
+    expect(ruxsatKamlari(q({ holat: 'ariza', holat_hosila: 'ariza', raqam: null, fayl_id: null }))).toEqual([]);
+    const l = [q({ tur: 'qurilish_ruxsat' }), q({ tur: 'ekspertiza', holat: 'bekor' }), q({ tur: 'gasn_xabarnoma', holat: 'ariza' })];
+    expect(yozuvsizTurlar(l, false)).toEqual(['ekspertiza', 'qabul_dalolatnoma']);
+    expect(yozuvsizTurlar(l, true)).toEqual(['ekspertiza', 'qabul_dalolatnoma', 'foydalanish_topshirish']);
   });
   it('guruhlash tartibni saqlaydi', () => {
     const g = guruhlash([q({ id: 1 }), q({ id: 2, guruh: 'ruxsat', tur: 'ekspertiza' }), q({ id: 3 })]);

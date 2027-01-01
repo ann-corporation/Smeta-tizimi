@@ -10,16 +10,6 @@
   },
   "v": {
     "ok": true,
-    "takrorlar": [
-      {
-        "oy": "2026-11",
-        "akt_ids": [
-          5,
-          6
-        ],
-        "obyekt_id": 2,
-        "taxminiy_ids": []
-      }
-    ]
+    "takrorlar": []
   }
 }

@@ -10,6 +10,7 @@ import type { KorinadiganObyekt } from '../qobiq/korinadiganObyektlar';
 import { Bolim, HolatBelgi } from '../admin/zakazchik/tomon-ui';
 import { Tafsilot } from '../admin/zakazchik/TaqdimlarInbox';
 import { sana } from '../admin/zakazchik/tomon-yordam';
+import { davlatAloqami } from '../lib/nazorat/davlat-nazorat';
 import { t } from '../i18n/til';
 
 export default function UlashilganAosr({ kompaniyaId, obyektlar }: { kompaniyaId: number; obyektlar: readonly KorinadiganObyekt[] }) {
@@ -59,7 +60,9 @@ export default function UlashilganAosr({ kompaniyaId, obyektlar }: { kompaniyaId
             {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.egaNom ? `${o.nom} — ${o.egaNom}` : o.nom}</option>)}
           </select>
         </label>
-        <p className="fz-note fz-note--info">{t('Aktni obyekt egasi tuzadi va tahrirlaydi. Siz sizga yuborilgan aktni ko‘rasiz va huquqingiz doirasida qaror berasiz.')}</p>
+        <p className="fz-note fz-note--info">{davlatAloqami(obyektlar.find((o) => o.id === (obyektId ?? obyektlar[0]?.id))?.rol)
+          ? t('Davlat nazorati АОСР va F-2 ni qabul qilmaydi yoki rad etmaydi: bu buyurtmachi va texnik nazorat qarori. Siz tekshirasiz va predpisaniya berasiz.')
+          : t('Aktni obyekt egasi tuzadi va tahrirlaydi. Siz sizga yuborilgan aktni ko‘rasiz va huquqingiz doirasida qaror berasiz.')}</p>
         {joriy?.xato && (
           <div role="alert" className="fz-note fz-note--danger flex-wrap items-center gap-2">
             <span>{joriy.xato}</span>

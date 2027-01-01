@@ -4,11 +4,12 @@ import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload, PackageCheck } from 'lucide-react';
+import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload, PackageCheck, Link2 } from 'lucide-react';
+import { TaminotZanjirTortma } from '../../components/zanjir/TaminotZanjirTortma';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 import { F2HujjatKorinish } from '../../components/f2-hujjat/F2HujjatKorinish';
-import { davrNomi } from '../../lib/f2-hujjat-korinish';
+import { davrNomi, katGuruh } from '../../lib/f2-hujjat-korinish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { toast } from '../../umumiy/ui/Toast';
@@ -54,6 +55,9 @@ import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
 import { OyniTopshirish } from './OyniTopshirish';
 import { f2ImportAktlari, f2ImportQilinganmi } from '../../lib/f2-manba';
 import { f2BekorMumkin } from '../../lib/f2-bekor';
+import { F2Ogohlar } from '../../components/korrektirovka/F2Ogohlar';
+import { f2OgohTez, useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
+import { ogohMatni } from '../../lib/korrektirovka/matn';
 import { F2BekorOyna, type F2BekorOynaAkt } from './F2BekorOyna';
 import { F2StornoOyna, type F2StornoAkt } from './F2StornoOyna';
 import { stornoQilinadiAkt } from '../../lib/f2-storno';
@@ -62,6 +66,7 @@ import { PereraschetOyna } from './PereraschetOyna';
 import { useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { daraxtKaliti } from '../../umumiy/daraxt/useT2Daraxt';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { summaFarqlari, summaFarqMatni } from '../../lib/f2-summa-farq';
 import { tasdiqBloklari, tasdiqOgohMatnlari, tasdiqRadMatni, tasdiqSabablari, type TasdiqHolat } from '../../lib/f2-tasdiq-sabab';
 
 type F2Detail = F2Tafsilot;
@@ -105,6 +110,9 @@ export function F2TarixNative() {
   /* Tasdiqlash rejimi (ADR-2): shaxsiy — «Yakunlash (shaxsiy)»; korporativ — har bosqich alohida, SoD bazada. */
   const [rejim, setRejim] = useState<F2TasdiqRejimi>('shaxsiy');
   const rejimKompaniya = workspace.companyId ?? joriy?.id ?? null;
+  /* Ta'minot zanjiri faqat material va jihoz qatorlarida (kirim, faktura, to'lov ular uchun); kategoriyasi noma'lum qator ham ochiladi. */
+  const [zanjirQator, setZanjirQator] = useState<number | null>(null);
+  const zanjirKerakmi = (kat: string | null | undefined) => ['mat', 'ob', 'nomalum'].includes(katGuruh(kat));
   useEffect(() => {
     let faol = true;
     if (!rejimKompaniya) return;
@@ -220,16 +228,17 @@ export function F2TarixNative() {
     if (tasdiqAktId == null || tasdiqHolat?.aktId !== tasdiqAktId) return [];
     const akt = selectedAkt as (T2AktReestr & { correction_of_akt_id?: number | null }) | null;
     const avtoIdlar = tasdiqAktQatorlar.filter((q) => (q.raw_snapshot as { narxsizSabab?: unknown } | null | undefined)?.narxsizSabab === 'avto_qoralama').map((q) => q.qator_id);
-    return tasdiqSabablari({ aktQatorlar: tasdiqAktQatorlar, holat: tasdiqHolat.qatorlar, avtoNarxsizIdlar: avtoIdlar, tuzatish: akt?.correction_of_akt_id != null });
-  }, [tasdiqAktId, tasdiqHolat, tasdiqAktQatorlar, selectedAkt]);
+    return tasdiqSabablari({ aktQatorlar: tasdiqAktQatorlar, holat: tasdiqHolat.qatorlar, avtoNarxsizIdlar: avtoIdlar, tuzatish: akt?.correction_of_akt_id != null, nom: (id) => smetaById.get(id)?.nom });
+  }, [tasdiqAktId, tasdiqHolat, tasdiqAktQatorlar, selectedAkt, smetaById]);
   const tasdiqBlok = tasdiqBloklari(tasdiqSabablar);
+  /* Shartnoma summasi, ekspertiza bo'limi, ustama, kelishuvsiz ish: tasdiqdan oldin ko'rinadi, to'smaydi. */
+  const f2Ogoh = useF2Ogoh(workspace.companyId ?? joriy?.id ?? null, obyektId, tasdiqAktId, selectedAkt?.versiya);
   const ierarxiya = useMemo(() => f2Ierarxiya(selectedLines, smeta, pul), [selectedLines, smeta]);
-  const selectedArithmeticIssues = useMemo(() => selectedLines.filter((line) => {
-    const quantity = line.gorunish_hajm ?? line.certified_quantity ?? line.hajm;
-    const unitPrice = line.gorunish_narx ?? line.certified_unit_price ?? line.narx;
-    const amount = line.gorunish_summa ?? line.certified_amount ?? line.summa;
-    return quantity != null && unitPrice != null && amount != null && Number.isFinite(Number(quantity)) && Number.isFinite(Number(unitPrice)) && Number.isFinite(Number(amount)) && Math.abs(Number(quantity) * Number(unitPrice) - Number(amount)) > 0.005;
-  }), [selectedLines]);
+  /** Summa ≠ hajm × narx (yaxlitlashdan katta): tasdiq oynasida va hujjat ostida ikkala raqami bilan, tasdiq to'xtamaydi (egasi 2026-12-31). */
+  const summaFarqi = (aktId: number): string => {
+    const f = summaFarqlari(aktQatorlar.get(aktId) ?? []);
+    return f.length ? summaFarqMatni(f, (id) => smetaById.get(id)?.nom) : '';
+  };
 
   useEffect(() => {
     if (!joriy?.id) { setObyektlar([]); return; }
@@ -326,6 +335,7 @@ export function F2TarixNative() {
         : (target === 'approved' || target === 'cancelled' ? f2LifecyclePlan(current.lifecycle_status, target) : null);
       if (plan === null) { toast('Bu hujjatning joriy holatida ushbu amal bajarilmaydi.', 'danger'); return; }
       let expectedVersion = current.versiya;
+      const aytilgan = new Set<string>(); // bir necha bosqichda bir xil ogohlantirish bir marta
       for (const toStatus of plan) {
         // m6: shu (akt, bosqich, versiya) uchun avvalgi urinish operation_id si qayta ishlatiladi (javob yo'qolgan bo'lsa — idempotent).
         const opKalit = `${akt.id}:${toStatus}:${expectedVersion}`;
@@ -346,7 +356,7 @@ export function F2TarixNative() {
           toast((limitRad ? tasdiqRadMatni(result as Parameters<typeof tasdiqRadMatni>[0]) : null) ?? f2LifecycleError(result.code), 'danger', undefined, 12000);
           return;
         }
-        for (const m of tasdiqOgohMatnlari(result as Parameters<typeof tasdiqOgohMatnlari>[0])) toast(m, 'warn', undefined, 12000);
+        for (const m of tasdiqOgohMatnlari(result as Parameters<typeof tasdiqOgohMatnlari>[0])) if (!aytilgan.has(m)) { aytilgan.add(m); toast(m, 'warn', undefined, 12000); }
         opIdlar.current.delete(opKalit);
         bajarildi = true;
         expectedVersion = result.version ?? expectedVersion + 1;
@@ -415,11 +425,19 @@ export function F2TarixNative() {
   }
   /** Shaxsiy: bitta bosishda yakunlash. Korporativ: faqat keyingi bosqich (SoD bazada tekshiriladi). */
   /** Yakuniy tasdiq — bitta bosishda qaytarib bo'lmaydigan qadam, shuning uchun oldin so'raladi. */
-  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
+  const yakuniyTasdiqSora = async (akt: T2AktReestr) => {
+    const kompaniyaId = workspace.companyId ?? joriy?.id;
+    let ogohlar = f2Ogoh?.aktId === akt.id ? f2Ogoh.natija?.ogohlar : undefined;
+    if (!ogohlar && kompaniyaId) { const r = await f2OgohTez(kompaniyaId, obyektId, akt.id); if (r?.ok) ogohlar = r.natija.ogohlar; }
+    return tasdiqSora({
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
     matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) })
-      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : ''),
-  });
+      + (rejim === 'shaxsiy' ? ' ' + t('Bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas.') : '')
+      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : '')
+      + (summaFarqi(akt.id) ? ' ' + t('Diqqat:') + ' ' + summaFarqi(akt.id) : '')
+      + (ogohlar?.length ? ' ' + t('Tekshirib ko‘ring: {x}.', { x: ogohlar.map((o) => ogohMatni(o).sarlavha).join('; ') }) : ''),
+    });
+  };
   async function tasdiqlash(akt: T2AktReestr) {
     if (rejim === 'shaxsiy') { if (!(await yakuniyTasdiqSora(akt))) return; await holatniOzgartir(akt, ['submitted', 'checked', 'approved']); return; }
     const q = akt.lifecycle_status ? f2KeyingiQadam(akt.lifecycle_status) : null;
@@ -428,7 +446,8 @@ export function F2TarixNative() {
   }
   /** Ro'yxatdagi tugma: rejim va joriy bosqichga qarab (yo'q bo'lsa — ko'rsatilmaydi). */
   const tugmaMatni = (akt: T2AktReestr) => f2QadamTugmasi(rejim, akt.lifecycle_status ?? 'draft');
-  const tugmaRuxsat = (akt: T2AktReestr) => rejim === 'korporativ' && f2KeyingiQadam(akt.lifecycle_status ?? 'draft') === 'submitted' ? true : mayApprove;
+  const tugmaRuxsat = (akt: T2AktReestr) => rejim === 'korporativ' && f2KeyingiQadam(akt.lifecycle_status ?? 'draft') === 'submitted' ? true
+    : rejim === 'shaxsiy' && ['draft', 'rejected'].includes(akt.lifecycle_status ?? 'draft') ? mayApprove && mayPrepare : mayApprove; // qoralama yo'li yuborishdan (f2.prepare) boshlanadi
   const holatYorligi = (akt: T2AktReestr) => (akt.lifecycle_status ? f2HolatYorligi(akt.lifecycle_status, rejim) : holatMatni[akt.holat]) || 'Noma’lum holat';
 
   const obyektNom = obyektlar.find((o) => o.id === obyektId)?.nom || '';
@@ -502,6 +521,8 @@ export function F2TarixNative() {
     {bekorOyna && (workspace.companyId ?? joriy?.id) && <F2BekorOyna kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktlar={bekorOyna}
       onYop={() => setBekorOyna(null)} onTugadi={(n) => void bekorTugadi(n)} />}
     {podvalOyna && (workspace.companyId ?? joriy?.id) && <F2PodvalBackfillOyna obyektId={obyektId} kompaniyaId={(workspace.companyId ?? joriy?.id) as number} onYop={() => setPodvalOyna(false)} onTugadi={() => void yuklash()} />}
+    {zanjirQator != null && rejimKompaniya != null && obyektId > 0 && (
+      <TaminotZanjirTortma key={zanjirQator} kompaniyaId={rejimKompaniya} aktQatorId={zanjirQator} obyektId={obyektId} obyektNom={obyektNom} onClose={() => setZanjirQator(null)} />)}
     {pereraschetOyna && <PereraschetOyna obyektId={obyektId} kompaniyaId={workspace.companyId ?? joriy?.id ?? null} akt={pereraschetOyna} reestr={f2Reestr} onYop={() => setPereraschetOyna(null)} />}
       {stornoOyna && <F2StornoOyna obyektId={obyektId} akt={stornoOyna} reestr={f2Reestr} onYop={() => setStornoOyna(null)} onTugadi={(id) => void stornoTugadi(id)} />}
     <Sahifa
@@ -567,6 +588,11 @@ export function F2TarixNative() {
             <section className="min-h-0 overflow-auto">
               {selectedAkt ? (
                 <F2HujjatKorinish
+                  qatorAmal={rejimKompaniya != null ? (line) => (zanjirKerakmi(line.kat) ? (
+                    <button type="button" className="fz-btn fz-btn--ghost ml-1.5 !px-1.5 !py-0.5 text-[11px]" data-testid={`zanjir-ochish-${line.akt_qator_id}`}
+                      aria-label={t('Ta’minot zanjirini ochish: {n}', { n: line.nom || t('Nomsiz qator') })} title={t('Ta’minot zanjiri: kirim, faktura, shartnoma, to‘lov')}
+                      onClick={() => setZanjirQator(line.akt_qator_id)}><Link2 className="h-3.5 w-3.5" />{t('Zanjir')}</button>
+                  ) : null) : undefined}
                   akt={selectedAkt} status={statusOf(selectedAkt)} rejim={rejim} holatYorligi={holatYorligi(selectedAkt)}
                   obyektId={obyektId} obyektNom={obyektNom}
                   lines={selectedLines} barchaQatorlar={tafsilot} aktlar={f2Reestr} ierarxiya={ierarxiya} smetaHajm={smetaHajm}
@@ -605,6 +631,7 @@ export function F2TarixNative() {
                     {(workspace.companyId ?? joriy?.id) != null && <F2Hujjatlar kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom} akt={selectedAkt} />}
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}
                     {avtoNarxsiz > 0 && <p className="fz-note fz-note--danger" data-testid="avto-narxsiz-ogoh"><ShieldAlert />{t('{n} ta qator narxsiz (avtomatik qoralama) — bunday F2 tasdiqlanmaydi. «Tizimda tahrirlash» orqali narx kiriting yoki qatorni ongli «narxsiz» deb belgilang.', { n: avtoNarxsiz })}{' '}<Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}`}>{t('Narx kiritish / narxsiz belgilash')}</Link></p>}
+                    {selectedAkt.holat === 'qoralama' && <F2Ogohlar d={f2Ogoh} obyektId={obyektId} />}
                     {selectedAkt.holat === 'qoralama' && tasdiqSabablar.filter((s) => s.kod !== 'avto_narxsiz').map((s) => (
                       <p key={s.kod} className={`fz-note fz-note--${s.daraja === 'blok' ? 'danger' : 'warn'}`} data-testid={`tasdiq-sabab-${s.kod}`}>
                         <ShieldAlert /><span>{s.matn} {s.qadam}
@@ -613,7 +640,7 @@ export function F2TarixNative() {
                     ))}
                     {importAkt?.id === selectedAkt.id && importAkt.import === true && <p className="fz-note fz-note--info"><FileText />{t('F2 importdan kiritilgan (o‘tgan davr) — zakazchikka yuborilmaydi. Yangi F2 ni «F2 tayyorlash»da yarating va o‘sha yerdan yuboring.')}</p>}
                     {selectedAkt.holat === 'tasdiqlangan' && <p className="fz-note fz-note--info"><ShieldAlert />{t('Tasdiqlangan davr · tarix muzlatilgan')}</p>}
-                    {selectedArithmeticIssues.length > 0 && <p className="fz-note fz-note--warn"><ShieldAlert />{t('{n} ta arifmetik farq', { n: selectedArithmeticIssues.length })}</p>}
+                    {selectedAkt.holat !== 'qoralama' && summaFarqi(selectedAkt.id) && <p className="fz-note fz-note--warn" data-testid="summa-farq"><ShieldAlert />{summaFarqi(selectedAkt.id)}</p>}
                     {selectedLines.length === 0 && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Bu hujjatda qator tafsiloti yo‘q. Tasdiqlashdan oldin manba va moslashtirishni tekshiring.')}</p>}
                     {selectedAkt.holat === 'qoralama' && !f2YozishYopiq && <>
                       {/* m1: avvalgi matn «tasdiq hajm chegarasini qayta tekshiradi» yolg'on edi — hajm bloklanmaydi (egasi qoidasi). */}

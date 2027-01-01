@@ -61,6 +61,14 @@ describe('material, qabul, sanoq, me’yor', () => {
   });
 });
 
+describe('inventarizatsiya ro‘yxati', () => {
+  it('sanoq, farq, sanalmagan qatorlar soni va komissiya imzolari — ismlar o‘ylab topilmaydi', () => {
+    const b = sanoqVaragi({ sklad: 'Sklad', sana: '2026-12-26', qatorlar: sanoqQatorlari([{ kalit: 'a', nomi: 'Sement', birligi: 't', qoldiq: 5 }, { kalit: 'b', nomi: 'Qum', birligi: 'm3', qoldiq: 2 }], { 'a|t': '4' }) });
+    const matn = hujjatKorinishi(b)[0].qatorlar.flatMap((q) => q.kataklar.map((k) => k.matn)).join('\n');
+    for (const x of ['ИНВЕНТАРИЗАЦИОННАЯ ОПИСЬ', 'на 26.12.2026', 'Sement', 'таких: 1', 'Председатель комиссии: ____', 'Члены комиссии: ____', 'Материально ответственное лицо', 'их заполняет бухгалтерия']) expect(matn).toContain(x);
+  });
+});
+
 describe('hujjat varaqlari ochiladi', () => {
   it('jurnal, M-4, M-7, opis, tushuntirish ko‘rinish modeliga o‘qiladi', () => {
     const q = { obyekt: 'Sinov obyekt', sana: '2026-12-26', nakladnoy: '15', yetkazuvchi: 'Sinov', zayavka: null, nom: 'Beton', birlik: 'm3', kutilgan: 10, keldi: 9, yaroqsiz: null, izoh: '' };

@@ -5,14 +5,17 @@ import { transportSorovYoli } from '../../lib/yetkazuvchi/transport-sorov';
 import { toast } from '../../umumiy/ui/Toast';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
-import { IJROCHI_QADAM, BUYURTMA_HOLAT_NOMI, type BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
+import { IJROCHI_IZOHI, IJROCHI_QADAM, BUYURTMA_HOLAT_NOMI, type BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
+import { qabulQilingan } from '../../lib/yetkazuvchi/hisob-qatorlari';
 import { ayirma2 } from '../../lib/hisob-yadro';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { JonatmaForma, SavdoHujjati } from './Jonatma';
+import { JonatmaForma } from './Jonatma';
+import { RasmiyHujjat } from './RasmiyHujjat';
 import {
   buyurtmaOlishYoz, buyurtmaOtish, buyurtmaTafsilotOl, buyurtmaTolovHolatiOl, buyurtmaXatosi, buyurtmalarOl, type BuyurtmaRoyxatQator, type BuyurtmaTafsilot, type TolovHolatiQator,
 } from '../../api/t2-buyurtma';
 import { BuyurtmaChip } from './BuyurtmaChip';
+import { BuyurtmaMuddat } from './BuyurtmaMuddat';
 import { kompaniyaNomi, useFaolAloqalar } from './aloqalar';
 
 const TOLOV_NOMI = { tolangan: 'To‘langan', qisman: 'Qisman to‘langan', tolanmagan: 'To‘lanmagan' } as const;
@@ -22,7 +25,10 @@ const TOLOV_NOMI = { tolangan: 'To‘langan', qisman: 'Qisman to‘langan', tola
  * Qabul qilish > Bajarishni boshlash > Tayyor > Topshirdim. «Tayyor» dan oldin baza olib ketish joyini talab qiladi:
  * ombor/manzil so'raladi (faqat kerak bo'lganda). Yakuniy qabulni xaridor beradi (yetkazuvchi shu yerda kutadi).
  */
-export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }: { kompaniyaId: number; kompaniyaNom?: string; nomlar?: ReadonlyMap<number, string>; holatlar?: readonly BuyurtmaHolat[] }) {
+export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar, bosh, ozgardi }: {
+  kompaniyaId: number; kompaniyaNom?: string; nomlar?: ReadonlyMap<number, string>; holatlar?: readonly BuyurtmaHolat[];
+  /** Shu bosqichda buyurtma bo'lmasa nima qilish kerakligi (tarjima qilinadi). */ bosh?: string; /** holat saqlangach: qadam sonlari yangilanadi */ ozgardi?: () => void;
+}) {
   const navigate = useNavigate();
   const aloqalar = useFaolAloqalar(kompaniyaId);
   const [qatorlar, setQatorlar] = useState<BuyurtmaRoyxatQator[] | null>(null);
@@ -45,7 +51,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
     });
     return () => { bekor = true; };
   }, [kompaniyaId, kalit]);
-  const qaytaYukla = () => setKalit((k) => k + 1);
+  const qaytaYukla = () => { setKalit((k) => k + 1); ozgardi?.(); };
   /* To'lov holati (xaridor 	olov_holati grant bergan bo'lsa). Alohida so'rov: yiqilsa ro'yxat ishlayveradi. */
   const [tolov, setTolov] = useState<Record<number, TolovHolatiQator>>({});
   useEffect(() => {
@@ -132,7 +138,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
       <div className="fz-panel__h"><span className="inline-flex items-center gap-2"><Truck size={14} />{t('Menga kelgan buyurtmalar')}</span><span>{korinadigan?.length ?? ''}</span></div>
       {xato && <p className="fz-note" role="alert">{xato}</p>}
       {korinadigan === null ? <div className="skel h-12 rounded" /> : korinadigan.length === 0 ? (
-        <p className="text-[12.5px] text-text-mute">{t('Hozircha sizga buyurtma kelmagan.')}</p>
+        <p className="text-[12.5px] text-text-mute">{t(bosh ?? 'Hozircha sizga buyurtma kelmagan.')}</p>
       ) : (
         <ul className="divide-y divide-border">
           {korinadigan.map((b) => {
@@ -145,14 +151,15 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
                     <span className="fz-c-shifr">{'#' + b.id}</span>{' '}
                     <span className="font-medium">{xaridorNomi(b)}</span>{' '}
                     <span className="text-[12px] text-text-mute">{t('Qatorlar: {n}', { n: b.qator_soni })}</span>{' '}
-                    {b.summa_nds_siz != null && <span className="fz-chip"><FmtN val={b.summa_nds_siz} /> {t('so‘m, QQS siz')}</span>}
+                    {b.summa_nds_siz != null && <span className="fz-chip"><FmtN val={b.summa_nds_siz} /> {t('so‘m, QQS siz')}</span>}{' '}
+                    <BuyurtmaMuddat b={b} />
                   </span>
                   <span className="inline-flex flex-wrap items-center gap-2">
                     <BuyurtmaChip holat={b.holat} />
                     {tolov[b.id] && <span className="fz-chip" title={t('To‘lov holati xaridor ochgan ma’lumot bo‘yicha')}>{tolov[b.id].ruxsat ? (tolov[b.id].tolov_holati ? t(TOLOV_NOMI[tolov[b.id].tolov_holati as keyof typeof TOLOV_NOMI]) : t('To‘lov: ma’lumot yo‘q')) : t('To‘lov: xaridor ko‘rsatmagan')}</span>}
                     <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => void tarkibniKoz(b)}>{ochiq === b.id ? t('Yashirish') : t('Tarkibi')}</button>
                     {b.holat === 'tayyor' && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, setJonatma)}>{t('Yuk xati bilan jo‘natdim')}</button>}
-                    {!['yuborildi', 'rad', 'bekor'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'hisob', b, d }))}>{t('Hisob')}</button>}
+                    {!['yuborildi', 'rad', 'bekor'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'hisob', b, d }))}>{t(qabulQilingan(b.holat) ? 'To‘lov hisobi' : 'Dastlabki hisob')}</button>}
                     {['tayyor', 'topshirildi', 'qisman', 'qabul_qilindi_yakuniy', 'nizo'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'yukxati', b, d }))}>{t('Yuk xati')}</button>}
                     {(b.holat === 'bajarilmoqda' || b.holat === 'tayyor') && (
                       <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void transportSora(b)}>{t('Transport so‘rash')}</button>
@@ -168,6 +175,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
                     <span key={h} className={h === b.holat ? 'font-semibold text-text' : ''}>{i ? ' → ' : ''}{t(BUYURTMA_HOLAT_NOMI[h])}</span>))}
                   {['rad', 'bekor', 'qisman', 'nizo'].includes(b.holat) && <span className="font-semibold text-warn"> · {t(BUYURTMA_HOLAT_NOMI[b.holat])}</span>}
                 </p>
+                {IJROCHI_IZOHI[b.holat] && <p className="m-0 mt-1 text-[12px]" data-testid={`keyingi-${b.id}`}>{t('Keyingi qadam')}: {t(IJROCHI_IZOHI[b.holat]!)}</p>}
                 {jonatma?.buyurtma.id === b.id && <JonatmaForma tafsilot={jonatma} band={band} yubor={(izoh) => void jonat(b, izoh)} yop={() => setJonatma(null)} />}
                 {olishId === b.id && (
                   <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md border border-border p-2">
@@ -204,9 +212,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
           })}
         </ul>
       )}
-      {hujjat && <SavdoHujjati sarlavha={hujjat.tur === 'hisob' ? t('Hisob') : t('Yuk xati')} raqam={String(hujjat.b.id)} sana={bugunToshkent()} beruvchi={kompaniyaNom ?? '—'} oluvchi={xaridorNomi(hujjat.b)}
-        qatorlar={hujjat.d.qatorlar.map((q) => ({ nom: q.nom, birlik: q.birlik, miqdor: q.miqdor, narx: q.narx }))} qqsFoiz={hujjat.d.buyurtma.qqs_foiz} yetkazishNarx={hujjat.d.buyurtma.yetkazish_narx}
-        shartlar={[[t('Yetkazish manzili'), typeof hujjat.d.buyurtma.shart?.manzil === 'string' ? hujjat.d.buyurtma.shart.manzil : null], [t('Izoh'), hujjat.d.buyurtma.izoh]]} yop={() => setHujjat(null)} />}
+      {hujjat && <RasmiyHujjat tur={hujjat.tur} kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom ?? ''} xaridorNom={xaridorNomi(hujjat.b)} tafsilot={hujjat.d} sana={bugunToshkent()} yop={() => setHujjat(null)} />}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { yangiOperationId } from '../../api/supabase';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { useKompaniyaAzolari } from '../../api/t2-men';
 import {
   mjshAktQabul, mjshHolatOl, mjshKirimTasdiq, mjshTayinla, navbatimOl, spisaniyaBugalter, spisaniyaMjsh, spisaniyaPto,
@@ -63,13 +64,13 @@ export function MaterialNavbat({ kompaniyaId, kalit, onTanla }: { kompaniyaId: n
       {qatorlar.map((q) => (
         <div key={q.kalit} className="flex items-center gap-2">
           <span className="flex-1">{q.matn}</span>
-          <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => onTanla(q.obyektId, q.davr)}>{t('Ochish')}</button>
+          <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" onClick={() => onTanla(q.obyektId, q.davr)}>{t('Ochish')}</button>
         </div>
       ))}
       {kirimSoni > 0 && kirimObyekt != null && (
         <div className="flex items-center gap-2">
           <span className="flex-1">{t('{n} ta kirimni haqiqiy miqdor bilan tasdiqlang', { n: kirimSoni })}</span>
-          <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => onTanla(kirimObyekt)}>{t('Ochish')}</button>
+          <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" onClick={() => onTanla(kirimObyekt)}>{t('Ochish')}</button>
         </div>
       )}
     </section>
@@ -118,7 +119,7 @@ export function ObyektMaterial({ kompaniyaId, obyektId, obyektNom, davr, kalit, 
       )}
       {davrSp && <SpisaniyaKarta kompaniyaId={kompaniyaId} obyektNom={obyektNom} sp={davrSp} h={h} rollar={rollar} band={band} bajar={bajar} />}
       <div className="flex justify-end">
-        <button type="button" className="fz-btn fz-btn--sm" onClick={() => setIzi((x) => !x)}><Route />{izi ? t('Yopish') : t('Partiya izi')}</button>
+        <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" onClick={() => setIzi((x) => !x)}><Route />{izi ? t('Yopish') : t('Partiya izi')}</button>
       </div>
       {izi && <M29PartiyaIzi kompaniyaId={kompaniyaId} obyektId={obyektId} />}
     </section>
@@ -128,6 +129,8 @@ export function ObyektMaterial({ kompaniyaId, obyektId, obyektNom, davr, kalit, 
 
 function MjshQator({ kompaniyaId, obyektId, h, band, bajar }: { kompaniyaId: number; obyektId: number; h: MjshHolat; band: boolean; bajar: Bajar }) {
   const [tanlash, setTanlash] = useState(false);
+  /* Tayinlash — direktor yoki bugalter ishi (server ham shu ruxsatni talab qiladi): boshqalarga rad etiladigan tugma ko'rsatilmaydi. */
+  const tayinlaydi = useRuxsat('accounting.approve');
   const azolar = useKompaniyaAzolari(tanlash ? kompaniyaId : null);
   const [kim, setKim] = useState('');
   const kAkt = h.kutilmoqda?.akt_id ? h.aktlar.find((a) => a.id === h.kutilmoqda?.akt_id) ?? null : null;
@@ -138,15 +141,16 @@ function MjshQator({ kompaniyaId, obyektId, h, band, bajar }: { kompaniyaId: num
         {h.mjsh
           ? <span>{t('Moddiy javobgar shaxs: {ism}', { ism: h.mjsh.ism ?? '—' })}{h.mjsh.men ? ' · ' + t('siz') : ''}</span>
           : <span className="text-text-dim">{t('Moddiy javobgar shaxs tayinlanmagan — spisaniyani imzolaydigan odam yo‘q.')}</span>}
-        <button type="button" className="fz-btn fz-btn--sm ml-auto" disabled={band} onClick={() => setTanlash((x) => !x)}>{tanlash ? t('Yopish') : h.mjsh ? t('Almashtirish') : t('Tayinlash')}</button>
+        {tayinlaydi && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 ml-auto" disabled={band} onClick={() => setTanlash((x) => !x)}>{tanlash ? t('Yopish') : h.mjsh ? t('Almashtirish') : t('Tayinlash')}</button>}
+        {!tayinlaydi && !h.mjsh && !h.kutilmoqda && <span className="w-full text-text-dim">{t('Uni direktor yoki bugalter shu sahifada tayinlaydi.')}</span>}
       </div>
       {tanlash && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label={t('Xodim')} value={kim} onChange={(e) => setKim(e.target.value)} className="h-8 min-w-[220px] px-2">
+          <select aria-label={t('Xodim')} value={kim} onChange={(e) => setKim(e.target.value)} className="h-11 min-w-[220px] px-2 sm:h-8">
             <option value="">{t('Xodimni tanlang')}</option>
             {(azolar.data ?? []).filter((a) => a.holat === 'faol').map((a) => <option key={a.foydalanuvchi_id} value={a.foydalanuvchi_id}>{a.ism || a.login}</option>)}
           </select>
-          <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band || !kim}
+          <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" disabled={band || !kim}
             onClick={() => void bajar(() => mjshTayinla({ kompaniyaId, obyektId, foydalanuvchiId: Number(kim) }), 'Tayinlandi. Xodim topshirish aktini qabul qilgach javobgarlik unga o‘tadi.').then(() => setTanlash(false))}>
             {t('Tayinlash')}
           </button>
@@ -168,18 +172,18 @@ function AktQabul({ kompaniyaId, akt, band, bajar }: { kompaniyaId: number; akt:
     <div className="space-y-2 rounded-lg border border-border p-2">
       <div className="font-medium">{t('Sizga obyekt topshirilmoqda: {n} ta material. Sanab, farq bo‘lsa haqiqiy miqdorni yozing.', { n: qoldiq.length })}</div>
       {qoldiq.length > 0 && (
-        <div className="fz-table-wrap max-h-[40vh]">
-          <table className="fz-table">
+        <div className="fz-table-wrap sm:max-h-[40vh]">
+          <table className="fz-table fz-table--karta">
             <thead><tr><th>{t('Material')}</th><th className="fz-c-num">{t('Hujjatda')}</th><th className="fz-c-num">{t('Haqiqatda')}</th></tr></thead>
             <tbody>
               {qoldiq.map((q, i) => (
                 <tr key={q.nomi + '|' + q.birligi}>
                   <td>{q.nomi}</td>
-                  <td className="fz-c-num">{fmt(q.qoldiq)} {q.birligi ?? ''}</td>
-                  <td className="fz-c-num">
+                  <td className="fz-c-num" data-label={t('Hujjatda')}>{fmt(q.qoldiq)} {q.birligi ?? ''}</td>
+                  <td className="fz-c-num" data-label={t('Haqiqatda')}>
                     <input type="number" min={0} step="any" aria-label={t('Haqiqatda')} value={haqiqiy[i] ?? q.qoldiq}
                       onChange={(e) => { const v = Number(e.target.value); setHaqiqiy((s) => ({ ...s, [i]: Number.isFinite(v) && v >= 0 ? v : 0 })); }}
-                      className="h-7 w-28 px-2 text-right tabular-nums" />
+                      className="h-11 w-28 sm:h-7 px-2 text-right tabular-nums" />
                   </td>
                 </tr>
               ))}
@@ -189,7 +193,7 @@ function AktQabul({ kompaniyaId, akt, band, bajar }: { kompaniyaId: number; akt:
       )}
       <div className="flex items-center justify-end gap-2">
         {farqlar.length > 0 && <span className="text-text-dim">{t('{n} ta materialda farq bor — aktga yoziladi.', { n: farqlar.length })}</span>}
-        <button type="button" className="fz-btn fz-btn--primary" disabled={band}
+        <button type="button" className="fz-btn fz-btn--primary min-h-[44px] sm:min-h-0" disabled={band}
           onClick={() => void bajar(() => mjshAktQabul({ kompaniyaId, aktId: akt.id, farqlar, operationId: op }), 'Akt qabul qilindi. Endi obyekt materiallari uchun siz javobgarsiz.')}>
           <Check />{t('Qabul qildim')}
         </button>
@@ -204,22 +208,22 @@ function KirimTasdiq({ kompaniyaId, kirimlar, band, bajar }: { kompaniyaId: numb
   return (
     <div className="space-y-1.5">
       <div className="inline-flex items-center gap-1.5 font-medium"><PackageCheck size={14} />{t('Kelgan materiallar — sanab tasdiqlang ({n} ta)', { n: kirimlar.length })}</div>
-      <div className="fz-table-wrap max-h-[40vh]">
-        <table className="fz-table">
+      <div className="fz-table-wrap sm:max-h-[40vh]">
+        <table className="fz-table fz-table--karta">
           <thead><tr><th>{t('Sana')}</th><th>{t('Material')}</th><th className="fz-c-num">{t('Hujjatda')}</th><th className="fz-c-num">{t('Haqiqatda')}</th><th /></tr></thead>
           <tbody>
             {kirimlar.slice(0, 50).map((k) => (
               <tr key={k.sklad_harakat_id}>
-                <td className="whitespace-nowrap">{String(k.sana).slice(0, 10)}</td>
-                <td>{k.nomi}</td>
-                <td className="fz-c-num">{fmt(k.miqdor)} {k.birligi ?? ''}</td>
-                <td className="fz-c-num">
+                <td className="whitespace-nowrap" data-label={t('Sana')}>{String(k.sana).slice(0, 10)}</td>
+                <td data-label={t('Material')}>{k.nomi}</td>
+                <td className="fz-c-num" data-label={t('Hujjatda')}>{fmt(k.miqdor)} {k.birligi ?? ''}</td>
+                <td className="fz-c-num" data-label={t('Haqiqatda')}>
                   <input type="number" min={0} step="any" aria-label={t('Haqiqatda')} value={haqiqiy[k.sklad_harakat_id] ?? k.miqdor}
                     onChange={(e) => { const v = Number(e.target.value); setHaqiqiy((s) => ({ ...s, [k.sklad_harakat_id]: Number.isFinite(v) && v >= 0 ? v : 0 })); }}
-                    className="h-7 w-28 px-2 text-right tabular-nums" />
+                    className="h-11 w-28 sm:h-7 px-2 text-right tabular-nums" />
                 </td>
                 <td className="text-right">
-                  <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band}
+                  <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" disabled={band}
                     onClick={() => void bajar(() => mjshKirimTasdiq({ kompaniyaId, skladHarakatId: k.sklad_harakat_id, haqiqiy: haqiqiy[k.sklad_harakat_id] ?? k.miqdor }), 'Kirim tasdiqlandi.')}>
                     {t('Tasdiqlash')}
                   </button>
@@ -287,12 +291,12 @@ function SpisaniyaKarta({ kompaniyaId, obyektNom, sp, h, rollar, band, bajar }: 
             <label key={kalit(n)} className="flex flex-wrap items-center gap-2">
               <span className="min-w-[200px] flex-1">{n.nomi}: {fmt(n.miqdor)} {n.birligi ?? ''} · {n.norma == null ? t('norma noma’lum') : t('norma {x}', { x: fmt(n.norma) })}</span>
               <input type="text" aria-label={t('Sabab')} value={sabablar[kalit(n)] ?? ''} maxLength={500}
-                onChange={(e) => setSabablar((s) => ({ ...s, [kalit(n)]: e.target.value }))} className="h-7 min-w-[240px] flex-1 px-2" />
+                onChange={(e) => setSabablar((s) => ({ ...s, [kalit(n)]: e.target.value }))} className="h-11 min-w-[240px] sm:h-7 flex-1 px-2" />
             </label>
           ))}
           <div className="flex justify-end gap-2">
-            <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void rad((izoh) => spisaniyaPto({ kompaniyaId, tasdiqId: sp.id, qaror: 'rad', izoh }))}><X />{t('Qaytarish')}</button>
-            <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band || sababYetmaydi}
+            <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" disabled={band} onClick={() => void rad((izoh) => spisaniyaPto({ kompaniyaId, tasdiqId: sp.id, qaror: 'rad', izoh }))}><X />{t('Qaytarish')}</button>
+            <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" disabled={band || sababYetmaydi}
               onClick={() => void bajar(() => spisaniyaPto({ kompaniyaId, tasdiqId: sp.id, qaror: 'tasdiq',
                 sabablar: sp.norma_ortiq.map((n) => ({ nomi: n.nomi, birligi: n.birligi, sabab: (sabablar[kalit(n)] ?? '').trim() })) }), 'Norma tekshirildi. Endi moddiy javobgar shaxs imzolaydi.')}>
               <Check />{t('Tasdiqlash')}
@@ -308,8 +312,8 @@ function SpisaniyaKarta({ kompaniyaId, obyektNom, sp, h, rollar, band, bajar }: 
             {(sp.qatorlar ?? []).slice(0, 40).map((q) => <li key={q.nomi + '|' + q.birligi}>{q.nomi}: {fmt(q.miqdor)} {q.birligi ?? ''}</li>)}
           </ul>
           <div className="flex justify-end gap-2">
-            <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void rad((izoh) => spisaniyaMjsh({ kompaniyaId, tasdiqId: sp.id, qaror: 'rad', izoh }))}><X />{t('Qaytarish')}</button>
-            <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band}
+            <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" disabled={band} onClick={() => void rad((izoh) => spisaniyaMjsh({ kompaniyaId, tasdiqId: sp.id, qaror: 'rad', izoh }))}><X />{t('Qaytarish')}</button>
+            <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" disabled={band}
               onClick={() => void bajar(() => spisaniyaMjsh({ kompaniyaId, tasdiqId: sp.id, qaror: 'tasdiq' }), 'Imzolandi: materiallar ombordan chiqim qilindi.')}>
               <Check />{t('Imzolayman')}
             </button>
@@ -320,8 +324,8 @@ function SpisaniyaKarta({ kompaniyaId, obyektNom, sp, h, rollar, band, bajar }: 
       {bugMen && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="mr-auto text-text-dim">{t('Ombordan chiqim yozilgan; PTO va moddiy javobgar shaxs imzolagan.')}</span>
-          <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void rad((izoh) => spisaniyaBugalter({ kompaniyaId, tasdiqId: sp.id, qaror: 'rad', izoh }))}><X />{t('Qaytarish')}</button>
-          <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band}
+          <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" disabled={band} onClick={() => void rad((izoh) => spisaniyaBugalter({ kompaniyaId, tasdiqId: sp.id, qaror: 'rad', izoh }))}><X />{t('Qaytarish')}</button>
+          <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--primary" disabled={band}
             onClick={() => void bajar(() => spisaniyaBugalter({ kompaniyaId, tasdiqId: sp.id, qaror: 'qabul' }), 'Spisaniya buxgalteriyada qabul qilindi.')}>
             <Check />{t('Qabul qilish')}
           </button>

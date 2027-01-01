@@ -83,5 +83,7 @@
     "en": "The amount of sections without labour is not scheduled or spread over months (incl. VAT)" },
   "Hisoblash: reja = smeta paketi (QQS bilan) razdel vazni va ish kunlari bo‘yicha oylarga taqsimlanadi. Kutilayotgan hisob: kelgusi oylar = reja; joriy oy = reja + hali hisoblanmagan bajarilgan ish. To‘lov kechikishi hisobga olinmagan.": {
     "ru": "Расчёт: план = пакет сметы (с НДС), распределённый по месяцам по весу раздела и рабочим дням. Ожидаемое начисление: будущие месяцы = план; текущий месяц = план + выполненная, но не начисленная работа. Задержка оплат не учтена.",
-    "en": "Calculation: plan = the estimate package (incl. VAT) spread over months by section weight and working days. Expected billing: future months = plan; current month = plan + work done but not yet billed. Payment delays are not included." }
+    "en": "Calculation: plan = the estimate package (incl. VAT) spread over months by section weight and working days. Expected billing: future months = plan; current month = plan + work done but not yet billed. Payment delays are not included." },
+  "Pul oqimi sizning lavozimingizga yopiq. Ruxsatni direktor beradi.": { "ru": "Денежный поток закрыт для вашей должности. Доступ выдаёт директор.", "en": "Cash flow is closed for your role. The director grants access." },
+  "Bu faylda material narxi bor, lavozimingizga narx yopiq.": { "ru": "В этом файле есть цены материалов, для вашей должности цены закрыты.", "en": "This file contains material prices; prices are closed for your role." }
 }

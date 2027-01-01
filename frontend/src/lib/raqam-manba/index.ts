@@ -114,6 +114,19 @@ export function shartnomaDarajasidagiTolov(p: RahbarPanel, obyektId: number): nu
 /** Daromad: davrdagi tasdiqlangan F-2, ustamali, QQS siz (buxgalteriya Forma 2 — boshqa manba: provodkalar). */
 export const daromad = (p: RahbarPanel): number | null => son(p.kartalar?.rentabellik?.daromad);
 
+/** Rentabellik tannarxi nima sabab to'liq emas (bo'sh - to'liq yoki eski server aytmagan). Tannarx oshsa marja faqat kamayadi: ko'rsatilgan foiz - yuqori chegara. */
+export function tannarxKamchiligi(p: RahbarPanel, pul: (v: number) => string): string[] {
+  const r = p.kartalar?.rentabellik, q = r?.toliqlik;
+  if (!q || q.toliq || r?.tannarx == null) return [];
+  const turlar = q.yetishmaydi.flatMap((k) => (TUR[k] ? [TUR[k]()] : []));
+  return [
+    ...((q.material_yozilmagan ?? 0) > 0 ? [t('olingan material {pul} xarajatga yozilmagan', { pul: pul(q.material_yozilmagan as number) })] : []),
+    ...(q.narxsiz_kirim_soni > 0 ? [t('{n} ta kirimning narxi yo‘q', { n: q.narxsiz_kirim_soni })] : []),
+    ...(turlar.length ? [t('xarajati yozilmagan: {turlar}', { turlar: turlar.join(', ') })] : []),
+  ];
+}
+const TUR: Record<string, () => string> = { ЧЕЛ: () => t('ish haqi'), МАШ: () => t('mashina'), МАТ: () => t('material'), ОБ: () => t('uskuna') };
+
 /** Bajarilish %: tasdiqlangan summa (ustamali, QQS siz) / shartnoma summasi (QQS siz). */
 export function shartnomaFoizi(ustamaliQqssiz: number | null | undefined, shartnomaQqssiz: number | null | undefined): number | null {
   return ustamaliQqssiz == null || !shartnomaQqssiz ? null : kopBol2(ustamaliQqssiz, 100, shartnomaQqssiz);

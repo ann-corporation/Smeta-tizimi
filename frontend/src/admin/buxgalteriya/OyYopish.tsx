@@ -9,10 +9,12 @@ import { t } from '../../i18n/til';
 import { Money } from '../../umumiy/ui/tizim';
 import { havolaBandlari, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { buxJurnalOl, buxOsvOl, buxTolovOl, type BuxDavr, type BuxJurnal, type BuxOsv, type BuxTolovRoyxat } from '../../api/t2-bux-hisob';
-import { davrTekshirOl } from '../../api/t2-bux-kuchli';
+import { oyTekshiruvOl } from '../../api/t2-bux-kuchli';
 import { oyQadamlari, oyOraligi, type Qadam } from '../../lib/buxgalteriya/oy-yopish';
 import { oldingiOy } from '../../lib/buxgalteriya/topilma';
 import type { DavrTekshirXom } from '../../lib/bux-kuchli/davr-tekshir';
+import type { OySolishtirXom } from '../../lib/buxgalteriya/oy-solishtir';
+import { TannarxJurnal } from './TannarxJurnal';
 import { bugun, kirit } from './yordamchi';
 import { imzoProfilOl } from '../../api/hujjat-imzo-manba';
 import { HrKorish } from '../hr/HrKorish';
@@ -20,18 +22,18 @@ import { HrKorish } from '../hr/HrKorish';
 const IKON = { toza: CheckCircle2, qoldi: AlertTriangle, nomalum: HelpCircle };
 const RANG = { toza: 'text-ok', qoldi: 'text-warn', nomalum: 'text-text-mute' };
 
-type Malumot = { davr: DavrTekshirXom | null; osv: BuxOsv | null; jurnal: BuxJurnal | null; tolov: BuxTolovRoyxat | null };
+type Malumot = { davr: DavrTekshirXom | null; solishtir: OySolishtirXom | null; osv: BuxOsv | null; jurnal: BuxJurnal | null; tolov: BuxTolovRoyxat | null };
 
 /** Oy bo'yicha to'rt o'qish; o'qib bo'lmagani — null (qadam «tekshirib bo'lmadi» deydi). */
 async function oqi(kid: number, oy: string): Promise<Malumot> {
   const { dan, gacha } = oyOraligi(oy);
-  const davr = async () => davrTekshirOl(kid, oy);
+  const davr = async () => oyTekshiruvOl(kid, oy);
   const osv = async () => { const r = await buxOsvOl(kid, { dan, gacha }); return r.ok && Array.isArray(r.natija.qatorlar) ? r.natija : null; };
   const jurnal = async () => { const r = await buxJurnalOl(kid, { dan, gacha, limit: 500 }); return r.ok && Array.isArray(r.natija.qatorlar) ? r.natija : null; };
   const tolov = async () => { const r = await buxTolovOl(kid, { dan, gacha }); return r.ok && Array.isArray(r.natija.tolovlar) ? r.natija : null; };
   const yoq = () => null;
   const [a, b, c, d] = await Promise.all([davr().catch(yoq), osv().catch(yoq), jurnal().catch(yoq), tolov().catch(yoq)]);
-  return { davr: a, osv: b, jurnal: c, tolov: d };
+  return { davr: a?.davr ?? null, solishtir: a?.solishtir ?? null, osv: b, jurnal: c, tolov: d };
 }
 
 export function OyYopish({ kid, davrlar, versiya, yozadi, tayyor, band, onYozish }: {
@@ -108,6 +110,7 @@ export function OyYopish({ kid, davrlar, versiya, yozadi, tayyor, band, onYozish
               );
             })}
           </ol>
+          {d.solishtir && <TannarxJurnal x={d.solishtir} oy={oy} />}
           <section className="fz-panel space-y-1" aria-label={t('Tayyor hisobotlar')} data-testid="paket">
             <b className="text-[13.5px]">{t('Tayyor hisobotlar')} · {oy.slice(5)}.{oy.slice(0, 4)}</b>
             <p className="m-0 text-[12px] text-text-mute">{t('Ekranda ko‘rish bepul; faylni yuklab olish har bo‘limdagi odatdagi tartibda.')}</p>

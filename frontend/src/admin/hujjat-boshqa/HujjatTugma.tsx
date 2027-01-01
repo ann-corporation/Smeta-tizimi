@@ -56,7 +56,8 @@ export function HujjatTugma({ kalit, kid, obyektId, tayyorla, sabab, yorliq, man
     return () => { document.removeEventListener('keydown', tugma, true); oldingi?.focus?.(); };
   }, [ochiq]);
 
-  const varaq = useMemo<KorinishVaraq | null>(() => { if (!natija) return null; try { return hujjatKorinishi(natija.bytes)[0] ?? null; } catch { return null; } }, [natija]);
+  /* Hamma varaq ko'rinadi (qo'shimcha kelishuv + ilova ro'yxati bitta faylda). */
+  const varaqlar = useMemo<readonly KorinishVaraq[]>(() => { if (!natija) return []; try { return hujjatKorinishi(natija.bytes); } catch { return []; } }, [natija]);
 
   async function yuklab() {
     if (!natija || !tokenKalit) return;
@@ -108,21 +109,21 @@ export function HujjatTugma({ kalit, kid, obyektId, tayyorla, sabab, yorliq, man
                 <b>{t('To‘ldirilmagan ma’lumotlar')}</b>
                 <ul className="mt-1 list-disc pl-5">
                   {natija.yetishmaydi.map((y) => (
-                    <li key={y.kalit}>{y.nom}{y.joy && y.joy.yol ? <> — <Link to={y.joy.yol} className="underline">{t(y.joy.nom)}</Link></> : null}</li>
+                    <li key={y.kalit}>{y.nom}{y.sabab ? `: ${y.sabab}` : ''}{y.joy && y.joy.yol ? <> — <Link to={y.joy.yol} className="underline">{t(y.joy.nom)}</Link></> : null}</li>
                   ))}
                 </ul>
               </div>
             )}
             <div className="hk-desk">
-              {varaq && (
-                <div className="hk-paper">
+              {varaqlar.map((varaq, vi) => (
+                <div key={vi} className="hk-paper" data-testid="hujjat-varaq">
                   <table className="border-collapse" style={{ tableLayout: 'fixed' }}>
                     <colgroup>{varaq.ustunlar.map((u) => <col key={u.c} style={{ width: Math.round(u.kenglik * 7.2) }} />)}</colgroup>
                     <tbody>{varaq.qatorlar.filter((q) => q.turi !== 'bosh').map((q) => qatorRender(q, varaq))}</tbody>
                   </table>
                 </div>
-              )}
-              {natija && !varaq && <p className="hk-empty">{t('Hujjatni ko‘rsatib bo‘lmadi.')}</p>}
+              ))}
+              {natija && varaqlar.length === 0 && <p className="hk-empty">{t('Hujjatni ko‘rsatib bo‘lmadi.')}</p>}
             </div>
           </div>
         </div>

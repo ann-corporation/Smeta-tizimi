@@ -21,6 +21,7 @@ export const GURUHLAR: Readonly<Record<string, { nom: string; prefikslar: readon
   bitim: { nom: 'Kafolat, nuqson va topshirish', prefikslar: ['kafolat.', 'nuqson.', 'topshirish.'] },
   hse: { nom: 'Mehnat muhofazasi', prefikslar: ['hse.'] },
   darvoza: { nom: 'Darvoza', prefikslar: ['darvoza.'] },
+  yetkazish: { nom: 'Yetkazish muddati', prefikslar: ['taminot.', 'buyurtma.', 'yuk.'] },
 };
 export const GURUH_KODLARI = Object.keys(GURUHLAR);
 

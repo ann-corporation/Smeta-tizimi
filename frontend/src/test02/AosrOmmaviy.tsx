@@ -1,11 +1,12 @@
 /**
  * AosrOmmaviy - oy faktidagi barcha AOSR siz yashirin ishlarga qoralama taklifi: ko'rib chiqish ro'yxati -> tanlanganlarni yaratish.
- * Holat doim «qoralama»; yozish mavjud yo'l bilan (sbAosrYozV2 + sbAosrBogSaqla). Bo'sh maydon bo'sh qoladi va belgilanadi.
+ * Holat doim «qoralama»; yozish mavjud yo'l bilan (sbAosrYozV2 + aktgaBogla — akt hajmi bilan). Bo'sh maydon bo'sh qoladi va belgilanadi.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FilePlus2, Wand2 } from 'lucide-react';
-import { sbAosrBogSaqla, sbFaktSanalarOl, type AosrCoverage } from '../api/t2-aosr';
+import { sbFaktSanalarOl, type AosrCoverage } from '../api/t2-aosr';
 import { sbAosrYozV2, type AosrV2 } from '../api/t2-ijro';
+import { aktgaBogla, bogYozuvlari } from '../api/t2-aosr-hajm';
 import { dalilManbaOl, dalilniBiriktir } from '../lib/hujjat-paket/aosr-dalil';
 import { obyektImzochilarOl, type ObyektImzochi } from '../api/obyekt-imzochi';
 import { nazoratRoyxatOl } from '../api/t2-sifat';
@@ -91,8 +92,9 @@ export function AosrOmmaviy({ kompaniyaId, obyektId, guruhlar, coverage, meta, a
         const r = await sbAosrYozV2({ kompaniyaId, obyektId, malumot: { ...x.malumot, raqam: String(raqam + 1) }, operationId: yangiOperationId() });
         if (!r.ok || !r.id) { xato = r.error || t('Xato'); break; }
         raqam += 1;
-        const bog = await sbAosrBogSaqla([r.id], x.bogIds);
+        const bog = await aktgaBogla(kompaniyaId, r.id, bogYozuvlari(x.malumot.ish_tavsifi, x.bogIds, coverage));
         if (!bog.ok) { xato = bog.error || t('Xato'); break; }
+        if (bog.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(bog.hajmsizSabab) }), 'warn');
         tayyor += 1;
         const d = await dalilniBiriktir(kompaniyaId, r.id, x.bogIds, manba);
         foto += d.foto; lab += d.lab;

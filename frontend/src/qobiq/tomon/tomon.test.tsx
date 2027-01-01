@@ -74,6 +74,17 @@ describe('ulashilgan obyektlar', () => {
     expect(screen.queryByTestId('ulashilgan-300')).toBeNull();
   });
 
+  it('bank ochgan obyektida qaror va predpisaniya tugmalari yo‘q: faqat ko‘riladigan karta', async () => {
+    const chaqiruv: string[] = [];
+    javob = (url) => { chaqiruv.push(url); return url.includes('bolim=aloqalar') ? { ok: true, natija: [{ id: 3, men_rol: 'bank' }] }
+      : url.includes('bolim=moliyachi') ? { ok: true, sana: '2027-03-03', pul_korinadi: true, aloqalar: [{ aloqa_id: 3, rol: 'bank', qarshi_kompaniya_id: 9, qarshi_nom: 'Qurilish A', obyekt_soni: 1 }],
+        obyektlar: [{ aloqa_id: 3, qarshi_nom: 'Qurilish A', obyekt_id: 100, obyekt_nom: 'Maktab', ruxsat: {}, shartnoma_summa: null }] } : oqish(url); };
+    qur(<Sinov obyekt={100} />);
+    expect((await screen.findByTestId('moliyachi-obyekt-100')).textContent).toContain('Maktab');
+    expect(screen.queryByTestId('tomon-amallar')).toBeNull();
+    expect(chaqiruv.some((u) => /bolim=(zakazchik|bugun|portal)/.test(u))).toBe(false);
+  });
+
   it('boshqa ish joyidagi obyekt: bir bosishda o‘tib ochish', async () => {
     javob = oqish; qur(<Sinov obyekt={300} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Boshqa MCHJ ish joyiga o‘tib ochish' }));
@@ -139,6 +150,12 @@ describe('tomon asboblari', () => {
     expect(yangi[0].asboblar.slice(0, 2).map((a) => a.kod)).toEqual(['aosr', 'maydon']);
     expect(kodlar(yangi)).toEqual(kodlar(asl));
     expect(ishingizBirinchi(asl, profillar([]))).toEqual(asl);
+  });
+
+  it('bank va investorda kabinet kartasi «Buyurtmachi kabineti» deb atalmaydi; bir necha turda umumiy nom', () => {
+    const nom = (y: string[]) => ishingizBirinchi(asbobKatalogi({ superadmin: true, rol: 'boss', permissions: [] }), profillar(y))[0].asboblar.find((a) => a.kod === 'zakazchik')?.nom;
+    expect(nom(['bank'])).toBe('Sizga ochilgan obyektlar'); expect(nom(['investor'])).toBe('Sizga ochilgan obyektlar');
+    expect(nom(['buyurtmachi'])).toBe('Buyurtmachi kabineti'); expect(nom(['buyurtmachi', 'bank'])).toBe('Buyurtmachi kabineti');
   });
 
   it('tez amallar: pudratchi va turi yo‘q — odatdagidek; nazorat va buyurtmachi — o‘z ishlari', () => {

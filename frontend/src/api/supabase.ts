@@ -25,7 +25,7 @@
 import { t2ToliqOqiParallel } from './t2-toliq-oqish';
 import { obyektlarEskirdi, obyektlarModuldaKesh } from './obyektlar-kesh-belgi';
 import { ogirYuklashKut } from './ogir-sorov-navbat';
-import { USTUVOR_SARLAVHA, sahifaAlmashdiMi } from './tarmoq-qatlam';
+import { USTUVOR_SARLAVHA, sahifaAlmashdiMi, yozishBelgisi } from './tarmoq-qatlam';
 import { lrvPozitsiyaRaqamlari, ozgarishBor, ozgarishXaritasi } from '../lib/lrv-ozgarish';
 
 export type SbJavob<T> = {
@@ -342,6 +342,8 @@ export type T2QatorHolat = {
   /** Tasdiqlangan F2 qatorlarining nechtasida hajm bor-u summa yozilmagan (NULL; bl/rz ham). > 0 — F2 summasi NOMA'LUM
    *  (`f2_summa` 0 ko'rinsa ham): fakt F2 narxida baholanmaydi (`faktSummaF2Narxda` 5-argumenti). */
   f2_summa_yoq?: number | string | null;
+  /** F-2 sahifalari yopiq odam: server F-2 va qoldiq ustunlarini null qilib shu belgini qo'yadi (yopiq, noma'lum emas). */
+  pul_yashirin?: boolean;
 };
 export type T2Qator = {
   id: number; obyekt_id: number; obyekt: string | null;
@@ -522,14 +524,15 @@ export function sbT2TreeQur(qatorlar: T2Qator[], holatlar?: T2QatorHolat[]): Tre
          yig'iladi. Uni nolga tushirish native LRVda "F2 olish mumkin"
          qiymatini noto'g'ri kattalashtirib yuborardi. */
       f2ol: h ? h.f2_hajm : 0,
-      f2mum: h ? (h.f2_mumkin_hajm ?? f2MumkinIshorali(h.fakt_hajm, h.f2_hajm, son(r.hajm)) ?? 0) : 0,
+      // F-2 yopiq odam (server `pul_yashirin`): «mumkin» fakt − F2 dan hisoblanmaydi, null qoladi (aks holda fakt «F2 mumkin» bo'lib chiqardi).
+      f2mum: h ? (h.pul_yashirin ? null : h.f2_mumkin_hajm ?? f2MumkinIshorali(h.fakt_hajm, h.f2_hajm, son(r.hajm)) ?? 0) : 0,
       // Narx qoidasi (yadro): tasdiqlangan F2 bor qatorda fakt summasi F2 birlik narxida; NULL — NULL.
       stFakt: h ? faktSummaF2Narxda(h.fakt_hajm, h.f2_hajm, h.f2_summa, h.fakt_summa, h.f2_summa_yoq).summa : 0,
       stF2: h ? h.f2_summa : 0,
       stOst: h ? h.qoldiq_summa : son(r.summa),
       /* `f2mum` hajm ustuni bilan bir xil qoida — bazadagi tayyor
          `f2_mumkin_summa`, u bo'lmasa fakt-f2 (manfiy bo'lmasin). */
-      stF2Mum: h ? f2MumkinSumma(h, son(r.hajm)) : 0,
+      stF2Mum: h ? (h.pul_yashirin ? null : f2MumkinSumma(h, son(r.hajm))) : 0,
       faktHajm: h ? h.fakt_hajm : 0,
       qoldiqHajm: h ? h.qoldiq_hajm : son(r.hajm),
       qoldiqSumma: h ? h.qoldiq_summa : son(r.summa),
@@ -610,6 +613,8 @@ export function sbT2TreeQur(qatorlar: T2Qator[], holatlar?: T2QatorHolat[]): Tre
     n.stFakt = fakt; n.stF2 = f2; n.stF2Mum = mum; n.stOst = ost;
   };
   for (const n of ildiz) pulJami(n);
+  /* F-2 yopiq odamda ish va bo'lim darajasida ham 0 emas, null. */
+  if (holatlar?.some((h) => h.pul_yashirin)) for (const n of xarita.values()) { n.stF2 = null; n.stF2Mum = null; n.stOst = null; }
   return ildiz;
 }
 
@@ -770,14 +775,21 @@ export async function yozAmali(yuk: Record<string, unknown>): Promise<AktNatija>
       ms: ms() }; }
     if (r.status === 401) { j.ok = false; j.code = 'SESSION_EXPIRED'; j.error = SESSIYA_TUGAGAN; }
     else if (!r.ok) { j.ok = false; if (!j.error) j.error = `HTTP ${r.status}: yozish so'rovi rad etildi`; if (!j.code) j.code = r.status >= 500 ? 'SERVER' : r.status === 403 ? 'FORBIDDEN' : undefined; }
+    if (!j.ok && !j.error && j.code && DOIRA_RADI[j.code]) j.error = DOIRA_RADI[j.code];
     /* Har muvaffaqiyatli yozish obyektlar ro'yxati jami (qator soni, summa, narxsiz) ni o'zgartirishi mumkin. */
-    if (j.ok) { obyektlarEskirdi(); ogirYozildi(); }
+    if (j.ok) { obyektlarEskirdi(); ogirYozildi(yozishBelgisi('sb-yoz', tana)); }
     return { ...j, ms: ms() };
   } catch (e) {
     if (chegaraOtdimi(e)) return { ok: false, code: 'TIMEOUT', error: 'Server 90 soniyada javob bermadi — amal serverda bajarilgan bo‘lishi mumkin. Sahifani yangilab tekshiring; qayta saqlash xavfsiz (bir xil amal ID, ikkinchi hujjat yaratilmaydi).', ms: ms() };
     return { ...(await tarmoqXatosi(e)), ms: ms() };
   }
 }
+
+/** Maydon yozuvining bazadagi radi (20270303205000) faqat kod bilan keladi; ko'p ekran uni matnsiz ko'rsatardi. */
+const DOIRA_RADI: Record<string, string> = {
+  OBYEKT_DOIRA: 'Bu obyekt sizga biriktirilmagan.',
+  USTA_BEGONA: 'Bu usta kompaniyangizda ishlamaydi. Ro‘yxatdan boshqa odamni tanlang.',
+};
 
 const SESSIYA_TUGAGAN = 'Kirish muddati tugagan — o‘zgarish saqlanmadi. Yangi varaqda tizimga qayta kiring, so‘ng bu yerda qayta saqlang (sahifani yangilamang: kiritilganlar brauzerda saqlangan).';
 

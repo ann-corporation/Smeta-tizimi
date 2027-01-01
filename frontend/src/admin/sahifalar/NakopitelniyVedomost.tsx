@@ -659,6 +659,8 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
       const p = new URLSearchParams(window.location.search);
       const sana = /^\d{4}-\d{2}-\d{2}$/.test(p.get('f3_sana') ?? '') ? p.get('f3_sana')! : '';
       const summa = /^-?\d+(\.\d+)?$/.test(p.get('f3_summa') ?? '') ? p.get('f3_summa')! : '';
+      // Korrektirovkadan «Yangi kelishuvni kiritish»: ?ds=1&ds_summa=…&ds_izoh=… (raqam va sana imzolangan qog'ozdan, foydalanuvchi yozadi).
+      if (p.get('ds') === '1') return { ...SVOD_BOSH, tur: 'ds', summa: /^\d+(\.\d+)?$/.test(p.get('ds_summa') ?? '') ? p.get('ds_summa')! : '', izoh: (p.get('ds_izoh') ?? '').slice(0, 200) };
       return sana ? { ...SVOD_BOSH, tur: 'f3', sana, summa } : SVOD_BOSH;
     } catch { return SVOD_BOSH; }
   });
@@ -676,6 +678,8 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
   }, [companyId, shartnomaId]);
 
   const sh = hammasi?.find((x) => x.id === shartnomaId) ?? null;
+  const suril = useRef(typeof window !== 'undefined' && window.location.hash === '#shartnoma-svod');
+  useEffect(() => { if (sh && suril.current) { suril.current = false; document.getElementById('shartnoma-svod')?.scrollIntoView?.({ block: 'start' }); } }, [sh]);
   const sv = useMemo(() => (sh ? shartnomaSvodi(sh) : null), [sh]);
   const sverka = useMemo(() => (sh ? sverkaHisobla(sh, { dan: dan || null, gacha: gacha || null }) : null), [sh, dan, gacha]);
 
@@ -748,9 +752,9 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
           <p className="fz-card__sub">{t('Shartnoma → F2 → F3 → to‘lov → qoldiq: pul oqimi bir qarashda')}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-          <button type="button" className="fz-btn" onClick={() => void ber(sverkaXlsx(sh, { tashkilot, dan: dan || null, gacha: gacha || null }), 'AKT_SVERKA', `Акт сверки № ${raqamTozala(sh.raqam)}`, hSv => ({ turi: 'sverka', loyihaId: sh.loyiha_id ?? null, faylNomi: hSv.faylNomi, davr: gacha || null, manba: shartnomaHujjatManba({ tur: 'sverka_shartnoma', shartnomaId: sh.id, shartnomaRaqam: sh.raqam, oy: gacha || null }) }))}>
+          {!sh.tolov_yopiq && <button type="button" className="fz-btn" onClick={() => void ber(sverkaXlsx(sh, { tashkilot, dan: dan || null, gacha: gacha || null }), 'AKT_SVERKA', `Акт сверки № ${raqamTozala(sh.raqam)}`, hSv => ({ turi: 'sverka', loyihaId: sh.loyiha_id ?? null, faylNomi: hSv.faylNomi, davr: gacha || null, manba: shartnomaHujjatManba({ tur: 'sverka_shartnoma', shartnomaId: sh.id, shartnomaRaqam: sh.raqam, oy: gacha || null }) }))}>
             <Download />{t('Akt-sverka (Excel)')}
-          </button>
+          </button>}
           <button type="button" className="fz-btn" onClick={() => void ber(hammasi ? shartnomaSvodXlsx(hammasi, { tashkilot }) : null, 'NAKOPITELNIY', 'Накопительная по договорам', hS => diskJoy({ tur: 'shartnoma_svod', kompaniyaId: companyId, faylNomi: hS.faylNomi }))}>
             <FileSpreadsheet />{t('Barcha shartnomalar svodi (Excel)')}
           </button>
@@ -758,6 +762,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
       </div>
       <div className="fz-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
         <ShartnomaQuvur shartnoma={sv.joriy.summa == null ? null : tiyin(sv.joriy.summa)} f2={sv.f2} f3={sv.f3} tolov={sv.tolov} qoldiq={sv.qoldiq} pul={svodPul} />
+        {sh.tolov_yopiq && <p className="fz-note" data-testid="svod-tolov-yopiq">{t('To‘lov va qarz sizga yopiq: ularni rahbar va buxgalter ko‘radi. Shartnoma, F2 va F3 ochiq.')}</p>}
         {sv.ogohlantirishlar.map((g) => <div key={g.kod} className="fz-note fz-note--warn"><AlertTriangle />{t(g.matn)}</div>)}
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--space-3)' }}>
@@ -769,18 +774,18 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
           <table className="fz-table">
             <thead><tr>
               <th>{t('Sana')}</th><th>{t('Hujjat')}</th>
-              <th className="fz-c-num" style={{ textAlign: 'right' }}>{t('Debet (sotuv)')}</th><th className="fz-c-num" style={{ textAlign: 'right' }}>{t('Kredit (to‘lov)')}</th><th className="fz-c-num" style={{ textAlign: 'right' }}>{t('Qoldiq')}</th><th />
+              <th className="fz-c-num" style={{ textAlign: 'right' }}>{t('Debet (sotuv)')}</th>{!sh.tolov_yopiq && <><th className="fz-c-num" style={{ textAlign: 'right' }}>{t('Kredit (to‘lov)')}</th><th className="fz-c-num" style={{ textAlign: 'right' }}>{t('Qoldiq')}</th></>}<th />
             </tr></thead>
             <tbody>
-              <tr className="fz-row-rz"><td /><td>{nom0}</td><td /><td /><td className="fz-c-num" style={qoldiqRang(sverka.boshlangich)}>{svodPul(sverka.boshlangich)}</td><td /></tr>
+              {!sh.tolov_yopiq && <tr className="fz-row-rz"><td /><td>{nom0}</td><td /><td /><td className="fz-c-num" style={qoldiqRang(sverka.boshlangich)}>{svodPul(sverka.boshlangich)}</td><td /></tr>}
               {sverka.qatorlar.map((q) => {
                 const f3 = q.tur === 'sotuv' ? sh.f3.find((x) => x.id === q.manbaId) : undefined;
                 return (
                   <tr key={`${q.tur}-${q.manbaId}`}>
                     <td className="fz-c-unit">{svodSana(q.sana)}</td><td>{q.hujjat}</td>
                     <td className="fz-c-num">{q.debet ? svodPul(q.debet) : ''}</td>
-                    <td className="fz-c-num" style={q.kredit ? { color: 'var(--ok)' } : undefined}>{q.kredit ? svodPul(q.kredit) : ''}</td>
-                    <td className="fz-c-num" style={{ fontWeight: 600, ...qoldiqRang(q.qoldiq) }}>{svodPul(q.qoldiq)}</td>
+                    {!sh.tolov_yopiq && <><td className="fz-c-num" style={q.kredit ? { color: 'var(--ok)' } : undefined}>{q.kredit ? svodPul(q.kredit) : ''}</td>
+                    <td className="fz-c-num" style={{ fontWeight: 600, ...qoldiqRang(q.qoldiq) }}>{svodPul(q.qoldiq)}</td></>}
                     <td style={{ textAlign: 'right' }}>
                       {f3 && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -799,9 +804,9 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
                   </tr>
                 );
               })}
-              <tr className="fz-row-total"><td /><td>{t('Aylanma va yakuniy qoldiq')}</td>
-                <td className="fz-c-num">{svodPul(sverka.debetJami)}</td><td className="fz-c-num">{svodPul(sverka.kreditJami)}</td>
-                <td className="fz-c-num" style={qoldiqRang(sverka.yakuniy)}>{svodPul(sverka.yakuniy)}</td><td /></tr>
+              <tr className="fz-row-total"><td /><td>{sh.tolov_yopiq ? t('Jami sotuv (F3)') : t('Aylanma va yakuniy qoldiq')}</td>
+                <td className="fz-c-num">{svodPul(sverka.debetJami)}</td>{!sh.tolov_yopiq && <><td className="fz-c-num">{svodPul(sverka.kreditJami)}</td>
+                <td className="fz-c-num" style={qoldiqRang(sverka.yakuniy)}>{svodPul(sverka.yakuniy)}</td></>}<td /></tr>
             </tbody>
           </table>
         </div>
@@ -855,7 +860,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
             )}
           </div>
         </div></>}
-        <PulTahlil companyId={companyId} shartnomaId={shartnomaId} obyektlar={sh.obyektlar.map((o) => ({ id: o.id, nom: o.nom }))} />
+        {!sh.tolov_yopiq && <PulTahlil companyId={companyId} shartnomaId={shartnomaId} obyektlar={sh.obyektlar.map((o) => ({ id: o.id, nom: o.nom }))} />}
       </div>
     </section>
   );

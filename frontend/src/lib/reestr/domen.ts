@@ -43,7 +43,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_qator', 't2_smeta', 't2_nakrutka', 't2_podval', 't2_narx', 't2_haqiqiy_narx', 't2_narxla', 't2_price', 't2_platforma_narx', 't2_normativ', 't2_norma',
     't2_norm', 't2_lrv', 't2_svod', 't2_shaxsiy_smeta', 't2_xom', 't2_resurs', 't2_material_alias', 't2_zamena',
     't2_almashtirilgan', 't2_qoshimcha_ish', 't2_resource_observation', 't2_work', 't2_ish_turi', 't2_ish_abc',
-    't2_ish_kartasi', 't2_ish_resurslar', 't2_ish_tajriba', 't2_catalog', 't2_katalog', 't2_bosqich_katalog', 't2_birlik',
+    't2_ish_kartasi', 't2_korrektirovka', 't2_ish_resurslar', 't2_ish_tajriba', 't2_catalog', 't2_katalog', 't2_bosqich_katalog', 't2_birlik',
     't2_kat', 't2_nom', 't2_tasnif', 't2_markirovka', 't2_soxta_rz', 't2_versiya', 't2_summa', 't2_kesh', 't2_obyekt_kesh', 't2_obyekt_narx', 't2_obyekt_natija_kesh',
     't2_obyekt_jami', 't2_obyekt_nakrutka', 't2_obyekt_nk', 't2_obyekt_paket', 't2_manba', 't2_hisob', 't2_ustamasiz',
     't2_rollup', 't2_kaskad', 't2_f2_ustamali', 't2_ilk_matn', 't2_qator_muhr', 't2_topilmaganlar',
@@ -55,8 +55,9 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_qator_f2da', 't2_qoshilgan_tarixda', 't2_rs_hosila',
   ],
   resurs: [
-    't2_buyurtma', 't2_buyurtmalar', 't2_procurement', 't2_ombor', 't2_sklad', 't2_skladga', 't2_m29', 't2_texnika', 't2_zayavka', 't2_erp_taminot',
+    't2_buyurtma', 't2_buyurtmalar', 't2_procurement', 't2_ombor', 't2_sklad', 't2_skladga', 't2_m29', 't2_texnika', 't2_zayavka', 't2_erp_taminot', 't2_zanjir',
     't2_erp_texnika', 't2_viborka', 't2_bez_sklad', 't2_qator_bez_sklad', 't2_usta_zayavka',
+    't2_yetkazuvchi_qaytarish', 't2_yetkazuvchiga_qaytar', 't2_yetkazish_kechikish', 't2_qaytarish', // 20270303132000: qaytgan mol va yetkazish muddati
   ],
   moliya: [
     't2_bux', 't2_shartnoma', 't2_tolov', 't2_xarajat', 't2_faktura', 't2_qarz', 't2_qarzdorlik', 't2_debitor', 't2_overbilling',
@@ -68,6 +69,8 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   tomonlar: [
     't2_tomon', 't2_yonalish', 't2_shaxs_yonalish', 't2_ish_joyi', 't2_ish_joylarim', 't2_xizmat', 't2_xat', 't2_izoh', 't2_izohlar', 't2_topshiriqlar',
     't2_topshiriq', 't2_zakazchik', 't2_yet', 't2_loyihachi', 't2_kontragent_tomon',
+    't2_vakil', 't2_vakolat', 't2_yakka_texnadzor', 't2_moliyachi', 't2_murojaat', 't2_chaqiruv', 't2_pulsiz_json', // tashqi tomonlar (20270303180000): tayinlangan nazoratchi, bank/investor ko'rinishi - aloqa va ruxsat ustida
+    't2_planyorka', 't2_planyorkalar', // obyekt yig'ilishi bayoni (20270304130000); qarorlar t2_topshiriq da
     // 3-bosqich «Obyekt va bitim» (E9_BITIM_REESTR.md): bitim = ikki tomon orasidagi ish; yupqa reestr, manba jadvallarga ishora qiladi.
     't2_bitim',
   ],
@@ -188,6 +191,10 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_kontragent_tomon_bog_v1: { domen: 'tomonlar', izoh: 'kontragentni tomon aloqasiga bog\'laydi' },
   t2_loyiha_qatnashchi_canonical: { domen: 'loyiha', izoh: 'loyiha ishtirokchisi kanonik ko\'rinishi' },
   t2_hujjat_kiruvchi_v1: { domen: 'tomonlar', izoh: 'Bugun -> Kiruvchi read-model (tomon taqdimlari)' },
+  _t2_f2_doira_v1: { domen: 'ijro', izoh: 'Bosh muhandis faqat o‘ziga ochiq obyektning F-2 sini hal qiladi (lifecycle yordamchisi)' },
+  t2_texnik_qaror_navbat_v1: { domen: 'tomonlar', izoh: 'Bosh muhandis: texnik qarorlar navbati (faqat o\'qish, t2_kutilmoqda_v1 ustida)' },
+  _t2_yozuv_soha_v1: { domen: 'platforma', izoh: 'Yozuv sohasi (shartnoma, AOSR, ombor): document.write ning o\'zi yetmaydi — ruxsat yordamchisi' },
+  _t2_yozuv_soha_talab_v1: { domen: 'platforma', izoh: '_t2_yozuv_soha_v1 ning rad etuvchi ko\'rinishi' },
   t2_kutilmoqda_v1: { domen: 'tomonlar', izoh: 'Sizdan kutilmoqda: imzo/tasdiq/javob/yuklash inbox read-model (faqat o\'qish)' },
   t2_hujjat_eslatma_v1: { domen: 'hujjat', izoh: 'hujjat eslatmalari' },
   t2_boss_dashboard_v1: { domen: 'platforma', izoh: 'rahbar paneli (read model, hammasidan o\'qiydi)' },
@@ -202,6 +209,8 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_pul_jadd_v1: { domen: 'moliya', izoh: 'pul jadvali' },
   t2_qarz_asos: { domen: 'moliya', izoh: 'qarz asoslari' },
   t2_ishchi_men_v1: { domen: 'kadr', izoh: 'oddiy ishchining o\'z ekrani: tabeli, instruktaji, himoya vositasi (faqat o\'qish)' },
+  t2_ishchi_xabarlarim_v1: { domen: 'kadr', izoh: 'ishchining o\'z xavf xabarlari va xato kun xabarlari holati (faqat o\'qish)' },
+  t2_ishchi_kun_xato_v1: { domen: 'kadr', izoh: 'ishchi «bu kun noto\'g\'ri» deydi (t2_hr_kun_xabar); tabelni o\'zgartirmaydi' },
   t2_kadr_yarat: { domen: 'kadr', izoh: 'eski kadr yaratish' },
   t2_sub_gc_fakt: { domen: 'ijro', izoh: 'subpudrat GC fakti' },
   t2_signal_obyekt_yengil: { domen: 'platforma', izoh: 'signal (obyekt, yengil)' },

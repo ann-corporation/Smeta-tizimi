@@ -24,7 +24,11 @@ ot.is.null shlyuz/shimda yo'q — qo'llab-quvvatlanadigan operatorlar */;
 
 /** Smeta qatorlariga transport maydonlarini qo'shadi (transport belgisi yo'q qator o'zgarmaydi). */
 export async function transportBilan(obyektId: number, smeta: T2Qator[]): Promise<T2Qator[]> {
-  const m = await transportMalumotOl(obyektId);
+  return transportQosh(await transportMalumotOl(obyektId), smeta);
+}
+
+/** O'qilgan transport ma'lumotini qatorlarga qo'shish (o'qishsiz qism: ekran va hujjat yo'li bir xil). */
+export function transportQosh<R extends T2Qator>(m: ReadonlyMap<number, Satr>, smeta: R[]): R[] {
   if (!m.size) return smeta;
   return smeta.map((r) => {
     const x = m.get(r.id);

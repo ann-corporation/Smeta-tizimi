@@ -35,6 +35,13 @@ const bitta = (kod: TekshiruvKodi, nomlar: readonly (string | null | undefined)[
 /** Shu aktga bog'langan AOSR id lari. */
 export const aktAosrIdlari = (q: AosrQamrov | null): Set<number> => new Set((q?.qatorlar ?? []).flatMap((x) => (x.aosrlar ?? []).map((a) => a.aosr_id)));
 
+/** Akti bor, lekin akt hajmi yozilmagan ish «tayyor» emas: boshqa kamchilik bo'lmasa — noma'lum (sababi va soni bilan). */
+function aosrTekshiruv(ishlar: AosrQamrov['qatorlar'] | null): Tekshiruv {
+  const kam = bitta('aosr', ishlar && ishlar.filter((x) => x.holat === 'yoq' || x.holat === 'kutmoqda' || x.holat === 'qisman').map((x) => x.nom));
+  const nomalum = (ishlar ?? []).filter((x) => x.holat === 'hajm_nomalum');
+  return kam.holat === 'ok' && nomalum.length ? { kod: 'aosr', holat: 'nomalum', soni: nomalum.length, namuna: nomalum.slice(0, 5).map((x) => x.nom || '—') } : kam;
+}
+
 export function tekshiruvlar(m: TopshirishManba): Tekshiruv[] {
   const ishlar = m.qamrov && Array.isArray(m.qamrov.qatorlar) ? m.qamrov.qatorlar.filter((x) => x.holat !== 'resurs_qatori') : null;
   const fakt = ishlar && m.qamrov!.xulosa.fakt_korinadi ? ishlar : null;
@@ -45,7 +52,7 @@ export function tekshiruvlar(m: TopshirishManba): Tekshiruv[] {
     { kod: 'tasdiq', holat: m.tasdiqlangan ? 'ok' : 'kamchilik', soni: m.tasdiqlangan ? 0 : 1, namuna: [] },
     bitta('fakt', fakt && fakt.filter((x) => Number(x.f2_hajm) > 0 && !(Number(x.fakt_hajm) > 0)).map((x) => x.nom)),
     bitta('ortiqcha', fakt && fakt.filter((x) => x.f2_hajm != null && Number(x.fakt_hajm) > 0 && Number(x.f2_hajm) > Number(x.fakt_hajm) + 1e-9).map((x) => x.nom)),
-    bitta('aosr', ishlar && ishlar.filter((x) => x.holat === 'yoq' || x.holat === 'kutmoqda' || x.holat === 'qisman').map((x) => x.nom)),
+    aosrTekshiruv(ishlar),
     bitta('lab', lab),
     bitta('pasport', m.nazorat && m.nazorat.yozuvlar
       .filter((y) => y.holat === 'faol' && y.tekshiruvSana.startsWith(m.oy) && y.natija !== 'rad' && !y.sertifikatRaqam).map((y) => y.nomi)),
@@ -104,9 +111,9 @@ export function kamchilikQatorlari(m: TopshirishManba, obyektId: number): Partia
   return {
     fakt: fakt.filter((x) => Number(x.f2_hajm) > 0 && !(Number(x.fakt_hajm) > 0)).map((x) => ({ nom: x.nom || '—', yol: faktYol(x.nom) })),
     ortiqcha: fakt.filter((x) => x.f2_hajm != null && Number(x.fakt_hajm) > 0 && Number(x.f2_hajm) > Number(x.fakt_hajm) + 1e-9).map((x) => ({ nom: x.nom || '—', yol: faktYol(x.nom) })),
-    aosr: q.filter((x) => x.holat === 'yoq' || x.holat === 'kutmoqda' || x.holat === 'qisman').map((x) => ({
+    aosr: q.filter((x) => x.holat === 'yoq' || x.holat === 'kutmoqda' || x.holat === 'qisman' || x.holat === 'hajm_nomalum').map((x) => ({
       nom: x.nom || '—',
-      yol: x.holat === 'kutmoqda' && x.aosrlar?.[0] ? `/admin/aosr?${ob}&oy=${m.oy}&akt=${x.aosrlar[0].aosr_id}` : `/admin/aosr?${ob}&oy=${m.oy}&qator=${x.qator_id}&taklif=1`,
+      yol: x.holat === 'hajm_nomalum' || x.holat === 'qisman' ? `/admin/maydon?tab=ijro&${ob}` : x.holat === 'kutmoqda' && x.aosrlar?.[0] ? `/admin/aosr?${ob}&oy=${m.oy}&akt=${x.aosrlar[0].aosr_id}` : `/admin/aosr?${ob}&oy=${m.oy}&qator=${x.qator_id}&taklif=1`,
     })),
     lab: (m.sinov ?? []).filter((s) => ids.has(s.aosr_id)).flatMap((s) => [...(s.holat?.nomos ?? []), ...(s.holat?.kutilmoqda ?? [])]
       .map((x) => ({ nom: x.nom || '—', yol: `/admin/aosr?${ob}&oy=${m.oy}&akt=${s.aosr_id}` }))),

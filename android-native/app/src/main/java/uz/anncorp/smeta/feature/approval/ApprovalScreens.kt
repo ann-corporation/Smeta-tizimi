@@ -160,6 +160,7 @@ fun ApprovalDetailScreen(onBack: () -> Unit, vm: ApprovalDetailViewModel = hiltV
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
                     DocCard(d, ui.doc, ui.showAmount)
                     Spacer(Modifier.height(12.dp))
+                    F2Warnings(ui, vm)
                     StepsCard(d.steps)
                 }
                 if (d.myTurn) ActionBar(online = ui.online, busy = ui.deciding, onDecision = { confirm = it })
@@ -173,6 +174,19 @@ fun ApprovalDetailScreen(onBack: () -> Unit, vm: ApprovalDetailViewModel = hiltV
     confirm?.let { dec ->
         ConfirmDialog(dec, onDismiss = { confirm = null }, onConfirm = { comment -> confirm = null; vm.decide(dec, comment) })
     }
+}
+
+/** An F-2 in the chain: the same contract / expert review warnings as on the F-2 page. They never hold the decision back. */
+@Composable
+private fun F2Warnings(ui: DetailUi, vm: ApprovalDetailViewModel) {
+    val companyId = vm.companyId() ?: return
+    val doc = ui.doc ?: return
+    val objectId = doc.f2ObyektId ?: return
+    val actId = doc.f2AktId ?: return
+    if (ui.detail?.myTurn != true) return
+    val lang = remember { uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == uz.anncorp.smeta.feature.hub.uiLang() } ?: uz.anncorp.smeta.core.i18n.Lang.Uz }
+    uz.anncorp.qurai.ui.nazorat.F2OgohPaneli(vm.api, companyId, objectId, actId, lang)
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable

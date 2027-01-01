@@ -1,0 +1,7 @@
+{
+  "Summa sizga yopiq": { "ru": "Сумма вам недоступна", "en": "You do not have access to this amount" },
+  "Shartnoma summasi sizga yopiq, shuning uchun shartnoma yozuvini bu yerdan o‘zgartirib bo‘lmaydi.": {
+    "ru": "Сумма договора вам недоступна, поэтому изменить запись договора отсюда нельзя.",
+    "en": "You do not have access to the contract amount, so the contract record cannot be changed from here."
+  }
+}

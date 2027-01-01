@@ -12,6 +12,7 @@ import { tekshir, type Sess } from '../_shared/auth';
 import { cachedAuthority, yopiqModul } from '../_shared/permission-policy';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { bazaBiznesKodi, bazaBiznesXabari } from '../_shared/xato';
 import { auditRpcYuki, belgilaKirish, belgilaRpcYuki, kirishXatomi, yoyKirish, yoyRpcYuki } from '../../src/lib/transport-yoy/kirish';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
@@ -66,6 +67,8 @@ function rpcJavob(r: { status: number; data: Record<string, unknown> | null }): 
   if (r.status === 403 || kod === '42501') return fail('PERMISSION_DENIED', 403);
   if (r.status === 404 || kod === 'PGRST202' || kod === '42883') return fail('TRANSPORT_RPC_YOQ', 501, { xabar: 'Transport funksiyasi bazada hali yoqilmagan' });
   if (!r.data || r.status >= 500) return fail('SERVER_XATO', 502);
+  const xom = JSON.stringify(r.data), biznes = r.status >= 400 ? bazaBiznesKodi(xom) : null;
+  if (biznes) return fail(biznes, 409, { xabar: bazaBiznesXabari(biznes, xom) });
   if (r.status >= 400) return fail(kod || 'RPC_XATO', 400, { xabar: String((r.data as { message?: string }).message ?? 'Server rad etdi') });
   /* TASDIQ_KERAK — xato emas: preview jadvali + bloklangan belgisi qaytadi (UI aniq tasdiq so'raydi). */
   if (r.data.ok === false && r.data.code !== 'TASDIQ_KERAK') return json({ ok: false, code: String(r.data.code ?? 'RPC_XATO'), xabar: String(r.data.error ?? 'Server rad etdi'), ...(Array.isArray(r.data.qator_idlar) ? { qator_idlar: r.data.qator_idlar } : {}) }, 409);

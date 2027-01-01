@@ -60,6 +60,8 @@ import { aktdanKiritma } from '../../lib/f2-akt-kiritma';
 import { f2VersiyaKochirmaOl } from '../../api/t2-f2-versiya-kochirma';
 import { avvalgiF2Xaritasi, type F2VersiyaKochirma } from '../../lib/f2-versiya-kochirma';
 import { f2Hujjat } from '../../lib/f2-hujjat';
+import { transportUsulXaritasi } from '../../lib/f2-transport';
+import { useTransport } from '../../lib/transport-yoy/useTransport';
 import { yaxlitQatorIdlari } from '../../lib/svod-yaxlit';
 import { stornoBlokniSaqla, stornoQaytarHajm, stornoQatorimi, type SaqlanganAktQator } from '../../lib/f2-storno';
 import { F2StornoBlokTahrir } from './F2StornoBlokTahrir';
@@ -478,7 +480,11 @@ export function F2TayyorlashNative() {
   }, [moslikTuz, qatorlar]);
   /** Storno (eski narxda) ↔ yangi (smeta narxida) jamilari va farqi. */
   const smetaX = useMemo(() => (smetaNarxda ? smetaNarxXulosa(qatorlar, bolimlar, stornoBlok.jami) : null), [smetaNarxda, qatorlar, bolimlar, stornoBlok.jami]);
-  const katKesim = useMemo(() => f2KatKesim(qatorlar), [qatorlar]);
+  /* Pereraschet: transport belgilari (t·km / narx ichida / perevozka ishi) daraxt o'qishida yo'q — alohida o'qiladi. Storno bloki ham, yangi
+   * qatorlar ham server kabi transport-% bazasidan chiqariladi; o'qilmasa jami va Excel tuzilmaydi (jim boshqa summa chiqmaydi). */
+  const stornoBor = useMemo(() => aktQatorlar.some(stornoQatorimi), [aktQatorlar]);
+  const transport = useTransport(joriy?.id ?? null, validId ? obyektId : null, rows, stornoBor && rows.length > 0, false);
+  const katKesim = useMemo(() => f2KatKesim(qatorlar, transportUsulXaritasi(transport.qatorlar)), [qatorlar, transport.qatorlar]);
   const byId = useMemo(() => new Map(qatorlar.map((x) => [x.id, x])), [qatorlar]);
   const narxsizlar = useMemo(() => narxsizNomzodlar(qatorlar), [qatorlar]);
   // AOSR sahifasi bilan bir xil qoida: material/uskuna qatorlari ish emas.
@@ -572,11 +578,11 @@ export function F2TayyorlashNative() {
   const aktPodval = useAktPodvallar(validId && aktId != null ? obyektId : null);
   const ustama = useUstamaliSumma(validId && aktId != null ? obyektId : null, { kompaniyaId: joriy?.id });
   const eskiBloklar = useMemo(() => {
-    const sm = new Map<number, PereraschetSmetaQatorT>(rows.map((r) => [r.id, r] as const));
+    const sm = new Map<number, PereraschetSmetaQatorT>(transport.qatorlar.map((r) => [r.id, r] as const));
     for (const x of stornoTarix) if (!sm.has(x.id)) sm.set(x.id, x);
     const raqamlar = new Map(obyektAktlari.map((a) => [a.id, a.raqam ?? null] as const));
     return pereraschetBloklari(aktQatorlar, sm, raqamlar);
-  }, [aktQatorlar, rows, stornoTarix, obyektAktlari]);
+  }, [aktQatorlar, transport.qatorlar, stornoTarix, obyektAktlari]);
   /** Haqiqiy noma'lum summa (audit M1): ish (bl) va mashinist mehnati sanalmaydi (f2-pereraschet qoidasi). */
   const stornoNomalum = useMemo(() => eskiBloklar.reduce((n, b) => n + b.nomalum, 0), [eskiBloklar]);
   /** Ochiq qoralamaga tanlov oynasidan storno qatorlari qo'shiladi (audit M8): yangi qoralama yaratilmaydi, kiritmalar saqlanadi. */
@@ -608,10 +614,11 @@ export function F2TayyorlashNative() {
     : null;
   /** Blok foizlari: shu aktdagi blok nusxasi, bo'lmasa manba aktning o'z podvali; yo'q — null (smeta podvali). */
   const blokNk = useCallback((manbaId: number) => aktPodval.nkOl(aktId ?? -1, String(manbaId)) ?? aktPodval.nkOl(manbaId, ''), [aktPodval, aktId]);
+  const blokImzo = useCallback((manbaId: number) => aktPodval.blokImzoOl(aktId ?? -1, manbaId), [aktPodval, aktId]);
   const pereraschetBaho = useMemo(
-    () => (eskiBloklar.length > 0 && ustama.holat === 'tayyor' && aktPodval.holat === 'tayyor'
-      ? pereraschetBaholash(eskiBloklar, blokNk, katKesim, { podval: ustama.podval, koef: ustama.koef }) : null),
-    [eskiBloklar, ustama.holat, ustama.podval, ustama.koef, aktPodval.holat, blokNk, katKesim]);
+    () => (eskiBloklar.length > 0 && ustama.holat === 'tayyor' && aktPodval.holat === 'tayyor' && transport.oqildi && !transport.xato
+      ? pereraschetBaholash(eskiBloklar, blokNk, katKesim, { podval: ustama.podval, koef: ustama.koef }, blokImzo) : null),
+    [eskiBloklar, ustama.holat, ustama.podval, ustama.koef, aktPodval.holat, transport.oqildi, transport.xato, blokNk, blokImzo, katKesim]);
   const dublikatlar = useMemo(() => {
     if (!validId || aktId != null || !qatorlar.length) return [];
     const yuk = f2Yuk(qatorlar, raqam);
@@ -953,10 +960,10 @@ export function F2TayyorlashNative() {
     return f2Hujjat(bolimlar, qatorlar, {
       obyektNom, davr: oy, raqam, imzo: { ...avto.imzo, ...(kont?.imzo ?? {}), ...qolda }, shartnoma: kont?.shartnoma ?? avto.shartnoma,
       ndsFoiz: stavka,
-      nakrutka: nk?.ok ? nk.koeffitsientlar ?? null : null, podval, nkManba: nk?.ok ? nk.nk_manba ?? null : null, rows,
+      nakrutka: nk?.ok ? nk.koeffitsientlar ?? null : null, podval, nkManba: nk?.ok ? nk.nk_manba ?? null : null, rows: transport.qatorlar,
       // Svod yaxlit bo'lim qatorlari ustamasiz (imzolangan hujjat/server bilan bir xil).
       yaxlitIds: yaxlitQatorIdlari(rows, nk?.ok ? nk.svod_yaxlit ?? null : null),
-      eskiBloklar: eskiBloklar.length ? eskiBloklarHujjat(eskiBloklar, blokNk) : undefined,
+      eskiBloklar: eskiBloklar.length ? eskiBloklarHujjat(eskiBloklar, blokNk, blokImzo) : undefined,
     });
   };
   /* Bepul ko'rish (egasi 2026-12-25): saqlanmagan/qoralama Ф-2 shu yerda quriladi, qulflangan akt serverdan ko'rinish modeli
@@ -977,6 +984,7 @@ export function F2TayyorlashNative() {
       return;
     }
     if (eskiBloklar.length > 0 && aktPodval.holat !== 'tayyor') { toast(t('Hujjat podvallari o‘qilmadi — Excel tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); return; }
+    if (eskiBloklar.length > 0 && (!transport.oqildi || transport.xato)) { toast(t('Smeta qatorlari to‘liq o‘qilmadi — pereraschet chala ma’lumot ustida hisoblanmaydi.'), 'danger'); return; }
     try {
       const h = await qoralamaHujjati(object.nom);
       setBepulNusxa({ bytes: h.bytes, sarlavha });
@@ -1009,6 +1017,7 @@ export function F2TayyorlashNative() {
     }
     // Eski F2 bloklari o'z hujjat podvali bilan yoziladi: podval o'qilmasa jim smeta podvaliga o'tilmaydi.
     if (eskiBloklar.length > 0 && aktPodval.holat !== 'tayyor') { toast(t('Hujjat podvallari o‘qilmadi — Excel tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); return; }
+    if (eskiBloklar.length > 0 && (!transport.oqildi || transport.xato)) { toast(t('Smeta qatorlari to‘liq o‘qilmadi — pereraschet chala ma’lumot ustida hisoblanmaydi.'), 'danger'); return; }
     try {
       const h = await qoralamaHujjati(object.nom);
       // Token (egasi 2026-10-02): hujjat avval yaratiladi (xato bo'lsa token olinmaydi), keyin "f2_hujjat" sarfi bilan beriladi.
@@ -1422,6 +1431,7 @@ export function F2TayyorlashNative() {
           onBekor={() => setStornoTahrirOchiq(false)} onOzgar={(q) => { setStornoTahrir(q); setStornoTahrirOchiq(false); }} />
       )}
       {validId && aktId != null && eskiBloklar.length > 0 && aktPodval.holat === 'xato' && <section role="alert" className="fz-note fz-note--warn" style={{ alignItems: 'center' }}><AlertTriangle /><span className="flex-1">{t('Hujjat podvallari o‘qilmadi — pereraschet jami va Excel hisoblanmaydi.')}</span><button type="button" onClick={aktPodval.qayta} className="fz-btn fz-btn--sm">{t('Qayta urinib ko‘rish')}</button></section>}
+      {validId && aktId != null && eskiBloklar.length > 0 && !!transport.xato && <section role="alert" className="fz-note fz-note--warn" style={{ alignItems: 'center' }}><AlertTriangle /><span className="flex-1">{t('Smeta qatorlari to‘liq o‘qilmadi — pereraschet chala ma’lumot ustida hisoblanmaydi.')}</span><button type="button" onClick={() => void transport.yangila()} className="fz-btn fz-btn--sm">{t('Qayta urinib ko‘rish')}</button></section>}
       {validId && aktId != null && pereraschetBaho && <PereraschetPanel baho={pereraschetBaho} />}
       {validId && aktId != null && akt && joriy?.id && <F2TekshiruvTakliflari kompaniyaId={joriy.id} obyektId={obyektId} aktId={akt.id} versiya={akt.versiya} qoralama={!aktKorish} onOzgardi={() => void yuklash()} />}
         {validId && aktId != null && akt && tnOchiq && <Suspense fallback={null}><F2TexnadzorSolishtir qoralama={tnQoralama} aktRaqam={akt.raqam ?? ''} obyektId={obyektId} aktId={akt.id} onYop={() => setTnOchiq(false)} /></Suspense>}

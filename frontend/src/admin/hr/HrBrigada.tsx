@@ -1,6 +1,6 @@
 /**
  * «Brigada va naryad»: brigada tarkibi → smetadan tayyor naryad → a'zolar o'rtasida taqsimot (3 variant yonma-yon) → bepul ko'rinish.
- * Yozuvlar faqat mavjud amallar bilan (brigada: maydon_*; naryad: naryad_yoz_v1). Taqsimot — ko'rinish, shu qurilmada saqlanadi.
+ * Yozuvlar faqat mavjud amallar bilan (brigada: maydon_*; naryad: naryad_yoz_v1). Taqsimot (usul, KTU, ulushlar) serverda saqlanadi: buxgalter va ishchi hisob varaqasida shuni ko'radi.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,11 +10,12 @@ import { FmtN } from '../../lib/format';
 import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { HrKorish } from './HrKorish';
+import type { Qayta } from './yukla';
 import { sbOqi, yangiOperationId } from '../../api/supabase';
-import { brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, KOD_MATNI } from '../../api/t2-maydon';
+import { brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, naryadTaqsimYoz, KOD_MATNI } from '../../api/t2-maydon';
 import { naryadOl, naryadYarat, naryadlarOl } from '../../api/t2-naryad';
 import { kartalarOl, qatorlarOl, type IshKarta } from '../../api/t2-ish-kartasi';
-import type { HrXodimlarJavob } from '../../api/t2-hr';
+import { hrTaqsimOl, type HrTaqsim, type HrXodimlarJavob } from '../../api/t2-hr';
 import { naryadJami, ustaNarxTaklif, HOLAT_NOMI, type Naryad } from '../../lib/naryad';
 import {
   brigadaSigimi, davrSoati, naryadOyi, naryadTakliflari, naryaddagiHajm, taklifHajmi, taqsimVariantlari, taqsimotYoz, taqsimotlarOl, TAQSIM_NOMI,
@@ -34,6 +35,8 @@ const kecha = (sana: string) => new Date(Date.parse(`${sana}T00:00:00Z`) - 86_40
 
 export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodimlarJavob }) {
   const yozadi = useRuxsat('hr.tabel.write');
+  /* Naryad smetadan quriladi va smeta.read so'raydi: kadrlar xodimi faqat brigada tarkibini yuritadi. */
+  const naryadOqiydi = useRuxsat('smeta.read');
   const [brigadalar, setBrigadalar] = useState<MBrigada[] | null>(null);
   const [kadrlar, setKadrlar] = useState<MKadr[]>([]);
   const [xato, setXato] = useState('');
@@ -43,6 +46,10 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
   const [naryadlar, setNaryadlar] = useState<Naryad[] | null>(null);
   const [naryadXato, setNaryadXato] = useState(false);
   const [band, setBand] = useState(false);
+  /** Serverdagi taqsimotlar. undefined - o'qilmoqda yoki o'qilmadi (saqlash yopiq), null - server hali yangilanmagan (eskicha, shu qurilmada). */
+  const [taqsimlar, setTaqsimlar] = useState<HrTaqsim[] | null | undefined>(undefined);
+  const [taqsimXato, setTaqsimXato] = useState(false);
+  const [pulKoradi, setPulKoradi] = useState(false);
 
   const yukla = useCallback(async () => {
     const r = await brigadalarOl(kid, { sana: bugunToshkent() });
@@ -50,13 +57,19 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
     setXato(''); setBrigadalar(r.brigadalar.filter((b) => b.holat === 'faol')); setKadrlar(r.kadrlar);
   }, [kid]);
   const naryadYukla = useCallback(async () => {
+    if (!naryadOqiydi) return;
     const royxat = await naryadlarOl(kid, { limit: 60 });
     if (!royxat) { setNaryadXato(true); setNaryadlar([]); return; }
     const hammasi = await Promise.all(royxat.filter((n) => n.holat !== 'bekor').map((n) => naryadOl(kid, n.id)));
     setNaryadXato(hammasi.some((n) => !n));
     setNaryadlar(hammasi.filter((n): n is Naryad => !!n));
+  }, [kid, naryadOqiydi]);
+  const taqsimYukla = useCallback(async () => {
+    const r = await hrTaqsimOl(kid);
+    if (r.ok === false) { const yoq = (r as { code?: string }).code === 'FUNKSIYA_YOQ'; setTaqsimlar(yoq ? null : undefined); setTaqsimXato(!yoq); return; }
+    setTaqsimXato(false); setTaqsimlar(r.taqsimlar); setPulKoradi(r.hammasi);
   }, [kid]);
-  useEffect(() => { void yukla(); void naryadYukla(); }, [yukla, naryadYukla]);
+  useEffect(() => { void yukla(); void naryadYukla(); void taqsimYukla(); }, [yukla, naryadYukla, taqsimYukla]);
 
   const b = brigadalar?.find((x) => x.id === tanlanganId) ?? brigadalar?.[0] ?? null;
   const faolAzolar = b ? b.azolar.filter((a) => faolmi(a, bugunToshkent())) : [];
@@ -152,13 +165,14 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
               )}
             </div>
           </section>
-          <YangiNaryad key={`n${b.id}`} kid={kid} oy={oy} d={d} b={b} naryadlar={naryadlar} naryadXato={naryadXato} onYaratildi={naryadYukla} />
-          <section className="flex flex-col gap-2">
+          {naryadOqiydi && <YangiNaryad key={`n${b.id}`} kid={kid} oy={oy} d={d} b={b} naryadlar={naryadlar} naryadXato={naryadXato} onYaratildi={naryadYukla} />}
+          {naryadOqiydi && <section className="flex flex-col gap-2">
             <h3 className="text-[14px] font-semibold text-text">{t('Naryadlar va taqsimot')}</h3>
             {naryadXato && <div className="text-[12px] text-warn">{t('Ba’zi naryadlar o‘qilmadi: ro‘yxat to‘liq emas.')}</div>}
             {naryadlar && brigadaNaryadlari.length === 0 && <div className="text-[13px] text-text-dim">{t('Bu brigadaga naryad hali yo‘q.')}</div>}
-            {brigadaNaryadlari.map((n) => <Taqsimot key={n.id} kid={kid} n={n} b={b} obyektNom={d.obyektlar.find((o) => o.id === n.obyekt_id)?.nom ?? n.obyekt_nom ?? ''} />)}
-          </section>
+            {taqsimXato && <div className="text-[12px] text-warn">{t('Saqlangan taqsimotlar o‘qilmadi: hozir saqlab bo‘lmaydi. Sahifani yangilang.')}</div>}
+            {taqsimlar !== undefined || taqsimXato ? brigadaNaryadlari.map((n) => { const s = taqsimlar?.find((x) => x.naryad_id === n.id); return <Taqsimot key={`${n.id}:${s?.versiya ?? 0}`} kid={kid} n={n} b={b} saqlangan={s} rejim={taqsimlar === null ? 'qurilma' : taqsimXato ? 'yopiq' : yozadi && pulKoradi ? 'server' : 'yopiq'} onSaqlandi={taqsimYukla} obyektNom={d.obyektlar.find((o) => o.id === n.obyekt_id)?.nom ?? n.obyekt_nom ?? ''} />; }) : null}
+          </section>}
         </>
       )}
     </div>
@@ -180,6 +194,8 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
   const [gacha, setGacha] = useState(() => { const [y, m] = oy.split('-').map(Number); return `${oy}-${new Date(y, m, 0).getDate()}`; });
   const [qidiruv, setQidiruv] = useState('');
   const [takliflar, setTakliflar] = useState<NaryadTaklif[] | null>(null);
+  /** Hajmi qolgan, lekin smetada mehnat (ЧЕЛ) resursi yo'q ishlar: taklif qilinmaydi, soni aytiladi. */
+  const [mehnatsiz, setMehnatsiz] = useState(0);
   const [kartalar, setKartalar] = useState<IshKarta[]>([]);
   const [tanlov, setTanlov] = useState<Record<number, boolean>>({});
   const [kesildi, setKesildi] = useState(false);
@@ -212,7 +228,8 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
       const toliq = nomzod.length ? await qatorlarOl(kid, nomzod.slice(0, 200).map((q) => q.id)) : { qatorlar: [] };
       if (!toliq) { setXato(t('Smeta resurslari o‘qilmadi.')); return; }
       setKartalar(k?.kartalar ?? []);
-      setTakliflar(naryadTakliflari(toliq.qatorlar, fakt, naryadda, rejim).slice(0, 40));
+      const topildi = naryadTakliflari(toliq.qatorlar, fakt, naryadda, rejim);
+      setMehnatsiz(Math.max(0, toliq.qatorlar.length - topildi.length)); setTakliflar(topildi.slice(0, 40));
     } finally { setBand(false); }
   };
 
@@ -258,6 +275,7 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
           {naryadXato && <p className="m-0 text-[12px] text-warn">{t('Ba’zi naryadlar o‘qilmadi: hajm takrorlanishi mumkin, tekshiring.')}</p>}
           {kesildi && <p className="m-0 text-[12px] text-text-mute">{t('Ishlar ko‘p: birinchi 200 tasi ko‘rildi. Nom bilan qidiring.')}</p>}
           {takliflar.length === 0 && <p className="m-0 text-[13px] text-text-dim">{t('Mehnat resursli mos ish topilmadi.')}</p>}
+          {mehnatsiz > 0 && <p className="m-0 text-[13px] text-text-dim" data-testid="taklif-mehnatsiz">{t('Smetada mehnati yo‘q ishlar: {n} ta. Ularga naryadni o‘zingiz tuzasiz:', { n: mehnatsiz })} <Link className="inline-flex min-h-11 items-center underline" to="/admin/naryad">{t('Naryadlar sahifasi')}</Link></p>}
           <div className="max-h-[46vh] overflow-auto">
             {takliflar.map((asl) => {
               const x = hajmli(asl);
@@ -297,12 +315,13 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
   );
 }
 
-function Taqsimot({ kid, n, b, obyektNom }: { kid: number; n: Naryad; b: MBrigada; obyektNom: string }) {
-  const saqlangan = useMemo(() => taqsimotlarOl(kid)[String(n.id)], [kid, n.id]);
+function Taqsimot({ kid, n, b, obyektNom, saqlangan, rejim, onSaqlandi }: { kid: number; n: Naryad; b: MBrigada; obyektNom: string; saqlangan?: HrTaqsim; rejim: 'server' | 'qurilma' | 'yopiq'; onSaqlandi: Qayta }) {
   const [ochiq, setOchiq] = useState(false);
-  const [asos, setAsos] = useState<'narx' | 'smeta'>('narx');
-  const [usul, setUsul] = useState<TaqsimUsul | null>(saqlangan?.usul ?? null);
-  const [ktu, setKtu] = useState<Record<number, string>>({});
+  const [asos, setAsos] = useState<'narx' | 'smeta'>(saqlangan?.asos ?? 'narx');
+  const [usul, setUsul] = useState<TaqsimUsul | null>(() => saqlangan?.usul ?? (rejim === 'qurilma' ? taqsimotlarOl(kid)[String(n.id)]?.usul ?? null : null));
+  const [ktu, setKtu] = useState<Record<number, string>>(() => Object.fromEntries((saqlangan?.qatorlar ?? []).map((x) => [x.kadr_id, String(x.ktu ?? 1)])));
+  const [band, setBand] = useState(false);
+  const amal = useRef<{ shakl: string; id: string }>({ shakl: '', id: '' });
   const [davomat, setDavomat] = useState<MDavomat[] | null>(null);
   const [soatXato, setSoatXato] = useState('');
   const [bytes, setBytes] = useState<{ b: Uint8Array; nom: string } | null>(null);
@@ -323,12 +342,28 @@ function Taqsimot({ kid, n, b, obyektNom }: { kid: number; n: Naryad; b: MBrigad
   const tanla = (u: TaqsimUsul) => {
     if (v[u].some((x) => x == null)) return;
     setUsul(u);
+    if (rejim !== 'qurilma') return;
     const ulush: Record<string, number> = Object.fromEntries(qatorlar.map((a, i) => [String(a.kadr_id), v[u][i] as number]));
     /* Brigadir a'zo bo'lmasa: naryad puli a'zolarga bo'lingan, unga qayta yozilmaydi. */
     if (b.brigadir_kadr_id != null) ulush[String(b.brigadir_kadr_id)] ??= 0;
     taqsimotYoz(kid, n.id, { oy: naryadOyi(n), usul: u, raqam: n.raqam, ulush });
     toast(t('Variant tanlandi: hisob varaqalarida ko‘rinadi'), 'ok');
   };
+  /** Serverga: brigadir a'zo bo'lmasa u 0 ulush bilan yoziladi (naryad puli a'zolarga bo'lingan, unga qayta sanalmaydi). */
+  const saqla = async () => {
+    if (!usul || band || v[usul].some((x) => x == null)) return;
+    const yuk = qatorlar.map((a, i) => ({ kadr_id: a.kadr_id, ktu: a.ktu, soat: a.soat, summa: v[usul][i] as number }));
+    if (b.brigadir_kadr_id != null && !yuk.some((x) => x.kadr_id === b.brigadir_kadr_id)) yuk.push({ kadr_id: b.brigadir_kadr_id, ktu: 0, soat: null, summa: 0 });
+    const shakl = JSON.stringify([usul, asos, yuk]);
+    if (amal.current.shakl !== shakl) amal.current = { shakl, id: yangiOperationId() };
+    setBand(true);
+    const r = await naryadTaqsimYoz({ kompaniyaId: kid, naryadId: n.id, kutilganVersiya: saqlangan?.versiya ?? 0, usul, asos, jami: Math.round(yuk.reduce((s, x) => s + Math.round(x.summa * 100), 0)) / 100, qatorlar: yuk, operationId: amal.current.id });
+    setBand(false);
+    if (!r.ok) { const kim = (r as { odamlar?: unknown }).odamlar; toast(maydonXato(r) + (Array.isArray(kim) && kim.length ? ` ${kim.join(', ')}` : ''), 'danger'); return; }
+    toast(t('Taqsimot saqlandi: buxgalter va ishchilar hisob varaqasida shuni ko‘radi'), 'ok');
+    await onSaqlandi();
+  };
+  const eskirgan = saqlangan?.eskirgan === true || saqlangan?.jami != null && jami != null && saqlangan.asos === asos && Math.round(saqlangan.jami * 100) !== Math.round(jami * 100);
   const korNaryad = async () => {
     const { naryadHujjat } = await import('../../lib/naryad/hujjat');
     setBytes({ b: naryadHujjat(n, { obyektNom }).bytes, nom: `${t('Naryad')} ${n.raqam}` });
@@ -343,7 +378,7 @@ function Taqsimot({ kid, n, b, obyektNom }: { kid: number; n: Naryad; b: MBrigad
   return (
     <article className="rounded-md border border-border bg-surface p-3" data-testid={`naryad-${n.id}`}>
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <b className="text-text">{n.raqam}</b><span className="fz-chip">{t(HOLAT_NOMI[n.holat])}</span><span className="text-text-mute">{obyektNom}</span>
+        <b className="text-text">{n.raqam}</b><span className="fz-chip">{t(HOLAT_NOMI[n.holat])}</span><span className="text-text-mute">{obyektNom}</span>{saqlangan?.usul && <span className="fz-chip">{t('Bo‘lingan: {u}', { u: t(TAQSIM_NOMI[saqlangan.usul]) })}</span>}
         <span className="ml-auto text-[16px] font-semibold tabular-nums"><FmtN val={jami} /></span>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -374,7 +409,12 @@ function Taqsimot({ kid, n, b, obyektNom }: { kid: number; n: Naryad; b: MBrigad
               </div>
             </div>
           ))}
-          <button type="button" className="fz-btn min-h-11 self-start" disabled={!usul || v[usul].some((x) => x == null)} onClick={() => void korTaqsim()}><Eye size={14} /> {t('Taqsimot varag‘i')}</button>
+          {eskirgan && <p className="m-0 text-[12px] text-warn">{t('Naryad summasi saqlangan taqsimotdan keyin o‘zgargan: qayta saqlang. Ungacha ulushlar daromadga kirmaydi.')}</p>}
+          {rejim === 'server' && (n.holat === 'berildi' || n.holat === 'bajarildi') && <p className="m-0 text-[12px] text-text-dim">{t('Ulushlar naryad qabul qilingach daromadga qo‘shiladi.')}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {rejim === 'server' && <button type="button" className="fz-btn fz-btn--primary min-h-11" disabled={band || !usul || v[usul].some((x) => x == null)} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Taqsimotni saqlash')}</button>}
+            <button type="button" className="fz-btn min-h-11" disabled={!usul || v[usul].some((x) => x == null)} onClick={() => void korTaqsim()}><Eye size={14} /> {t('Taqsimot varag‘i')}</button>
+          </div>
         </div>
       )}
       {bytes && <HrKorish bytes={bytes.b} sarlavha={bytes.nom} onClose={() => setBytes(null)} />}

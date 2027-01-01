@@ -41,7 +41,7 @@ import { SanalYonaltirgich } from './nativ/SanalYonaltirgich';
 import { TasmaVaOynalar, UstPanelImkoniyatlari } from './EskiImkoniyatlar';
 import './qobiq-a.css';
 import '../dizayn/qobiq-standart.css';
-
+import '../dizayn/kartali-jadval.css';
 export default function QobiqShell() {
   return (
     <KompaniyaProvider>

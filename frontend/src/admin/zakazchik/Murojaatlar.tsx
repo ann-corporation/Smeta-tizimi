@@ -22,6 +22,7 @@ import {
   aloqalarOl, murojaatBekor, murojaatHujjat, murojaatJavob, murojaatQarori, murojaatTafsilotOl, murojaatTurlariOl, murojaatYarat, murojaatlarOl, zakazchikObyektlarOl,
   type Aloqa, type Muhimlik, type MurojaatQisqa, type MurojaatTafsilot, type MurojaatTuri, type ZakazchikObyekt,
 } from '../../api/t2-tomon';
+import { CHAQIRUV_TURI } from '../../api/t2-korik-chaqiruv';
 import { t, tilOl } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { HODISA_NOMI, inp, rolMatni, sana, tugma, tugmaAsosiy } from './tomon-yordam';
@@ -31,6 +32,7 @@ import { eslatmaYoz } from '../../api/t2-nazorat';
 import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 import { PredpisaniyaBlank } from '../nazorat/PredpisaniyaBlank';
 import { JavobMatni, VaraqTanlagich } from '../loyihachi/VaraqHavolasi';
+import { Planyorka } from './Planyorka';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
@@ -66,6 +68,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
     ...ochilgan.filter((o) => aloqaId === '' || o.aloqa_id === aloqaId).map((o) => ({ id: o.obyekt_id, nom: `${o.obyekt_nom} (${o.qarshi_nom})` })),
   ], [oz, ochilgan, aloqaId]);
   // Davlat inspeksiyasi predpisaniyasi: muddat va kamida bitta foto majburiy (muddatsiz predpisaniya huquqiy kuchga ega emas).
+  const vakilObyekt = turi === 'remark' || turi === 'predpisaniya' ? ochilgan.find((o) => o.vakil && o.aloqa_id === aloqaId && o.obyekt_id === obyektId) : undefined;
   const davlatPred = turi === 'predpisaniya' && davlatAloqami(aloqalar.find((a) => a.id === aloqaId)?.men_rol);
   // Sababsiz murojaat yuborilmaydi (qator izohi bilan bir xil qoida): saqlashdan oldin nima yetmayotgani aytiladi.
   const yetmaydi = [aloqaId === '' ? t('Kimga') : '', sarlavha.trim().length < 3 ? t('Sarlavha') : '', matn.trim().length < 3 ? t('Tavsif (sabab)') : ''].filter(Boolean);
@@ -100,7 +103,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
         <select className={`${inp} mt-1 block w-full`} value={aloqaId} onChange={(e) => setAloqaId(e.target.value ? Number(e.target.value) : '')}>
           <option value="">{t('— tanlang —')}</option>{faol.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({rolMatni(a.qarshi_rol)})</option>)}</select></label>
       <label className="text-xs text-text-dim">{t('Turi')}
-        <select className={`${inp} mt-1 block w-full`} value={turi} onChange={(e) => setTuri(e.target.value)}>{turlar.map((x) => <option key={x.kalit} value={x.kalit}>{turNomi(x.kalit, turlar)}</option>)}</select></label>
+        <select className={`${inp} mt-1 block w-full`} value={turi} onChange={(e) => setTuri(e.target.value)}>{turlar.filter((x) => x.kalit !== CHAQIRUV_TURI).map((x) => <option key={x.kalit} value={x.kalit}>{turNomi(x.kalit, turlar)}</option>)}</select></label>
       <label className="text-xs text-text-dim">{t('Muhimlik')}
         <select className={`${inp} mt-1 block w-full`} value={muhimlik} onChange={(e) => setMuhimlik(e.target.value as Muhimlik)}>{MUHIMLIK.map((m) => <option key={m} value={m}>{t(MUHIMLIK_NOMI[m])}</option>)}</select></label>
       <label className="text-xs text-text-dim">{t('Muddat')}{davlatPred ? ' *' : ''}<input type="date" required={davlatPred} className={`${inp} mt-1 block w-full`} value={muddat} onChange={(e) => setMuddat(e.target.value)} /></label>
@@ -115,6 +118,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
       <label className="text-xs text-text-dim md:col-span-3">{t('Foto / fayl dalil (ixtiyoriy)')}
         <input type="file" multiple accept="image/*,application/pdf" capture="environment" className="mt-1 block text-xs" onChange={(e) => setFoto(Array.from(e.target.files ?? []))} aria-label={t('Foto dalil')} /></label><DiskdanTanlashTugma kopmi accept="image/*,application/pdf" onFayllar={(f) => setFoto(f)} />
       <div className="flex items-end"><button type="button" className={tugmaAsosiy} disabled={band || yetmaydi.length > 0} onClick={() => void yubor()}>{t('Murojaat yuborish')}</button></div>
+      {vakilObyekt?.nomidan_nom && <p className="text-xs text-text-dim md:col-span-4" data-testid="murojaat-nomidan">{t('{nom} nomidan yozasiz. Uni pudratchi oladi: {pudratchi}.', { nom: vakilObyekt.nomidan_nom, pudratchi: vakilObyekt.qarshi_nom ?? '—' })}</p>}
       {yetmaydi.length > 0 && <p className="text-xs text-text-dim md:col-span-4" data-testid="murojaat-yetmaydi">{t('Yuborish uchun to‘ldiring')}: {yetmaydi.join(', ')}</p>}
     </div>
   );
@@ -139,6 +143,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
   if (xato) return <YuklashXatosi xato={xato} qayta={() => void ol()} />;
   if (!d) return <p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>;
   const m = d.murojaat;
+  const chaqiruv = m.turi === CHAQIRUV_TURI; // javob - «boraman» yoki boshqa kun, «nima qilindi» emas
 
   /** Fayllarni R2 ga yuklaydi (kompaniyaning birinchi loyihasi ostida) va hujjat ID larini qaytaradi. */
   async function yukla(): Promise<number[] | null> {
@@ -152,7 +157,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     if (idlar == null) { setBand(false); return; }
     const r = await murojaatJavob(kompaniyaId, m.id, varaq + matn, idlar); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); murojaatOzgardi(); yangila(); void ol();
+    toast(chaqiruv ? t('Javob yuborildi') : t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); murojaatOzgardi(); yangila(); void ol();
   };
   const dalilQosh = async () => {
     setBand(true); const idlar = await yukla();
@@ -172,7 +177,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm"><b>{m.sarlavha}</b>
         <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{turNomi(m.turi, turlar)}</span>
-        <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(HOLAT_NOMI[m.holat] ?? m.holat)}{m.raund > 1 ? ` · ${t('raund')} ${m.raund}` : ''}</span></div>
+        <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(chaqiruv && m.holat === 'bajarildi' ? 'Javob berildi' : HOLAT_NOMI[m.holat] ?? m.holat)}{m.raund > 1 ? ` · ${t('raund')} ${m.raund}` : ''}</span></div>
       <div className="text-xs text-text-dim">{m.beruvchi_nom} → {m.ijrochi_nom}{m.obyekt_nom ? ` · ${m.obyekt_nom}` : ''}{m.joy ? ` · ${m.joy}` : ''}{m.muddat ? ` · ${t('muddat')}: ${m.muddat}` : ''} · {t(MUHIMLIK_NOMI[m.muhimlik])}</div>
       {m.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1.5 text-sm">{m.matn}</p>}
       {m.turi === 'predpisaniya' && <PredpisaniyaBlank malumot={{ raqam: String(m.id), sana: m.yaratildi ?? null, obyekt: m.obyekt_nom ?? null, joy: m.joy ?? null, beruvchi: m.beruvchi_nom ?? null, ijrochi: m.ijrochi_nom ?? null, mazmun: [m.sarlavha, m.matn].filter(Boolean).join('. '), muddat: m.muddat ?? null, qoralama: m.holat === 'qoralama' }} />}
@@ -206,11 +211,11 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
         <div className="space-y-2 rounded border border-border p-2">
           {m.menga && m.holat === 'ochiq' && m.turi === 'savol' && <VaraqTanlagich kompaniyaId={kompaniyaId} obyektNom={m.obyekt_nom} savol={m.sarlavha} qiymat={varaq} onTanla={setVaraq} />}
           <textarea className={`${inp} block h-16 w-full`} value={matn} onChange={(e) => setMatn(e.target.value)}
-            placeholder={m.menga && m.holat === 'ochiq' ? t('Nima qilindi? (majburiy)') : t('Izoh / sabab')} />
+            placeholder={m.menga && m.holat === 'ochiq' ? (chaqiruv ? t('Borasizmi? Boshqa kun qulay bo‘lsa, yozing (majburiy)') : t('Nima qilindi? (majburiy)')) : t('Izoh / sabab')} />
           {m.menga && m.holat === 'ochiq' && m.turi === 'predpisaniya' && <p className="text-[11px] text-warn">{t('Predpisaniyani bajarganingizni foto bilan tasdiqlang (majburiy).')}</p>}
           <input type="file" multiple accept={m.turi === 'predpisaniya' ? 'image/*' : undefined} capture={m.turi === 'predpisaniya' ? 'environment' : undefined} className="block text-xs" onChange={(e) => setFayllar(Array.from(e.target.files ?? []))} aria-label={t('Dalil fayllari')} /><DiskdanTanlashTugma kopmi accept={m.turi === 'predpisaniya' ? 'image/*' : undefined} onFayllar={(f) => setFayllar(f)} />
           <div className="flex flex-wrap gap-2">
-            {m.menga && m.holat === 'ochiq' && <button type="button" className={tugmaAsosiy} disabled={band || matn.trim().length < 3 || (m.turi === 'predpisaniya' && fayllar.length === 0 && !d.hujjatlar.some((h) => h.men_biriktirdim && h.raund === m.raund))} onClick={() => void javob()}>{t('Bajarildi')}</button>}
+            {m.menga && m.holat === 'ochiq' && <button type="button" className={tugmaAsosiy} disabled={band || matn.trim().length < 3 || (m.turi === 'predpisaniya' && fayllar.length === 0 && !d.hujjatlar.some((h) => h.men_biriktirdim && h.raund === m.raund))} onClick={() => void javob()}>{chaqiruv ? t('Javob berish') : t('Bajarildi')}</button>}
             {fayllar.length > 0 && <button type="button" className={tugma} disabled={band} onClick={() => void dalilQosh()}>{t('Faqat dalil qo‘shish')}</button>}
             {m.men_beruvchiman && m.holat === 'bajarildi' && <>
               <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaror('yopish')}>{t('Qabul qilish va yopish')}</button>
@@ -230,18 +235,26 @@ function ManzilKuzatuv({ ozgardi }: { ozgardi: (search: string) => void }) {
   return null;
 }
 
+const planyorkaManzil = (p: URLSearchParams): { id: number | null } | null => {
+  if (p.get('bolim') !== 'planyorka') return null;
+  const id = Number(p.get('id'));
+  return { id: Number.isSafeInteger(id) && id > 0 ? id : null };
+};
+
 export default function Murojaatlar() {
   const routerda = useInRouterContext();
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   /* Rol uyidan («Bugun») chuqur havola: ?turi=savol|mualliflik_remark&yonalish=menga|mendan. */
   const qidiruv = useMemo(() => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search), []);
+  /* ?bolim=planyorka&id= - obyekt yig'ilishi bayonlari shu sahifaning ikkinchi bo'limi. */
+  const [planyorka, setPlanyorka] = useState<{ id: number | null } | null>(() => planyorkaManzil(qidiruv));
   const [yonalish, setYonalish] = useState<'menga' | 'mendan'>(qidiruv.get('yonalish') === 'mendan' ? 'mendan' : 'menga');
   const [holat, setHolat] = useState('');
   const [royxat, setRoyxat] = useState<MurojaatQisqa[]>([]);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
   const [turlar, setTurlar] = useState<MurojaatTuri[]>([]);
-  const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
+  const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(planyorkaManzil(qidiruv) ? 0 : qidiruv.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
   const [faqatKechikkan, setFaqatKechikkan] = useState(false);
   const [turFiltr, setTurFiltr] = useState(/^[a-z][a-z0-9_]{1,40}$/.test(qidiruv.get('turi') ?? '') ? (qidiruv.get('turi') as string) : '');
@@ -253,6 +266,9 @@ export default function Murojaatlar() {
   const ildiz = useRef<HTMLDivElement>(null);
   const manzilOzgardi = useCallback((search: string) => {
     const p = new URLSearchParams(search);
+    const pl = planyorkaManzil(p);
+    setPlanyorka(pl);
+    if (pl) return;
     const id = Number(p.get('id'));
     const y = p.get('yonalish');
     const tur = p.get('turi') ?? '';
@@ -304,6 +320,12 @@ export default function Murojaatlar() {
     <Sahifa sarlavha="Murojaatlar" tavsif="Remark, predpisaniya, savol va sinov so‘rovlari: yozing → ijrochi bajaradi va dalil qo‘yadi → siz yopasiz yoki qayta ochasiz">
       <div className="space-y-3" ref={ildiz}>
         {routerda && <ManzilKuzatuv ozgardi={manzilOzgardi} />}
+        <div className="inline-flex overflow-hidden rounded border text-sm" role="group" aria-label={t('Bo‘lim')}>
+          {[false, true].map((pl) => (
+            <button key={String(pl)} type="button" aria-pressed={!!planyorka === pl} onClick={() => { setPlanyorka(pl ? { id: null } : null); if (!pl) void yukla(); }}
+              className={'min-h-[44px] px-4 ' + (!!planyorka === pl ? 'bg-accent/15 text-accent' : '')}>{pl ? t('Planyorka bayonlari') : t('Murojaatlar')}</button>))}
+        </div>
+        {planyorka ? <Planyorka kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? ''} boshId={planyorka.id} /> : <>
         <Bolim sarlavha="Yangi murojaat"><Yaratish key={formaKaliti} kompaniyaId={kompaniyaId} aloqalar={aloqalar} turlar={turlar} onYaratildi={yaratildi} /></Bolim>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex overflow-hidden rounded border text-xs">
@@ -332,6 +354,7 @@ export default function Murojaatlar() {
             {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan murojaatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} turlar={turlar} yangila={() => void yukla()} onOchildi={ochildi} />}
           </Bolim>
         </div>
+        </>}
       </div>
     </Sahifa>
   );

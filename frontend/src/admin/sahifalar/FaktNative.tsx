@@ -11,6 +11,7 @@ import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
 import { YuklanishHolati } from '../../umumiy/ui/YuklanishHolati';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useYolOchiq } from '../../umumiy/kontekst/yolOchiq';
 import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { yangiOperationId } from '../../api/supabase';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
@@ -21,6 +22,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { FaktJurnal, type SaqlashFn } from './FaktJurnal';
 import { XotiradanFakt } from './XotiradanFakt';
+import { FaktHajm } from './FaktHajm';
 import { UstaKutilmoqda } from './UstaKutilmoqda';
 import { FaktManbaPanel } from './fakt-manba/FaktManbaPanel';
 import { FaktQamrov } from './FaktQamrov';
@@ -42,7 +44,7 @@ export function FaktNative() {
   /** Egasi 2026-10-01: tezkor jadval (ko'p qatorni bir yo'la saqlash) asosiy ko'rinish; daraxt — ixtiyoriy. */
   const [tanlanganKorinish, setKorinish] = useState<'tezkor' | 'daraxt' | 'xotira'>('tezkor');
   /* Faqat ko‘rish huquqi: kiritish ko‘rinishlari yashiriladi, faqat daraxt qoladi (server baribir rad etadi). */
-  const faktYozadi = useRuxsat('fakt.write'); const f2Tayyorlaydi = useRuxsat('f2.prepare');
+  const faktYozadi = useRuxsat('fakt.write'); const f2Tayyorlaydi = useRuxsat('f2.prepare'); const yolOchiq = useYolOchiq(); const obyektOcha = useRuxsat('object.write');
   const korinish = faktYozadi ? tanlanganKorinish : 'daraxt';
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
   /** Pereraschet ekranidan havola: `?filtr=faktsiz_f2&bolim=<id>` (fakti yo'q, F2 olingan qatorlar). */
@@ -101,7 +103,7 @@ export function FaktNative() {
   const korinishlar = [['tezkor', t('Fakt jurnali')], ['xotira', t('Xotiradan')], ['daraxt', t('Daraxt')]] as const;
   const jurnal = valid && joriy?.id && !birinchiYuklash && !error && (korinish === 'tezkor' || (korinish === 'daraxt' && tree.length === 0));
   const amallar = <>
-    {valid && <button onClick={() => navigate(`/admin/holat/${obyektId}${workspace.scopeSearch(obyektId)}`)} className="fz-btn">{t('Obyekt holatiga qaytish')}</button>}
+    {valid && yolOchiq('/admin/holat') && <button onClick={() => navigate(`/admin/holat/${obyektId}${workspace.scopeSearch(obyektId)}`)} className="fz-btn">{t('Obyekt holatiga qaytish')}</button>}
     {valid && <button onClick={() => void yuklash()} disabled={loading || yangilanmoqda || saving} className="fz-btn"><RefreshCw size={14} className={yangilanmoqda ? 'animate-spin' : undefined}/> {t('Yangilash')}</button>}
     {valid && f2Tayyorlaydi && <button disabled={otmoqda} onClick={() => void f2gaOt()} className="fz-btn">{otmoqda ? t('Saqlanmoqda…') : t('F2 tayyorlash →')}</button>}
     {valid && f2Tayyorlaydi && <button type="button" data-testid="f2-import-kirish" onClick={() => navigate(`/admin/f2?obyekt=${obyektId}`)} className="fz-btn">{t('F2 import')}</button>}
@@ -137,7 +139,7 @@ export function FaktNative() {
         <button onClick={() => void yuz()} disabled={!marker || saving} className="fz-btn fz-btn--primary"><Target size={14}/> {saving ? t('Belgilanmoqda…') : t('100% qilish')}</button>
         <span className="text-[11px] text-text-mute">{t('Faqat BL/MAT/OB; RS avtomatik hisoblanadi.')}</span>
       </section>}
-      {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn="Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
+      {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn={obyektOcha ? 'Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.' : 'Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Ro‘yxat bo‘sh bo‘lsa, obyektni rahbaringiz ochib berishi kerak.'} tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
       {error && valid && <section role="alert" className="fz-note fz-note--danger flex-wrap items-center gap-2"><AlertTriangle aria-hidden="true"/>
         <span className="min-w-0 flex-1">{tree.length === 0 && <b className="block">{t('Smeta qatorlari yuklanmadi.')}</b>}{error}{qaytaKutilmoqda && <span className="block">{t('Bir necha soniyada o‘zi qayta urinadi…')}</span>}</span>
         <button type="button" className="fz-btn fz-btn--sm" disabled={loading} onClick={() => { qaytaUrinildi.current = obyektId; void yuklash(); }}>{t('Qayta urinish')}</button></section>}
@@ -156,5 +158,7 @@ export function FaktNative() {
 export default function FaktSahifa() {
   const { joriy, superadmin } = useKompaniya();
   if (bugunEkrani(joriy?.rol, joriy?.permissions, !!superadmin) === 'usta') return <Suspense fallback={<div className="p-6 text-text-dim">{t('Yuklanmoqda...')}</div>}><UstaBugun /></Suspense>;
+  /* Omborchi va sifat nazoratchisi: fakt ochiq, smeta yopiq - hajm ro'yxati (daraxt o'qishi ularga 403). */
+  if (!superadmin && joriy?.permissions && !joriy.permissions.includes('smeta.read')) return <FaktHajm />;
   return <FaktNative />;
 }

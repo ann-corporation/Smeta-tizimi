@@ -22,7 +22,9 @@ export const PARTIYA_QADAMLARI: Record<Partiya, readonly Q[]> = {
   ],
   yetkazuvchi: [
     { nom: 'Xaridor kompaniya bilan aloqa o‘rnating', yol: '/admin/kontragentlar?tab=aloqa' },
-    { nom: 'Kelgan buyurtmalarni ko‘ring', yol: '/admin/yetkazuvchi' },
+    { nom: 'Kompaniya rekvizitini to‘ldiring (STIR, bank)', yol: '/admin/kompaniya' },
+    { nom: 'Prays-list kiriting', yol: '/admin/yetkazuvchi?qadam=prays' },
+    { nom: 'Kelgan so‘rov va buyurtmalarni ko‘ring', yol: '/admin/yetkazuvchi' },
   ],
   buyurtmachi: [
     { nom: 'Pudratchi va loyihachi bilan aloqa o‘rnating', yol: '/admin/kontragentlar?tab=aloqa' },

@@ -20,6 +20,7 @@ vi.mock('../lib/pto-markazi/obyekt-zakazchik', () => ({ obyektZakazchikNomi: vi.
 vi.mock('../umumiy/kontekst/PTOWorkspaceContext', () => ({ useGlobalObyektId: () => [m.obyekt, () => undefined], usePTOWorkspace: () => ({ isProvider: false, scope: {}, objects: [] }) }));
 vi.mock('./KompaniyaTanlov', () => ({ useKompaniya: () => ({ joriy: { id: 1, nom: 'Sinov' } }) }));
 vi.mock('../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
+vi.mock('../umumiy/ui/Tasdiq', async (o) => ({ ...(await o<object>()), tasdiqSora: async () => true }));
 vi.mock('./AosrImzoPanel', () => ({ AosrImzoPanel: () => null }));
 vi.mock('./AosrToliqlik', () => ({ AosrToliqlik: () => null }));
 vi.mock('./AosrHayot', () => ({ AosrHayotBlok: () => null, AosrQoralamaPanel: () => null, AosrSvodPanel: () => null, ImzoChip: () => null }));
@@ -46,6 +47,8 @@ describe('AOSR: yangi akt saqlangach o‘zi ochiladi', () => {
     const nom = screen.getByText('Ish nomi (sarlavha) *').nextElementSibling as HTMLInputElement;
     fireEvent.change(nom, { target: { value: 'Sinov ishi' } });
     fireEvent.click(screen.getByRole('button', { name: /Saqlash/ }));
+    expect(m.yoz).not.toHaveBeenCalled(); // obyektda bajarilgan ish yo'q: akt ishsiz faqat alohida tanlov bilan saqlanadi
+    fireEvent.click(await screen.findByTestId('aosr-ishsiz-saqlash'));
     await waitFor(() => expect(screen.getByText(/Akt № 1$/)).toBeTruthy());
     expect(screen.getByTestId('aosr-saqlandi').textContent).toContain('saqlandi');
     fireEvent.click(screen.getByRole('button', { name: 'Xabarni yopish' }));

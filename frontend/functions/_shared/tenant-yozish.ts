@@ -42,9 +42,13 @@ export const ID_JADVAL: Readonly<Record<string, string>> = {
   p_naryad_id: 't2_naryad',
   /* Buyurtma (20261108410000): p_qatorlar[].zayavka_id (t2_erp_taminot) shlyuzda ham kompaniya bo'yicha tekshiriladi (RPC faqat FK tekshiradi). */
   p_zayavka_id: 't2_erp_taminot',
+  p_nazorat_id: 't2_sklad_kirish_nazorat', // rad qarorini yopish va yetkazuvchiga qaytarish
 };
 /** Massiv argumentlar. */
 export const IDLAR_JADVAL: Readonly<Record<string, string>> = { p_aosr_ids: 't2_aosr', p_qator_ids: 't2_qator', p_obyektlar: 't2_obyekt', p_birlik_ids: 't2_sotuv_birlik' };
+
+/** Shu amalda argument boshqa jadvalniki: MJSh qabul akti F-2 akti (t2_akt) emas — aks holda ombor akti hech qachon qabul qilinmas edi. */
+const AMAL_ID_JADVAL: Readonly<Record<string, Readonly<Record<string, string>>>> = { sklad_mjsh_qabul_v1: { p_akt_id: 't2_sklad_mjsh_akt' } };
 
 /** `p_id` — amalga qarab qaysi jadval (null = p_id bu amalda ishlatilmaydi / mindmap kabi o'zi tekshiradi). */
 export const P_ID_JADVAL: Readonly<Record<string, string>> = {
@@ -65,6 +69,8 @@ export const P_ID_JADVAL: Readonly<Record<string, string>> = {
   ish_turi_yoz: 't2_ish_turi', ish_turi_saqla_v1: 't2_ish_turi',
   shartnoma_saqla_v2: 't2_shartnoma',
   shartnoma_hujjat_ajrat_v1: 't2_shartnoma_hujjat',
+  shartnoma_pretenziya_saqla_v1: 't2_shartnoma_pretenziya', shartnoma_pretenziya_holat_v1: 't2_shartnoma_pretenziya',
+  shartnoma_pretenziya_dalil_v1: 't2_shartnoma_pretenziya', shartnoma_pretenziya_summa_v1: 't2_shartnoma_pretenziya',
   grafik_yangilash: 't2_grafik_qator', grafik_sozlama_saqla: 't2_grafik_qator',
   kompaniya_yangila: 't2_kompaniya',
   narx_protokol_tasdiqla: 't2_price_basis', narx_protokol_bekor: 't2_price_basis',
@@ -72,7 +78,9 @@ export const P_ID_JADVAL: Readonly<Record<string, string>> = {
 /** `p_id` ni o'zi a'zolik bilan tekshiradigan (kompaniya + actor bilan chaqiriladigan) amallar. */
 const P_ID_OZI_TEKSHIRADI = new Set(['arxivla_v1', 'arxivdan_tiklash_v1', 'arxiv_butunlay_v1', 'mindmap_tugun_ochir', 'resurs_yangila_v2', 'resurs_bekor_v2',
   /* platforma katalogi (kompaniya_id NULL) — RPC superadminlikni tekshiradi (_t2_boshqaruv_tekshir). */
-  'platforma_narx_manba_yoz', 'platforma_narx_manba_bekor']);
+  'platforma_narx_manba_yoz', 'platforma_narx_manba_bekor',
+  /* korrektirovka paketi — RPC id ni kompaniya + obyekt bilan birga qidiradi (p_obyekt_id shlyuzda ham tekshiriladi). */
+  'korrektirovka_yoz_v1']);
 /** Korzinka: `p_jadval` + `p_id` (jadval shlyuzda oq ro'yxatdan). */
 const KORZINKA = new Set(['korzinkaga_tashlash', 'korzinkadan_tiklash', 'butunlay_ochirish']);
 /** `p_kompaniya_id` — maqsad kompaniya (superadmin to'ldiradi/obuna beradi; RPC superadminligini tekshiradi). */
@@ -103,7 +111,7 @@ export function yozishTalablari(amal: string, xom: Record<string, unknown>): Yoz
   }
   for (const [arg, jadval] of Object.entries(ID_JADVAL)) {
     const id = musbat(yuk[arg]);
-    if (id) qosh(jadval, id);
+    if (id) qosh(AMAL_ID_JADVAL[amal]?.[arg] ?? jadval, id);
   }
   for (const [arg, jadval] of Object.entries(IDLAR_JADVAL)) {
     const v = yuk[arg];
@@ -146,6 +154,7 @@ export function yozishTalablari(amal: string, xom: Record<string, unknown>): Yoz
 export const EGA_JADVALLARI: ReadonlySet<string> = new Set([
   ...Object.values(ID_JADVAL), ...Object.values(IDLAR_JADVAL), ...Object.values(P_ID_JADVAL),
   ...Object.values(RESURS_JADVAL), 't2_shaxsiy_smeta', 't2_sklad_harakat',
+  ...Object.values(AMAL_ID_JADVAL).flatMap((x) => Object.values(x)),
 ]);
 
 /** Bitta so'rovda egaligi tekshiriladigan id lar chegarasi va o'qish bo'lagi. */

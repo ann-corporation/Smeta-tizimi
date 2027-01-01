@@ -21,9 +21,10 @@ import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { roldanProfil, useUlashilgan } from './tomon/ulashilgan';
 import { useTomonTuri } from './tomon/TomonIshingiz';
 import { TomonUy } from './tomon/TomonUy';
-import { tezAmallar } from './tomon/asbobProfil';
+import { asbobNomi, faqatBuyurtmachiYokiNazorat, tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
 import { YangiMijozJoyi, useYangiMijozKerak } from './YangiMijozJoyi';
+import { BirinchiKun, useBirinchiKun } from './BirinchiKun';
 import { useMobilEkran } from '../lib/mobil/useMobilEkran';
 import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
@@ -42,7 +43,7 @@ import { BITIM_YOL } from './bitim/bitimTablar';
 import { boshObyekti, kutilganObyektBoyicha, type BoshObyekt } from './bosh';
 import {
   QOBIQ_REESTR, QOBIQ_UY, obyektQoshilgan, obyektSahifasiMi, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
-  oynaManzili, pinAlmashtir, pinOl, qoshishBandlari, sahifaKalitKorinadi, type Oxirgi,
+  obyektOchaOladi, oynaManzili, pinAlmashtir, pinOl, qoshishBandlari, sahifaKalitKorinadi, type Oxirgi,
 } from './reestr';
 import type { BoshProps as SuhbatBoshProps } from '../suhbat/SuhbatlarSahifa';
 
@@ -97,14 +98,15 @@ const QatorTugma = ({ id, belgi: Belgi, nom, son, onClick, yol, faol }: { id: st
   return yol ? <Link to={yol} data-testid={id} className={sinf}>{ichi}</Link> : <button type="button" data-testid={id} onClick={onClick} className={sinf}>{ichi}</button>;
 };
 
-function BoshEkran() {
+function BoshEkran({ ochadi }: { ochadi: boolean }) {
   const navigate = useNavigate();
   const [kod, setKod] = useState('');
   const tugma = 'w-full rounded-lg bg-accent px-4 py-3 text-base font-semibold text-white hover:opacity-90';
   return (
     <div className="flex flex-col gap-3 p-4" data-testid="bosh-bosh-ekran">
       <p className="text-[15px] text-text-dim">{t('Hali obyekt ham, suhbat ham yo‘q. Boshlash uchun tanlang.')}</p>
-      <button type="button" className={tugma} onClick={() => navigate('/q/a/obyektlar?yangi=1')}>{t('Obyekt ochish')}</button>
+      {ochadi ? <button type="button" className={tugma} onClick={() => navigate('/q/a/obyektlar?yangi=1')}>{t('Obyekt ochish')}</button>
+        : <p className="text-[15px] text-text-dim">{t('Obyektni rahbaringiz ochadi yoki sizga biriktiradi, keyin shu yerda ko‘rinadi.')}</p>}
       <button type="button" className={tugma} onClick={() => navigate('/q/bosh?yangi=1')}>{t('Odam yoki tashkilot topish')}</button>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = kod.trim(); if (v) navigate(`/q/bosh?havola=${encodeURIComponent(v)}`); }}>
         <input value={kod} onChange={(e) => setKod(e.target.value)} placeholder={t('Taklif havolam bor')} aria-label={t('Taklif havolam bor')}
@@ -171,8 +173,11 @@ export function BoshBolim() {
 
   const umumiy = sahifaKalitKorinadi(QOBIQ_REESTR.obyektlarUmumiy, nk);
   /* Telefonda o'ng oyna (Bugun) ko'rinmaydi: rolning ikki asosiy ishi (buxgalterga Moliya, kadrga Kadrlar) ro'yxat tepasida turadi. */
-  const rolIshi = kid == null || k.superadmin || bugunEkrani(k.joriy?.rol, k.joriy?.permissions, false) !== 'tugmalar' ? []
-    : rolTugmalari(nk.rol).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; }).slice(0, 2);
+  /* Buyurtmachi, nazorat yoki bank rahbarida o'z obyekti yo'q: «Rahbar paneli» va «Moliya» bo'sh ochiladi, o'rniga shu tomonning ikki ishi. */
+  const tashqiRahbar = !ozYuklanmoqda && obyektlar.length === 0 && rolTugmalari(nk.rol)[0] === 'dashboard' && faqatBuyurtmachiYokiNazorat(amalProfil);
+  const rolIshi: { kalit: string; nom: string; qobiqYol: string }[] = kid == null || k.superadmin || bugunEkrani(k.joriy?.rol, k.joriy?.permissions, false) !== 'tugmalar' ? []
+    : (tashqiRahbar ? [] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; })
+      .concat((tashqiRahbar ? tezAmallar(amalProfil) ?? [] : []).flatMap((x) => { const s = sahifaKalitKorinadi(x.sahifa, nk); return s ? [{ ...s, nom: x.nom }] : []; })).slice(0, 2);
   const tepa = (
     <div data-testid="bosh-tepa" className="px-2 pt-1">
       {rolIshi.length > 0 && <div className="md:hidden" data-testid="bosh-rol-ishi">{rolIshi.map((s) => <QatorTugma key={s.kalit} id={`bosh-rol-${s.kalit}`} belgi={BriefcaseBusiness} nom={t(s.nom)} yol={s.qobiqYol} />)}</div>}
@@ -194,9 +199,10 @@ export function BoshBolim() {
   const uyProfil = kid == null || ozYuklanmoqda ? [] : tomonTur.profil.length || ozSoni ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
   const uyBor = uyProfil.length > 0 && uyProfil[0].kod !== 'bosh-pudratchi';
   const pudratchiJoyi = !sub && !uyBor;
-  const yangiKerak = useYangiMijozKerak(pudratchiJoyi);
+  const birinchiKun = useBirinchiKun();
+  const yangiKerak = useYangiMijozKerak(pudratchiJoyi) || birinchiKun.kerak;
   /* Birinchi qadamlar va bonus: telefonda ro'yxat tepasida (o'ng oyna ko'rinmaydi), kengda «Bugun» da — bir vaqtda bitta joyda. */
-  const yangiMijoz = kid != null && !ozYuklanmoqda ? <YangiMijozJoyi qadamlar={pudratchiJoyi} className={mobil ? 'py-2' : ''} /> : null;
+  const yangiMijoz = kid != null && !ozYuklanmoqda ? <>{birinchiKun.kerak && <BirinchiKun nk={nk} obyektBor={boshObyektlar.length > 0 || ulashilgan.royxat.length > 0} onYop={birinchiKun.yop} className={mobil ? 'my-2' : ''} />}<YangiMijozJoyi qadamlar={pudratchiJoyi} className={mobil ? 'py-2' : ''} /></> : null;
   let oyna: ReactNode;
   if (faolObyekt) oyna = <ObyektOyna obyekt={faolObyekt} tab={params.get('tab')} nk={nk} />;
   else if (oynaTuri === 'u') oyna = <Suspense fallback={<SahifaYuklanmoqda />}><UlashilganOyna obyektId={oId as number} u={ulashilgan} ozYuklanmoqda={ozYuklanmoqda} orqaga={<Orqaga nom={t('Obyekt')} />} /></Suspense>;
@@ -227,7 +233,7 @@ export function BoshBolim() {
   const bosh: SuhbatBoshProps = {
     qidiruv: q, obyektlar: boshObyektlar, pinlar,
     onPin: (kalit) => setPinlar(pinAlmashtir(uid, kid, kalit)),
-    chiplar: QOBIQ_REESTR.boshChiplari, tepa: tepaQotgan, royxatBoshi, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: ulashilganBor || sub ? null : <BoshEkran />,
+    chiplar: QOBIQ_REESTR.boshChiplari, tepa: tepaQotgan, royxatBoshi, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: ulashilganBor || sub ? null : <BoshEkran ochadi={obyektOchaOladi(nk)} />,
     onObyekt: (id) => navigate(`/q/bosh?o=${id}`), obyektYuklanmoqda: ozYuklanmoqda,
     iyerarxiya, joy: `bosh:${kid ?? '-'}`,
     /* Razdel — o'sha bo'limning fakt sahifasi (?bolim=); sahifa ko'rinmaydigan rolda razdel qavati ochilmaydi. */
@@ -300,6 +306,10 @@ export function AsbobYoli() {
   const nativ = !!asosiy && !!nativKalit(asosiy);
   const manzil = asosiy && bogliq ? obyektQoshilgan(asosiy, tanlangan) : asosiy;
   const sahifa = asosiy ? SAHIFALAR.find((s) => s.yol === asosiy.split('?')[0]) : null;
+  /* Faqat kabinet sahifasida: bank va investorga u «Buyurtmachi kabineti» emas. Rollar Bosh keshidan, boshqa sahifaga so'rov qo'shilmaydi. */
+  const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
+  const kabinetUlashilgan = useUlashilgan(sahifa?.kalit === 'zakazchik' ? kid : null, ozIdlar);
+  const tomonProfili = roldanProfil(kabinetUlashilgan.royxat);
   useEffect(() => {
     if (sahifa) oxirgiYoz(uid, kid, { tur: 'asbob', kalit: sahifa.kalit, nom: QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom, yol: joy.pathname });
   }, [sahifa?.kalit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -330,7 +340,7 @@ export function AsbobYoli() {
   /* Eski nomli yo'l (`/q/a/shartnomalar` kabi) — asl sahifaga. */
   const taxallus = taxallusYoli(splat, joy.search);
   if (taxallus) return <Navigate to={{ pathname: `/q/a/${taxallus.rest}`, search: taxallus.search, hash: joy.hash }} replace />;
-  const nomi = sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined;
+  const nomi = sahifa ? (asbobNomi(sahifa.kalit, tomonProfili) ?? QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined;
   const sevimliSahifa = sahifa && nomi ? { kalit: sahifa.kalit, nom: nomi, yol: joy.pathname } : null;
   const izi = <YolIzi uid={uid} kid={kid} sahifa={sevimliSahifa} obyekt={bogliq || holatM ? korinadi.find((o) => o.id === tanlangan)?.nom : undefined} />;
   /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
@@ -341,7 +351,7 @@ export function AsbobYoli() {
         <div className="min-h-0 flex-1">
           <SubObyektsizKontekst.Provider value={!!eslatma}>
             <Suspense fallback={<SahifaYuklanmoqda />}>
-              <NativOyna sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} oldin={<YolBoshi />} keyin={sevimliSahifa && <SevimliTugma uid={uid} kid={kid} sahifa={sevimliSahifa} />} />
+              <NativOyna sarlavha={nomi} ozNom={sahifa ? asbobNomi(sahifa.kalit, tomonProfili) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} oldin={<YolBoshi />} keyin={sevimliSahifa && <SevimliTugma uid={uid} kid={kid} sahifa={sevimliSahifa} />} />
             </Suspense>
           </SubObyektsizKontekst.Provider>
         </div>
@@ -356,7 +366,7 @@ export function AsbobYoli() {
         {tanlagich}
       </div>
       {eslatma}
-      <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} /></div>
+      <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={nomi} /></div>
     </div>
   );
 }

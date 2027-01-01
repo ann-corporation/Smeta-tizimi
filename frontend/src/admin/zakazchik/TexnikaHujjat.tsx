@@ -73,6 +73,7 @@ export function PutevoyKorinish({ m }: { m: PutevoyModel }) {
     <div className="space-y-2" data-testid="putevoy-korinish">
       <Jadval nomi="Путевой лист" ustunlar={PUT_UST} qatorlar={m.qatorlar} jami={{ reys: 'Итого', ...m.jami }} />
       <p className="text-[11px] text-text-dim">{t('Sana')}: {sanaRu(m.sana) ?? '—'} · {t('Haydovchi')}: {m.haydovchi ?? '—'}{m.haydovchiManba ? ` (${t(m.haydovchiManba === 'reys' ? 'reysdan' : 'mashinaga biriktirilgan')})` : ''}
+        {m.moto.soat != null ? ` · ${t('Ish soati')}: ${fmt(m.moto.soat)}` : ''}
         {m.tushirilgan > 0 ? ` · ${t('Hujjatga kirmagan reyslar (reja/bekor)')}: ${m.tushirilgan}` : ''}</p>
       <p className="text-[11px] text-text-dim">{t('Spidometr')}: {fmt(m.odometr.chiqishda)} / {fmt(m.odometr.qaytishda)} · {t('Bak qoldig‘i, l')}: {fmt(m.qoldiq.chiqishda)} / {fmt(m.qoldiq.qaytishda)}</p>
     </div>
@@ -112,14 +113,14 @@ function Maydon({ nom, qiymat, auto, manba, ozgar, kerak = true }: { nom: string
   );
 }
 
-export function TexnikaHujjat({ kompaniyaId, kompaniyaNom, tur, tanlov }: { kompaniyaId: number; kompaniyaNom: string | null; tur: TexnikaTuri; tanlov: ReactNode }) {
+export function TexnikaHujjat({ kompaniyaId, kompaniyaNom, tur, tanlov, mashinaId: boshMashina }: { kompaniyaId: number; kompaniyaNom: string | null; tur: TexnikaTuri; tanlov: ReactNode; /** Boshqa ekrandan tanlab kelingan mashina. */ mashinaId?: number | null }) {
   const bugun = bugunToshkent();
   const [dan, setDan] = useState(bugun.slice(0, 8) + '01');
   const [gacha, setGacha] = useState(bugun);
   const [sana, setSana] = useState(bugun);
   const [malumot, setMalumot] = useState<TexnikaMalumot | null>(null);
   const [xato, setXato] = useState('');
-  const [mashinaId, setMashinaId] = useState<number | null>(null);
+  const [mashinaId, setMashinaId] = useState<number | null>(boshMashina ?? null);
   const [obyektId, setObyektId] = useState<number | null>(null);
   const [obyektlar, setObyektlar] = useState<Array<{ id: number; nom: string }>>([]);
   const [oz, setOz] = useState<Record<string, string>>({});
@@ -162,6 +163,7 @@ export function TexnikaHujjat({ kompaniyaId, kompaniyaNom, tur, tanlov }: { komp
     tashkilot, zakazchik, obyekt: obyektlar.find((o) => o.id === obyektId)?.nom ?? null,
     mashinaNomi: qiy('mashinaNomi', mashina?.nomi ?? ''), mashinaRaqam: qiy('mashinaRaqam', mashina?.davlat_raqami ?? ''),
     mashinaTuri: qiy('mashinaTuri', mashina?.turi ? MASHINA_TURI_NOMI[mashina.turi] ?? '' : ''),
+    mashinaKod: mashina?.turi ?? null,
     haydovchi: qiy('haydovchi', model && 'haydovchi' in model && model.haydovchi ? model.haydovchi : haydovchi),
     smena: qiy('smena', ''), raqam: qiy('raqam', ''), dan, gacha,
   };

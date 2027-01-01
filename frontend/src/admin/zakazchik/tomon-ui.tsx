@@ -25,6 +25,11 @@ export function HolatBelgi({ holat, turi }: { holat: string; turi: 'aloqa' | 'ta
   return <span className={`fz-stamp ${RANG[holat] ?? ''}`}>{nom ? t(nom) : holat}</span>;
 }
 
+/** A'zoda pul ko'rish huquqi yo'q: summalar o'rnidagi yagona izoh («pudratchi ochmagan» yoki 0 emas). */
+export function PulsizIzoh() {
+  return <p className="fz-note text-[13px]" data-testid="pul-yopiq">{t('Summalar sizga ko‘rinmaydi: pul ko‘rish huquqini kompaniyangiz rahbari beradi.')}</p>;
+}
+
 export function Bolim({ sarlavha, children, amal }: { sarlavha: string; children: ReactNode; amal?: ReactNode }) {
   return (
     <section className="fz-card">
@@ -37,7 +42,7 @@ export function Bolim({ sarlavha, children, amal }: { sarlavha: string; children
 }
 
 /** Rasmiy hujjat (rus) podval satrlari - tartib va nomlar F2 qog'ozidagidek. */
-const PODVAL_NOMI: Array<[keyof AktUstama['podval'], string]> = [
+const PODVAL_NOMI: Array<[keyof NonNullable<AktUstama['podval']>, string]> = [
   ['tr_mat', 'Транспортные расходы (материалы)'], ['skl_mat', 'Заготовительно-складские расходы (материалы)'], ['tr_kab', 'Транспортные расходы (кабель)'],
   ['itogo1', 'ИТОГО 1'], ['prochie', 'Прочие затраты подрядчика'], ['itogo2', 'ИТОГО 2'], ['tr_ob', 'Транспортные расходы (оборудование)'],
   ['zag_ob', 'Заготовительно-складские расходы (оборудование)'], ['itogo3', 'ИТОГО 3'], ['strax', 'Страхование'], ['risk', 'Риск'],
@@ -48,7 +53,7 @@ const PODVAL_NOMI: Array<[keyof AktUstama['podval'], string]> = [
  * Egasi qoidasi (2026-10-27): QQS BILAN asosiy (katta; server podvali `vsego`), ostida ustamali (QQS siz) va to‘g‘ri xarajat —
  * yagona `QiymatUchlik`. Kategoriyasiz qism taxminiy deb aytiladi («≈» ikkala ustamali qiymatda ham).
  */
-export function TomonSummaJuft({ u, kichik = false }: { u: Pick<AktUstama, 'ustamali' | 'katsiz' | 'narxsiz_qator'> & { podval?: AktUstama['podval'] }; kichik?: boolean }) {
+export function TomonSummaJuft({ u, kichik = false }: { u: Pick<AktUstama, 'ustamali' | 'katsiz' | 'narxsiz_qator' | 'podval'>; kichik?: boolean }) {
   const q = { ...serverUchligi({ itogo4: u.ustamali, vsego: u.podval?.vsego ?? null }, null), taxminiy: u.katsiz > 0, nomalum: u.katsiz };
   return (
     <span className="contents" data-testid="tomon-summa-juft">
@@ -61,7 +66,7 @@ export function TomonSummaJuft({ u, kichik = false }: { u: Pick<AktUstama, 'usta
 }
 
 /** Hujjatdagi podval satrlari (faqat summalar; 0 va bo'sh satrlar yashirin). */
-export function PodvalJadvali({ podval }: { podval: AktUstama['podval'] }) {
+export function PodvalJadvali({ podval }: { podval: NonNullable<AktUstama['podval']> }) {
   const qatorlar = PODVAL_NOMI.filter(([k]) => podval[k] != null && Number(podval[k]) !== 0);
   if (qatorlar.length === 0) return null;
   return (

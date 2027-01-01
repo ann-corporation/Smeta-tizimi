@@ -1,0 +1,34 @@
+{
+  "F-2 jami {jami}, shundan {pul} buyurtmachidan kelgan (QQS bilan {qqs}): ayirildi": {
+    "ru": "Ф-2 всего {jami}, из них {pul} уже получено от заказчика ({qqs} с НДС): вычтено",
+    "en": "F-2 total {jami}, of which {pul} has already been received from the customer ({qqs} incl. VAT): deducted"
+  },
+  "{n} ta shartnomada kelgan to‘lov ayirilmadi: F-2 summasi noma’lum": {
+    "ru": "По {n} договорам полученная оплата не вычтена: сумма Ф-2 неизвестна",
+    "en": "Received payment not deducted in {n} contracts: F-2 amount unknown"
+  },
+  "Buyurtmachidan hali olinmagan pul: {pul} (QQS siz).": {
+    "ru": "Ещё не получено от заказчика: {pul} (без НДС).",
+    "en": "Not yet received from the customer: {pul} (excl. VAT)."
+  },
+  "olingan material {pul} xarajatga yozilmagan": {
+    "ru": "полученный материал на {pul} не записан в затраты",
+    "en": "received material worth {pul} is not recorded as a cost"
+  },
+  "{n} ta kirimning narxi yo‘q": {
+    "ru": "приходов без цены: {n}",
+    "en": "receipts without a price: {n}"
+  },
+  "xarajati yozilmagan: {turlar}": {
+    "ru": "нет затрат по видам: {turlar}",
+    "en": "no cost recorded for: {turlar}"
+  },
+  "{f}% dan ko‘p emas": {
+    "ru": "не более {f}%",
+    "en": "at most {f}%"
+  },
+  "Tannarx to‘liq emas": {
+    "ru": "Себестоимость неполная",
+    "en": "Cost is incomplete"
+  }
+}

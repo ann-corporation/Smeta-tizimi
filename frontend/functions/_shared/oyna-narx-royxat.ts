@@ -31,8 +31,10 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
     sklad_kirish_nazorat_royxat_v1 sklad_mjsh_holat_v1 sklad_partiya_izi_v1 sklad_navbatim_v1 sklad_kirim_royxat_v1 sklad_markaziy_qoldiq_v1 m29_chiqim_izi_v1 zayavka_navbatim_v1
     hr_xodimlar_v1 hr_oy_v1 hr_kpi_v1 hr_men_v1 hr_qoida_v1 hr_oylik_buxgalteriya_v1 hr_hse_royxat_v1 hse_kengaytma_v1 prorab_bugun_v1 maydon_ol_v1 fayl_explorer_v1 modul_holat_v1 faollik_holat_v1
     token_holat_v1 token_kvitansiya_royxat_v1 token_referal_holat_v1 obuna_holat_v1 obuna_rejalar_v1 obuna_yuk_hisob_v1 osuvchi_ol_v1 osuvchi_platforma_ol_v1 tizim_xaritasi_v1 tizim_xaritasi_ruxsat_tekshir_v1
-    transport_ol_v1 yb_ol_v1 tender_royxat_v1 tender_tafsilot_v2 tender_yetkazuvchilar_v1 tender_tahlil_v1 narx_indeks_royxat_v1
+    transport_ol_v1 tr_shina_ol_v1 yb_ol_v1 tender_royxat_v1 tender_tafsilot_v2 tender_yetkazuvchilar_v1 tender_tahlil_v1 narx_indeks_royxat_v1
     akt_lifecycle_history_v1 shartnoma_oylik_paket_tekshir_v1 f2_import_job_holat_v1 f2_import_job_royxat_v1`, OCHIQ),
+  // Xarid kirimi va yetkazuvchiga qaytarish dalolatnomasi: ta'rifida narx yo'q. Zanjirda narx bor (faqat xarid huquqiga) - pulsiz; to'langan xaridlar buxgalterniki.
+  ...bir('yetkazuvchi_qaytarish_royxat_v1 zayavka_kirimlar_v1', OCHIQ), zayavka_zanjir_v1: { tur: 'niqob' }, zayavka_tolangan_v1: YOPIQ,
   // Bitta obyekt yoki akt ichidagi hisob: ta'rifi `where obyekt_id = p_obyekt_id` / `akt_id = p_akt_id` (2026-12-31 bittalab o'qilgan).
   ...bir(`ai_kontekst price_control_v1 obyekt_f2_paket_v1 obyekt_f2_bolim_paket_v1 akt_podval_ol_v1 akt_podval_nomzod_v1 f2_versiya_kochirma_v1 smeta_ozgarish_qatlam_v1
     akt_reestr_obyekt_v1 qator_muhr_farq_obyekt_v1 obyekt_nakrutka_v1`, obyekt('yopiq', 'obyekt_id')),
@@ -41,13 +43,25 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
   // Nom va hajm kerak, puli emas. Ish / resurs qidiruvi butun kompaniya smetalaridan narx qaytaradi: narxi null bo'lib qaytadi.
   ...bir(`mindmap_grafi mindmap_grafi_v2 mindmap_grafi_v4 ish_turi_qidir_v1 resurs_qidir_v1 ish_kartasi_ol_v1 naryad_ol_v1 akt_reestr_kompaniya_v1 f2_oylik_paket_v1
     shartnoma_hujjat_royxat_v1 shartnoma_oylik_paket_royxat_v1 shartnoma_liniya_v1`, { tur: 'niqob' }),
+  // Yetkazib beruvchining o'z narx ro'yxati, bank rekviziti va unga qarzlar: prorabga kerak emas.
+  ...bir('yet_prays_v1 yet_rekvizit_v1 yet_qarz_v1', YOPIQ),
+  /* #1361 ning yangi o'qishlari (ijro rejasi, to'lov zanjiri, yakuniy qabul, pretenziya, M-29 manbalari, texnika ta'miri): boshqa rollarning ekranlari.
+     Yozilmagan nom ham yopiq edi, ya'ni hech narsa ochilmadi. Bittasini ochish alohida qaror. */
+  ...bir(`aosr_ijro_reja_royxat_v1 tolov_zanjir_v1 shartnoma_tolov_qabul_holat_v1 shartnoma_pretenziya_royxat_v1 shartnoma_pretenziya_ol_v1 shartnoma_pretenziya_manba_v1 m29_manba_v1 tr_tamir_ol_v1`, YOPIQ),
+  // Geodezist hajmi va cho'kish kuzatuvi (#1371): pudratchi geodezistining ekrani, subpudratchi prorabiga ochilmaydi.
+  ...bir('aosr_ijro_geodezist_hajm_v1 aosr_ijro_geodezist_chokish_v1', YOPIQ),
   // Faqat pul uchun mavjud yoki boshqa obyekt narxini beradi (resurs_narx_taklif_v1: «boshqa shartnoma» narxi).
+  /* #1362 ning yangi o'qishlari (korrektirovka nomzodlari va paketi, F-2 chegara ogohlantirishi): summali. Yozilmagan nom ham yopiq edi, hech narsa ochilmadi. */
+  ...bir(`korrektirovka_nomzod_v1 korrektirovka_ol_v1 f2_ogoh_v1`, YOPIQ),
   ...bir(`ai_umumiy resurs_narx_taklif_v1 narx_anomaliya_v1 f2_import_draft_royxat_v1 nakrutka_koef_ol_v1 obyekt_nakrutka_paket_v1 shartnoma_qamrov_ol_v1 qarzdorlik_royxat_v1 qarz_svod_v1
     bux_holat_v1 bux_jurnal_v1 bux_osv_v1 bux_kontragent_v1 bux_nds_v1 bux_qqs_holat_v1 bux_tolov_v1 bux_tolov_muddat_v1 bux_yozilmagan_v1 bux_topilma_yopish_ol_v1 bux_akt_sverka_v1
     bux_kartochka_v1 bux_pul_korinish_v1 bux_hisobot_v1 bux_sverka_v1 bux_qayta_otkazish_korish_v1 bux_bank_taklif_v1 bux_kassa_kitob_v1 bux_ish_haqi_holat_v1 bux_sverka_tomonlar_v1 bux_sozlama_v1 bux_os_v1
-    bux_mat_sverka_v1 bux_ustama_holat_v1 bux_m29_narxsiz_v1 bux_obyekt_pnl_v1 shartnoma_narx_shart_royxat_v1 shartnoma_karta_royxat_v1 shartnoma_svod_v1 sverka_moslash_v1 pul_tahlil_v2 moliya_tahlil_v1 solishtiruv_v1 rahbar_panel_v1 rahbar_pult_v1 rahbar_pult_pnl_v1
+    bux_mat_sverka_v1 bux_ustama_holat_v1 bux_m29_narxsiz_v1 bux_obyekt_pnl_v1 bux_oy_solishtir_v1 tr_mashina_tannarx_v1 shartnoma_narx_shart_royxat_v1 shartnoma_karta_royxat_v1 shartnoma_svod_v1 sverka_moslash_v1 pul_tahlil_v2 moliya_tahlil_v1 solishtiruv_v1 rahbar_panel_v1 rahbar_pult_v1 rahbar_pult_pnl_v1
     f2_portfel_v1 f2_portfel_summa_v1 moslash_qutisi_v1 tolov_dublikat_royxat_v1 tolov_dublikat_tekshir_v1
     sotuv_shaxmatka_v1 sotuv_bitimlar_v1 sotuv_bitim_v1 sotuv_mijozlar_v1 sotuv_panel_v1`, YOPIQ),
+  /* 3-to'plamning yangi o'qishlari (smetachi, kassir, mexanik, geodezist, HSE, brigada ulushi, kelgan kunlik hisobot, imzosiz aktlar): bular boshqa rollarning ekranlari.
+     Yozilmagan nom ham yopiq edi, ya'ni hech narsa ochilmadi. Bittasini ochish alohida qaror. */
+  ...bir(`smeta_navbat_v1 akt_imzosiz_v1 aosr_ijro_geodezist_v1 aosr_ijro_geodezist_reja_v1 hr_taqsim_ol_v1 tomon_kunlik_hisobot_v1 hse_xabarlar_v1 bux_kassa_royxat_v1 transport_mexanik_v1`, YOPIQ),
 });
 
 /* ───────── /api/kesh ───────── */
@@ -112,6 +126,7 @@ export const OYNA_API: Readonly<Record<string, OynaQaror | ((p: { method: string
   ...bir('boss-dashboard system-control', KOMPANIYALI_YOPIQ),
   'kompaniya-eksport': OCHIQ, // faqat boss / admin: rolni baza tekshiradi
   ...bir('boshqaruv gas', YOPIQ), // platforma darajasi
+  zanjir: YOPIQ, // ta'minot zanjiri (#1363): F-2, faktura va to'lov summalari
   /* Fayl eshiklari: narxli tayyor faylni bazadagi fayl tekshiruvi yopadi (docs §4). */
   ...bir('hujjat-ol hujjat-royxat hujjat-paket hujjat-maydoni hujjat-maydoni-ol hujjat-maydoni-yukla hujjat-maydoni-tozala hujjat-buyruq hujjat-yukla boss-documents', OCHIQ),
   /* Odam o'zi yuborgan fayl yoki matn ustida ishlaydi, bazadagi narxni qaytarmaydi. */

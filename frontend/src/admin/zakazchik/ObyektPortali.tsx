@@ -18,9 +18,12 @@ import QatorHajmlari from './QatorHajmlari';
 import MijozXulosa from './MijozXulosa';
 import F2Bayroqlar from './F2Bayroqlar';
 import QabulTayyorlik from './QabulTayyorlik';
+import ObyektHolatRasmi from './ObyektHolatRasmi';
 import { aktQabuli, bajarilishFoizi, foizMatni, holatYigindisi } from './obyekt-portali-yordam';
+import { pulHuquqiYoq } from './pul-yopiq';
 import { oyMatn, pul, rolMatni, sana } from './tomon-yordam';
 import AktQatorlari from './AktQatorlari';
+import KelganHisobotlar from './KelganHisobotlar';
 import { YuklashXatosi } from './YuklashXatosi';
 import { raqamTozala } from '../../lib/raqam-belgi';
 
@@ -77,8 +80,10 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
   if (!kompaniyaId) return <KompaniyaKerak nima="Buyurtmachi kabineti" />;
   const foiz = obyekt ? bajarilishFoizi(obyekt.f2?.ustama_jami?.ustamali, obyekt.shartnoma?.summa_bez_nds) : null;
   const aktMaks = Math.max(0, ...(obyekt?.f2?.royxat ?? []).map((a) => Number(a.jami) || 0));
+  // Javobda belgi yo'q: huquq kontekstdan, va summalar haqiqatan kelmagan bo'lsagina (eski server ularni berib turadi).
+  const pulsiz = !!obyekt && pulHuquqiYoq(joriy?.permissions) && obyekt.shartnoma?.summa_bez_nds == null && obyekt.f2?.jami == null && obyekt.f2?.ustama_jami?.ustamali == null;
   // «—» o'rniga sababi; ishlar bo'yicha bajarilish — «Ishlar: hajm va bajarilish» jadvalida.
-  const foizSababi = !obyekt || foiz != null ? undefined : !obyekt.f2 ? 'F2 sizga ochilmagan' : !obyekt.shartnoma ? 'Shartnoma summasi sizga ochilmagan'
+  const foizSababi = !obyekt || foiz != null ? undefined : pulsiz ? 'Summalar sizga ko‘rinmaydi' : !obyekt.f2 ? 'F2 sizga ochilmagan' : !obyekt.shartnoma ? 'Shartnoma summasi sizga ochilmagan'
     : obyekt.f2.soni === 0 ? 'Hali akt yo‘q — ishlar bo‘yicha bajarilish quyida' : 'Hisoblash uchun summa yetishmaydi';
   const qabul = yigindi.qabul; const kutayotgan = (yigindi.yuborilgan?.soni ?? 0) + (yigindi.ko_rilmoqda?.soni ?? 0);
 
@@ -101,8 +106,10 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
             <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? foizSababi : 'F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)'} />
             <Kartochka nom="Qaror kutayotgan hujjat" qiymat={String(kutayotgan)} izoh={qabul ? `${t('Qabul qilingan')}: ${qabul.soni}` : undefined} rang={kutayotgan ? 'var(--warn)' : undefined} />
           </section>
+          <ObyektHolatRasmi obyektId={obyektId} foto={obyekt.foto} muddat={obyekt.muddat} foiz={foiz} foizSababi={foizSababi} qobiq={qobiq} />
           {!qobiq && <MijozXulosa kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />}
           <QatorHajmlari kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />
+          <KelganHisobotlar kompaniyaId={kompaniyaId} obyektId={obyektId} />
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
           {foiz != null && (
             <section className="fz-panel" aria-label={t('Bajarilish')}>
@@ -147,7 +154,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
                     <td>{aktMaks > 0 && a.jami != null ? <span className="fz-meter" title={t('eng katta aktga nisbatan')}><span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${Math.max(0, Number(a.jami)) / aktMaks * 100}%` }} /></span></span> : <span className="text-text-mute">—</span>}</td>
                     <td className="fz-c-num">{a.ustama ? (
                       <div className="flex flex-col items-end gap-1"><TomonSummaJuft u={a.ustama} kichik />
-                        <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details></div>
+                        {!pulsiz && a.ustama.podval && <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details>}</div>
                     ) : <span className="tabular-nums">{pul(a.jami)}{a.jami != null && <span className="block text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span>}</span>}</td></tr>
                   {ochiq && yuborilgan && <tr><td colSpan={5}><AktQatorlari kompaniyaId={kompaniyaId} taqdimId={yuborilgan.id} /></td></tr>}
                   </Fragment>); })}</tbody></table></div></>)}

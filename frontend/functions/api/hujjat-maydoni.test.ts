@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onRequestPost as yukla } from './hujjat-maydoni-yukla';
 import { onRequestGet as ol } from './hujjat-maydoni-ol';
-import { onRequestPost as amal } from './hujjat-maydoni';
+import { onRequestGet as royxatOl, onRequestPost as amal } from './hujjat-maydoni';
+import { onRequestGet as hujjatOl } from './hujjat-ol';
 import { onRequestPost as buyruq } from './hujjat-buyruq';
 import { onRequestPost as tozala } from './hujjat-maydoni-tozala';
 import { imzola } from '../_shared/auth';
@@ -168,5 +169,46 @@ describe('Kunlik hisob/tozalash endpointi', () => {
     const res = await tozala({ request: new Request('https://x/t', { method: 'POST', headers: { 'X-Cron-Kalit': kalit } }), env: ENV(s.bucket, { BILDIRISHNOMA_CRON_KALIT: kalit }) } as never);
     expect(res.status).toBe(200); expect(s.del).toHaveBeenCalledTimes(2);
     expect(c.map((x) => x.nom)).toEqual(['t2_hm_tozala_ol_v1', 't2_hm_tozala_tasdiq_v1', 't2_disk_yetim_ishla_v1', 't2_hm_hisobla_v1']); // A2: Disk navbati (yetim hujjatlar) hisobdan oldin
+  });
+});
+
+describe('Disk darvozasi: rad javobi odamga tushunarli va bayt R2 ga tushmaydi', () => {
+  it.each([
+    ['RUXSAT_YOQ', 403, 'ruxsat'],
+    ['NOM_BAND', 409, 'bunday nomli'],
+  ])('yuklash %s -> %i', async (code, holat, matn) => {
+    const r = r2(); const ch = rpcMock({ t2_hm_yuklash_reserve_v1: { ok: false, code } });
+    const j = await yuk(ENV(r.bucket), await kuki(), { kompaniya_id: '17', papka_id: '3' });
+    expect(j.status).toBe(holat);
+    const b = await j.json() as { ok: boolean; code: string; xato: string };
+    expect(b).toMatchObject({ ok: false, code }); expect(b.xato).toContain(matn);
+    expect(r.put).not.toHaveBeenCalled();
+    expect(ch.find((x) => x.nom === 't2_hm_yuklash_reserve_v1')!.args.p_actor).toBe(5);
+  });
+  it('ruxsati yo‘q rolga ro‘yxat bo‘sh ro‘yxat emas, 403 bo‘lib qaytadi; aktor sessiyadan', async () => {
+    const ch = rpcMock({ t2_hm_royxat_v1: { ok: false, code: 'RUXSAT_YOQ' } });
+    const j = await royxatOl({ request: new Request('https://x/api/hujjat-maydoni?amal=royxat&kompaniya_id=17&actor_id=1', { headers: { Cookie: await kuki() } }), env: ENV(r2().bucket) } as never) as Response;
+    expect(j.status).toBe(403);
+    expect(await j.json()).toMatchObject({ ok: false, code: 'RUXSAT_YOQ' });
+    expect(ch[0].args).toMatchObject({ p_actor: 5, p_kompaniya: 17 });
+  });
+  it('yuklab olish rad etilsa R2 o‘qilmaydi (havola orqali aylanib o‘tib bo‘lmaydi)', async () => {
+    const r = r2(); rpcMock({ t2_hm_yuklab_v1: { ok: false, code: 'RUXSAT_YOQ' } });
+    const j = await ol({ request: new Request('https://x/api/hujjat-maydoni-ol?id=9&korish=1', { headers: { Cookie: await kuki() } }), env: ENV(r.bucket), waitUntil: () => undefined } as never) as Response;
+    expect(j.status).toBe(403); expect(r.get).not.toHaveBeenCalled();
+  });
+  it('ichida yopiq hujjat bor papkani taqdim qilish: sababi aytiladi', async () => {
+    rpcMock({ t2_hm_taqdim_yarat_v1: { ok: false, code: 'TAQDIM_MAXFIY' } });
+    const j = await amal({ request: new Request('https://x/api/hujjat-maydoni', { method: 'POST', headers: { Cookie: await kuki(), 'Content-Type': 'application/json' }, body: JSON.stringify({ amal: 'taqdim', nishon_turi: 'papka', nishon_id: 3, aloqa_id: 4, operation_id: UUID }) }), env: ENV(r2().bucket) } as never) as Response;
+    expect(j.status).toBe(403);
+    expect((await j.json() as { xato: string }).xato).toContain('yopiq hujjat bor');
+  });
+  it('eski manzil /api/hujjat-ol: yopiq hujjatda matn chiqadi, R2 o‘qilmaydi', async () => {
+    const r = r2(); const yoq = { ok: false, code: 'DOCUMENT_FORBIDDEN' };
+    rpcMock({ t2_document_canonical_get_v1: { ...yoq, message: 'Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.' }, t2_tomon_hujjat_ol_v1: yoq, t2_hujjat_aylanish_hujjat_ol_v1: yoq, t2_chizma_fayl_ol_v1: yoq, t2_nashr_hujjat_ol_v1: yoq, t2_foto_dalil_hujjat_ol_v1: yoq });
+    const j = await hujjatOl({ request: new Request('https://x/api/hujjat-ol?id=9', { headers: { Cookie: await kuki() } }), env: ENV(r.bucket) } as never) as Response;
+    expect(j.status).toBe(403);
+    expect(await j.json()).toMatchObject({ code: 'DOCUMENT_FORBIDDEN', xato: 'Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.' });
+    expect(r.get).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,7 @@
  * Yozish: /api/sb-yoz `usta_*_v1` (idempotent operation_id; ruxsat RPC ichida). O'qish: /api/sb `t2_usta_fakt_qoralama`.
  * Haqiqiy fakt faqat `fakt_yoz_v2` orqali yoziladi (fakt.write bor foydalanuvchi yoki prorab tasdig'i).
  */
-import { sbOqi, yozAmali, type AktNatija, type SbJavob } from './supabase';
+import { sbOqi, yangiOperationId, yozAmali, type AktNatija, type SbJavob } from './supabase';
 import { hujjatYukla } from './t2-hujjat-canonical';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
@@ -11,6 +11,10 @@ import { sbFaktYoz } from './t2-fakt';
 import { TANLANADIGAN_MANBA } from '../lib/fakt-manba/mantiq';
 import type { ManbaYozuv } from '../lib/fakt-manba/joriy';
 import { naryadlarOl, naryadOl } from './t2-naryad';
+import { fotoYukla } from './t2-foto-dalil';
+import { hrOyOl, hrTabelSaqla, hrXato } from './t2-hr';
+import { kunBelgisi, tabelAjrat, tabelQoldiYuk, tabelXabari, type TabelQoldi, type TabelYuk } from '../lib/usta/tabel';
+import { qaytaUrinsaBoladi } from '../lib/qayta-urinish';
 import type { Naryad } from '../lib/naryad';
 import type { NavbatYozuv, YuborNatija } from '../lib/usta/navbat';
 
@@ -51,22 +55,60 @@ export const vaqtinchalikXato = (code?: string) => !!code && VAQTINCHALIK.has(co
 export function ustaXatoMatni(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''} ${r?.xabar ?? ''}`;
   if (/PERMISSION_DENIED|42501|FORBIDDEN/.test(m)) return 'Bu amal uchun ruxsatingiz yo‘q.';
+  if (/SYOMKA_ESKIRGAN/.test(m)) return 'Syomka hajmi yuborilgandan keyin shu davrga fakt yozilgan yoki boshqa hajm birga tanlangan. Hajm ikki marta kirmasligi uchun syomka hajmini rad eting: geodezist qayta yuborsa farqi o‘zi hisoblanadi.';
+  if (/OBYEKT_BIRIKTIRILMAGAN/.test(m)) return 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.';
   if (/SANA_NOTOGRI/.test(m)) return 'Sana noto‘g‘ri (31 kundan eski yoki ertangi kundan keyin).';
   if (/FAKT_LINE_OUTSIDE_OBJECT|OBYEKT_NOT_FOUND/.test(m)) return 'Ish yoki obyekt topilmadi — ro‘yxatni yangilang.';
   return r?.error || r?.xabar || 'Saqlanmadi.';
 }
 
-/** Navbat yozuvini serverga yuboradi: foto (bo'lsa) avval, keyin qoralama/zayavka. Hammasi o'z operation_id bilan. */
-export async function navbatYozuviniYubor(y: NavbatYozuv): Promise<YuborNatija> {
-  let fotoId = y.fotoHujjatId ?? null;
-  if (y.tur === 'fakt' && y.foto && fotoId == null) {
-    const f = new File([y.foto], `usta-${y.id}.jpg`, { type: y.foto.type || 'image/jpeg' });
-    const u = await hujjatYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, documentType: 'hujjat', operationId: y.fotoOperationId ?? y.id });
-    if (u.ok) fotoId = u.data.document_id;
-    else if (vaqtinchalikXato(u.code) || u.code === 'NETWORK') return { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
-    /* Foto yuklanmasa ham ish hajmi yo'qolmasin: fotosiz davom etamiz (foto ixtiyoriy) - lekin odam buni bilsin. */
-    else toast(t('Ish yuboriladi, lekin surat saqlanmadi: {sabab}', { sabab: u.xato || u.code }), 'warn');
+/** Surat hozir ketmadi, lekin keyin ketadi: tarmoq, server xatosi, yakunlanmagan yozuv (202), tugagan seans (401). Surat tashlab yuborilmaydi. */
+const suratKeyinroq = (u: { code: string; status?: number }): boolean =>
+  vaqtinchalikXato(u.code) || (u.status != null && (qaytaUrinsaBoladi(u.status) || u.status === 202 || u.status === 401));
+
+/** Ish surati: yuklangach raqami navbat yozuvida qoladi (hajm yuborilmasa, keyingi safar surat qayta yuklanmaydi). 'keyin' - navbat kutadi. */
+async function ishSurati(y: NavbatYozuv): Promise<number | null | 'keyin'> {
+  if (!y.foto || y.fotoHujjatId != null) return y.fotoHujjatId ?? null;
+  const f = new File([y.foto], `usta-${y.id}.jpg`, { type: y.foto.type || 'image/jpeg' });
+  const operationId = y.fotoOperationId ?? y.id;
+  const u = y.tur === 'naryad'
+    ? await fotoYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, manba: { turi: 'naryad', id: Number(y.payload.naryadId) }, operationId })
+    : await hujjatYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, documentType: 'hujjat', operationId });
+  if (u.ok) { y.fotoHujjatId = 'documentId' in u ? u.documentId : u.data.document_id; return y.fotoHujjatId; }
+  if (suratKeyinroq(u)) return 'keyin';
+  /* Surat qat'iy rad etilsa ham ish hajmi yo'qolmasin: suratsiz davom etamiz (surat ixtiyoriy) - lekin odam buni bilsin. */
+  toast(t('Ish yuboriladi, lekin surat saqlanmadi: {sabab}', { sabab: u.xato || u.code }), 'warn');
+  return null;
+}
+const SURAT_KEYIN: YuborNatija = { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
+
+/** Davomat: bitta kunning belgilari oyning HOZIRGI tabeliga qo'shiladi (oflayn yotgan yozuv boshqa kunlarni o'chirmaydi). operation_id takrori xavfsiz.
+ * Belgilangandan keyin boshqa odam (kadrlar) o'zgartirgan kun ustidan yozilmaydi: avval shu yerda, so'ng qulf ostida serverda (kun_asos) tekshiriladi.
+ * Yozilmagan odam qolganlarni to'xtatmaydi: qolganlari saqlanadi, u esa ismi, sababi va hozirgi belgisi bilan yozuvda qoladi (jim yo'qolmaydi).
+ */
+async function tabelYubor(y: NavbatYozuv): Promise<YuborNatija> {
+  const p = y.payload as TabelYuk;
+  const oy = p.sana.slice(0, 7);
+  const o = await hrOyOl(y.kompaniyaId, oy);
+  if (!('tabel' in o)) return /PERMISSION|ruxsat|\(40[03]\)/i.test(o.error) ? { ok: false, qayta: false, xato: 'Bu amal uchun ruxsatingiz yo‘q.' } : { ok: false, qayta: true, xato: 'Tabel o‘qilmadi.' };
+  const { yoziladi, zid } = tabelAjrat(o.tabel, p);
+  const qoldi: TabelQoldi[] = [...zid]; const soni = Object.keys(yoziladi).length;
+  if (soni) {
+    const r = await hrTabelSaqla({ kompaniyaId: y.kompaniyaId, oy, qatorlar: kunBelgisi(o.tabel, p.sana, yoziladi, p.asos), operationId: p.op ?? y.id });
+    if (!r.ok) return { ok: false, qayta: vaqtinchalikXato(r.code), xato: hrXato(r) };
+    qoldi.push(...(r.otkazildi ?? []), ...(r.yopiq_kadrlar ?? []).map((kadr_id) => ({ kadr_id, sabab: 'ish_haqi' as const })));
   }
+  if (!qoldi.length) return { ok: true };
+  /* Yozuvda faqat saqlanmaganlar qoladi, yangi operation_id bilan: «Qayta yuborish» eski javobni emas, haqiqiy qayta tekshiruvni beradi. */
+  y.payload = tabelQoldiYuk(p, qoldi, yangiOperationId());
+  return { ok: false, qayta: false, xato: tabelXabari(p, qoldi, Object.keys(p.belgilar).length - qoldi.length) };
+}
+
+/** Navbat yozuvini serverga yuboradi: foto (bo'lsa) avval, keyin qoralama/zayavka/naryad. Hammasi o'z operation_id bilan. */
+export async function navbatYozuviniYubor(y: NavbatYozuv): Promise<YuborNatija> {
+  if (y.tur === 'tabel') return tabelYubor(y);
+  const fotoId = await ishSurati(y);
+  if (fotoId === 'keyin') return SURAT_KEYIN;
   if (y.tur === 'naryad') {
     const p = y.payload as { naryadId: number; versiya: number; qatorlar: Array<{ id: number; bajarilgan_hajm: number }>; tugadi?: boolean; izoh?: string | null };
     /* Usta bajardim deydi - prorab qabul qiladi. Bir xil operation_id takrori serverda bitta natija; boshqa qatorlar o'zgarmaydi. */
@@ -87,14 +129,8 @@ export async function faktTogriYoz(y: NavbatYozuv): Promise<YuborNatija> {
   const p = y.payload;
   /* Foto ham yo'qolmasin: fakt_yoz_v2 da foto maydoni yo'q, shuning uchun foto obyekt hujjatlariga yuklanadi
    * va izohda raqami bilan qayd etiladi (oldin to'g'ridan-to'g'ri yo'lda foto jim tashlab yuborilardi). */
-  let fotoId = y.fotoHujjatId ?? null;
-  if (y.foto && fotoId == null) {
-    const f = new File([y.foto], `usta-${y.id}.jpg`, { type: y.foto.type || 'image/jpeg' });
-    const u = await hujjatYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, documentType: 'hujjat', operationId: y.fotoOperationId ?? y.id });
-    if (u.ok) fotoId = u.data.document_id;
-    else if (vaqtinchalikXato(u.code) || u.code === 'NETWORK') return { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
-    else toast(t('Ish yuboriladi, lekin surat saqlanmadi: {sabab}', { sabab: u.xato || u.code }), 'warn');
-  }
+  const fotoId = await ishSurati(y);
+  if (fotoId === 'keyin') return SURAT_KEYIN;
   const asosIzoh = (p.izoh as string) ?? 'Telefondan (Bugun)';
   const izoh = fotoId != null ? `${asosIzoh} · foto: hujjat ${fotoId}` : asosIzoh;
   /* Fakt manbasi (WP-15): usta ekrani tanlagan bo'lsa (server funksiyasi bor) - fakt yozilgach manba ham yoziladi. Navbat oflayn bo'lsa ham payload bilan ketadi. */

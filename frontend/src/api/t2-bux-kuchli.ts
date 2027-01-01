@@ -4,9 +4,11 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { keshOl, qayta } from './t2-pul-va-zarar';
-import { OGIR_QUERY, OGIR_USTUVOR, OgirXato, ogirRpc } from '../lib/og-ir-rpc-navbat';
+import { OGIR_QUERY, OGIR_USTUVOR, OgirXato, ogirRpc, ogirXabar } from '../lib/og-ir-rpc-navbat';
 import type { UchFoydaXom } from '../lib/bux-kuchli/uch-foyda';
 import type { DavrTekshirXom } from '../lib/bux-kuchli/davr-tekshir';
+import { bandlarQosh, solishtirTekshir, type OySolishtirXom } from '../lib/buxgalteriya/oy-solishtir';
+import { vaqtliOqish } from './vaqtli-fetch';
 
 const obyektmi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const shakl = (): never => { throw new OgirXato('Server javobi kutilgan shaklda emas.', 'SHAKL'); };
@@ -29,11 +31,29 @@ export const uchFoydaOl = (kid: number): Promise<UchFoydaXom> =>
 export const davrTekshirOl = (kid: number, oy: string): Promise<DavrTekshirXom> =>
   ogirRpc(`davr-tekshir:${kid}:${oy}`, async () => davrTekshirTekshir(await keshOl('t2_kesh_pul_davr_tekshir_v1', kid, { oy: oy.slice(0, 7) })), { ustuvor: OGIR_USTUVOR.rahbar, ttlMs: 0 });
 
+/** Tannarx va jurnal solishtiruvi (20270304110300). `null` — serverda hali yoqilmagan (migratsiya qo'llanmagan); boshqa xato tashlanadi. */
+export const oySolishtirOl = (kid: number, oy: string): Promise<OySolishtirXom | null> =>
+  ogirRpc(`oy-solishtir:${kid}:${oy}`, async () => {
+    let r: Response;
+    try { r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'bux_oy_solishtir_v1', kompaniya_id: kid, oy: oy.slice(0, 7) }) }); }
+    catch (e) { throw new OgirXato(ogirXabar(e, 'Tarmoq xatosi')); }
+    const j = await r.json().catch(() => null) as { ok?: boolean; code?: string; natija?: unknown } | null;
+    if (j?.code === 'FUNKSIYA_YOQ') return null;
+    if (!j || j.ok !== true) throw new OgirXato(ogirXabar(j, 'Hisobni o‘qib bo‘lmadi.'), r.status === 403 ? 'HTTP_403' : j?.code);
+    return solishtirTekshir(j.natija) ?? shakl();
+  }, { ustuvor: OGIR_USTUVOR.rahbar, ttlMs: 0 });
+export type OyTekshiruv = { davr: DavrTekshirXom; solishtir: OySolishtirXom | null };
+/** Oy tekshiruvi va solishtiruv birga: solishtiruv o'qilmasa ro'yxatda «tekshirib bo'lmadi» bo'lib turadi, qolgani ko'rinaveradi. */
+export async function oyTekshiruvOl(kid: number, oy: string): Promise<OyTekshiruv> {
+  const [davr, s] = await Promise.all([davrTekshirOl(kid, oy), oySolishtirOl(kid, oy).then((x) => ({ x, xato: false }), () => ({ x: null, xato: true }))]);
+  return { davr: s.x || s.xato ? bandlarQosh(davr, s.x) : davr, solishtir: s.x };
+}
+
 export function useUchFoyda(kid: number | null) {
   return useQuery({ queryKey: ['uch-foyda-v1', kid], enabled: kid != null, ...OGIR_QUERY, retry: qayta, queryFn: () => uchFoydaOl(kid as number) });
 }
 export function useDavrTekshir(kid: number, oy: string, versiya: number) {
-  return useQuery({ queryKey: ['davr-tekshir-v1', kid, oy, versiya], ...OGIR_QUERY, retry: qayta, queryFn: () => davrTekshirOl(kid, oy) });
+  return useQuery({ queryKey: ['davr-tekshir-v1', kid, oy, versiya], ...OGIR_QUERY, retry: qayta, queryFn: async () => (await oyTekshiruvOl(kid, oy)).davr });
 }
 
 export type KochirishQator = { nomi: string; birligi: string; miqdor: string };

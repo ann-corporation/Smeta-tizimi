@@ -6,6 +6,7 @@ const PORT = 4173;
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.ts',
+  testIgnore: ['rollar/**', 'tashqi/**'], // haqiqiy shlyuz + SQL ustidagi sinovlar: o'z papkasidagi playwright.config.ts
   timeout: 30_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,

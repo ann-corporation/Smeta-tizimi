@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
@@ -12,7 +12,8 @@ import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
-import { HrHujjatPanel } from './HrHujjatPanel';
+import { HrHujjatPanel, type BuyruqTuri } from './HrHujjatPanel';
+import { HrAsboblar } from './HrAsboblar';
 import { pinflTekshir } from '../../lib/hr/tekshir';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
@@ -36,15 +37,24 @@ const boshForma = (x?: HrXodim): Forma => ({
   pinfl: x?.pii?.pinfl ?? '', pasport: x?.pii?.pasport ?? '', telefon: x?.pii?.telefon ?? '', manzil: x?.pii?.manzil ?? '',
 });
 
-export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false }: { kid: number; d: HrXodimlarJavob; qayta: Qayta; azolar?: HrAzo[] | null; boshidaYangi?: boolean }) {
-  const [forma, setForma] = useState<Forma | null>(() => (boshidaYangi ? boshForma() : null));
+/** Birinchi ekrandagi eslatmadan: shu xodim kartasi (va kerak bo'lsa hujjati) ochiq holda boshlanadi. */
+export type XodimOchish = { kadrId: number; tur?: BuyruqTuri };
+
+export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false, ochish: boshOchish = null }: { kid: number; d: HrXodimlarJavob; qayta: Qayta; azolar?: HrAzo[] | null; boshidaYangi?: boolean; ochish?: XodimOchish | null }) {
+  const boshlangich = () => { const x = boshOchish ? d.xodimlar.find((e) => e.kadr_id === boshOchish.kadrId) : undefined; return boshidaYangi ? boshForma() : x ? boshForma(x) : null; };
+  const [forma, setForma] = useState<Forma | null>(boshlangich);
   /** Forma ochilgan paytdagi holat — saqlanmagan o'zgarish soni shunga nisbatan. */
-  const [aslForma, setAslForma] = useState<Forma | null>(() => (boshidaYangi ? boshForma() : null));
+  const [aslForma, setAslForma] = useState<Forma | null>(boshlangich);
+  const [hujjatTuri, setHujjatTuri] = useState<BuyruqTuri | undefined>(boshOchish?.tur);
+  const karta = useRef<HTMLDivElement>(null);
+  const formaKadr = forma?.kadrId ?? null;
+  /* Karta ro'yxat ostida ochiladi: telefonda ko'rinmay qolmasin. */
+  useEffect(() => { if (formaKadr != null) karta.current?.scrollIntoView?.({ block: 'start' }); }, [formaKadr, hujjatTuri]);
   const [kengaytirilgan, setKengaytirilgan] = useState(false);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const yangiMi = forma?.kadrId == null;
   const yozadi = useRuxsat('hr.write');
-  const ochish = (x?: HrXodim) => { if (!yozadi) return; setKengaytirilgan(false); const b = boshForma(x); setForma(b); setAslForma(b); };
+  const ochish = (x?: HrXodim, tur?: BuyruqTuri) => { if (!yozadi) return; setHujjatTuri(tur); setKengaytirilgan(false); const b = boshForma(x); setForma(b); setAslForma(b); };
   const [qidiruv, setQidiruv] = useState('');
   const royxat = useMemo(() => d.xodimlar.filter((x) => `${x.ism} ${x.lavozim ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())), [d.xodimlar, qidiruv]);
   const { bog, menyu } = useKontekstMenyu();
@@ -106,7 +116,8 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
                 <td className="max-w-[260px] truncate" title={x.obyektlar.map((o) => `${o.obyekt} (${o.ulush_foiz}%)`).join(', ')}>
                   {x.obyektlar.length === 0 ? '—' : x.obyektlar.map((o) => `${o.obyekt}${o.ulush_foiz < 100 ? ` ${o.ulush_foiz}%` : ''}`).join(', ')}
                 </td>
-                <td>{yozadi && <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon" onClick={() => ochish(x)} aria-label={t('Tahrirlash')} title={t('Tahrirlash')}><Pencil size={14} /></button>}</td>
+                <td>{yozadi && <span className="flex gap-1"><button type="button" className="fz-btn fz-btn--ghost fz-btn--icon" onClick={() => ochish(x)} aria-label={t('Tahrirlash')} title={t('Tahrirlash')}><Pencil size={14} /></button>
+                  <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon" onClick={() => ochish(x, 'qabul_buyruq')} aria-label={t('{ism}: kadr hujjatlari', { ism: x.ism })} title={t('Kadr hujjatlari')}><FileText size={14} /></button></span>}</td>
               </tr>
             ))}
             {royxat.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-text-dim">{t('Xodim topilmadi.')}</td></tr>}
@@ -115,7 +126,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
       </div>
 
       {forma && (
-        <div className="rounded-md border border-border bg-surface p-3" role="group" aria-label={t('Xodim kartasi')}>
+        <div ref={karta} className="rounded-md border border-border bg-surface p-3" role="group" aria-label={t('Xodim kartasi')}>
           <h3 className="mb-2 text-[14px] font-semibold text-text">{forma.kadrId == null ? t('Yangi xodim') : t('Xodim kartasi')}</h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('F.I.O')}<input className="input h-8 px-2 text-[13px]" value={forma.ism} onChange={(e) => set('ism', e.target.value)} /></label>
@@ -174,9 +185,10 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
           )}
 
           </div>
+          {forma.kadrId != null && <HrAsboblar kid={kid} kadrId={forma.kadrId} boshSana={forma.bosh} />}
           {formaOzgarishSoni === 0 && <div className="mt-3 flex gap-2"><button type="button" className="fz-btn" onClick={() => setForma(null)}>{t('Bekor qilish')}</button></div>}
           <SaqlashPaneli kalit="hr-xodim-forma" className="mt-3" soni={formaOzgarishSoni} band={saqlanmoqda} taqiq={!forma.ism.trim() || pinflTosiq} saqla={saqla} bekor={() => setForma(null)} />
-          {forma.kadrId != null && (() => { const x = d.xodimlar.find((e) => e.kadr_id === forma.kadrId); return x ? <HrHujjatPanel key={x.kadr_id} kid={kid} xodim={x} d={d} /> : null; })()}
+          {forma.kadrId != null && (() => { const x = d.xodimlar.find((e) => e.kadr_id === forma.kadrId); return x ? <HrHujjatPanel key={`${x.kadr_id}:${hujjatTuri ?? ''}`} kid={kid} xodim={x} d={d} boshTur={hujjatTuri} /> : null; })()}
         </div>
       )}
     </div>

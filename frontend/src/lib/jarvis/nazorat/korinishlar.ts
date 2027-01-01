@@ -95,7 +95,7 @@ async function pulQotgan(i: Ish): Promise<NazoratJavobi> {
   const { text: m, bugun } = i.ctx;
   const n = qotganHisobla(shakl(await i.rpc('t2_kesh_pul_qotgan_v1', kesh(i)), qotganShaklmi), bugun);
   const nomalumBor = n.joylar.slice(0, 3).some((j) => j.summa == null);
-  const ru = n.buyurtmachida > 0 ? `Ещё не получено от заказчика: ${som(m, n.buyurtmachida)}.`
+  const ru = n.buyurtmachida > 0 ? `Ещё не получено от заказчика: ${som(m, n.buyurtmachida)} (без НДС).`
     : nomalumBor ? 'Сколько денег застряло, пока сказать нельзя: не хватает данных.' : 'У заказчика застрявших денег не найдено.';
   const j = i.bosh('tayyor', m([n.bosh, n.ikkinchi, n.ogoh].filter(Boolean).join(' '), ru));
   j.raqamlar = n.joylar.map((x) => ({ nom: m(x.nom, JOY_RU[x.id]), qiymat: x.id === 'avans' ? x.qqsBilan : x.summa, birlik: 'som' }));

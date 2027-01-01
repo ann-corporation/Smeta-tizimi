@@ -74,7 +74,11 @@ fun parseZanjir(body: JsonElement?): ApprovalDetail? {
 }
 
 /** What the person needs to recognise the document: type, number, object, date, total (the same five things the bot shows). */
-data class ApprovalDoc(val tur: String, val raqam: String?, val obyekt: String?, val sana: String?, val jami: Double?)
+data class ApprovalDoc(
+    val tur: String, val raqam: String?, val obyekt: String?, val sana: String?, val jami: Double?,
+    /** Set only when the document is an F-2 act: what the pre-approval warnings are read by ([F2OgohRepository]). */
+    val f2ObyektId: Long? = null, val f2AktId: Long? = null,
+)
 
 fun docTypeKey(hujjatTuri: String?, aktTur: String?): String = if (aktTur == "f2") "f2" else hujjatTuri.orEmpty()
 
@@ -168,8 +172,10 @@ data class TodayData(
     val approvals: Int?, val f2Drafts: Int?, val faktDrafts: Int?, val notifications: List<NotificationItem>, val unread: Int?,
 )
 
-fun draftCountRequest(companyId: Long, tur: String): JsonObject = buildJsonObject {
-    put("jadval", "t2_akt"); put("filtr", "kompaniya_id=eq.$companyId&tur=eq.$tur&lifecycle_status=eq.draft"); put("ustunlar", "id"); put("limit", 1000)
+/** Drafts of one kind; a sample object's draft ([namuna], see Namuna.kt) is not the day's work and is not counted (same filter as the bot's /bugun). */
+fun draftCountRequest(companyId: Long, tur: String, namuna: Set<Long> = emptySet()): JsonObject = buildJsonObject {
+    val namunasiz = if (namuna.isEmpty()) "" else "&obyekt_id=not.in.(${namuna.sorted().joinToString(",")})"
+    put("jadval", "t2_akt"); put("filtr", "kompaniya_id=eq.$companyId&tur=eq.$tur&lifecycle_status=eq.draft$namunasiz"); put("ustunlar", "id"); put("limit", 1000)
 }
 
 fun parseCount(body: JsonElement?): Int? {
@@ -212,6 +218,7 @@ class ApprovalsRepository(private val api: BffApi, private val cachedObjectName:
         val doc = ApprovalDoc(
             tur = docTypeKey(d.tur, akt?.get("tur").str()), raqam = akt?.get("raqam").str(), obyekt = objectName,
             sana = akt?.get("oy").str() ?: d.yaratildi?.take(10), jami = akt?.get("hujjat_jami").num(),
+            f2ObyektId = if (akt?.get("tur").str() == "f2") oid else null, f2AktId = if (akt?.get("tur").str() == "f2") d.manbaId else null,
         )
         return Triple(SyncResult.Ok, d, doc)
     }
@@ -236,8 +243,9 @@ class TodayRepository(private val api: BffApi) {
         val inbox = api.bff("/api/hujjat-aylanish?bolim=kiruvchi&kompaniya_id=$companyId")
         val notes = api.bff("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=5")
         val exec = isExecutive(role)
-        val f2 = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "f2")).body) else null
-        val fakt = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "fakt")).body) else null
+        val namuna = if (exec) parseNamuna(api.bff("/api/sb", "POST", namunaRequest(companyId)).body) else emptySet()
+        val f2 = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "f2", namuna)).body) else null
+        val fakt = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "fakt", namuna)).body) else null
         val list = if (notes.ok) parseNotifications(notes.body) else null
         return TodayData(if (inbox.ok) inboxCount(inbox.body) else null, f2, fakt, list?.items?.take(5).orEmpty(), list?.unread)
     }

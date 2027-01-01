@@ -93,6 +93,7 @@ const ROL_NOMI: Record<string, string> = {
   superadmin: 'Superadmin', admin: 'Administrator', boss: 'Rahbar (boss)', rahbar: 'Rahbar', bugalter: 'Buxgalter', pto: 'PTO',
   prorab: 'Prorab', buyurtmachi: 'Buyurtmachi', pudratchi: 'Pudratchi', kuzatuvchi: 'Kuzatuvchi',
   qorovul: 'Qorovul', ishchi: 'Ishchi',
+  bosh_muhandis: 'Bosh muhandis', smetachi: 'Smetachi', kassir: 'Kassir', geodezist: 'Geodezist',
 };
 
 export function buyruqAjrat(matn: string): { buyruq: string; arg: string } | null {

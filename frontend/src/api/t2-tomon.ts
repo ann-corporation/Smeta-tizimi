@@ -47,16 +47,24 @@ export type TaqdimTafsilot = {
 export type AktUstama = {
   /** Buyurtmachi/nazoratga server bermaydi. */
   pryamye?: number; ustamali: number; katsiz: number; narxsiz_qator: number;
-  podval: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
+  /** Ustama tarkibi bank, investor va sug'urtaga berilmaydi: kalit yo'q (20270303182000). */
+  podval?: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
 };
+/** Shartnoma muddati (20270303182000): null = shartnoma ochilmagan; tugash null = sana kiritilmagan (noma'lum). Eski serverda kalit yo'q. */
+export type ObyektMuddat = { boshlanish: string | null; tugash: string | null; qolgan_kun: number | null };
+/** Oxirgi obyekt fotolari: null = pudratchi ochmagan; soni 0 = hali foto yo'q. hujjatlar — ko'pi bilan 4 ta hujjat id, yangisi oldin. */
+export type ObyektFotoXulosa = { soni: number; oxirgi_sana: string | null; hujjatlar: number[] };
 export type ZakazchikObyekt = {
   aloqa_id: number; qarshi_kompaniya_id: number; qarshi_nom: string; qarshi_rol: string; obyekt_id: number; obyekt_nom: string;
   shartnoma: { raqam: string; nom: string | null; summa_bez_nds: number | null; jami_nds_bilan: number | null } | null;
   f2: { soni: number; jami: number | null; oxirgi_oy: string | null; royxat: Array<{ akt_id: number; raqam: string | null; oy: string | null; jami: number | null; ustama?: AktUstama }>; ustama_jami?: AktUstama | null } | null;
   kutayotgan_taqdim: number;
+  muddat?: ObyektMuddat | null; foto?: ObyektFotoXulosa | null;
+  /** Buyurtmachi tayinlagan texnadzor (vakolat): aloqa_id — buyurtmachi bilan aloqa, qarshi — pudratchi. */
+  vakil?: boolean; nomidan_kompaniya_id?: number; nomidan_nom?: string;
 };
 
-export type TomonJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
+export type TomonJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string; band?: number };
 type Xom = { ok?: boolean; natija?: unknown; error?: string; code?: string } & Record<string, unknown>;
 
 async function chaqir(url: string, init?: RequestInit): Promise<Xom> {
@@ -112,6 +120,9 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
   hajm: (n) => _kalit('qatorlar')(n) && ['ruxsat', 'xulosa'].every((k) => _obj((n as Record<string, unknown>)[k])),
   sverka: (n) => _obj(n) && ['pudratchi', 'buyurtmachi'].every((k) => _obj(n[k])) && ['aktlar', 'tolovlar', 'forma3'].every((k) => n[k] === null || _arr(n[k])),
   f2_eslatma_bayroq: _kalit('eslatmalar'),
+  planyorkalar: _kalit('qatorlar'),
+  planyorka: (n) => _kalit('tomonlar', 'bandlar', 'oldingi')(n) && _obj((n as Record<string, unknown>).bayon),
+  planyorka_tanlov: _kalit('tomonlar'),
   imzochilar: _kalit('imzochilar'),
   sub_ishlarim: _kalit('ishlar'),
   sub_boshqaruv: _kalit('topshiriqlar'),
@@ -127,7 +138,7 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
 
 export async function tomonYoz<T = Record<string, unknown>>(amal: string, kompaniyaId: number, yuk: Record<string, unknown> = {}): Promise<TomonJavob<T>> {
   const d = await chaqir('/api/tomon', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, kompaniya_id: kompaniyaId, ...yuk }) } as RequestInit);
-  if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
+  if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code, ...(typeof d.band === 'number' ? { band: d.band } : {}) };
   return { ok: true, natija: d as unknown as T };
 }
 
@@ -235,13 +246,15 @@ export type BugunObyekt = {
   /** Qabul qilingan F2 − to'langan (QQS bilan); ruxsat yo'q yoki noma'lum bo'lsa null. Eski serverda: F3 − to'langan. */
   qarz: number | null;
   xabar_kutilmoqda: number; kutayotgan_taqdim: number; ochiq_murojaat: number;
+  muddat?: ObyektMuddat | null; foto?: ObyektFotoXulosa | null;
 };
 export type BugunKutayotgan = {
   taqdim: Record<string, number>; murojaat_menga_ochiq: number; murojaat_tekshiruv: number; murojaat_kechikkan: number; tolov_xabar_kutilmoqda: number;
 };
-export type Bugun = { obyektlar: BugunObyekt[]; kutayotgan: BugunKutayotgan; sana: string };
+/** pul_korinadi: false — a'zoning O'ZIDA pul ko'rish huquqi yo'q, hamma summa null (soni va sanalar qoladi). Kalit yo'q — eski server. */
+export type Bugun = { obyektlar: BugunObyekt[]; kutayotgan: BugunKutayotgan; sana: string; pul_korinadi?: boolean };
 export type TolovXabari = {
-  id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number; sana: string;
+  id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number | null; summa_yashirin?: boolean; sana: string;
   hujjat_raqam: string | null; izoh: string | null; holat: 'xabar' | 'tasdiqlangan' | 'rad' | 'bekor'; forma3_id: number | null; forma3_raqam: string | null;
   kelgan: boolean; qaror_izoh: string | null; qaror_vaqti: string | null; yaratildi: string;
 };
@@ -255,6 +268,8 @@ export type HajmJavob = { ruxsat: { smeta: boolean; f2: boolean; fakt: boolean }
   joriy_akt: { akt_id: number; raqam: string | null; oy: string | null } | null; akt_soni: number; qatorlar: HajmQator[]; offset: number; limit: number };
 export const hajmOl = (k: number, aloqaId: number, obyektId: number, offset = 0) => tomonOqi<HajmJavob>('hajm', k, { aloqa_id: aloqaId, obyekt_id: obyektId, offset });
 export type SverkaJavob = {
+  /** false — `Bugun.pul_korinadi` bilan bir xil. */
+  pul_korinadi?: boolean;
   aktlar: Array<{ akt_id: number; raqam: string | null; oy: string | null; obyekt_nom: string; qqs_bilan: number | null; taqdim_holat: string | null }> | null;
   tolovlar: Array<{ sana: string | null; summa: number | null; tur: string | null; raqam: string | null }> | null;
   forma3: Array<{ sana: string | null; summa: number | null }> | null;

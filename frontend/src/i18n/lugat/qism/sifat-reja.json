@@ -1,0 +1,466 @@
+{
+  "Qaysi ishlarga": {
+    "ru": "К каким работам",
+    "en": "Which works"
+  },
+  "Hamma razdellar": {
+    "ru": "Все разделы",
+    "en": "All sections"
+  },
+  "Topilganlarni olib tashlash ({n})": {
+    "ru": "Убрать найденные ({n})",
+    "en": "Clear the found ones ({n})"
+  },
+  "Topilganlarning hammasini tanlash ({n})": {
+    "ru": "Выбрать все найденные ({n})",
+    "en": "Select all found ({n})"
+  },
+  "Birinchi 100 tasi ko‘rsatildi — qidiruv bilan toraytiring.": {
+    "ru": "Показаны первые 100 — уточните поиском.",
+    "en": "First 100 shown — narrow with search."
+  },
+  "Hujjat nomini yozing.": {
+    "ru": "Введите название документа.",
+    "en": "Enter the document name."
+  },
+  "Yangi reviziya belgisini yozing.": {
+    "ru": "Введите обозначение новой ревизии.",
+    "en": "Enter the new revision mark."
+  },
+  "Yangi reviziya: {x}": {
+    "ru": "Новая ревизия: {x}",
+    "en": "New revision: {x}"
+  },
+  "Yangi PPR yoki texnologik karta": {
+    "ru": "Новый ППР или техкарта",
+    "en": "New method statement or process card"
+  },
+  "Reviziya": {
+    "ru": "Ревизия",
+    "en": "Revision"
+  },
+  "Hozirgi fayl": {
+    "ru": "Текущий файл",
+    "en": "Current file"
+  },
+  "Hujjat qoralama bo‘lib saqlanadi. Tasdiqni keyin alohida belgilaysiz.": {
+    "ru": "Документ сохранится как черновик. Утверждение отмечается отдельно.",
+    "en": "The document is saved as a draft. Approval is recorded separately."
+  },
+  "Kim tasdiqlaganini yozing.": {
+    "ru": "Укажите, кто утвердил.",
+    "en": "Enter who approved it."
+  },
+  "Tasdiqlangan sanani yozing.": {
+    "ru": "Укажите дату утверждения.",
+    "en": "Enter the approval date."
+  },
+  "Amal qilish sanasi tasdiqdan oldin bo‘lmaydi.": {
+    "ru": "Дата начала действия не может быть раньше утверждения.",
+    "en": "The effective date cannot precede approval."
+  },
+  "Tasdiqni belgilash": {
+    "ru": "Отметить утверждение",
+    "en": "Record approval"
+  },
+  "Tasdiqlangan deb belgilash": {
+    "ru": "Отметить как утверждённый",
+    "en": "Mark as approved"
+  },
+  "Kim tasdiqlagan (F.I.Sh., lavozim)": {
+    "ru": "Кто утвердил (Ф.И.О., должность)",
+    "en": "Approved by (name, position)"
+  },
+  "Tasdiqlangan sana": {
+    "ru": "Дата утверждения",
+    "en": "Approval date"
+  },
+  "Qachondan amal qiladi": {
+    "ru": "Действует с",
+    "en": "Effective from"
+  },
+  "Bo‘sh bo‘lsa — tasdiqlangan kundan": {
+    "ru": "Если пусто — со дня утверждения",
+    "en": "If empty — from the approval date"
+  },
+  "Oldingi reviziya ({x}) shu kundan almashtirilgan bo‘ladi.": {
+    "ru": "Предыдущая ревизия ({x}) с этого дня считается заменённой.",
+    "en": "The previous revision ({x}) is superseded from that day."
+  },
+  "Ishlarga bog‘lash": {
+    "ru": "Привязать к работам",
+    "en": "Link to works"
+  },
+  "rev. {x}": {
+    "ru": "рев. {x}",
+    "en": "rev. {x}"
+  },
+  "{d} dan amal qiladi": {
+    "ru": "Действует с {d}",
+    "en": "Effective from {d}"
+  },
+  "Amal qiladi": {
+    "ru": "Действует",
+    "en": "Effective"
+  },
+  "eski smetada qolgan: {n}": {
+    "ru": "осталось в старой смете: {n}",
+    "en": "left in the old estimate: {n}"
+  },
+  "Nazorat turi": {
+    "ru": "Вид контроля",
+    "en": "Control type"
+  },
+  "Kutilayotgan dalil": {
+    "ru": "Ожидаемое подтверждение",
+    "en": "Expected evidence"
+  },
+  "Tizimda hujjati yo‘q — qo‘lda belgilanadi": {
+    "ru": "Документа в системе нет — отмечается вручную",
+    "en": "No document in the system — marked by hand"
+  },
+  "Nima tekshiriladi": {
+    "ru": "Что проверяется",
+    "en": "What is checked"
+  },
+  "Mas‘ul (F.I.Sh. yoki lavozim)": {
+    "ru": "Ответственный (Ф.И.О. или должность)",
+    "en": "Responsible (name or position)"
+  },
+  "Talab (norma, dopusk — o‘zingiz yozasiz)": {
+    "ru": "Требование (норма, допуск — вводите сами)",
+    "en": "Requirement (norm, tolerance — entered by you)"
+  },
+  "Qachon / necha marta": {
+    "ru": "Когда / как часто",
+    "en": "When / how often"
+  },
+  "{n} ta nuqta qo‘shildi": {
+    "ru": "Добавлено точек: {n}",
+    "en": "Points added: {n}"
+  },
+  "{n} tasi oldindan bor edi": {
+    "ru": "уже было: {n}",
+    "en": "already present: {n}"
+  },
+  "Nima tekshirilishini yozing.": {
+    "ru": "Укажите, что проверяется.",
+    "en": "Enter what is checked."
+  },
+  "Kamida bitta ish tanlang": {
+    "ru": "Выберите хотя бы одну работу",
+    "en": "Select at least one work"
+  },
+  "Bir yo‘la {n} tadan ko‘p nuqta qo‘shilmaydi": {
+    "ru": "За один раз добавляется не более {n} точек",
+    "en": "No more than {n} points can be added at once"
+  },
+  "Nuqtani tahrirlash": {
+    "ru": "Изменить точку контроля",
+    "en": "Edit the control point"
+  },
+  "Nazorat nuqtasi qo‘shish": {
+    "ru": "Добавить точку контроля",
+    "en": "Add a control point"
+  },
+  "Bu ishlar uchun yangi taklif yo‘q": {
+    "ru": "Для этих работ новых предложений нет",
+    "en": "No new suggestions for these works"
+  },
+  "Andozadan taklif": {
+    "ru": "Предложить по шаблону",
+    "en": "Suggest from template"
+  },
+  "{n} ta nuqtani qo‘shish": {
+    "ru": "Добавить точки: {n}",
+    "en": "Add points: {n}"
+  },
+  "Andoza faqat hujjat turlarini taklif qiladi: yashirin ishga АОСР va ijro sxemasi, materialga sifat hujjati, beton, zichlash va payvandga protokol. Norma, dopusk va davriylikni o‘zingiz yozasiz.": {
+    "ru": "Шаблон предлагает только виды документов: для скрытых работ — АОСР и исполнительную схему, для материалов — документ о качестве, для бетона, уплотнения и сварки — протокол. Нормы, допуски и периодичность вводите сами.",
+    "en": "The template only suggests document kinds: a hidden works act and as-built scheme for hidden works, a quality document for materials, a test report for concrete, compaction and welding. Norms, tolerances and frequency are entered by you."
+  },
+  "Taklif qilinadi": {
+    "ru": "Предлагается",
+    "en": "Suggested"
+  },
+  "Bajarildi deb belgilash": {
+    "ru": "Отметить выполненным",
+    "en": "Mark as done"
+  },
+  "Kim tekshirganini yozing.": {
+    "ru": "Укажите, кто проверил.",
+    "en": "Enter who checked it."
+  },
+  "Sanani yozing": {
+    "ru": "Укажите дату",
+    "en": "Enter the date"
+  },
+  "Nuqtani rejadan olib tashlash": {
+    "ru": "Убрать точку из плана",
+    "en": "Remove the point from the plan"
+  },
+  "Belgini yechish": {
+    "ru": "Снять отметку",
+    "en": "Remove the mark"
+  },
+  "{n} ta yozuv o‘qilmadi (shakli noto‘g‘ri)": {
+    "ru": "Не прочитано записей: {n} (неверный формат)",
+    "en": "Records not read: {n} (wrong format)"
+  },
+  "Bu obyektning joriy smetasida ish topilmadi — avval smeta yuklang.": {
+    "ru": "В текущей смете объекта нет работ — сначала загрузите смету.",
+    "en": "No works in the site's current estimate — upload the estimate first."
+  },
+  "PPR va texnologik kartalar": {
+    "ru": "ППР и технологические карты",
+    "en": "Method statements and process cards"
+  },
+  "{n} ta ishdan {m} tasi tasdiqlangan PPR yoki texnologik karta bilan": {
+    "ru": "Работ с утверждённым ППР или техкартой: {m} из {n}",
+    "en": "Works with an approved method statement or process card: {m} of {n}"
+  },
+  "Tasdiqlangan hujjati yo‘q ishlar": {
+    "ru": "Работы без утверждённого документа",
+    "en": "Works without an approved document"
+  },
+  "Birinchi {n} tasi ko‘rsatildi": {
+    "ru": "Показаны первые {n}",
+    "en": "First {n} shown"
+  },
+  "Bu faqat ko‘rsatma: fakt kiritish to‘xtatilmaydi.": {
+    "ru": "Это только подсказка: ввод факта не блокируется.",
+    "en": "This is only a hint: entering actuals is not blocked."
+  },
+  "Nazorat nuqtalari": {
+    "ru": "Точки контроля",
+    "en": "Control points"
+  },
+  "Reja hali tuzilmagan. Andozadan boshlash yoki nuqtani qo‘lda qo‘shish mumkin.": {
+    "ru": "План ещё не составлен. Можно начать с шаблона или добавить точку вручную.",
+    "en": "No plan yet. Start from the template or add a point by hand."
+  },
+  "Dalili ko‘rsatilgan nuqta АОСР, protokol, sxema, sifat hujjati va fotolardan o‘zi yopiladi.": {
+    "ru": "Точка с указанным подтверждением закрывается сама по АОСР, протоколу, схеме, документу о качестве и фото.",
+    "en": "A point with evidence closes itself from acts, test reports, schemes, quality documents and photos."
+  },
+  "{n} ta nuqta eski smeta versiyasidagi ishda qolgan — joriy ishga qayta qo‘shing.": {
+    "ru": "Точек, оставшихся на работах старой версии сметы: {n} — добавьте их к текущим работам.",
+    "en": "Points left on works of the old estimate version: {n} — add them to the current works."
+  },
+  "Hamma nuqta bajarilgan": {
+    "ru": "Все точки выполнены",
+    "en": "All points are done"
+  },
+  "Bunday nuqta yo‘q": {
+    "ru": "Таких точек нет",
+    "en": "No such points"
+  },
+  "eski smeta versiyasi": {
+    "ru": "старая версия сметы",
+    "en": "old estimate version"
+  },
+  "Yangi reviziya": {
+    "ru": "Новая ревизия",
+    "en": "New revision"
+  },
+  "Hujjat qo‘shish": {
+    "ru": "Добавить документ",
+    "en": "Add document"
+  },
+  "Nuqta qo‘shish": {
+    "ru": "Добавить точку",
+    "en": "Add point"
+  },
+  "Tasdiqlangan PPR yoki texnologik kartasi yo‘q": {
+    "ru": "Нет утверждённого ППР или техкарты",
+    "en": "No approved method statement or process card"
+  },
+  "Sifat rejasi": {
+    "ru": "План контроля качества",
+    "en": "Quality plan"
+  },
+  "PPR holati o‘qilmadi — noma’lum.": {
+    "ru": "Состояние ППР не прочитано — неизвестно.",
+    "en": "Method statement status not read — unknown."
+  },
+  "Ariza: {d}": {
+    "ru": "Заявление: {d}",
+    "en": "Application: {d}"
+  },
+  "Ariza topshirilgan sana": {
+    "ru": "Дата подачи заявления",
+    "en": "Application date"
+  },
+  "Reestrda yozuvi yo‘q": {
+    "ru": "Нет записи в реестре",
+    "en": "No record in the register"
+  },
+  "Operatsion nazorat": {
+    "ru": "Операционный контроль",
+    "en": "In-process control"
+  },
+  "Qabul nazorati": {
+    "ru": "Приёмочный контроль",
+    "en": "Acceptance control"
+  },
+  "Geodezik nazorat": {
+    "ru": "Геодезический контроль",
+    "en": "Survey control"
+  },
+  "Yashirin ish akti (АОСР)": {
+    "ru": "Акт скрытых работ (АОСР)",
+    "en": "Hidden works act"
+  },
+  "Geodezik akt": {
+    "ru": "Геодезический акт",
+    "en": "Survey act"
+  },
+  "Material sifat hujjati": {
+    "ru": "Документ о качестве материала",
+    "en": "Material quality document"
+  },
+  "Imzo yoki natija kutilmoqda": {
+    "ru": "Ожидается подпись или результат",
+    "en": "Awaiting signature or result"
+  },
+  "Ishlarni bajarish loyihasi (PPR)": {
+    "ru": "Проект производства работ (ППР)",
+    "en": "Method statement"
+  },
+  "Texnologik karta": {
+    "ru": "Технологическая карта",
+    "en": "Process card"
+  },
+  "PPR / texkarta tasdiqlangan": {
+    "ru": "ППР / техкарта утверждены",
+    "en": "Method statement / process card approved"
+  },
+  "PPR / texkarta hali kuchga kirmagan": {
+    "ru": "ППР / техкарта ещё не вступили в силу",
+    "en": "Method statement / process card not yet effective"
+  },
+  "PPR / texkarta tasdiqlanmagan": {
+    "ru": "ППР / техкарта не утверждены",
+    "en": "Method statement / process card not approved"
+  },
+  "PPR / texkarta yo‘q": {
+    "ru": "Нет ППР / техкарты",
+    "en": "No method statement / process card"
+  },
+  "Sifat rejasi va PPR reestri bu bazada hali yoqilmagan (server yangilanishi kutilmoqda).": {
+    "ru": "План контроля качества и реестр ППР в этой базе ещё не включены (ожидается обновление сервера).",
+    "en": "The quality plan and method statement register are not enabled in this database yet (server update pending)."
+  },
+  "Sifat rejasi javobi kutilgan shaklda emas": {
+    "ru": "Ответ плана качества в неожиданном формате",
+    "en": "Unexpected quality plan response format"
+  },
+  "Yozuv boshqa joyda o‘zgargan. Ro‘yxat yangilandi — qayta urinib ko‘ring.": {
+    "ru": "Запись изменена в другом месте. Список обновлён — попробуйте ещё раз.",
+    "en": "The record was changed elsewhere. The list is refreshed — try again."
+  },
+  "Hujjatning hozirgi holatida bu amal mumkin emas.": {
+    "ru": "В текущем состоянии документа это действие невозможно.",
+    "en": "This action is not possible in the document's current state."
+  },
+  "Bu hujjatning tasdiqlanmagan yangi reviziyasi bor — avval uni yakunlang.": {
+    "ru": "У документа уже есть неутверждённая новая ревизия — сначала завершите её.",
+    "en": "The document already has an unapproved new revision — finish it first."
+  },
+  "Bu ishda shunday nuqta allaqachon bor.": {
+    "ru": "У этой работы такая точка уже есть.",
+    "en": "This work already has such a point."
+  },
+  "Bu nuqta tizimdagi hujjat bilan yopiladi — qo‘lda belgilanmaydi.": {
+    "ru": "Эта точка закрывается документом в системе — вручную не отмечается.",
+    "en": "This point is closed by a document in the system — it cannot be marked by hand."
+  },
+  "Nuqta qabul qilingan. Avval belgini sabab bilan yeching.": {
+    "ru": "Точка принята. Сначала снимите отметку с указанием причины.",
+    "en": "The point is accepted. First remove the mark with a reason."
+  },
+  "So‘rov takrorlandi, lekin ma’lumot boshqacha. Sahifani yangilang.": {
+    "ru": "Запрос повторён с другими данными. Обновите страницу.",
+    "en": "The request was repeated with different data. Refresh the page."
+  },
+  "Tanlangan ish joriy smetada yo‘q. Ro‘yxatni yangilang.": {
+    "ru": "Выбранной работы нет в текущей смете. Обновите список.",
+    "en": "The selected work is not in the current estimate. Refresh the list."
+  },
+  "Shu raqam va reviziyali hujjat bu obyektda allaqachon bor.": {
+    "ru": "Документ с таким номером и ревизией на объекте уже есть.",
+    "en": "A document with this number and revision already exists on the site."
+  },
+  "Sana noto‘g‘ri: kelajakda bo‘lmasin, amal qilish sanasi tasdiqdan oldin bo‘lmasin.": {
+    "ru": "Неверная дата: не в будущем, начало действия не раньше утверждения.",
+    "en": "Wrong date: not in the future, and the effective date not before approval."
+  },
+  "Yozuv topilmadi — ro‘yxatni yangilang.": {
+    "ru": "Запись не найдена — обновите список.",
+    "en": "Record not found — refresh the list."
+  },
+  "Foydalanishga topshirish hujjati": {
+    "ru": "Документ о вводе в эксплуатацию",
+    "en": "Commissioning document"
+  },
+  "Yer uchastkasi ajratish qarori": {
+    "ru": "Решение о выделении земельного участка",
+    "en": "Land allocation decision"
+  },
+  "Shaharsozlik hujjati (GPZU)": {
+    "ru": "Градостроительный план (ГПЗУ)",
+    "en": "Urban planning document"
+  },
+  "Buzish (demontaj) ruxsatnomasi": {
+    "ru": "Разрешение на снос",
+    "en": "Demolition permit"
+  },
+  "Daraxt kesish / ko‘chirish ruxsati": {
+    "ru": "Разрешение на вырубку / пересадку деревьев",
+    "en": "Tree removal permit"
+  },
+  "Yo‘l qazish / yopish ruxsati": {
+    "ru": "Ордер на земляные работы / перекрытие дороги",
+    "en": "Excavation / road closure permit"
+  },
+  "Ekologiya xulosasi": {
+    "ru": "Экологическое заключение",
+    "en": "Environmental conclusion"
+  },
+  "Yong‘in xavfsizligi xulosasi": {
+    "ru": "Заключение пожарной безопасности",
+    "en": "Fire safety conclusion"
+  },
+  "Sanitariya-epidemiologiya xulosasi": {
+    "ru": "Санитарно-эпидемиологическое заключение",
+    "en": "Sanitary-epidemiological conclusion"
+  },
+  "Hujjat tayyorlanmoqda": {
+    "ru": "Документ готовится",
+    "en": "Being prepared"
+  },
+  "Ariza sanasi berilgan sanadan keyin bo‘lmasin": {
+    "ru": "Дата заявления не позже даты выдачи",
+    "en": "The application date must not be after the issue date"
+  },
+  "raqam yozilmagan": {
+    "ru": "не указан номер",
+    "en": "number not entered"
+  },
+  "berilgan sana yozilmagan": {
+    "ru": "не указана дата выдачи",
+    "en": "issue date not entered"
+  },
+  "hujjat tayyorlanmoqda": {
+    "ru": "документ готовится",
+    "en": "being prepared"
+  },
+  "yangi reviziya bilan almashtirilgan": {
+    "ru": "заменён новой ревизией",
+    "en": "superseded by a new revision"
+  },
+  "Sifat rejasi va PPR (texnologik karta)": {
+    "ru": "План качества и ППР (техкарта)",
+    "en": "Quality plan and method statements"
+  }
+}

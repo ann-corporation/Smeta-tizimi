@@ -12,8 +12,18 @@ describe('pul qayerda qotgan (docs/PUL_VA_ZARAR.md misoli)', () => {
     expect(n.buyurtmachida).toBe(340); expect(n.ozimizda).toBe(225);
     expect(n.joylar.map((j) => j.summa)).toEqual([120, 120, 100, 225, null]);
     expect(n.joylar[4].qqsBilan).toBe(33.6);
-    expect(tekis(n.bosh)).toBe('Buyurtmachidan hali olinmagan pul: 340 so‘m.');
+    expect(tekis(n.bosh)).toBe('Buyurtmachidan hali olinmagan pul: 340 so‘m (QQS siz).');
     expect(tekis(n.ikkinchi)).toContain('Subpudratda aktsiz avans: 34 so‘m (QQS bilan).');
+  });
+  it('F-3 siz F-2 ga kelgan to‘lov olinmagan puldan ayiriladi: 120 dan 44,8 QQS bilan = 40, qoldi 80', () => {
+    const x = qotganNamuna(); x.f3siz.oldindan = { ustamali: 40, qqs_bilan: 44.8, soni: 1, nomalum_soni: 0 };
+    const eski = qotganHisobla(qotganNamuna(), BUGUN), n = qotganHisobla(x, BUGUN);
+    expect(n.joylar[1].summa).toBe(80); expect(n.joylar[1].yalpi).toBe(120); expect(n.buyurtmachida).toBe(300);
+    expect(tekis(n.joylar[1].malumot ?? '')).toContain('shundan 40 so‘m buyurtmachidan kelgan (QQS bilan 45 so‘m)');
+    expect(n.joylar[1].toliqEmas).toBe(eski.joylar[1].toliqEmas); expect(n.joylar[1].izohlar).toEqual(eski.joylar[1].izohlar); // tushuntirish ogohlantirish emas
+    x.f3siz.oldindan = { ustamali: 120, qqs_bilan: 134.4, soni: 1, nomalum_soni: 0 }; expect(qotganHisobla(x, BUGUN).joylar[1].summa).toBe(0);
+    x.f3siz.oldindan = { ustamali: 0, qqs_bilan: 0, soni: 0, nomalum_soni: 1 };
+    const k = qotganHisobla(x, BUGUN); expect(k.joylar[1].summa).toBe(120); expect(k.joylar[1].toliqEmas).toBe(true); expect(k.joylar[1].izohlar.join()).toContain('ayirilmadi');
   });
   it('har joyda yosh, bitta ish va obyektga olib boradigan havola', () => {
     const n = qotganHisobla(qotganNamuna(), BUGUN);
