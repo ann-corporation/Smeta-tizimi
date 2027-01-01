@@ -47,3 +47,12 @@ export function loyihaChizigi(svodlar: readonly Pick<ShartnomaSvodi, 'joriy' | '
   const c = hisobChizigi({ joriy: { summa: bor ? shartnoma : null, manba: bor ? 'shartnoma' : 'nomalum', ds: null, asl: null }, f3, tolov });
   return { ...c, soni: svodlar.length, nomalum: svodlar.length - bor, f2: somga(f2) };
 }
+
+/**
+ * Loyiha chizig'iga kiradigan shartnomalar: buyurtmachi bilan (debitor). Biz TO'LAYDIGAN subpudrat shartnomasi (asosiy = false)
+ * qo'shilmaydi: puli teskari yo'nalishda. Loyihada faqat subpudrat shartnomasi bo'lsa - o'shaning o'zi (aralashadigan narsa yo'q).
+ */
+export function debitorSvodlar<T extends { shartnoma: Pick<ShartnomaSvodi['shartnoma'], 'asosiy'> }>(svodlar: readonly T[]): readonly T[] {
+  const debitor = svodlar.filter((s) => s.shartnoma.asosiy !== false);
+  return debitor.length ? debitor : svodlar;
+}
