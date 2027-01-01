@@ -10,7 +10,7 @@ const manba = (f) => readFileSync(new URL(`../../../frontend/functions/api/${f}.
 const royxat = (matn, nom) => [...matn.slice(matn.indexOf(`const ${nom}: Record<string, string> = {`)).split('\n};')[0].matchAll(/^\s+(\w+): '(t2_\w+)'/gm)].map((m) => [m[1], m[2]]);
 
 /** Egalik yoki aloqa radi: AYNAN shu kodlar (aloqa, qator, hujjat yoki obyekt chaqiruvchiniki emas). Holat, shakl va «hali yo'q» kodlari (TUZATISH_YOQ, SOAT_YOQ, HOLAT) — rad isboti EMAS. */
-const EGALIK = new Set(['TOPILMADI', 'RUXSAT_YOQ', 'ALOQA_YOQ', 'HUJJAT_YOQ', 'DOIRA_BEGONA', 'OBYEKT_YOPIQ', 'OBYEKT_BEGONA', 'OBYEKT_TOPILMADI', 'OBYEKT_OCHILMAGAN', 'OBYEKT_TAKLIF_YOQ', 'LAB_EMAS', 'NOT_YOUR_SIDE', 'TEKSHIRUV_ROL', 'AZO_EMAS']);
+const EGALIK = new Set(['TOPILMADI', 'SHARTNOMA_NOT_FOUND', 'RUXSAT_YOQ', 'ALOQA_YOQ', 'HUJJAT_YOQ', 'DOIRA_BEGONA', 'OBYEKT_YOPIQ', 'OBYEKT_BEGONA', 'OBYEKT_TOPILMADI', 'OBYEKT_OCHILMAGAN', 'OBYEKT_TAKLIF_YOQ', 'LAB_EMAS', 'NOT_YOUR_SIDE', 'TEKSHIRUV_ROL', 'AZO_EMAS']);
 
 await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one, sql, rpc, uuid }) => {
   const K = S.K.id, al = S.aloqa; const boss = kim('K', 'boss'), T = '/api/tomon', L = '/api/laboratoriya';
@@ -56,7 +56,7 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   const FARQ = { holat: { harakat: 'yopish' }, grant_saqla: { grantlar: [{ resurs: 'f2', amallar: ['korish'], obyekt_id: S.o }] }, murojaat_yarat: { turi: 'remark' }, murojaat_qaror: { qaror: 'yopish' }, tolov_qaror: { qaror: 'tasdiq' },
     qator_izoh: { manba_jadval: 't2_akt_qator', manba_id: aq }, qator_izoh_hal: { hal: true }, sub_kun_hisobot: { hajm: 1 }, sub_kun_qaror: { qator_id: kq }, texnika_ijara_yarat: { tarif_birlik: 'soat', boshlanish: '2026-12-01', mashina_nom: 'Kran' }, texnika_kun_yoz: { soat: 8 }, texnika_kun_imzo: { sanalar: ['2026-12-10'] },
     texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: [{ harakat: 'yubor', akt_id: ta }, { harakat: 'qabul', akt_id: ta }], sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: ty }, vakolat_bekor: { id: vk }, protokol_qayta_yubor: { murojaat_id: lp.id },
-    shartnoma_muddat_yoz: { eski: null, yangi: '2027-06-01', asos: 'begona asos', operation_id: uuid() }, korik_chaqir: { aloqa_idlar: [al.T], sana: '2027-01-10', operation_id: uuid() } };
+    shartnoma_muddat_yoz: { eski: null, yangi: '2027-06-01', asos: 'begona asos', operation_id: uuid() }, korik_chaqir: { aloqa_idlar: [al.T], sana: '2027-01-10', operation_id: uuid() }, sub_qamrov_foiz: { param: { avans_zachet_foiz: 30 }, operation_id: uuid() } };
   rost('sahna: har amalning haqiqiy qatori bor', [m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp.id, lp.taqdim_id].every((v) => Number(v) > 0), { m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp });
   const NISHONSIZ = { obyekt_id: undefined, qator_id: undefined, akt_id: undefined, loyiha_id: undefined };
   // O'z ma'lumotiga yozadigan yoki ommaviy katalogdan o'qiydigan amallar: begona yozuvga tegmaydi, muvaffaqiyati xato emas.
