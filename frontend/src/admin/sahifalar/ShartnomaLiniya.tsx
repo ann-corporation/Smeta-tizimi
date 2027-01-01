@@ -24,6 +24,7 @@ import { IkkiTomon, SmetaOshdi } from '../../components/shartnoma-liniya/IkkiTom
 import { ShartnomaHujjatlar } from '../../components/shartnoma-liniya/ShartnomaHujjatlar';
 import { ShartnomaKarta, type KartaMaydonKod } from '../../components/shartnoma-liniya/ShartnomaKarta';
 import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
+import { ShartnomaKafolat } from '../../components/shartnoma-liniya/ShartnomaKafolat';
 import { ShartnomaTolovShart } from '../../components/shartnoma-liniya/ShartnomaTolovShart';
 import { ShartnomaTuzish } from '../../components/shartnoma-liniya/ShartnomaTuzish';
 import { ShartnomaPretenziya } from '../../components/pretenziya/ShartnomaPretenziya';
@@ -70,6 +71,9 @@ export function ShartnomaLiniya() {
   const [xat, setXat] = useState<{ shartnomaId: number; x: PretenziyaXat; n: number } | null>(null);
   const [pretenziyaYangila, setPretenziyaYangila] = useState(0);
   const pretenziyaHavola = useRef(false);
+  /** Nuqson xabari va yagona kamchilik ro'yxati havolasi (?shartnoma=ID&kafolat=1): kafolat bo'limi ochiq turadi. */
+  const [ochiqKafolat, setOchiqKafolat] = useState<{ id: number; n: number } | null>(null);
+  const kafolatOch = (id: number) => setOchiqKafolat((e) => ({ id, n: (e?.n ?? 0) + 1 }));
   const pretenziyaOch = (p: { shartnomaId: number; id: number }) => {
     const s = liniya?.shartnomalar.find((q) => q.id === p.shartnomaId);
     if (!s) { toast(tr('Shartnoma topilmadi yoki bekor qilingan.'), 'danger'); return; }
@@ -80,7 +84,13 @@ export function ShartnomaLiniya() {
     pretenziyaHavola.current = true;
     const q = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
     const shartnomaId = Number(q.get('shartnoma')); const id = Number(q.get('pretenziya'));
-    if (Number.isSafeInteger(shartnomaId) && shartnomaId > 0 && Number.isSafeInteger(id) && id > 0) pretenziyaOch({ shartnomaId, id });
+    if (!Number.isSafeInteger(shartnomaId) || shartnomaId <= 0) return;
+    if (Number.isSafeInteger(id) && id > 0) pretenziyaOch({ shartnomaId, id });
+    else if (q.get('kafolat') === '1') {
+      const s = liniya.shartnomalar.find((x) => x.id === shartnomaId);
+      if (!s) { toast(tr('Shartnoma topilmadi yoki bekor qilingan.'), 'danger'); return; }
+      setShakl(shaklQur(s, null)); kafolatOch(shartnomaId);
+    }
   // faqat birinchi yuklanishda: havola bir marta qo'llanadi
   }, [liniya]);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
@@ -221,8 +231,9 @@ export function ShartnomaLiniya() {
           {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}-${xat?.shartnomaId === s.id ? xat.n : 0}`} pretenziya={xat?.shartnomaId === s.id ? xat.x : null} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
           {s.id != null && <ShartnomaHujjatlar key={`huj-${s.id}-${hujjatKalit}`} kompaniyaId={kid} shartnomaId={s.id} />}
           {s.id != null && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
-          {s.id != null && moliyaOqish && <ShartnomaTolovShart key={`tsh-${s.id}`} kompaniyaId={kid} shartnomaId={s.id}
+          {s.id != null && moliyaOqish && <ShartnomaTolovShart key={`tsh-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onKafolat={() => kafolatOch(s.id!)}
             onVersiya={(eski, yangi) => setShakl((x) => (x && x.id === s.id && x.versiya === eski ? { ...x, versiya: yangi } : x))} />}
+          {s.id != null && kid != null && <ShartnomaKafolat key={`kaf-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} ochiq={ochiqKafolat?.id === s.id ? ochiqKafolat.n : 0} />}
           {s.id != null && kid != null && <ShartnomaPretenziya key={`pre-${s.id}-${ochiqPretenziya?.shartnomaId === s.id ? ochiqPretenziya.n : 0}`} onOzgardi={() => setPretenziyaYangila((n) => n + 1)} kompaniyaId={kid} shartnomaId={s.id} bugun={bugunToshkent()} ochiqId={ochiqPretenziya?.shartnomaId === s.id ? ochiqPretenziya.id : null}
             onXat={(x) => { setXat((e) => ({ shartnomaId: s.id as number, x, n: (e?.n ?? 0) + 1 })); requestAnimationFrame(() => document.querySelector('[data-testid="shartnoma-tuzish"]')?.scrollIntoView?.({ block: 'start' })); }} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

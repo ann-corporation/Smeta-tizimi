@@ -1,5 +1,6 @@
 /**
  * uk-topshirish.ts — bank kafolati / sug'urta polisi, UK (boshqaruv kompaniyasi) ga topshirish va nuqson ro'yxati: SOF so'rov quruvchilari.
+ * Oddiy shartnoma bo'yicha kafolat davri nuqsoni ham shu yerda (20270305100000, o'sha t2_bitim_nuqson jadvali).
  * Migratsiya: 20270212004985_t2_bitim_kafolat_topshirish_v1. Ishlatadi: /api/bitim (hisobli, SCOPED), /api/bitim-eshik (taklif havolasi mehmoni).
  * Yangi API fayli YO'Q: mavjud bitim shlyuzlari qat'iy amal ro'yxati bilan kengaytirildi (ixtiyoriy RPC nomi qabul qilinmaydi).
  * Ruxsat shlyuzda emas — RPC birinchi qatorlarida (kafolat: financial.write; topshirish/nuqson: document.write; o'qish: company.read; tomonlik: bazada).
@@ -22,9 +23,11 @@ export const UK_RPC = {
   kafolatRoyxat: 't2_bitim_kafolat_royxat_v1', kafolatYoz: 't2_bitim_kafolat_yoz_v1',
   topshirishOl: 't2_bitim_topshirish_ol_v1', topshirishYarat: 't2_bitim_topshirish_yarat_v1', topshirishBand: 't2_bitim_topshirish_band_v1',
   topshirishOtish: 't2_bitim_topshirish_otish_v1', nuqsonYoz: 't2_bitim_nuqson_yoz_v1', nuqsonOtish: 't2_bitim_nuqson_otish_v1', nuqsonlar: 't2_bitim_nuqsonlar_v1',
+  shartnomaHolat: 't2_bitim_nuqson_shartnoma_holat_v1', shartnomaObyekt: 't2_bitim_nuqson_shartnoma_obyekt_v1',
+  shartnomaYoz: 't2_bitim_nuqson_shartnoma_yoz_v1', shartnomaOtish: 't2_bitim_nuqson_shartnoma_otish_v1',
 } as const;
 
-/** GET: kafolat=1 | topshirish=1&bitim_id | nuqsonlar=1. Mos kelmasa null (chaqiruvchi eski yo'lga o'tadi); yaroqsiz bo'lsa xato matni. */
+/** GET: kafolat=1 | topshirish=1&bitim_id | nuqsonlar=1 | kafolat_nuqson=1&(shartnoma_id | obyekt_id). Mos kelmasa null (chaqiruvchi eski yo'lga o'tadi); yaroqsiz bo'lsa xato matni. */
 export function ukOqishSorovi(q: URLSearchParams): { rpc: string; yuk: Yuk } | string | null {
   const k = musbat(q.get('kompaniya_id'));
   if (q.get('kafolat') === '1') {
@@ -45,6 +48,11 @@ export function ukOqishSorovi(q: URLSearchParams): { rpc: string; yuk: Yuk } | s
     const h = q.get('holat');
     if (h && !(NUQSON_HOLAT as readonly string[]).includes(h)) return 'holat notoʻgʻri';
     return { rpc: UK_RPC.nuqsonlar, yuk: { p_kompaniya_id: k, p_holat: h || null, p_limit: 100 } };
+  }
+  if (q.get('kafolat_nuqson') === '1') {
+    const sh = musbat(q.get('shartnoma_id')); const ob = musbat(q.get('obyekt_id'));
+    if (!k || (sh == null) === (ob == null)) return 'kompaniya_id va shartnoma_id yoki obyekt_id kerak';
+    return sh ? { rpc: UK_RPC.shartnomaHolat, yuk: { p_kompaniya_id: k, p_shartnoma_id: sh } } : { rpc: UK_RPC.shartnomaObyekt, yuk: { p_kompaniya_id: k, p_obyekt_id: ob, p_limit: 200 } };
   }
   return null;
 }
@@ -111,6 +119,22 @@ export function ukYozuvi(b: Yuk): { rpc: string; yuk: Yuk } | string | null {
       if (!bid || !musbat(b.nuqson_id) || !UUID.test(op)) return 'bitim_id, nuqson_id va operation_id kerak';
       if (!(NUQSON_HOLAT as readonly string[]).includes(String(b.holat))) return 'holat notoʻgʻri';
       return { rpc: UK_RPC.nuqsonOtish, yuk: { p_bitim_id: bid, p_nuqson_id: Number(b.nuqson_id), p_holat: String(b.holat), p_izoh: mtn(b.izoh, 1000), p_kutilgan_versiya: musbat(b.versiya), p_operation_id: op } };
+    }
+    case 'kafolat_nuqson_yoz': {
+      const sh = musbat(b.shartnoma_id);
+      if (!sh || !UUID.test(op)) return 'shartnoma_id va operation_id kerak';
+      if (!mtn(b.sarlavha, 200)) return 'sarlavha kerak';
+      if (!sana(b.muddat)) return 'muddat kerak';
+      if (b.aniqlangan_sana != null && b.aniqlangan_sana !== '' && !sana(b.aniqlangan_sana)) return 'aniqlangan_sana notoʻgʻri';
+      if (b.obyekt_id != null && b.obyekt_id !== '' && !musbat(b.obyekt_id)) return 'obyekt_id notoʻgʻri';
+      return { rpc: UK_RPC.shartnomaYoz, yuk: { p_shartnoma_id: sh, p_obyekt_id: musbat(b.obyekt_id), p_sarlavha: mtn(b.sarlavha, 200), p_tavsif: mtn(b.tavsif, 2000), p_joy: mtn(b.joy, 200),
+        p_muddat: sana(b.muddat), p_aniqlangan_sana: sana(b.aniqlangan_sana), p_asos_ref: mtn(b.asos_ref, 300), p_masul_nom: mtn(b.masul_nom, 120), p_operation_id: op } };
+    }
+    case 'kafolat_nuqson_otish': {
+      if (!musbat(b.nuqson_id) || !musbat(b.versiya) || !UUID.test(op)) return 'nuqson_id, versiya va operation_id kerak';
+      if (!(NUQSON_HOLAT as readonly string[]).includes(String(b.holat))) return 'holat notoʻgʻri';
+      return { rpc: UK_RPC.shartnomaOtish, yuk: { p_nuqson_id: Number(b.nuqson_id), p_holat: String(b.holat), p_izoh: mtn(b.izoh, 1000), p_hujjat_ref: mtn(b.hujjat_ref, 300),
+        p_kutilgan_versiya: Number(b.versiya), p_operation_id: op } };
     }
     default: return null;
   }

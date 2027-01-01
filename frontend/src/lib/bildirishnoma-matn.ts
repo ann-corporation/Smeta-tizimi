@@ -33,6 +33,7 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'nuqson.holat': 'Nuqson holati oʻzgardi',
   'nuqson.muddat_yaqin': 'Nuqsonni bartaraf etish muddati yaqin',
   'nuqson.muddat_otdi': 'Nuqsonni bartaraf etish muddati oʻtdi',
+  'nuqson.kafolat_tugaydi': 'Kafolat muddati tugayapti, yopilmagan nuqson bor',
   'topshirish.holat': 'UK ga topshirish holati oʻzgardi',
   'xavfsizlik.yangi_qurilma': 'Yangi qurilmadan kirildi',
   'hse.guvohnoma_yaqin': 'Guvohnoma yoki tibbiy ko‘rik muddati yaqinlashmoqda',
@@ -81,7 +82,8 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
   }
   if (b.mavzu.startsWith('narx.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/holat/${ob}` : null; }
   if (b.mavzu.startsWith('kafolat.') || b.mavzu.startsWith('nuqson.') || b.mavzu.startsWith('topshirish.')) {
-    const bitim = musbatId(p.bitim_id);
+    const bitim = musbatId(p.bitim_id); const shartnoma = musbatId(p.shartnoma_id);
+    if (!bitim && shartnoma && b.mavzu.startsWith('nuqson.')) return `/admin/shartnoma-liniya?shartnoma=${shartnoma}&kafolat=1`;
     return bitim ? `/admin/bitimlar?bitim=${bitim}` : '/admin/bitimlar';
   }
   if (b.mavzu.startsWith('darvoza.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/darvoza?obyekt=${ob}` : '/admin/darvoza'; }

@@ -4,13 +4,13 @@
  * BITTA muddat jadvalida. Yopish/javob asl modulda (havola). HSE muddati faqat korxona davri kiritilgan bo'lsa hisoblanadi (davr yo'q —
  * «muddat hisoblanmaydi», taxmin yo'q). Pul yo'q.
  */
-import { kechikkanmi, type Kamchilik } from '../nuqson/royxat';
+import { kechikkanmi, type Kamchilik, type KamchilikManba } from '../nuqson/royxat';
 import type { OdamHolati, Odam } from '../hse/hisob';
 import { kunFarqi } from './umumiy';
 
-export type KuzatuvManba = 'remark' | 'predpisaniya' | 'lab' | 'nuqson' | 'hse';
+export type KuzatuvManba = KamchilikManba;
 export const KUZATUV_MANBA_NOMI: Record<KuzatuvManba, string> = {
-  remark: 'Remark', predpisaniya: 'Predpisaniya', lab: 'Laboratoriya', nuqson: 'Nuqson (bitim)', hse: 'Mehnat muhofazasi',
+  remark: 'Remark', predpisaniya: 'Predpisaniya', lab: 'Laboratoriya', nuqson: 'Nuqson (bitim)', kafolat: 'Kafolat nuqsoni', hse: 'Mehnat muhofazasi',
 };
 export type KuzatuvQator = {
   kalit: string; manba: KuzatuvManba; sarlavha: string; joy: string | null; muddat: string | null;
