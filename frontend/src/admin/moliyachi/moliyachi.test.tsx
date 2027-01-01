@@ -56,6 +56,14 @@ describe('ochilgan obyekt', () => {
   });
 });
 
+describe('bosh ekranda bitta obyekt', () => {
+  it('faqat bosilgan obyekt kartasi: boshqasi ham, kompaniyalar ro‘yxati ham chiqmaydi', async () => {
+    javob = () => korinish([obyekt(), obyekt({ obyekt_id: 102, obyekt_nom: 'Bog‘cha' })]); render(<MemoryRouter><MoliyachiKorinish faqat={{ aloqaId: 5, obyektId: 102 }} /></MemoryRouter>);
+    expect((await screen.findByTestId('moliyachi-obyekt-102')).textContent).toContain('Bog‘cha');
+    expect([screen.queryByTestId('moliyachi-obyekt-101'), screen.queryByTestId('moliyachi-aloqa-5')]).toEqual([null, null]);
+  });
+});
+
 describe('ochilmagan, noma’lum, yo‘q — uchalasi boshqa-boshqa', () => {
   it('ochilmagan ko‘rsatkichlar ochiq aytiladi; 0 ham, «—» ham emas', async () => {
     och(korinish([obyekt(yopiq)]));
