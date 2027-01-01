@@ -24,7 +24,8 @@ const OP = '22222222-2222-4222-8222-222222222222';
 const IZIN: Record<string, string[]> = {
   omborchi: ['company.read', 'object.read', 'document.read', 'warehouse.read', 'warehouse.receive'],
   bugalter: ['company.read', 'object.read', 'document.read', 'accounting.read', 'accounting.write'],
-  rahbar: ['company.read', 'object.read', 'document.read', 'document.write'],
+  /* ombor yozuviga document.write yetmaydi, fakt.write ham kerak (20270303210800) */
+  pto: ['company.read', 'object.read', 'document.read', 'document.write', 'fakt.write'],
   taminotchi: ['company.read', 'object.read', 'document.read', 'procurement.read', 'procurement.write'],
   kuzatuvchi: ['company.read', 'object.read', 'document.read'],
 };
@@ -82,7 +83,7 @@ describe('yozish shlyuzi', () => {
     expect((await chaqir('yoz', TOLOV, { rol: 'bugalter', ...PGRST202 })).json).toMatchObject({ ok: false, code: 'FUNKSIYA_YOQ' });
   });
   it.each([['korzinkadan_tiklash', 'KIRIM_QAYTARILGAN'], ['butunlay_ochirish', 'KIRIM_QAYTARILGAN'], ['korzinkaga_tashlash', 'KIRIM_XARIDDAN']])('korzinka %s: qaytarilgan yoki xaridga bog‘langan kirim — 409 %s va yo‘l-yo‘riq', async (amal, code) => {
-    const { res, json } = await chaqir('yoz', { amal, jadval: 't2_sklad_harakat', id: 55 }, { rol: 'rahbar', rpcStatus: 400, rpcJavob: { code: 'P0001', message: code } });
+    const { res, json } = await chaqir('yoz', { amal, jadval: 't2_sklad_harakat', id: 55 }, { rol: 'pto', rpcStatus: 400, rpcJavob: { code: 'P0001', message: code } });
     expect(res.status).toBe(409); expect(json).toMatchObject({ ok: false, code }); expect(String(json.error)).toContain('Xarid');
   });
   it('rad kodi va raqamlari ekranga to‘liq yetadi', async () => {

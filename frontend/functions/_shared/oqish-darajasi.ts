@@ -85,6 +85,9 @@ export const HUJJAT_OQISHI: Readonly<Record<string, HujjatOqishi>> = {
   shartnoma_hujjat_royxat_v1: { yashiradi: 'baza' }, shartnoma_oylik_paket_tekshir_v1: { pulsiz: 'oy yopilganmi belgisi' }, fayl_explorer_v1: { pulsiz: 'fayl nomlari' },
   hr_hse_royxat_v1: { pulsiz: 'ism, lavozim, instruktaj' }, hse_kengaytma_v1: { pulsiz: 'xavfsizlik yozuvlari; jabrlanuvchi ma’lumotini baza o‘zi yashiradi (_t2_hse_shaxsiy_v1)' },
   hse_xabarlar_v1: { pulsiz: 'xavf xabarlari; kim berganini baza faqat muhandis va rahbarga beradi' },
+  /* Xarid stornosi va yetkazuvchiga qaytarish (20270303131000, 132000): huquqni bazaning o'zi so'raydi; zanjir narxni ham o'zi yopadi. */
+  zayavka_zanjir_v1: { rpc: 'procurement.read' }, zayavka_kirimlar_v1: { rpc: 'warehouse.receive' }, zayavka_tolangan_v1: { rpc: 'accounting.write' },
+  yetkazuvchi_qaytarish_royxat_v1: { pulsiz: 'qaytarish dalolatnomasi: nom, miqdor, sabab, narxsiz' },
   yb_ol_v1: { rpc: 'procurement.read' }, ish_kartasi_ol_v1: { rpc: 'smeta.read' }, naryad_ol_v1: { rpc: 'self.work.write' },
   token_holat_v1: { pulsiz: 'dastur balansi (tannarx tizim-maxfiy.ts da tozalanadi)' }, token_kvitansiya_royxat_v1: { pulsiz: 'dastur xizmati kvitansiyasi' }, token_referal_holat_v1: { pulsiz: 'o‘z taklif kodi' },
   faollik_holat_v1: { pulsiz: 'birinchi qadamlar' }, obuna_holat_v1: { pulsiz: 'dastur obunasi' }, obuna_rejalar_v1: { pulsiz: 'dastur tariflari' }, obuna_yuk_hisob_v1: { rpc: '_t2_obuna_boshqaruvchi_v1' },
