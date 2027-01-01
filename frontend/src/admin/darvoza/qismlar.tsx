@@ -11,7 +11,7 @@ import type { Foto } from './useDarvoza';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 export const Katta = ({ className = '', asosiy, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { asosiy?: boolean }) =>
-  <button type="button" {...p} className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3 text-[16px] font-semibold active:scale-[0.99] disabled:opacity-50 ${asosiy ? 'border-transparent bg-accent text-[var(--on-accent)]' : 'border-border bg-surface text-text'} ${className}`} />;
+  <button type="button" data-asosiy={asosiy || undefined} {...p} className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3 text-[16px] font-semibold active:scale-[0.99] disabled:opacity-50 ${asosiy ? 'border-transparent bg-accent text-[var(--on-accent)]' : 'border-border bg-surface text-text'} ${className}`} />;
 
 export const Blok = ({ nom, children, yon }: { nom: string; children: ReactNode; yon?: ReactNode }) => (
   <section aria-label={nom} className="flex flex-col gap-2">

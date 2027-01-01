@@ -1,6 +1,8 @@
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Check, MessageCircleQuestion, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { sorovHavolasi } from '../../lib/bozor/havola';
 import { t, raqamFormatla } from '../../i18n/til';
 import { useChegara } from '../../components/ombor/OmborOgohlar';
 import { narxSakrashi } from '../../lib/ombor-prixod/tekshiruv';
@@ -324,6 +326,7 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
+      {!ochiq && <Link className="dz-havola" to={sorovHavolasi({ nom: z.nomi, birlik: z.birligi ?? '', hajm: z.qolgan, zayavka_id: z.id, obyekt_id: z.obyekt_id })}><MessageCircleQuestion size={16} aria-hidden="true" />{t('Bozordan narx so‘rash')}</Link>}
       {ochiq && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">

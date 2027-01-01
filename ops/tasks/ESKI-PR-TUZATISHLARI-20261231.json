@@ -1,0 +1,39 @@
+{
+  "id": "ESKI-PR-TUZATISHLARI-20261231",
+  "title": "Eski ochiq PR'lardan (#1256, #1252, #1157, #1236) hali kerak bo'lgan qismlar: usta navbati, telefonda orqaga, ta'minot zanjiri, navigator",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r11-eski-pr-tuzatishlari",
+  "base_sha": "af49c6415",
+  "status": "review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270304160000_t2_zanjir_taminot_v1.sql",
+    "supabase/migrations/20270304160000_t2_zanjir_taminot_v1.rollback.sql",
+    "supabase/migrations/20270304160000_t2_zanjir_taminot_v1.acceptance.sql",
+    "supabase/tests/zanjir-taminot-pglite.mjs",
+    "supabase/tests/zanjir-kalit-holatlar.json",
+    "frontend/functions/api/zanjir.ts",
+    "frontend/functions/api/zanjir.test.ts",
+    "frontend/src/api/zanjir-api.ts",
+    "frontend/src/components/zanjir/TaminotZanjirTortma.tsx",
+    "frontend/src/components/zanjir/TaminotZanjirTortma.test.tsx",
+    "frontend/src/lib/zanjir/kalit.ts",
+    "frontend/src/lib/zanjir/taminot.ts",
+    "frontend/src/lib/zanjir/taminot.test.ts",
+    "frontend/src/i18n/lugat/qism/zanjir-taminot.json",
+    "frontend/src/i18n/lugat/qism/ilova-ichi-sinov.json",
+    "frontend/src/lib/usta/navbat-ikkilanish.test.ts",
+    "frontend/src/admin/sahifalar/UstaBugun.orqaga.test.tsx",
+    "frontend/src/admin/sahifalar/Xarid.bozor.test.tsx",
+    "frontend/src/admin/darvoza/DarvozaEnter.test.tsx",
+    "frontend/src/components/ombor/OmborKiritish.keldi.test.tsx",
+    "frontend/src/qobiq/tor/TorQaytish.test.tsx"
+  ],
+  "note": "Migratsiya faylda, qo'llanmagan: ungacha «Zanjir» oynasi «hali yoqilmagan» deydi. Eski PR'lar ochiq qoladi."
+}

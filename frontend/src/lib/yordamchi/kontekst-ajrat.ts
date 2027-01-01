@@ -13,6 +13,22 @@ const JORIY = ['joriy', 'shu', 'bu', 'текущ', 'this', 'hozirgi'].map(sozNor
 const OTGAN = ['otgan', 'oldingi', 'avvalgi', 'прошл', 'last', 'previous', 'proshlyi'].map(sozNorm);
 const OY_SOZ = ['oy', 'oyi', 'oyning', 'oyda', 'месяц', 'месяца', 'month'].map(sozNorm);
 
+const YIL_SOZ = ['yil', 'yili', 'yilgi', 'yildagi', 'год', 'года', 'году', 'year'].map(sozNorm);
+/** Oldinga qaragan so'rov («fevral rejasi»): yilsiz oy kelajakda ham bo'lishi mumkin. */
+const OLDINGA = ['reja', 'grafik', 'график', 'kelasi', 'keyingi', 'следующ', 'next'].map(sozNorm);
+
+/**
+ * Raqam bilan yozilmagan yil: «o'tgan yil noyabr», «bu yil dekabr» aytilgani bo'yicha. Aytilmasa: joriy oydan keyingi oy o'tgan yilniki
+ * (5-yanvardagi «dekabr F2» — tugagan dekabr; `ombor-moslash/davr.ts` qoidasi). Reja so'ralsa joriy yil qoladi.
+ */
+function yilTaxmin(tokenlar: readonly string[], oy: number, bugun: Date): number {
+  const yil = bugun.getFullYear();
+  const oldin = tokenlar.flatMap((t, i) => (i > 0 && YIL_SOZ.includes(t) ? [tokenlar[i - 1]] : []));
+  if (oldin.some((t) => OTGAN.some((r) => t.startsWith(r)))) return yil - 1;
+  if (oldin.some((t) => JORIY.some((r) => t === r || (r.length >= 4 && t.startsWith(r)))) || tokenlar.some((t) => OLDINGA.some((r) => t.startsWith(r)))) return yil;
+  return oy > bugun.getMonth() + 1 ? yil - 1 : yil;
+}
+
 /** Oy nomi: aniq yoki tuslangan shakl («oktabrda»); qisqa ildiz («may», «июн») uchun so'z uzunligi cheklangan (maydon != may). */
 const oyMos = (t: string, s: string) => t === s || (t.startsWith(s) && (s.length >= 4 || t.length <= s.length + 2));
 
@@ -20,7 +36,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 
 export type OyNatija = { oy: string; ishlatilgan: Set<number> } | null;
 
-/** Oy: «2026-10», «oktabr (2026)», «joriy oy», «o'tgan oy». `bugun` — test uchun. Yil aytilmasa — joriy yil. */
+/** Oy: «2026-10», «oktabr (2026)», «joriy oy», «o'tgan oy». `bugun` — test uchun. Yil aytilmasa — `yilTaxmin`. */
 export function oyAjrat(xom: string, tokenlar: readonly string[], bugun: Date = new Date()): OyNatija {
   const ishlatilgan = new Set<number>();
   const m = /\b(20\d{2})[-./](0?[1-9]|1[0-2])\b/.exec(xom);
@@ -29,13 +45,13 @@ export function oyAjrat(xom: string, tokenlar: readonly string[], bugun: Date = 
     return { oy: `${m[1]}-${p2(Number(m[2]))}`, ishlatilgan };
   }
   const yilIdx = tokenlar.findIndex((t) => /^20\d{2}$/.test(t));
-  const yil = yilIdx >= 0 ? Number(tokenlar[yilIdx]) : bugun.getFullYear();
   for (let i = 0; i < tokenlar.length; i++) {
     const oyIdx = OYLAR.findIndex((stems) => stems.some((s) => oyMos(tokenlar[i], s)));
     if (oyIdx < 0) continue;
     ishlatilgan.add(i);
     if (yilIdx >= 0) ishlatilgan.add(yilIdx);
     tokenlar.forEach((t, j) => { if (OY_SOZ.includes(t)) ishlatilgan.add(j); });
+    const yil = yilIdx >= 0 ? Number(tokenlar[yilIdx]) : yilTaxmin(tokenlar, oyIdx + 1, bugun);
     return { oy: `${yil}-${p2(oyIdx + 1)}`, ishlatilgan };
   }
   const oyBor = tokenlar.some((t) => OY_SOZ.includes(t));

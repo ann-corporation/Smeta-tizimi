@@ -18,8 +18,14 @@ import { raqamEslabQol, tezRaqamlar } from './raqamlar';
 
 type Oyna = { t: 'mashina' | 'mehmon' | 'material' | 'sanoq' | 'aylanma' | 'hodisa' } | { t: 'kutilgan'; k: Kutilgan } | { t: 'chiqish'; kalit: string } | { t: 'chiqdi'; i: Ichkarida } | { t: 'tuzat'; y: DvYozuv };
 const kalit = (x: { manbaTur: string; manbaId: number }) => `${x.manbaTur}:${x.manbaId}`;
+/** Klaviaturadagi Enter — shu oynaning asosiy tugmasi (u yopiq yoki yo'q bo'lsa hech narsa bo'lmaydi). */
+const enterAsosiy = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  e.currentTarget.closest('[data-testid^="shakl-"]')?.querySelector<HTMLButtonElement>('button[data-asosiy]:not(:disabled)')?.click();
+};
 const Maydon = ({ nom, ...p }: { nom: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
-  <label className="flex flex-col gap-1 text-[14px] text-text-dim">{nom}<input {...p} className="input h-14 w-full px-3 text-[20px] font-semibold text-text" /></label>
+  <label className="flex flex-col gap-1 text-[14px] text-text-dim">{nom}<input onKeyDown={enterAsosiy} {...p} className="input h-14 w-full px-3 text-[20px] font-semibold text-text" /></label>
 );
 /** Ko'p uchraydigan xavflar: bir bosish; matnni yozish shart emas. */
 const XAVFLAR = ['Begona odam', 'O‘g‘irlik', 'Yong‘in', 'Odam jarohatlandi', 'Devor yoki panjara buzilgan', 'Chiroq yoki kamera ishlamayapti'] as const;

@@ -84,6 +84,8 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
 
   useEffect(() => {
     if (!kirimSorovi) return;
+    /* Yozib turilgan kirim yoki chiqim «KELDI» bosilganda o'chib ketmaydi. */
+    if (karta) { toast(t('Ochiq yozuvni avval saqlang yoki bekor qiling.'), 'warn'); return; }
     turTanla('prixod');
     const id = setTimeout(() => { matnRef.current?.scrollIntoView?.({ block: 'center' }); matnRef.current?.focus(); }, 0);
     return () => clearTimeout(id);

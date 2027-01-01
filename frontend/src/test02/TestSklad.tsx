@@ -189,6 +189,7 @@ export default function TestSklad() {
   return (
     <Sahifa
       sarlavha="Ombor (sklad): qoldiq va harakatlar"
+      telefondaYaxlit
       tavsif="Kirim — omborga keldi, chiqim — obyektga sarflandi. Qoldiq = kirim − chiqim; manfiy qoldiq — kirim kiritilmagan."
       amallar={<>
         <label className="inline-flex items-center gap-1.5 text-[12px] text-text-dim">
