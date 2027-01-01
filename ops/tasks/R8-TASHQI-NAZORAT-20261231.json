@@ -1,0 +1,29 @@
+{
+  "id": "R8-TASHQI-NAZORAT-20261231",
+  "title": "Tashqi tomonlar: buyurtmachi va buxgalteri, texnadzor, davlat nazorati, bank va investor",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r8-tashqi-nazorat",
+  "base_sha": "81a2397f8",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270303180000_t2_tashqi_tomon_huquq_v1.sql",
+    "supabase/migrations/20270303181000_t2_vakil_obyekt_yoli_v1.sql",
+    "supabase/migrations/20270303182000_t2_muddat_moliyachi_v1.sql",
+    "supabase/migrations/20270303183000_t2_aosr_korik_chaqiruv_v1.sql",
+    "supabase/tests/tashqi-tomon-pglite.mjs",
+    "frontend/src/admin/moliyachi/",
+    "frontend/src/api/t2-moliyachi.ts",
+    "frontend/src/api/t2-shartnoma-muddat.ts",
+    "frontend/src/api/t2-korik-chaqiruv.ts",
+    "frontend/functions/_shared/narxsiz-korinish.ts",
+    "frontend/functions/_shared/tomon-oqish.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/HAR_TOMON.md"
+  ],
+  "production_write_allowed": false,
+  "note": "PR #1350 ustida, #1354 dan keyin chiqadi. Migratsiyalar prodga qo'llanmagan: 20270302210000 dan keyin, 180000 -> 181000 -> 182000 -> 183000; rollback teskari tartibda."
+}

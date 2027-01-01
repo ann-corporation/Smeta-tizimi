@@ -7,6 +7,7 @@ import { useF2Rejim } from '../../lib/useF2Rejim';
 import type { F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
 import { qarzSvodOl, type QarzShartnoma } from '../../api/t2-qarzdorlik';
 import { tolovXabarlariOl } from '../../api/t2-tomon';
+import { AktlarKesildi } from '../subpudrat/AktlarKesildi';
 import { subAktlarOl, subBoshqaruvOl } from '../../api/t2-sub';
 import { rahbarPanelOl, type RahbarPanel } from '../../api/t2-rahbar-panel';
 import type { DebitorQator } from '../../lib/qarzdorlik/debitor';
@@ -87,7 +88,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
   const [shartnomaId, setShartnomaId] = useState<number | null>(null);
   const [debitor, setDebitor] = useState<Manba<DebitorQator[]>>(YUKLANMOQDA);
   const [xabarlar, setXabarlar] = useState<Manba<TolovXabari[]>>(YUKLANMOQDA);
-  const [aktlar, setAktlar] = useState<Manba<SubAktQisqa[]>>(YUKLANMOQDA);
+  const [aktlar, setAktlar] = useState<Manba<SubAktQisqa[]>>(YUKLANMOQDA); const [aktKesik, setAktKesik] = useState<{ n: number; j: number | undefined } | null>(null);
   const [topshiriqlar, setTopshiriqlar] = useState<Manba<SubTopshiriq[]> | null>(null);
   const [f2Paket, setF2Paket] = useState<Manba<SummaPaket | null> | null>(null);
 
@@ -96,7 +97,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
     setDebitor(YUKLANMOQDA); setXabarlar(YUKLANMOQDA); setAktlar(YUKLANMOQDA);
     void qarzSvodOl(kid).then((r) => { if (!bekor) setDebitor(r.ok ? okManba(r.qatorlar) : xatoManba(r.error)); });
     void tolovXabarlariOl(kid, { yonalish: 'menga', holat: 'xabar' }).then((r) => { if (!bekor) setXabarlar(tomonManba(r, (n: TolovXabari[]) => n)); });
-    void subAktlarOl(kid, 'kelgan').then((r) => { if (!bekor) setAktlar(tomonManba(r, (n) => n.aktlar)); });
+    void subAktlarOl(kid, 'kelgan').then((r) => { if (bekor) return; setAktlar(tomonManba(r, (n) => n.aktlar)); setAktKesik(r.ok ? { n: r.natija.aktlar.length, j: r.natija.jami_soni } : null); });
     return () => { bekor = true; };
   }, [kid]);
 
@@ -150,6 +151,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
         </select>
       </div>
       {belgisiz && <QabulBelgisiz obyektId={obyektId} />}
+      {aktKesik && <AktlarKesildi korinadi={aktKesik.n} jami={aktKesik.j} />}
       <div className="mt-2 grid gap-2 lg:grid-cols-3">
         <Jadval sarlavha={t('1. Buyurtmachi → GC')} qatorlar={buyurtmachi} yagona={!!panel} tasdiqlangan={belgisiz || (!!panel && qarz(panel).asos === 'tasdiqlangan')} />
         <Jadval sarlavha={t('2. GC → sub')} qatorlar={sub} />

@@ -18,15 +18,10 @@
  * qaytadi — u o'qilmaydi, lekin operatorga ko'rsatiladi.
  */
 import type { Katak } from './turlar';
+import { son as sonOl } from './matn';
 
-const son = (v: Katak): number | null => {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  if (v == null) return null;
-  const t = String(v).replace(/[\s ]/g, '').replace(',', '.');
-  if (!/^-?\d+(?:\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-};
+/** Ustun isboti faqat bitta aniq sonni ko'radi (qavsli manfiy isbotga kirmaydi). */
+const son = (v: Katak): number | null => (typeof v === 'string' && v.trim().startsWith('(') ? null : sonOl(v));
 
 export const HAJM_NAQSH = /КОЛ|ОБЪЕМ|ОБЬЕМ|ОБЪЁМ|ПО ПРОЕКТ|MIQDOR|МИҚДОР|МИКДОР|ҲАЖМ|ХАЖМ|HAJM|ВЫПОЛН|ФАКТ/;
 export const NARX_NAQSH = /ЦЕНА|НАРХ|NARX|НА\.? ?ЕД\.? ?ИЗМ|СТОИМОСТЬ ЕД|ЗА ЕД/;

@@ -15,6 +15,12 @@ export type SubIsh = {
   tartib: number; kod: string | null; nom: string | null; birlik: string | null;
   hajm: number; narx: number | null; qqs_foiz: number;
   qabul_hajm: number; kutilayotgan_hajm: number; qoralama_hajm: number;
+  /** Kelishuv (qamrov) qatori: ish o'z ko'zgu obyektida yuritiladi. Eski server bu maydonlarni bermaydi. */
+  qamrov_id?: number | null; oyna_obyekt_id?: number | null; oyna_qator_id?: number | null;
+  /** Ko'zgu obyektdagi jami va bugungi fakt; pastdagi subpudratchiga berilgan hajm. NULL = noma'lum. */
+  fakt_hajm?: number | null; bugun_hajm?: number | null; pastga_hajm?: number | null;
+  /** Xodimda narx ruxsati yo'q: narx NULL, lekin «kelishilmagan» emas. */
+  narx_yopiq?: boolean;
 };
 
 /** Bosh pudratchi ko'rinishi: smeta narxi + kelishilgan narx (marja uchun) va ikki marta sanalmaslik hisob-kitobi. */
@@ -22,11 +28,15 @@ export type SubTopshiriq = {
   id: number; aloqa_id: number; sub_kompaniya_id: number; sub_nom: string; shartnoma_id: number | null;
   qator_id: number; tartib: number; kod: string | null; nom: string | null; birlik: string | null; tur: string; kat: string | null;
   smeta_hajm: number | null; smeta_narx: number | null;
+  /** Xodimda narx ruxsati yo'q: smeta va kelishilgan narx NULL keladi. */
+  narx_yopiq?: boolean;
   hajm: number; narx: number | null; qqs_foiz: number;
   qabul_hajm: number; kutilayotgan_hajm: number; gc_fakt_hajm: number;
 };
 
 export type SubAktQisqa = {
+  /** Akt F-2 dan yuborilgan (kelishuv): qo'lda yoziladigan akt emas. Eski server bermaydi. */
+  f2_dan?: boolean;
   id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string; oy: string; raqam: string | null; holat: SubAktHolat;
   taqdim_id: number | null; taqdim_holat: string | null; qaror_izoh: string | null; taqdim_vaqti: string | null; qaror_vaqti: string | null;
   sub_nom: string; gc_nom: string; fakt_akt_id: number | null; xarajat_id: number | null; qator_soni: number; jami_qqs_siz: number | null;
@@ -51,7 +61,7 @@ export type TopshirishQatori = { qator_id: number; hajm?: number | null; narx?: 
 
 export const subIshlarimOl = (k: number) => royxatTekshir(tomonOqi<{ ishlar: SubIsh[] }>('sub_ishlarim', k), 'ishlar');
 export const subBoshqaruvOl = (k: number, obyektId: number) => royxatTekshir(tomonOqi<{ topshiriqlar: SubTopshiriq[] }>('sub_boshqaruv', k, { obyekt_id: obyektId }), 'topshiriqlar');
-export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => royxatTekshir(tomonOqi<{ aktlar: SubAktQisqa[] }>('sub_aktlar', k, { yonalish }), 'aktlar');
+export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => royxatTekshir(tomonOqi<{ aktlar: SubAktQisqa[]; jami_soni?: number }>('sub_aktlar', k, { yonalish }), 'aktlar');
 export const subAktTafsilotOl = (k: number, aktId: number) => royxatTekshir(tomonOqi<SubAktTafsilot>('sub_akt', k, { sub_akt_id: aktId }), 'qatorlar');
 export const subTolovOl = (k: number) => royxatTekshir(tomonOqi<{ aktlar: SubTolovQator[] }>('sub_tolov', k), 'aktlar');
 
@@ -63,7 +73,7 @@ export async function subZanjirOl(k: number, aloqaId: number): Promise<{ ok: tru
 }
 
 export const subTopshir = (k: number, p: { aloqaId: number; obyektId: number; qatorlar?: TopshirishQatori[]; bolimId?: number | null; shartnomaId?: number | null; qqsFoiz?: number | null; umumiySumma?: number | null }) =>
-  tomonYoz<{ yangi: number; yangilandi: number; grant_yaratildi: boolean }>('sub_topshir', k, {
+  tomonYoz<{ yangi: number; yangilandi: number; grant_yaratildi: boolean; taqsim?: 'smeta' | 'hajm'; narxsiz_ish?: number }>('sub_topshir', k, {
     aloqa_id: p.aloqaId, obyekt_id: p.obyektId, qatorlar: p.qatorlar ?? [], bolim_id: p.bolimId ?? null, shartnoma_id: p.shartnomaId ?? null, qqs_foiz: p.qqsFoiz ?? null, umumiy_summa: p.umumiySumma ?? null,
   });
 export const subTopshiriqBekor = (k: number, topshiriqId: number) => tomonYoz('sub_topshiriq_bekor', k, { topshiriq_id: topshiriqId });

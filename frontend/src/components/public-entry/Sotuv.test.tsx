@@ -16,7 +16,7 @@ describe('Landing: sotuv hero, kimlar uchun, pastki qism', () => {
     const foyda = within(screen.getByTestId('entry-benefits')).getAllByRole('listitem');
     expect(foyda).toHaveLength(3);
     expect(foyda[0].textContent).toContain('Smeta importi');
-    expect(foyda[1].textContent).toContain('F-2 — bir bosishda');
+    expect(foyda[1].textContent).toContain('Hajmni yozing, F-2 hisoblanadi');
     expect(foyda[2].textContent).toContain('bitta suhbatda');
     expect(within(screen.getByTestId('entry-audience')).getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getAllByRole('button').some((b) => /Hisob ochish/.test(b.textContent ?? ''))).toBe(true);

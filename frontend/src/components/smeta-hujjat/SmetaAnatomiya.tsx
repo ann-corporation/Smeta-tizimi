@@ -14,6 +14,7 @@ import { aslBarglar, aslSmeta, barglar, bolimlarKorinishi, katSmeta, oshganQator
 import { bajarilishMaxraji } from '../../lib/f2-reestr/reestr-korinish';
 import { SmetaOzgarishQatlam } from './SmetaOzgarishQatlam';
 import { useSmetaQatlam } from '../../umumiy/ui/useSmetaQatlam';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 
 /**
  * SMETA ANATOMIYASI (egasi 2026-10-25: «har bir smetani vizual ko'rib tushunish»): smeta qanday tuzilgan va qancha
@@ -35,6 +36,8 @@ function Chiziq({ k, katta = false }: { k: Kesim; katta?: boolean }) {
 }
 
 export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; obyektId: number | null }) {
+  // F-2 yopiq odam (ekspert, tender): server F-2 va qoldiqni bermaydi; karta chizilmaydi, bir qatorda sababi aytiladi.
+  const f2Koradi = useRuxsat('f2.read');
   const umumiy = useMemo(() => umumiyKesim(tree), [tree]);
   const bolimlar = useMemo(() => bolimlarKorinishi(tree), [tree]);
   const kat = useMemo(() => katSmeta(tree), [tree]);
@@ -97,7 +100,7 @@ export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; 
   // Smetadan tashqari bo'lim (masalan ekspert xizmati): server qiymatga kiritmaydi, alohida ko'rsatiladi (hisob serverda).
   const tashqariQQS = qatlam?.smetadan_tashqari && (qatlam.smetadan_tashqari.soni ?? 0) > 0 && qatlam.smetadan_tashqari.qqs_bilan != null ? Number(qatlam.smetadan_tashqari.qqs_bilan) : null;
   const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`);
-  const toliqEmas = umumiy.toliq ? null : t('To‘liq emas: {s} bo‘limda smeta, {f} da fakt, {f2} da F2 summasi noma’lum — ko‘rsatilgan qiymat faqat ma’lum qismlar yig‘indisi', { s: umumiy.nomalum.smeta, f: umumiy.nomalum.fakt, f2: umumiy.nomalum.f2 });
+  const toliqEmas = umumiy.toliq || (!f2Koradi && umumiy.nomalum.smeta + umumiy.nomalum.fakt === 0) ? null : t('To‘liq emas: {s} bo‘limda smeta, {f} da fakt, {f2} da F2 summasi noma’lum — ko‘rsatilgan qiymat faqat ma’lum qismlar yig‘indisi', { s: umumiy.nomalum.smeta, f: umumiy.nomalum.fakt, f2: umumiy.nomalum.f2 });
   const nomalumBelgi = (soni: number) => (soni > 0 ? <span className="fz-chip fz-chip--warn" title={toliqEmas ?? undefined}>{t('qisman')}</span> : null);
 
   return (
@@ -113,9 +116,10 @@ export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; 
             {tashqariQQS != null && <span className="fz-kpi__sub" data-testid="obyekt-qiymati-tashqari">{t('smetadan tashqari: {s} (QQS bilan) — qiymatga kirmaydi, fakt va F-2 da hisoblanadi', { s: Math.round(tashqariQQS).toLocaleString('ru-RU') })}</span>}
           </div>
           <div className="fz-kpi"><span className="fz-kpi__label"><i className="fz-bg-nomalum" style={{ background: 'var(--info)' }} />{t('Bajarilgan (fakt)')}</span><SummaJuft obyektId={obyektId} ustamasiz={umumiy.fakt} katKesim={kartaKesim.fakt} yorliq={t('Fakt, QQS bilan')} />{nomalumBelgi(umumiy.nomalum.fakt)}<span className="fz-kpi__sub">{pct(kor.faktUlush)} {maxraj.joriy ? t('smeta + o‘zgarishlardan') : t('smetadan')}</span></div>
-          <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--accent)' }} />{t('F2 bilan topshirilgan')}</span><SummaJuft obyektId={obyektId} ustamasiz={umumiy.f2} katKesim={kartaKesim.f2} yorliq={t('F2, QQS bilan')} />{nomalumBelgi(umumiy.nomalum.f2)}<span className="fz-kpi__sub">{pct(kor.f2Ulush)} {maxraj.joriy ? t('smeta + o‘zgarishlardan') : t('smetadan')}</span></div>
-          <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--surface-3)', boxShadow: 'inset 0 0 0 1px var(--border-strong)' }} />{maxraj.joriy ? t('Qoldiq (smeta + o‘zgarishlar − F2)') : t('Qoldiq (smeta − F2)')}</span><SummaJuft obyektId={obyektId} ustamasiz={qoldiqUstamasiz} katKesim={qoldiqKesim} yorliq={t('Qoldiq, QQS bilan')} />{nomalumBelgi(umumiy.nomalum.smeta + umumiy.nomalum.fakt + umumiy.nomalum.f2)}<span className="fz-kpi__sub">{t('F2 ga hali olinmagan qism («bajarilmaydi» ishlar chiqarilgan); bajarilish foizi emas')}</span></div>
+          {f2Koradi && <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--accent)' }} />{t('F2 bilan topshirilgan')}</span><SummaJuft obyektId={obyektId} ustamasiz={umumiy.f2} katKesim={kartaKesim.f2} yorliq={t('F2, QQS bilan')} />{nomalumBelgi(umumiy.nomalum.f2)}<span className="fz-kpi__sub">{pct(kor.f2Ulush)} {maxraj.joriy ? t('smeta + o‘zgarishlardan') : t('smetadan')}</span></div>}
+          {f2Koradi && <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--surface-3)', boxShadow: 'inset 0 0 0 1px var(--border-strong)' }} />{maxraj.joriy ? t('Qoldiq (smeta + o‘zgarishlar − F2)') : t('Qoldiq (smeta − F2)')}</span><SummaJuft obyektId={obyektId} ustamasiz={qoldiqUstamasiz} katKesim={qoldiqKesim} yorliq={t('Qoldiq, QQS bilan')} />{nomalumBelgi(umumiy.nomalum.smeta + umumiy.nomalum.fakt + umumiy.nomalum.f2)}<span className="fz-kpi__sub">{t('F2 ga hali olinmagan qism («bajarilmaydi» ishlar chiqarilgan); bajarilish foizi emas')}</span></div>}
         </div>
+        {!f2Koradi && <p className="fz-note fz-note--info" role="note" data-testid="f2-yopiq">{t('F-2 hajmi, summasi va qoldiq ko‘rsatilmaydi: F-2 bo‘limi lavozimingizga yopiq.')}</p>}
         <Chiziq k={kor} katta />
         {toliqEmas && <p className="fz-note fz-note--warn" role="note"><AlertTriangle aria-hidden="true" />{toliqEmas}</p>}
         <div className="fz-doc__meta"><span>{t('{n} bo‘lim', { n: bolimlar.length })}</span><span>{t('{n} ish', { n: bolimlar.reduce((a, b) => a + b.ishSoni, 0) })}</span><span>{t('{n} resurs', { n: bolimlar.reduce((a, b) => a + b.resursSoni, 0) })}</span>{bolimlar.some((b) => b.oshgan > 0) && <span className="fz-chip fz-chip--warn" data-ai-korsatkich="farq" data-ai-nom="Smeta va fakt farqi">{t('{n} ish smetadan oshgan', { n: bolimlar.reduce((a, b) => a + b.oshgan, 0) })}</span>}</div>
@@ -158,7 +162,7 @@ export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; 
       </div>
 
       <section className="fz-panel" aria-label={t('Bo‘limlar')}>
-        <div className="fz-panel__h"><span>{t('Bo‘limlar kesimi')}</span><span className="flex gap-3"><span><i className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--accent)' }} /> F2</span><span><i className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--info)' }} /> {t('fakt')}</span></span></div>
+        <div className="fz-panel__h"><span>{t('Bo‘limlar kesimi')}</span><span className="flex gap-3">{f2Koradi && <span><i className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--accent)' }} /> F2</span>}<span><i className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--info)' }} /> {t('fakt')}</span></span></div>
         <div>
           {bolimlar.map((b, i) => (
             <div key={b.id} className="fz-bolim">
@@ -166,7 +170,7 @@ export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; 
                 <small>{t('{n} ish', { n: b.ishSoni })} · {t('{n} resurs', { n: b.resursSoni })}{b.oshgan > 0 && <span className="fz-chip fz-chip--warn">{t('{n} oshgan', { n: b.oshgan })}</span>}{b.zamena > 0 && <span className="fz-chip fz-chip--accent">{t('zamena {n}', { n: b.zamena })}</span>}{b.qoshimcha > 0 && <span className="fz-chip fz-chip--accent">{t('qo‘shimcha {n}', { n: b.qoshimcha })}</span>}</small>
               </div>
               <Chiziq k={b} />
-              <div className="fz-bolim__sum"><SummaJuft kichik obyektId={obyektId} ustamasiz={b.smeta} katKesim={kartaKesim.bolim[i]} className="items-end text-right" /><small>{t('qoldiq (ustamasiz)')}: <FmtN val={b.qoldiq} kasr={0} /></small></div>
+              <div className="fz-bolim__sum"><SummaJuft kichik obyektId={obyektId} ustamasiz={b.smeta} katKesim={kartaKesim.bolim[i]} className="items-end text-right" />{f2Koradi && <small>{t('qoldiq (ustamasiz)')}: <FmtN val={b.qoldiq} kasr={0} /></small>}</div>
             </div>
           ))}
         </div>

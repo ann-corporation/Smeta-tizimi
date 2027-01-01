@@ -19,6 +19,7 @@
  *   { ok: false, error: "..." }
  */
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
+import { narxNiqob, oynaJadval } from '../_shared/oyna-narx';
 import { cachedAuthority, hajmOqishi, hajmUstunlari, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -33,6 +34,7 @@ import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
 import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz } from '../_shared/dala-doira';
 import { pulYashirish, soroPulTozala } from '../_shared/pul-yashirish';
+import { jsonPulsiz, NARXLI_SOROLAR, narxsizReja, pulKorinadi } from '../_shared/narxsiz-korinish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -522,6 +524,7 @@ export const onRequestPost: PagesFunction<{
       /* 2026-10-02 izolyatsiya auditi: avval `obyekt` turidagi RPC (ai_kontekst) obyektning kimga tegishliligini
          tekshirmasdi, `kompaniya` turida esa kompaniya berilmasa BARCHA kompaniyalar qaytardi. Endi:
          obyekt → uning kompaniyasi a'zolikda bo'lishi shart; kompaniya → majburiy va a'zo. */
+      let obyektKid: number | null = null;
       if (tur === 'obyekt' || tur === 'obyekt_kompaniya' || tur === 'obyekt_kompaniya_actor') {
         if (!Array.isArray(sess.kompaniyalar)) {
           return Response.json({ ok: false, code: 'SESSION_STALE', error: 'Sessiyani yangilang — chiqib, qaytadan kiring.' }, { status: 401 });
@@ -532,6 +535,7 @@ export const onRequestPost: PagesFunction<{
         if (okid == null || !azoKompaniyalar(sess).includes(okid)) {
           return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: 'Bu obyektga ruxsat yo\'q' }, { status: 403 });
         }
+        obyektKid = okid;
       }
       if (tur === 'kompaniya' || tur === 'obyekt_kompaniya' || tur === 'obyekt_kompaniya_actor') {
         const k = rpcKompaniyasi(sess, so.kompaniya_id);
@@ -1138,7 +1142,7 @@ export const onRequestPost: PagesFunction<{
         return Response.json(
           { ok: false, error: 'So\'rov bajarilmadi (' + rr.status + ')' });
       }
-      let natija: unknown = await rr.json();
+      let natija: unknown = narxNiqob(await rr.json(), sess.narxYopiqObyektlar);
       /* Egasi 2026-10-27: token tannarxi, foyda foizi va platforma ustamasi — faqat platforma superadmini. Bayroq RPC ning
          o'zidan (t2_platforma_superadmin(actor)) — superadmin bo'lmaganga javob SERVERDA tozalanadi. */
       if (so.soro === 'token_holat_v1' && (natija as { superadmin?: unknown } | null)?.superadmin !== true) natija = tokenHolatTozala(natija);
@@ -1147,7 +1151,11 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
       /* Aktorni bilmaydigan RPC (xarita, hodisa lentasi): summa huquqsiz odamga ketmaydi. */
-      natija = soroPulTozala(so.soro, natija, Number(q.get('p_kompaniya_id')), sess);
+      natija = soroPulTozala(so.soro, natija, obyektKid ?? Number(q.get('p_kompaniya_id')), sess);
+      if (NARXLI_SOROLAR.has(String(so.soro)) && !azoKompaniyalar(sess).every((k) => pulKorinadi(sess!, k))) {
+        const kid = await otaKompaniyasi(ctx.env, 't2_akt', Number((so as { akt_id?: unknown }).akt_id)).catch(() => null);
+        if (kid == null || !pulKorinadi(sess, kid)) natija = jsonPulsiz(natija);
+      }
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 
@@ -1163,6 +1171,7 @@ export const onRequestPost: PagesFunction<{
     if (!qaror.ok) {
       return Response.json({ ok: false, code: qaror.code, error: qaror.error }, { status: qaror.status });
     }
+    let otaKid: number | null = null;
     let dalaKompaniyalar: number[] = [];
     if (qaror.ota) {
       let okid: number | null;
@@ -1173,6 +1182,7 @@ export const onRequestPost: PagesFunction<{
       }
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
+      otaKid = okid;
       if (dalachimi(sess, okid)) {
         dalaKompaniyalar = [okid];
         /* Dala odami: obyekt unga biriktirilgan bo'lishi shart (bazadagi _t2_obyekt_doira_ok bilan bir xil). */
@@ -1194,17 +1204,25 @@ export const onRequestPost: PagesFunction<{
       }
     }
     /* Qator ochiq, summa yopiq bo'lgan jadvallar (obyekt jami, shartnoma, kirim narxi, maosh): _shared/oqish-darajasi.ts PUL_USTUNLARI. */
-    const pul = pulYashirish(jadval, so, sess);
+    const pul = pulYashirish(jadval, so, sess, otaKid);
     if (!pul.ok) return Response.json({ ok: false, code: pul.code, error: pul.error }, { status: pul.status });
     /* Dala odamida ustiga: pul mazmunli jadvallar va umumiy ro'yxatda yo'q pul ustunlari ham yopiq. */
     if (dalaKompaniyalar.length && (dalaYopiqJadval(jadval) || pulBoyichaSoro(so))) {
       return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
     }
     if (pul.ustunlar) so.ustunlar = pul.ustunlar;
+    /* Pul huquqi yo'q a'zo (kuzatuvchi): qatorlar hajmi bilan, narx va summa null; pul ustuni bo'yicha filtr/tartib rad. */
+    const birKompaniya = /(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/.exec(so.filtr || '');
+    const narxsiz = narxsizReja(sess, jadval, so, birKompaniya ? [Number(birKompaniya[1])] : azoKompaniyalar(sess), otaKid);
+    if (!narxsiz.ok) return Response.json({ ok: false, code: narxsiz.code, error: narxsiz.error }, { status: narxsiz.status });
+    so.ustunlar = narxsiz.ustunlar;
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
-    const majburiyFiltr = (vq.filtr ? [...qaror.qoshimchaFiltr, vq.filtr] : qaror.qoshimchaFiltr).map((f) => {
+    /* Subpudratchi prorabi: oyna obyekt qatorlarida pul ustunlari null (_shared/oyna-narx.ts). */
+    const oyna = oynaJadval(jadval, so, sess.narxYopiqObyektlar, sess.narxYopiqKompaniyalar);
+    if (oyna.rad) return Response.json({ ok: false, code: 'USTUN_YOPIQ', error: 'Narx bo‘yicha saralash yoki filtr sizga ochiq emas' }, { status: 403 });
+    const majburiyFiltr = [...qaror.qoshimchaFiltr, ...(vq.filtr ? [vq.filtr] : []), ...(oyna.filtr ? [oyna.filtr] : [])].map((f) => {
       const i = f.indexOf('=');
       return encodeURIComponent(f.slice(0, i)) + '=' + encodeURIComponent(f.slice(i + 1));
     }).join('&');
@@ -1413,12 +1431,17 @@ export const onRequestPost: PagesFunction<{
       }
     }
 
+    const { qatorlar: korinadigan, yopildi: narxYopiq } = narxsiz.qoll(qatorlar);
+    qatorlar = korinadigan;
+
     /* HALOL BAYROQ: hammasini oldikmi? Ko'zgu to'liq bo'lmasa
        chaqiruvchi buni bilishi SHART — yarim ma'lumot ustida
        hisob-kitob qilinmasin. */
     const toliq = prefiksToliqEmas ? false : jamiServerda === null
       ? soro < MAX_SORO
       : qatorlar.length >= jamiServerda;
+
+    qatorlar = oyna.niqob(qatorlar); // subpudratchi prorabi (_shared/oyna-narx.ts)
 
     /* ⏱ TEZLIK BYUDJETI (2026-09-25, egasi: "har safar tezlatib berish yechim
        emas — tizim moslashishi kerak"). Byudjetdan oshgan o'qish jim qolmaydi:
@@ -1451,6 +1474,8 @@ export const onRequestPost: PagesFunction<{
       msQolgan,
       ms,
       ...(sekin ? { sekin: true } : {}),
+      /* Ekran «0» yoki «narxsiz» o'rniga sababini ayta olsin. */
+      ...(narxYopiq ? { pul_yopiq: true } : {}),
     });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);

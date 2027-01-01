@@ -17,6 +17,7 @@
 import type { AktNode, F2NodeType } from '../f2-match-engine';
 import { f2UstunAniqla } from './columnDetect';
 import { lrvDaraxti, ustunXaritasigaQayt } from '../smeta-anatomiya/yuklash';
+import { son } from '../smeta-anatomiya/matn';
 import { varaqniTahlilQil } from '../smeta-anatomiya/varaq';
 import type { Katak } from '../smeta-anatomiya/turlar';
 import type { CellValue, F2FaylOqiCoreResult, F2ColumnConfig, SheetGrid } from './types';
@@ -31,13 +32,11 @@ function hasLetters(s: string): boolean {
   return /[А-ЯЁA-Za-zа-яё]/.test(s);
 }
 
-/** Raw cell -> {value, isEmpty}. Comma-decimal and whitespace-thousands tolerant. */
+/** Raw cell -> {value, isEmpty}. One number only: «120⏎150» is unknown (0, row not taken; the anatomy review reports it), never 120150. */
 function cellNum(rowArr: SheetGrid[number] | undefined, idx: number): { v: number; empty: boolean } {
   if (idx < 0 || !rowArr) return { v: 0, empty: true };
   const raw = cell(rowArr[idx]);
-  if (raw === '') return { v: 0, empty: true };
-  const n = parseFloat(raw.replace(/\s/g, '').replace(',', '.'));
-  return { v: isNaN(n) ? 0 : n, empty: false };
+  return { v: son(raw) ?? 0, empty: raw === '' };
 }
 
 const TOTALS_ROW_RE = /^(ИТОГО|ВСЕГО|ЖАМИ|ПОДЫТОГ|СУММА\sПО|ВСЕГО\sПО|ОБЩАЯ)/;

@@ -216,7 +216,8 @@ object QobiqIlova {
     )
 
     /** Qobiqning o'z ekranlari (sahifa kaliti emas): Bildirishnomalar, Sozlamalar. */
-    private val QOBIQ_EKRAN_NOMLARI = mapOf("bildirish" to "Bildirishnomalar", "sozlama" to "Sozlamalar", "bugun" to "Bugun")
+    private val QOBIQ_EKRAN_NOMLARI = mapOf("bildirish" to "Bildirishnomalar", "sozlama" to "Sozlamalar", "bugun" to "Bugun",
+        "kochirish" to "Boshqa obyektga ko‘chirish", "f2-izoh" to "F-2 izohlari", "kassa" to "Kassa", "chegara" to "Narx chegarasi")
 
     /**
      * Platforma ekran kodining (Windows `Mod.id`) odam nomi: shu ekranga olib boradigan sahifa kaliti nomi, katalog asbobi nomi, qobiq ekrani.

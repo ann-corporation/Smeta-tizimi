@@ -32,15 +32,18 @@ import uz.anncorp.qurai.ui.theme.Q
 
 private enum class GcTab(val nom: String) { Topshiriq("Topshiriqlar"), Aktlar("Kelgan aktlar"), Kun("Kunlik qabul"), Oy("Oy xulosasi") }
 
-/** «Subpudrat boshqaruvi» (saytdagi SubpudratBoshqaruv + SubKunQabul): topshiriqlar, kelgan aktlarga qaror, kunlik yozuvlarni qabul/rad, oy xulosasi. */
+/**
+ * «Subpudrat boshqaruvi» (saytdagi SubpudratBoshqaruv + SubKunQabul): topshiriqlar, kelgan aktlarga qaror, kunlik yozuvlarni qabul/rad, oy xulosasi.
+ * [ajratish] — «Ishlarni ajratish» ekrani shu joyda (kompaniya obyektlari va tanlangan obyekt beriladi); null = o'rniga «saytda» tugmasi.
+ */
 @Composable
-fun SubpudratEkran(ctx: KabCtx) {
+fun SubpudratEkran(ctx: KabCtx, ajratish: (@Composable (obyektlar: List<Obyekt>, obyektId: Long?) -> Unit)? = null) {
     val t = ctx.t
     var tab by remember { mutableStateOf(GcTab.Topshiriq) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         QTabs(GcTab.values().toList(), tab, { t(it.nom) }, { tab = it })
         when (tab) {
-            GcTab.Topshiriq -> GcTopshiriqTab(ctx)
+            GcTab.Topshiriq -> GcTopshiriqTab(ctx, ajratish)
             GcTab.Aktlar -> GcAktlarTab(ctx)
             GcTab.Kun -> GcKunTab(ctx)
             GcTab.Oy -> GcOyTab(ctx)
@@ -49,15 +52,21 @@ fun SubpudratEkran(ctx: KabCtx) {
 }
 
 @Composable
-private fun GcTopshiriqTab(ctx: KabCtx) {
+private fun GcTopshiriqTab(ctx: KabCtx, ajratish: (@Composable (List<Obyekt>, Long?) -> Unit)?) {
     val t = ctx.t
     KYukla(ctx, "gc-obyekt", { zip(ctx.api.aloqalarSavdo(), ctx.api.obyektlarSavdo()) }) { (aloqalar, obyektlar), _ ->
         val subs = aloqalar.filter { it.qarshiRol.lowercase() == "subpudratchi" && it.holat == "faol" }
         var obyekt by remember(obyektlar) { mutableStateOf(obyektlar.firstOrNull()) }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        var yangi by remember { mutableStateOf(false) }
+        // Ajratish ochiq paytda ro'yxat chizilmaydi: «Orqaga» bosilganda u serverdan qayta o'qiladi va yangi topshiriqlar ko'rinadi.
+        if (yangi && ajratish != null) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            QButton(t("Orqaga"), { yangi = false }, kind = QButtonKind.Ghost)
+            ajratish(obyektlar, obyekt?.id)
+        } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (subs.isEmpty()) QNote(t("Faol subpudratchi aloqasi yo‘q. Avval «Tomonlar» bo‘limida subpudratchini taklif qiling."))
             QSelect(obyekt, obyektlar, { it.nom }, { obyekt = it }, title = t("Obyekt"), fill = true)
-            ctx.openWeb?.let { web -> QButton(t("Yangi topshiriq (smeta daraxtidan) — saytda"), { web("subpudrat") }, kind = QButtonKind.Ghost) }
+            if (ajratish != null) QButton(t("Yangi topshiriq (smeta daraxtidan)"), { yangi = true }, kind = QButtonKind.Primary)
+            else ctx.openWeb?.let { web -> QButton(t("Yangi topshiriq (smeta daraxtidan) — saytda"), { web("subpudrat") }, kind = QButtonKind.Ghost) }
             val o = obyekt
             if (o != null) GcTopshiriqlar(ctx, o)
         }

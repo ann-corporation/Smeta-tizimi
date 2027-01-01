@@ -16,7 +16,7 @@ import uz.anncorp.qurai.ui.kompaniya.str
 
 /*
  * F-2 row remarks, cash book, free questions and purchase thresholds. Only calls the device BFF already allows:
- *   /api/tomon     bolim=taqdimlar | taqdim | izohlar, amal=qator_izoh
+ *   /api/tomon     bolim=taqdimlar | taqdim | izohlar, amal=qator_izoh | qator_izoh_hal
  *   /api/sb        soro=bux_kassa_kitob_v1 | bux_kontragent_v1
  *   /api/sb-yoz    amal=bux_kassa_yoz_v1 (only after the person confirms)
  *   /api/ai-savol  { savol, kompaniya_id, til }
@@ -25,7 +25,10 @@ import uz.anncorp.qurai.ui.kompaniya.str
 
 data class DTaqdim(val id: Long, val aktId: Long, val raqam: String?, val obyekt: String?, val holat: String, val kimdan: String?, val aloqaId: Long?)
 data class DQator(val aktQatorId: Long, val nom: String, val birlik: String?, val hajm: Double?, val izohOchiq: Long)
-data class DIzoh(val id: Long, val qatorId: Long, val otaId: Long?, val matn: String, val halQilingan: Boolean, val meniki: Boolean, val kim: String?)
+/** [versiya] = what the server compares when the remark is resolved or reopened; null = it did not say, so the action is not offered. */
+data class DIzoh(
+    val id: Long, val qatorId: Long, val otaId: Long?, val matn: String, val halQilingan: Boolean, val meniki: Boolean, val kim: String?, val versiya: Long? = null,
+)
 
 data class DOrder(val id: Long, val kirim: Boolean, val raqam: Long?, val sana: String, val summa: Double, val hisob: String, val asos: String?, val kontragent: String?, val bekor: Boolean)
 data class DKitob(val hisob: String, val yopilish: Double?, val orderlar: List<DOrder>)
@@ -80,7 +83,7 @@ class DalaApi(private val tr: KTransport, val kompaniyaId: Long, private val new
                 val r = e.obj() ?: return@mapNotNull null
                 DIzoh(
                     r["id"].lng() ?: return@mapNotNull null, r["manba_id"].lng() ?: return@mapNotNull null, r["ota_izoh_id"].lng(), r["matn"].str().orEmpty(),
-                    r["holat"].str() == "hal_qilingan", r["meniki"].bool() == true, r["kompaniya_nom"].str(),
+                    r["holat"].str() == "hal_qilingan", r["meniki"].bool() == true, r["kompaniya_nom"].str(), r["versiya"].lng(),
                 )
             }
         }
@@ -92,6 +95,14 @@ class DalaApi(private val tr: KTransport, val kompaniyaId: Long, private val new
 
     suspend fun izohYoz(aloqaId: Long?, aktQatorId: Long, matn: String, otaId: Long?, opId: String = newOp()): KOut<Unit> =
         tr.call("/api/tomon", "POST", izohBody(aloqaId, aktQatorId, matn, otaId, opId)).out { Unit }
+
+    fun izohHalBody(izohId: Long, versiya: Long, hal: Boolean, opId: String): JsonObject = buildJsonObject {
+        put("amal", "qator_izoh_hal"); put("kompaniya_id", kompaniyaId); put("izoh_id", izohId); put("versiya", versiya); put("hal", hal); put("operation_id", opId)
+    }
+
+    /** [hal] = true: resolved, false: open again. A stale [versiya] is refused (`VERSIYA_ESKI`), so a repeated press never toggles twice. */
+    suspend fun izohHal(izohId: Long, versiya: Long, hal: Boolean, opId: String = newOp()): KOut<Unit> =
+        tr.call("/api/tomon", "POST", izohHalBody(izohId, versiya, hal, opId)).out { Unit }
 
     // ---------------- cash
 

@@ -7,6 +7,8 @@ on:
       - 'supabase/tests/kompaniya-darhol-pglite.mjs'
       - 'supabase/migrations/*t2_faollashtirish*'
       - 'supabase/tests/faollashtirish-pglite.mjs'
+      - 'supabase/migrations/*t2_namuna_*'
+      - 'supabase/tests/namuna-jamisiz-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -16,7 +18,7 @@ permissions:
 jobs:
   kompaniya-darhol-sql:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,3 +32,5 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/kd-db/node_modules/@electric-sql/pglite" node supabase/tests/kompaniya-darhol-pglite.mjs
           # Faollashtirish (namuna obyekt, checklist, eslatma navbati): shu onboarding acceptance ichida, yangi workflow emas.
           PGLITE_DIR="$RUNNER_TEMP/kd-db/node_modules/@electric-sql/pglite" node supabase/tests/faollashtirish-pglite.mjs
+          # Namuna obyekt haqiqiy jamlarga kirmaydi: hamma migratsiya ustida, haqiqiy funksiyalar bilan 39 ta kompaniya hisoboti.
+          PGLITE_DIR="$RUNNER_TEMP/kd-db/node_modules/@electric-sql/pglite" node supabase/tests/namuna-jamisiz-pglite.mjs

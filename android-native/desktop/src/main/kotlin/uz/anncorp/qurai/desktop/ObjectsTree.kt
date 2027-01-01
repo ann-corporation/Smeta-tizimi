@@ -100,10 +100,13 @@ internal fun toQ(rows: List<TreeRow>, selectedId: Long?): List<QTreeRow> = rows.
             r.title ?: if (r.level == 0) tx("ier_no_loyiha", "Loyihasiz") else tx("ier_no_shartnoma", "Shartnomasiz"),
             r.holat.orNull()?.let(::holatLabel), fmt("ier_count", "Obyekt: %1\$d", r.objects), r.open,
             r.agg.qqsBilan?.let(::money), r.agg.ustamali?.let(::money), r.agg.ustamasiz?.let(::money),
-            if (r.agg.partial) fmt("ier_partial", "Summa yo'q: %1\$d", r.agg.missing) else null,
+            listOfNotNull(
+                if (r.agg.partial) fmt("ier_partial", "Summa yo'q: %1\$d", r.agg.missing) else null,
+                if (r.agg.namuna > 0) tx("ier_namuna_izoh", "Namuna obyekt jamiga kirmaydi.") else null,
+            ).joinToString(" · ").orNull(),
         )
         is LeafRow -> r.leaf.let { l ->
-            QTreeLeaf(r.key, r.depth, QObjectRow(l.id, l.name, l.type, l.rows, l.unpriced, l.qqsBilan?.let(::money), l.ustamali?.let(::money), l.ustamasiz?.let(::money), l.factPct?.let { formatPercent(it) }, l.f2Pct?.let { formatPercent(it) }), l.id == selectedId)
+            QTreeLeaf(r.key, r.depth, QObjectRow(l.id, l.name, if (l.namuna) tx("ier_namuna", "Namuna") else l.type, l.rows, l.unpriced, l.qqsBilan?.let(::money), l.ustamali?.let(::money), l.ustamasiz?.let(::money), l.factPct?.let { formatPercent(it) }, l.f2Pct?.let { formatPercent(it) }), l.id == selectedId)
         }
     }
 }
@@ -156,7 +159,7 @@ fun ObjectsScreen(c: Ctx, onGo: (Mod) -> Unit, onSelect: (Obj) -> Unit) {
     val treeW = if (big) 940.dp else 540.dp
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        QPageHead(tx("nav_objects", "Obyektlar"), desc = fmt("ier_count", "Obyekt: %1\$d", tree.leafCount))
+        QPageHead(tx("nav_objects", "Obyektlar"), desc = fmt("ier_count", "Obyekt: %1\$d", tree.objects))
         mny?.Banner()
         if (c.hier == null && c.hierLoaded) QNote(tx("ier_flat_note", "Loyiha va shartnoma ma'lumoti o'qilmadi: oddiy ro'yxat"), tone = QTone.Info)
         if (detail && !wide) {

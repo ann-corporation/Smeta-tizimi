@@ -319,6 +319,10 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
             val veb = uz.anncorp.smeta.feature.web.LocalVebOch.current
             uz.anncorp.smeta.feature.dala.DalaSahifa(e.arguments?.getString("kod").orEmpty(), onOrqaga = { nav.popBackStack() }, onSayt = veb)
         }
+        // Shared tool screens (ui-common `asbob`): the same composables as on Windows.
+        composable("asbob/{kod}", listOf(navArgument("kod") { type = NavType.StringType })) { e ->
+            uz.anncorp.smeta.feature.asbob.AsbobSahifa(e.arguments?.getString("kod").orEmpty(), onOrqaga = { nav.popBackStack() })
+        }
         composable("bitim-kabinet/{kod}", listOf(navArgument("kod") { type = NavType.StringType })) { e ->
             uz.anncorp.smeta.feature.bitim.BitimKabinetSahifa(e.arguments?.getString("kod").orEmpty(), onOrqaga = { nav.popBackStack() })
         }

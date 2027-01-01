@@ -26,6 +26,7 @@ import { BugunKorinish, BrigadaKorinish, TexnikaKorinish, KirishKorinish, IjroKo
 import { BugunYozuvlar, BrigadaYozuvlar } from './maydon-yozuv';
 import { GeodezistKorinish } from './sifat-korinish';
 import { TopshirishKorinish } from './TopshirishKorinish';
+import { useYolOchiq } from '../../umumiy/kontekst/yolOchiq';
 
 const IshJurnali = lazy(() => import('../zakazchik/IshJurnali').then((m) => ({ default: m.IshJurnali })));
 
@@ -59,7 +60,7 @@ export default function QurilishMaydoni() {
   const [qs, setQs] = useSearchParams();
   const tab: MaydonTab = tabMi(qs.get('tab')) ? (qs.get('tab') as MaydonTab) : 'bugun';
   const setTab = (k: MaydonTab) => { const n = new URLSearchParams(qs); n.set('tab', k); setQs(n, { replace: true }); };
-  const bugun = bugunToshkent();
+  const bugun = bugunToshkent(); const yolOchiq = useYolOchiq();
   /* Boshqa sahifalar bilan umumiy kesh: ro'yxat qayta so'ralmaydi (ochilishdagi kutish shundan edi). */
   const royxat = useKorinadiganObyektlar(kompaniyaId);
   /* Hook har renderda yangi massiv beradi — ro'yxat faqat mazmuni o'zgarganda yangilanadi. */
@@ -155,7 +156,7 @@ export default function QurilishMaydoni() {
         </Tanlov>
         {(tab === 'bugun' || tab === 'brigada') && <NavbatHolati kompaniyaId={kompaniyaId} uid={uid} faktYoza={!!superadmin || !!joriy?.permissions?.includes('fakt.write')} ketdi={() => setYangilik((x) => x + 1)} />}
         {DAVRLI.has(tab) && davrXato && <div className="text-[13px] text-danger" role="alert">{t('Davr noto‘g‘ri: boshlanish tugashdan oldin va 62 kundan oshmasligi kerak.')}</div>}
-        {obyektlar != null && obyektlar.length === 0 && <div className="text-[13px] text-text-mute">{t('Obyekt topilmadi.')} <Link className="underline" to="/admin/obyektlar">{t('Obyektlar')}</Link></div>}
+        {obyektlar != null && obyektlar.length === 0 && <div className="text-[13px] text-text-mute">{t('Obyekt topilmadi.')} {yolOchiq('/admin/obyektlar') ? <Link className="underline" to="/admin/obyektlar">{t('Obyektlar')}</Link> : t('Sizni obyektga biriktirishni rahbaringizdan so‘rang.')}</div>}
         {(obyektId == null || obyektNom == null) && (obyektlar?.length ?? 0) > 0 && <div className="text-[13px] text-text-mute">{t('Obyektni tanlang')}</div>}
         {obyektId != null && obyektNom != null && (
           <FaqatOqishKontekst.Provider value={!!tanlangan?.faqatOqish}>

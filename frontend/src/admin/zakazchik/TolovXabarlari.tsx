@@ -4,7 +4,7 @@
  * Buyurtmachi pudratchining to'lov jadvaliga yozmaydi — faqat xabar; qaror pudratchida. Ruxsat serverda.
  */
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { Kiritma } from '../../umumiy/ui/Sahifa';
@@ -35,7 +35,9 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
   const [band, setBand] = useState(false);
   const [royxat, setRoyxat] = useState<TolovXabari[]>([]);
   const [xato, setXato] = useState('');
-  useEffect(() => { if (tanlangan != null) setObyektId(tanlangan); }, [tanlangan]);
+  // Jadval qatoridan ochilganda forma ekrandan tashqarida qolmasin.
+  const joy = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (tanlangan != null) { setObyektId(tanlangan); joy.current?.scrollIntoView?.({ block: 'nearest' }); } }, [tanlangan]);
   const ol = useCallback(async () => { const r = await tolovXabarlariOl(kompaniyaId, { yonalish: 'mendan' }); setXato(r.ok ? '' : r.error); if (r.ok) setRoyxat(r.natija); }, [kompaniyaId]);
   useEffect(() => { void ol(); }, [ol]);
   const tolovBor = obyektlar.filter((o) => o.tolangan != null || o.f3 != null);
@@ -59,7 +61,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
     void ol(); onOzgardi();
   };
   return (
-    <Bolim sarlavha="To‘lov xabari (Forma-3 bo‘yicha)">
+    <div ref={joy}><Bolim sarlavha="To‘lov xabari (Forma-3 bo‘yicha)">
       {tolovBor.length === 0 ? <p className="text-sm text-text-dim">{t('Pudratchi hali sizga to‘lov holatini ochmagan — xabar yozish uchun u “Tomonlar aloqasi”da ruxsat berishi kerak.')}</p> : (
         <div className="grid gap-2 md:grid-cols-6">
           <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}
@@ -83,7 +85,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
             {x.holat === 'xabar' && <button data-sorovli="" type="button" className={`${tugma} ml-auto`} onClick={() => void bekor(x.id)}>{t('Bekor qilish')}</button>}
           </li>))}</ul>
       )}
-    </Bolim>
+    </Bolim></div>
   );
 }
 

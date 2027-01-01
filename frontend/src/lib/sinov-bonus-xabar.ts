@@ -21,7 +21,7 @@ export function xushKelibsizMatni(h: TelefonHolat | null): string {
   const n = sonFormat(h && h.miqdor > 0 ? h.miqdor : BONUS_TOKEN);
   switch (bonusKorinish(h)) {
     case 'berilgan': return t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n });
-    case 'kutmoqda': return t('Xush kelibsiz! Hisobingiz tayyor. {n} token olish uchun telefonni tasdiqlang — «Bugun» sahifasida.', { n });
+    case 'kutmoqda': return t('Xush kelibsiz! Hisobingiz tayyor. {n} token olish uchun telefonni tasdiqlang: karta bosh sahifada.', { n });
     default: return t('Xush kelibsiz! Hisobingiz tayyor. Birinchi obyektingizni oching.');
   }
 }

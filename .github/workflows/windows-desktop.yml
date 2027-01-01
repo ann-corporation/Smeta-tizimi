@@ -44,6 +44,15 @@ jobs:
       - name: Desktop tests
         shell: pwsh
         run: ./gradlew.bat :shared:test :ui-common:desktopTest :desktop:test --no-daemon
+      # Screens drawn by the tests with sample data: the only way to look at them without a Windows machine.
+      - name: Upload drawn screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-ekranlar
+          path: android-native/*/build/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Build MSI (release, ProGuard)
         id: release
         shell: pwsh

@@ -9,7 +9,7 @@ import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { ObyektPodvalOgohi } from './SmetaPodvalNakrutka';
 import { MarketPriceComparison } from '../../components/smeta-studio-pro/MarketPriceComparison';
 import { marketReadPrice } from '../../lib/smeta-studio/market-comparison';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 import { AlertTriangle, ArrowLeft, Ban, ChevronDown, Eye, FileSpreadsheet, FileText, Info, MoreHorizontal, Plus, Upload, X } from 'lucide-react';
@@ -17,6 +17,7 @@ import { SmetaTree } from '../../umumiy/daraxt/SmetaTree';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useYolOchiq } from '../../umumiy/kontekst/yolOchiq';
 import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
@@ -39,7 +40,6 @@ import { bandsizdaBajar } from '../../lib/bandsizda-bajar';
 import { shartnomaSvodOl } from '../../api/t2-nakopitelniy';
 import { sbAosrReestrOl } from '../../api/t2-aosr';
 import { SlichitelniyTayyorlik } from './SlichitelniyTayyorlik';
-import { SlichitelniyTsikl } from './SlichitelniyTsikl';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { toast } from '../../umumiy/ui/Toast';
@@ -48,18 +48,22 @@ import ResursVedomostNative from './ResursVedomostNative';
 import NarxNazoratNative from './NarxNazoratNative';
 import { OstatkaIstisnoPanel, useOstatkaIstisnolari } from './OstatkaIstisnoPanel';
 import { BajarilmadiPanel } from './BajarilmadiPanel';
-import { ObosnovaniePanel } from './ObosnovaniePanel';
 import { SmetaAnatomiya } from '../../components/smeta-hujjat/SmetaAnatomiya';
-import { SmetaVersiyaFarq, VersiyaAlmashtirilganBelgi } from './SmetaVersiyaFarq';
 import { yaxlitQatorIdlari } from '../../lib/svod-yaxlit';
 import { MuhrFarqXulosa, useMuhrFarq } from '../../umumiy/daraxt/MuhrFarqXulosa';
-import { IshVaraq } from './IshVaraq';
 import { useMobilEkran } from '../../lib/mobil/useMobilEkran';
-import { TransportPanel } from './TransportPanel';
-import { NarxDinamikaPanel } from './NarxDinamikaPanel';
 import { useTransport } from '../../lib/transport-yoy/useTransport';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { davrManbasi } from '../../lib/imzo/nashr';
+import { davrManbasi } from '../../lib/imzo/nashr-manba';
+
+/* Faqat o'z bo'limi ochilganda kerak: obyekt sahifasi (yangi odamda smeta yuklash oynasi) ularni kutmaydi. */
+const SlichitelniyTsikl = lazy(() => import('./SlichitelniyTsikl').then((m) => ({ default: m.SlichitelniyTsikl })));
+const ObosnovaniePanel = lazy(() => import('./ObosnovaniePanel').then((m) => ({ default: m.ObosnovaniePanel })));
+const SmetaVersiyaFarq = lazy(() => import('./SmetaVersiyaFarq').then((m) => ({ default: m.SmetaVersiyaFarq })));
+const VersiyaAlmashtirilganBelgi = lazy(() => import('./SmetaVersiyaFarq').then((m) => ({ default: m.VersiyaAlmashtirilganBelgi })));
+const IshVaraq = lazy(() => import('./IshVaraq').then((m) => ({ default: m.IshVaraq })));
+const TransportPanel = lazy(() => import('./TransportPanel').then((m) => ({ default: m.TransportPanel })));
+const NarxDinamikaPanel = lazy(() => import('./NarxDinamikaPanel').then((m) => ({ default: m.NarxDinamikaPanel })));
 
 /**
  * Kundalik ISHCHI SMETA/LRV sahifasi. Bu komponentda Sheet nomi, Drive
@@ -95,6 +99,7 @@ export function HolatNative() {
   const smetaYozadi = useRuxsat('smeta.write');
   const f2Tayyorlaydi = useRuxsat('f2.prepare');
   const f2Import = useRuxsat('f2.import');
+  const f2Koradi = useRuxsat('f2.read'); const yolOchiq = useYolOchiq();
   /* Obyektlar ro'yxati — umumiy keshdan; uning xatosi faqat obyekt tanlagichga tegishli, daraxtni yashirmaydi. */
   const { obyektlar, xato: obyektXato, yuklanmoqda: obyektYuklanmoqda } = useT2ObyektlarRoyxati(joriy?.id ?? null);
   /* Eksport xatosi — faqat xabar; daraxtni ham, keyingi eksportni ham bloklamaydi. Daraxt xatosi hook'dan. */
@@ -207,8 +212,8 @@ export function HolatNative() {
     READ_MODEL_NOT_COMPLETE: 'smeta ma’lumoti hali to‘liq yuklanmadi — yangilab qayta urinib ko‘ring',
   };
   /* Eksport (va token yechish, f2HujjatKonteksti) faqat joriy kompaniyada TASDIQLANGAN obyekt uchun. */
-  const eksportOk = Boolean(selected && obyektNom) && exportGate.ok;
-  const eksportSababi = t(!selected || !obyektNom ? 'obyekt joriy kompaniya ro‘yxatida hali tasdiqlanmadi'
+  const eksportOk = Boolean(selected && obyektNom) && exportGate.ok && f2Koradi;
+  const eksportSababi = t(!f2Koradi ? 'bu hujjatlarda F-2 hajmi va summasi bor, F-2 esa lavozimingizga yopiq' : !selected || !obyektNom ? 'obyekt joriy kompaniya ro‘yxatida hali tasdiqlanmadi'
     : qoshimchaHolat === 'xato' ? 'qo‘shimcha/zamena belgilari o‘qilmadi — sahifani yangilang'
     : yangilanmoqda || !serverTasdiq || qoshimchaHolat === 'yuklanmoqda' ? 'smeta server bilan tekshirilmoqda — biroz kuting'
     : exportBlockReason ? (SABAB_UZ[exportBlockReason] ?? 'ma’lumot yetarli emas') : 'ma’lumot yetarli emas');
@@ -486,7 +491,7 @@ export function HolatNative() {
                 </label>)}
               <details className="border-t border-border py-2.5">
                 <summary className="cursor-pointer text-[13px] font-semibold text-text">{t('Bajarilgan, lekin F2 ga chiqmagan ish asosi')}</summary>
-                <div className="mt-2">{joriy?.id != null && <ObosnovaniePanel kompaniyaId={joriy.id} obyektId={obyektId} obyektNomi={obyektNom} loyihaId={selected?.loyiha_id ?? null} obyektlar={obyektlar} qatorlar={daraxtXom} holatlar={holatXom} tomonlar={tomonlar} />}</div>
+                <div className="mt-2">{joriy?.id != null && <Suspense fallback={null}><ObosnovaniePanel kompaniyaId={joriy.id} obyektId={obyektId} obyektNomi={obyektNom} loyihaId={selected?.loyiha_id ?? null} obyektlar={obyektlar} qatorlar={daraxtXom} holatlar={holatXom} tomonlar={tomonlar} /></Suspense>}</div>
               </details>
               <details className="border-t border-border py-2.5">
                 <summary className="cursor-pointer text-[12.5px] font-medium text-text-dim">{t('Hujjatlardagi imzo va tomonlar')}</summary>
@@ -524,9 +529,9 @@ export function HolatNative() {
             })}
           </div>
           <span className="ml-auto flex flex-wrap items-center gap-1.5">
-            <VersiyaAlmashtirilganBelgi obyektId={obyektId} onOch={() => setActiveTab('versiya')} />
+            <Suspense fallback={null}><VersiyaAlmashtirilganBelgi obyektId={obyektId} onOch={() => setActiveTab('versiya')} /></Suspense>
             {f2Import && <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/f2${obyektSorov(obyektId)}`)}>{t('F2 import')}</button>}
-            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy${obyektSorov(obyektId)}`)}>{t('Nakopitelniy va F3')}</button>
+            {yolOchiq('/admin/nakopitelniy') && <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy${obyektSorov(obyektId)}`)}>{t('Nakopitelniy va F3')}</button>}
           </span>
         </nav>}
 
@@ -550,7 +555,7 @@ export function HolatNative() {
               <span>{t('Slichitelniy sikli: к доплате / к снятию → Ф-2 qoralama')}</span>
               <span className="ml-auto text-[11.5px] font-normal text-text-mute">{ochiqPanel === 'tsikl' ? t('yopish ▴') : t('ochish ▾')}</span>
             </summary>
-            {ochiqPanel === 'tsikl' && <div className="border-t border-border px-4 py-3"><SlichitelniyTsikl kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={daraxtXom} holatlar={holatXom} /></div>}
+            {ochiqPanel === 'tsikl' && <div className="border-t border-border px-4 py-3"><Suspense fallback={<div className="skel min-h-[160px] rounded-xl" />}><SlichitelniyTsikl kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={daraxtXom} holatlar={holatXom} /></Suspense></div>}
           </details>
         )}
         {daraxtKorinadi && !loading && !error && activeTab === 'smeta' && panellar && (
@@ -569,7 +574,7 @@ export function HolatNative() {
             </div>}
           </details>
         )}
-        {varaq && daraxtKorinadi && !loading && !error && daraxtXom.length > 0 && joriy?.id != null && <IshVaraq key={`varaq:${joriy.id}|${obyektId}`} kompaniyaId={joriy.id} obyektId={obyektId} rows={daraxtXom} states={holatXom} holatniYangila={holatniYangila} />}
+        {varaq && daraxtKorinadi && !loading && !error && daraxtXom.length > 0 && joriy?.id != null && <Suspense fallback={<div className="skel min-h-[160px] rounded-xl" />}><IshVaraq key={`varaq:${joriy.id}|${obyektId}`} kompaniyaId={joriy.id} obyektId={obyektId} rows={daraxtXom} states={holatXom} holatniYangila={holatniYangila} /></Suspense>}
         {!varaq && daraxtKorinadi && tree.length > 0 && <div hidden={activeTab !== 'smeta'} className="h-[65vh] min-h-[420px] shrink-0"><SmetaTree data={tree} avvalgiVersiya={avvalgiTree} priceControlLines={priceControlLines} muhrFarq={muhr.xarita} onFaktOpen={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} onQatorTahrirlandi={(qatorId) => void qatorniYangila(qatorId)} transportBelgi={transport.belgilar} onTransportBelgila={transport.belgila} otishQatorId={otishQator} /></div>}
         {panellar && activeTab === 'shartnoma' && daraxtKorinadi && !loading && !error && <ContractScopePanel key={`${joriy?.id}:${obyektId}`} objectId={obyektId} lines={daraxtXom.map(q => ({ id: q.id, ota_id: q.ota_id, tur: q.tur, nom: q.nom ?? '', summa: q.summa, versiya: q.versiya }))} />}
         {panellar && activeTab === 'narx' && daraxtKorinadi && !loading && !error && <MarketPriceComparison lines={marketLines} objectId={obyektId} companyId={joriy?.id ?? null} />}
@@ -580,6 +585,7 @@ export function HolatNative() {
             <section hidden={activeTab !== 'yuklash'} className="fz-card">
               <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Smeta XLSX yuklash')}</h3></div>
               {activeTab === 'yuklash' && smetaYozadi && <div className="p-4"><SmetaYuklaNative obyektId={obyektId} onImportlandi={yuklash}
+                onF2Tayyorlash={f2Tayyorlaydi ? () => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`) : undefined}
                 onSmetaOchish={() => setActiveTab('smeta')}
                 onNarxlashOchish={() => setActiveTab('narx')}
                 onFaktgaOtish={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)}
@@ -589,19 +595,19 @@ export function HolatNative() {
             {activeTab === 'versiya' && !loading && joriy?.id != null && (
               <section className="fz-card">
                 <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Versiyalar va farq')}</h3></div>
-                <div className="p-4"><SmetaVersiyaFarq kompaniyaId={joriy.id} obyektId={obyektId} obyektNom={obyektNom} joriyQatorlar={daraxtXom} tomonlar={tomonlar} boshlangichFayl={versiyaFayli} /></div>
+                <div className="p-4"><Suspense fallback={<div className="skel min-h-[160px] rounded-xl" />}><SmetaVersiyaFarq kompaniyaId={joriy.id} obyektId={obyektId} obyektNom={obyektNom} joriyQatorlar={daraxtXom} tomonlar={tomonlar} boshlangichFayl={versiyaFayli} /></Suspense></div>
               </section>
             )}
             {activeTab === 'transport' && !loading && joriy?.id != null && (
               <section className="fz-card">
                 <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Transport turi')}</h3></div>
-                <div className="p-4"><TransportPanel kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={transport.qatorlar} audit={transport.audit} auditXato={transport.xato} yuklanmoqda={transport.yuklanmoqda} yangila={transport.yangila} onQatorgaOt={transportQatorgaOt} /></div>
+                <div className="p-4"><Suspense fallback={<div className="skel min-h-[160px] rounded-xl" />}><TransportPanel kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={transport.qatorlar} audit={transport.audit} auditXato={transport.xato} yuklanmoqda={transport.yuklanmoqda} yangila={transport.yangila} onQatorgaOt={transportQatorgaOt} /></Suspense></div>
               </section>
             )}
             {activeTab === 'narx-dinamika' && joriy?.id != null && (
               <section className="fz-card">
                 <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Narx dinamikasi')}</h3></div>
-                <div className="p-4"><NarxDinamikaPanel key={`${joriy.id}:${obyektId}`} kompaniyaId={joriy.id} obyektId={obyektId} obyektNomi={obyektNom} /></div>
+                <div className="p-4"><Suspense fallback={<div className="skel min-h-[160px] rounded-xl" />}><NarxDinamikaPanel key={`${joriy.id}:${obyektId}`} kompaniyaId={joriy.id} obyektId={obyektId} obyektNomi={obyektNom} /></Suspense></div>
               </section>
             )}
             <section hidden={activeTab !== 'resurs'} className="fz-card">

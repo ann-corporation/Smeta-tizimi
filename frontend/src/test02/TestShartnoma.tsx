@@ -1,3 +1,4 @@
+import { useYolOchiq } from '../umumiy/kontekst/yolOchiq';
 import type { ReactNode } from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -40,7 +41,7 @@ const HOLAT: Record<Shartnoma['holat'], { nom: string; stamp: string; rang: stri
 const TAYYOR_TABLAR = ['shartnomalar'] as const;
 
 export default function TestShartnoma() {
-  const navigate = useNavigate();
+  const navigate = useNavigate(); const yolOchiq = useYolOchiq();
   const { joriy } = useKompaniya();
   const aktKomp = joriy?.id ?? 0;
   const [activeTab, setActiveTab] = useState<Tab>('shartnomalar');
@@ -238,7 +239,7 @@ export default function TestShartnoma() {
                       <td><span className={`fz-stamp ${HOLAT[s.holat]?.stamp ?? ''}`}>{t(HOLAT[s.holat]?.nom ?? s.holat)}</span>{imzoYorligi(s) && <span className={`block text-[11px] ${tasdiqlanmaganMi(s) ? 'text-warn' : 'text-text-mute'}`} data-testid="imzo-yorligi">{t(imzoYorligi(s) as string)}</span>}</td>
                       <td className="text-right">
                         {s.holat !== 'bekor' && <button type="button" onClick={() => setTolovShartnoma(s.id)} className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={`${t('To‘lov kiritish')}: № ${s.raqam}`}><CreditCard /> {t('To‘lov kiritish')}</button>}
-                        <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=shartnoma:${s.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network /> {t('Mindmapda ko‘rish')}</button>
+                        {yolOchiq('/admin/mindmap') && <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=shartnoma:${s.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network /> {t('Mindmapda ko‘rish')}</button>}
                         {s.holat !== 'bekor' && <ArxivTugma tur="shartnoma" id={s.id} nom={`№ ${s.raqam}`} onDone={() => void yukla()} />}
                       </td>
                     </tr>

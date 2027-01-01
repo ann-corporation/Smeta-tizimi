@@ -17,6 +17,8 @@ function soxtaBaza(t: Record<string, Qator[]>) {
       const [op, ...rest] = v.split('.'); const val = rest.join('.');
       if (op === 'eq') q = q.filter((r) => String(r[k]) === val);
       else if (op === 'gt') q = q.filter((r) => Number(r[k]) > Number(val));
+      else if (op === 'is') q = q.filter((r) => String(r[k] ?? false) === val);
+      else if (op === 'not') { const set = new Set(val.replace(/^in\.\(|\)$/g, '').split(',')); q = q.filter((r) => !set.has(String(r[k]))); }
       else if (op === 'in') { const set = new Set(val.replace(/^\(|\)$/g, '').split(',')); q = q.filter((r) => set.has(String(r[k]))); }
     }
     q.sort((a, b) => Number(a.id) - Number(b.id));
@@ -61,6 +63,17 @@ describe('kompaniya-eksport', () => {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(fayllar['azolar.xlsx'].buffer.slice(fayllar['azolar.xlsx'].byteOffset, fayllar['azolar.xlsx'].byteOffset + fayllar['azolar.xlsx'].byteLength) as ArrayBuffer);
     expect(wb.worksheets[0].getRow(2).values).toEqual([undefined, 1, 7, 'boss7', 'Ali', 'a@b.uz', '+998', 'boss', 'faol']);
     expect(strFromU8(fayllar['_ESLATMA.txt'])).toMatch(/Eksport to.liq/);
+  });
+
+  it('namuna (uydirma) obyekt, smetasi va F-2 si eksportga kirmaydi', async () => {
+    const t: Record<string, Qator[]> = tolaBaza(3);
+    t.t2_obyekt.push({ id: 3, kompaniya_id: 123, nom: 'Namuna obyekt', namuna: true });
+    t.t2_qator.push({ id: 900003, obyekt_id: 3, versiya_holat: 'faol', nom: 'NAMUNA QATOR', summa: 491629000 });
+    t.t2_akt.push({ id: 13, kompaniya_id: 123, tur: 'f2', obyekt_id: 3, raqam: 'NAMUNA-1', hujjat_jami: 113787000 });
+    t.t2_akt_qator.push({ id: 4, akt_id: 13, summa: 113787000 });
+    soxtaBaza(t);
+    const { n } = await yigib(123);
+    expect(n.fayllar).toMatchObject({ 'obyektlar.xlsx': 2, 'smeta_qatorlar.xlsx': 3, 'f2_aktlar.xlsx': 1, 'f2_qatorlar.xlsx': 2 });
   });
 
   it('katta jadval 1000 talik keyset sahifalarda (2 500 qator), takrorsiz va tushib qolmasdan', async () => {

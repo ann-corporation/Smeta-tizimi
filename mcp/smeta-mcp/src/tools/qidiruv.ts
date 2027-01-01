@@ -118,7 +118,7 @@ export const ishTop = tool({
         `select q.id, q.obyekt_id, o.nom as obyekt_nom, q.tur, q.kod, q.nom, q.birlik, q.kat, q.narx,
                 (select count(*) from public.t2_qator c where c.ota_id = q.id and c.tur in ('rs','mat','ob')) as resurs_soni
            from public.t2_qator q join public.t2_obyekt o on o.id = q.obyekt_id
-          where q.kompaniya_id = $1 and q.obyekt_id <> $2 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur = any($3::text[]) and ${andozaShart('q.nom', 'q.kod', '$4')}
+          where q.kompaniya_id = $1 and q.obyekt_id <> $2 and not o.namuna and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur = any($3::text[]) and ${andozaShart('q.nom', 'q.kod', '$4')}
           limit 2500`, [kompaniya, a.obyekt_id, turlar, andoza]);
       type G = { rep: Record<string, unknown>; mos: Mos; soni: number; obyektlar: Set<string> };
       const guruh = new Map<string, G>();

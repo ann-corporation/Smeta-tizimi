@@ -1,0 +1,154 @@
+{
+  "Tarmoq yo‘q. Kiritilgani saqlanib turibdi, internet kelganda qayta bosing.": {
+    "ru": "Нет сети. Введённое сохранено на экране, нажмите ещё раз, когда появится интернет.",
+    "en": "No network. What you typed is still here; press again once you are online."
+  },
+  "Ma’lumot o‘zgargan. Yangilab, qayta urinib ko‘ring.": {
+    "ru": "Данные изменились. Обновите и попробуйте ещё раз.",
+    "en": "The data has changed. Refresh and try again."
+  },
+  "ochiq zayavkalar qancha?": {
+    "ru": "сколько открытых заявок?",
+    "en": "how many requests are open?"
+  },
+  "ochiq predpisaniyalar qancha?": {
+    "ru": "сколько открытых предписаний?",
+    "en": "how many supervision orders are open?"
+  },
+  "asosiy xavflar qaysi?": {
+    "ru": "какие главные риски?",
+    "en": "what are the main risks?"
+  },
+  "shu haftada qaysi to‘lovlar bor?": {
+    "ru": "какие платежи на этой неделе?",
+    "en": "which payments are due this week?"
+  },
+  "bu oy F-2 aktlari tayyormi?": {
+    "ru": "готовы ли акты Ф-2 за этот месяц?",
+    "en": "are this month’s F-2 acts ready?"
+  },
+  "narxsiz qatorlar nechta?": {
+    "ru": "сколько строк без цены?",
+    "en": "how many rows have no price?"
+  },
+  "bugun omborga nima keldi?": {
+    "ru": "что поступило на склад сегодня?",
+    "en": "what arrived at the warehouse today?"
+  },
+  "jo‘natiladigan buyurtmalar qancha?": {
+    "ru": "сколько заказов к отправке?",
+    "en": "how many orders are to be shipped?"
+  },
+  "bugun kim kelmadi?": {
+    "ru": "кто сегодня не вышел?",
+    "en": "who is absent today?"
+  },
+  "tasdiqimni nima kutyapti?": {
+    "ru": "что ждёт моего утверждения?",
+    "en": "what is waiting for my approval?"
+  },
+  "qabul qilingan va to‘langan qancha?": {
+    "ru": "сколько принято и оплачено?",
+    "en": "how much is accepted and paid?"
+  },
+  "shu haftada qaysi namunalar sinaladi?": {
+    "ru": "какие образцы испытывают на этой неделе?",
+    "en": "which samples are tested this week?"
+  },
+  "javob kutayotgan takliflar qancha?": {
+    "ru": "сколько предложений ждут ответа?",
+    "en": "how many offers are waiting for an answer?"
+  },
+  "bugungi reyslar qancha?": {
+    "ru": "сколько рейсов сегодня?",
+    "en": "how many trips are there today?"
+  },
+  "Kunlik qabul": {
+    "ru": "Ежедневная приёмка",
+    "en": "Daily acceptance"
+  },
+  "Oy xulosasi": {
+    "ru": "Итог месяца",
+    "en": "Month summary"
+  },
+  "Faol subpudratchi aloqasi yo‘q. Avval «Tomonlar» bo‘limida subpudratchini taklif qiling.": {
+    "ru": "Нет активной связи с субподрядчиком. Сначала пригласите субподрядчика в разделе «Стороны».",
+    "en": "There is no active subcontractor link. Invite the subcontractor in “Parties” first."
+  },
+  "Bu obyektda subpudratchiga topshirilgan ish yo‘q.": {
+    "ru": "На этом объекте субподрядчику работ не передано.",
+    "en": "No work has been assigned to a subcontractor on this site."
+  },
+  "Kutilayotgan": {
+    "ru": "Ожидают",
+    "en": "Waiting"
+  },
+  "Topshiriqni bekor qilish": {
+    "ru": "Отменить поручение",
+    "en": "Cancel the assignment"
+  },
+  "Topshiriqni bekor qilasizmi?": {
+    "ru": "Отменить поручение?",
+    "en": "Cancel the assignment?"
+  },
+  "Topshiriq bekor qilindi.": {
+    "ru": "Поручение отменено.",
+    "en": "The assignment is cancelled."
+  },
+  "Kelgan akt yo‘q.": {
+    "ru": "Поступивших актов нет.",
+    "en": "No acts received."
+  },
+  "Ko‘rish va qaror": {
+    "ru": "Просмотр и решение",
+    "en": "Review and decide"
+  },
+  "Qatorlarni saytda ochish": {
+    "ru": "Открыть строки на сайте",
+    "en": "Open the rows on the site"
+  },
+  "Izoh (tuzatish va rad uchun majburiy)": {
+    "ru": "Комментарий (обязателен для доработки и отказа)",
+    "en": "Comment (required for a correction or a rejection)"
+  },
+  "Qaror yozildi.": {
+    "ru": "Решение записано.",
+    "en": "The decision is recorded."
+  },
+  "Tuzatishga": {
+    "ru": "На доработку",
+    "en": "For correction"
+  },
+  "Subpudratchi kunlik yozuvlari: har birini qabul qiling yoki sababi bilan rad eting.": {
+    "ru": "Ежедневные записи субподрядчика: примите каждую или отклоните с причиной.",
+    "en": "The subcontractor’s daily entries: accept each one or reject it with a reason."
+  },
+  "Ko‘rib chiqiladigan kunlik yozuv yo‘q.": {
+    "ru": "Нет ежедневных записей на рассмотрение.",
+    "en": "No daily entries to review."
+  },
+  "Yozuvlarni ochish": {
+    "ru": "Открыть записи",
+    "en": "Open the entries"
+  },
+  "Yozuvni rad etish": {
+    "ru": "Отклонить запись",
+    "en": "Reject the entry"
+  },
+  "Oy (YYYY-MM)": {
+    "ru": "Месяц (ГГГГ-ММ)",
+    "en": "Month (YYYY-MM)"
+  },
+  "Summalar QQS siz, server hisoblagan qiymat.": {
+    "ru": "Суммы без НДС, рассчитаны сервером.",
+    "en": "Amounts exclude VAT and are calculated by the server."
+  },
+  "Bu oy uchun ma’lumot yo‘q.": {
+    "ru": "За этот месяц данных нет.",
+    "en": "No data for this month."
+  },
+  "javobsiz RFI qancha?": {
+    "ru": "сколько RFI без ответа?",
+    "en": "how many RFIs are unanswered?"
+  }
+}

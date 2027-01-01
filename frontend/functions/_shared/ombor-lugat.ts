@@ -54,7 +54,7 @@ export async function sinonimlarYukla(env: Muhit, kid: number): Promise<LugatSin
 export async function katalogNomzodlari(env: Muhit, kid: number, ibora: string): Promise<Nomzod[]> {
   const soz = (ibora.match(/[\p{L}]{3,}/gu) ?? []).sort((a, b) => b.length - a.length)[0];
   if (!soz) return [];
-  const ob = await rest<{ id: number }>(env, `t2_obyekt?kompaniya_id=eq.${kid}&select=id&limit=300`);
+  const ob = await rest<{ id: number }>(env, `t2_obyekt?kompaniya_id=eq.${kid}&namuna=is.false&select=id&limit=300`);
   if (!ob?.length) return [];
   const q = await rest<{ nom: string | null; birlik: string | null }>(env, `t2_qator?obyekt_id=in.(${ob.map((o) => o.id).join(',')})&versiya_holat=eq.faol&tur=eq.mat&nom=ilike.${encodeURIComponent('*' + soz.slice(0, 40) + '*')}&select=nom,birlik&limit=60`);
   return nomzodYigish((q ?? []).filter((x) => toza(x.nom)).map((x) => ({ nomi: toza(x.nom), birligi: toza(x.birlik) || null, manba: 'katalog' as const, soni: 1, oxirgi_sana: null })), 'material');

@@ -3,6 +3,7 @@ import { sbT2AktBekor, sbT2AktReestrOl, sbT2AktTasdiqlash, sbT2AktYaratV2, yangi
 import { f2YozishXatoMatni } from '../../f2-tayyor-sabab';
 import { t2AktLifecycleTransition } from '../../../api/t2-akt-lifecycle';
 import { tasdiqRadMatni } from '../../f2-tasdiq-sabab';
+import { f2SummaFarqOl } from '../../../api/t2-f2-summa-farq';
 import { sbT2ShartnomalarOl } from '../../../api/t2-shartnoma';
 import { sbT2TolovYoz } from '../../../api/t2-buxgalteriya';
 import { pulXarajatKirit } from '../../../api/t2-pul-tahlil';
@@ -61,6 +62,7 @@ export function haqiqiyVositaApi(k: number): VositaApi {
       const r = await sbT2AktReestrOl(obyektId, 'f2');
       return r.ok ? (r.qatorlar ?? []).map((a) => ({ id: a.id, raqam: a.raqam, oy: a.oy, holat: a.holat, versiya: a.versiya, lifecycle_status: a.lifecycle_status })) : null;
     },
+    aktSummaFarqi: f2SummaFarqOl,
     aktTasdiqla: async (id, versiya, op) => {
       const r = await sbT2AktTasdiqlash(id, versiya, op);
       return { ok: r.ok, error: r.ok ? undefined : (tasdiqRadMatni(r) ?? r.error) };

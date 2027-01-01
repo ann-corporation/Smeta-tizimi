@@ -9,12 +9,15 @@ on:
       - 'supabase/tests/varaq-belgi-namunalar.json'
       - 'supabase/tests/zakazchik-hajm-sverka-pglite.mjs'
       - 'supabase/tests/nazorat-qabul-pglite.mjs'
+      - 'supabase/tests/tashqi-tomon-pglite.mjs'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
       # Rol sikli (docs/ROL_SIKL_SINOVI.md): haqiqiy shlyuz + SQL
       - 'supabase/tests/rollar/**'
       - 'supabase/tests/rol-sikl*.mjs'
       - 'supabase/tests/f2-muzlatish-pglite.mjs'
+      - 'supabase/tests/f2-imzo-pglite.mjs'
+      - 'supabase/tests/f2-svod-qoida-pglite.mjs'
       - 'supabase/tests/quruvchi-yoli-pglite.mjs'
       - 'supabase/baseline/**'
       - 'frontend/functions/**'
@@ -47,19 +50,11 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/chizma-kutilmoqda-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/zakazchik-hajm-sverka-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/tashqi-tomon-pglite.mjs
           echo "PGLITE_DIR=$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" >> "$GITHUB_ENV"
       - name: Shlyuz paketlari
         run: npm ci
         working-directory: frontend
       - name: Har rol, butun qurilish sikli (haqiqiy shlyuz + SQL)
         run: node supabase/tests/rol-sikl.mjs
-      - name: Bitta qurilish, 21 qadam
-        if: ${{ !cancelled() }}
-        run: node supabase/tests/quruvchi-yoli-pglite.mjs
-      - name: Rol sikli tuzatishlari, F-2 tuzatish, AI vositalar lug'ati
-        if: ${{ !cancelled() }}
-        run: |
-          node supabase/tests/rol-sikl-tuzatish-pglite.mjs
-          node supabase/tests/f2-muzlatish-pglite.mjs
-          node supabase/tests/f2-tuzatish-pglite.mjs
-          node supabase/tests/jarvis-nazorat-lugat-pglite.mjs
+      # Sof SQL testlari (quruvchi-yoli, rol-sikl-tuzatish, f2-*) sql-hammasi.yml da yuradi.

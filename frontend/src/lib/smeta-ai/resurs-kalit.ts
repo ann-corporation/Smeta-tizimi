@@ -43,6 +43,9 @@ export function ishKodKalit(shifr: string | null | undefined): string | null {
   let body = m[2].replace(/\s+/g, '').replace(/[–—.]/g, '-');
   const fused = /^(\d{2})(\d{2})-(\d{1,3})-(\d{1,3})$/.exec(body);
   if (fused) body = `${fused[1]}-${fused[2]}-${fused[3]}-${fused[4]}`;
+  // «Е101-33-1» — o'sha yozuv, sbornikning boshidagi nolsiz (01-01-033-01).
+  const nolsiz = /^(\d)(\d{2})-(\d{1,3})-(\d{1,3})$/.exec(body);
+  if (nolsiz) body = `${nolsiz[1]}-${nolsiz[2]}-${nolsiz[3]}-${nolsiz[4]}`;
   return kodKalit(m[1] + body);
 }
 

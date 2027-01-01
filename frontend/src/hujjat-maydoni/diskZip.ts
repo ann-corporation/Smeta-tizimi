@@ -41,11 +41,15 @@ export async function papkaZip(p: {
     }
   }
   if (p.malumot) {
+    /* Namuna (uydirma) obyekt, uning smetasi va aktlari haqiqiy ma'lumot jadvallariga kirmaydi (jadvallar tartibida obyektlar oldin keladi). */
+    const namunalar = new Set<unknown>();
     for (const j of EKSPORT_JADVALLARI) {
       if (p.bekor?.()) return null;
       p.holat?.(j.nom);
       try {
-        const q = await jadvalHammasi(j.jadval, p.kompaniyaId, j.ustunlar, j.versiya);
+        const xom = await jadvalHammasi(j.jadval, p.kompaniyaId, j.ustunlar, j.versiya);
+        if (j.jadval === 't2_obyekt') for (const x of xom) if (x.namuna === true) namunalar.add(x.id);
+        const q = namunalar.size ? xom.filter((x) => !namunalar.has(j.jadval === 't2_obyekt' ? x.id : x.obyekt_id)) : xom;
         z[`malumotlar/${j.nom}.csv`] = strToU8(csv(q)); z[`malumotlar/json/${j.nom}.json`] = strToU8(JSON.stringify(q));
       } catch { olinmagan.push(j.nom); }
     }

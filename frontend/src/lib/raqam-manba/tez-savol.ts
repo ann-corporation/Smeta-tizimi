@@ -8,6 +8,7 @@ import { sbT2ObyektlarOlKomp } from '../../api/supabase';
 import { vaqtliOqish } from '../../api/vaqtli-fetch';
 import { t } from '../../i18n/til';
 import { bugunToshkent } from '../aosr-sana';
+import { haqiqiyObyektlar } from '../namuna';
 import { keyingiQadamOl, type Oqi } from './tez-rol';
 import { tezSavolHisobla, type TezJavob, type TezKontekst, type TezNiyat } from './tez-savol-yadro';
 
@@ -16,7 +17,8 @@ export { BEPUL_SAVOLLAR, tezSavolTani, type TezJavob, type TezKontekst, type Tez
 async function obyektlar(kompaniyaId: number) {
   const r = await sbT2ObyektlarOlKomp(kompaniyaId);
   if (!r.ok || !Array.isArray(r.qatorlar)) return { ok: false as const, error: t('Obyektlar ro‘yxatini o‘qib bo‘lmadi.') };
-  return { ok: true as const, jami: r.qatorlar.length, nomlar: r.qatorlar.map((o) => o.nom) };
+  const q = haqiqiyObyektlar(r.qatorlar);
+  return { ok: true as const, jami: q.length, nomlar: q.map((o) => o.nom) };
 }
 
 /** Ekranlar chaqiradigan shlyuzlarga o'qish (cookie bilan). Javob JSON bo'lmasa — null. */

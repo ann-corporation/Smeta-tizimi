@@ -62,6 +62,7 @@ import { PereraschetOyna } from './PereraschetOyna';
 import { useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { daraxtKaliti } from '../../umumiy/daraxt/useT2Daraxt';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { summaFarqlari, summaFarqMatni } from '../../lib/f2-summa-farq';
 import { tasdiqBloklari, tasdiqOgohMatnlari, tasdiqRadMatni, tasdiqSabablari, type TasdiqHolat } from '../../lib/f2-tasdiq-sabab';
 
 type F2Detail = F2Tafsilot;
@@ -220,16 +221,15 @@ export function F2TarixNative() {
     if (tasdiqAktId == null || tasdiqHolat?.aktId !== tasdiqAktId) return [];
     const akt = selectedAkt as (T2AktReestr & { correction_of_akt_id?: number | null }) | null;
     const avtoIdlar = tasdiqAktQatorlar.filter((q) => (q.raw_snapshot as { narxsizSabab?: unknown } | null | undefined)?.narxsizSabab === 'avto_qoralama').map((q) => q.qator_id);
-    return tasdiqSabablari({ aktQatorlar: tasdiqAktQatorlar, holat: tasdiqHolat.qatorlar, avtoNarxsizIdlar: avtoIdlar, tuzatish: akt?.correction_of_akt_id != null });
-  }, [tasdiqAktId, tasdiqHolat, tasdiqAktQatorlar, selectedAkt]);
+    return tasdiqSabablari({ aktQatorlar: tasdiqAktQatorlar, holat: tasdiqHolat.qatorlar, avtoNarxsizIdlar: avtoIdlar, tuzatish: akt?.correction_of_akt_id != null, nom: (id) => smetaById.get(id)?.nom });
+  }, [tasdiqAktId, tasdiqHolat, tasdiqAktQatorlar, selectedAkt, smetaById]);
   const tasdiqBlok = tasdiqBloklari(tasdiqSabablar);
   const ierarxiya = useMemo(() => f2Ierarxiya(selectedLines, smeta, pul), [selectedLines, smeta]);
-  const selectedArithmeticIssues = useMemo(() => selectedLines.filter((line) => {
-    const quantity = line.gorunish_hajm ?? line.certified_quantity ?? line.hajm;
-    const unitPrice = line.gorunish_narx ?? line.certified_unit_price ?? line.narx;
-    const amount = line.gorunish_summa ?? line.certified_amount ?? line.summa;
-    return quantity != null && unitPrice != null && amount != null && Number.isFinite(Number(quantity)) && Number.isFinite(Number(unitPrice)) && Number.isFinite(Number(amount)) && Math.abs(Number(quantity) * Number(unitPrice) - Number(amount)) > 0.005;
-  }), [selectedLines]);
+  /** Summa ≠ hajm × narx (yaxlitlashdan katta): tasdiq oynasida va hujjat ostida ikkala raqami bilan, tasdiq to'xtamaydi (egasi 2026-12-31). */
+  const summaFarqi = (aktId: number): string => {
+    const f = summaFarqlari(aktQatorlar.get(aktId) ?? []);
+    return f.length ? summaFarqMatni(f, (id) => smetaById.get(id)?.nom) : '';
+  };
 
   useEffect(() => {
     if (!joriy?.id) { setObyektlar([]); return; }
@@ -326,6 +326,7 @@ export function F2TarixNative() {
         : (target === 'approved' || target === 'cancelled' ? f2LifecyclePlan(current.lifecycle_status, target) : null);
       if (plan === null) { toast('Bu hujjatning joriy holatida ushbu amal bajarilmaydi.', 'danger'); return; }
       let expectedVersion = current.versiya;
+      const aytilgan = new Set<string>(); // bir necha bosqichda bir xil ogohlantirish bir marta
       for (const toStatus of plan) {
         // m6: shu (akt, bosqich, versiya) uchun avvalgi urinish operation_id si qayta ishlatiladi (javob yo'qolgan bo'lsa — idempotent).
         const opKalit = `${akt.id}:${toStatus}:${expectedVersion}`;
@@ -346,7 +347,7 @@ export function F2TarixNative() {
           toast((limitRad ? tasdiqRadMatni(result as Parameters<typeof tasdiqRadMatni>[0]) : null) ?? f2LifecycleError(result.code), 'danger', undefined, 12000);
           return;
         }
-        for (const m of tasdiqOgohMatnlari(result as Parameters<typeof tasdiqOgohMatnlari>[0])) toast(m, 'warn', undefined, 12000);
+        for (const m of tasdiqOgohMatnlari(result as Parameters<typeof tasdiqOgohMatnlari>[0])) if (!aytilgan.has(m)) { aytilgan.add(m); toast(m, 'warn', undefined, 12000); }
         opIdlar.current.delete(opKalit);
         bajarildi = true;
         expectedVersion = result.version ?? expectedVersion + 1;
@@ -418,7 +419,8 @@ export function F2TarixNative() {
   const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
     matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) })
-      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : ''),
+      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : '')
+      + (summaFarqi(akt.id) ? ' ' + t('Diqqat:') + ' ' + summaFarqi(akt.id) : ''),
   });
   async function tasdiqlash(akt: T2AktReestr) {
     if (rejim === 'shaxsiy') { if (!(await yakuniyTasdiqSora(akt))) return; await holatniOzgartir(akt, ['submitted', 'checked', 'approved']); return; }
@@ -614,7 +616,7 @@ export function F2TarixNative() {
                     ))}
                     {importAkt?.id === selectedAkt.id && importAkt.import === true && <p className="fz-note fz-note--info"><FileText />{t('F2 importdan kiritilgan (o‘tgan davr) — zakazchikka yuborilmaydi. Yangi F2 ni «F2 tayyorlash»da yarating va o‘sha yerdan yuboring.')}</p>}
                     {selectedAkt.holat === 'tasdiqlangan' && <p className="fz-note fz-note--info"><ShieldAlert />{t('Tasdiqlangan davr · tarix muzlatilgan')}</p>}
-                    {selectedArithmeticIssues.length > 0 && <p className="fz-note fz-note--warn"><ShieldAlert />{t('{n} ta arifmetik farq', { n: selectedArithmeticIssues.length })}</p>}
+                    {selectedAkt.holat !== 'qoralama' && summaFarqi(selectedAkt.id) && <p className="fz-note fz-note--warn" data-testid="summa-farq"><ShieldAlert />{summaFarqi(selectedAkt.id)}</p>}
                     {selectedLines.length === 0 && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Bu hujjatda qator tafsiloti yo‘q. Tasdiqlashdan oldin manba va moslashtirishni tekshiring.')}</p>}
                     {selectedAkt.holat === 'qoralama' && !f2YozishYopiq && <>
                       {/* m1: avvalgi matn «tasdiq hajm chegarasini qayta tekshiradi» yolg'on edi — hajm bloklanmaydi (egasi qoidasi). */}

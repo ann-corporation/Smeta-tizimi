@@ -1,0 +1,7 @@
+{
+  "Internet yo‘q. Ko‘rsatilgan ma’lumot": { "ru": "Нет интернета. Показаны данные", "en": "No internet. Data shown" },
+  "Aloqa yo‘q. Ulanish tiklangach qayta urinib ko‘ring.": { "ru": "Нет связи. Повторите, когда соединение восстановится.", "en": "No connection. Try again when it is back." },
+  "To‘ldirish va tarix": { "ru": "Пополнение и история", "en": "Top up and history" },
+  "Amal tanlangan ish joyi hisobidan yechiladi: shaxsiy joyda — sizdan, tashkilotda — kompaniyadan.": { "ru": "Действие списывается со счёта выбранного рабочего места: в личном — с вас, в организации — с компании.", "en": "An action is charged to the chosen workplace: in the personal one to you, in an organization to the company." },
+  "Kontakt va blokni boshqarish — shaxsiy suhbat oynasining yuqorisidan.": { "ru": "Управление контактом и блокировкой — вверху окна личного чата.", "en": "Manage contacts and blocking at the top of a private chat." }
+}

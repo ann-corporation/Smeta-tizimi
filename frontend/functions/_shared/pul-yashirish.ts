@@ -15,13 +15,13 @@ export type YashirishReja =
 const OZGARISHSIZ: YashirishReja = { ok: true, qolla: (qatorlar) => ({ qatorlar, yashirin: [] }) };
 const royxat = (s?: string) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
-/** `sess.kompaniyalar` - shu o'qishga huquqi bor kompaniyalar (sb.ts allaqachon saralagan). */
-export function pulYashirish(jadval: string, so: Soro, sess: Pick<Sess, 'rol' | 'kompaniyalar' | 'permissionsByCompany'>): YashirishReja {
+/** `sess.kompaniyalar` - shu o'qishga huquqi bor kompaniyalar (sb.ts allaqachon saralagan). `ota` - jadvalda kompaniya_id yo'q bo'lsa, ota yozuv kompaniyasi. */
+export function pulYashirish(jadval: string, so: Soro, sess: Pick<Sess, 'rol' | 'kompaniyalar' | 'permissionsByCompany'>, ota: number | null = null): YashirishReja {
   const qoida = PUL_USTUNLARI[jadval];
   if (!qoida || sess.rol === 'superadmin' || !sess.permissionsByCompany) return OZGARISHSIZ;
   const aniq = /(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/.exec(so.filtr ?? '')?.[1];
-  const doira = (sess.kompaniyalar ?? []).map((k) => Number(k.kompaniya_id)).filter((k) => !aniq || k === Number(aniq));
-  const yopiq = new Map(doira.map((k) => [k, qoida.filter((q) => !ruxsatBormi(sess.permissionsByCompany![k], q.ruxsat)).flatMap((q) => q.ustunlar)] as const));
+  const doira = ota != null ? [ota] : (sess.kompaniyalar ?? []).map((k) => Number(k.kompaniya_id)).filter((k) => !aniq || k === Number(aniq));
+  const yopiq = new Map(doira.map((k) => [k, qoida.filter((q) => (!q.faqat || ruxsatBormi(sess.permissionsByCompany![k], q.faqat)) && !ruxsatBormi(sess.permissionsByCompany![k], q.ruxsat)).flatMap((q) => q.ustunlar)] as const));
   const hamma = new Set([...yopiq.values()].flat());
   if (!hamma.size) return OZGARISHSIZ;
   const ishlatilgan = [...(so.filtr ?? '').split('&').map((q) => q.split('=')[0].split('->')[0]), ...royxat(so.tartib).map((q) => q.split('.')[0])];
@@ -29,7 +29,7 @@ export function pulYashirish(jadval: string, so: Soro, sess: Pick<Sess, 'rol' | 
   const soralgan = royxat(so.ustunlar);
   const hammasi = !soralgan.length || soralgan.includes('*');
   if (!hammasi && !soralgan.some((u) => hamma.has(u))) return OZGARISHSIZ;
-  const kompaniyaQoshildi = !hammasi && !soralgan.includes('kompaniya_id');
+  const kompaniyaQoshildi = ota == null && !hammasi && !soralgan.includes('kompaniya_id');
   return {
     ok: true, ...(kompaniyaQoshildi ? { ustunlar: [...soralgan, 'kompaniya_id'].join(',') } : {}),
     qolla: (qatorlar) => {
@@ -38,7 +38,7 @@ export function pulYashirish(jadval: string, so: Soro, sess: Pick<Sess, 'rol' | 
         qatorlar: qatorlar.map((x) => {
           const q = { ...(x as Record<string, unknown>) };
           // Kompaniyasi noma'lum qator - yopiq deb olinadi.
-          const y = (yopiq.get(Number(q.kompaniya_id)) ?? [...hamma]).filter((u) => u in q);
+          const y = (yopiq.get(ota ?? Number(q.kompaniya_id)) ?? [...hamma]).filter((u) => u in q);
           for (const u of y) { q[u] = null; yashirin.add(u); }
           if (y.length) q.pul_yashirin = true;
           if (kompaniyaQoshildi) delete q.kompaniya_id;
@@ -77,8 +77,20 @@ const hodisaTozala = (r: unknown): unknown => (Array.isArray(r) ? r.map((x) => {
   return ozgardi ? { ...q, pul_yashirin: true } : q;
 }) : r);
 
+/** AI konteksti: F-2 sahifalari yopiq odamga F-2 kalitlari null (0 emas), F-2 haqidagi ogohlantirish matni ham ketmaydi. */
+const AI_F2 = ['f2_summa', 'f2_mumkin_summa', 'f2_foiz'];
+const nullga = (o: Yozuv, kalitlar: readonly string[]): Yozuv => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, kalitlar.includes(k) ? null : v]));
+function aiKontekstTozala(n: unknown): unknown {
+  if (!yozuvmi(n)) return n;
+  const ogoh = Array.isArray(n.ogohlantirish) ? { ogohlantirish: n.ogohlantirish.filter((o) => !yozuvmi(o) || !/f2/i.test(String(o.tur ?? ''))) } : {};
+  return { ...n, ...(yozuvmi(n.bajarish) ? { bajarish: nullga(n.bajarish, AI_F2) } : {}), ...ogoh, f2_yopiq: true };
+}
+const aiUmumiyTozala = (n: unknown): unknown => (yozuvmi(n) && Array.isArray(n.obyektlar)
+  ? { ...n, obyektlar: n.obyektlar.map((o) => (yozuvmi(o) ? nullga(o, ['f2']) : o)), f2_yopiq: true } : n);
+
 const SORO_TOZALASH: Readonly<Record<string, { ruxsat: string; tozala: (n: unknown) => unknown }>> = {
   mindmap_grafi: { ruxsat: 'financial.read', tozala: xaritaTozala }, mindmap_grafi_v2: { ruxsat: 'financial.read', tozala: xaritaTozala },
+  ai_kontekst: { ruxsat: 'f2.read', tozala: aiKontekstTozala }, ai_umumiy: { ruxsat: 'f2.read', tozala: aiUmumiyTozala },
   hodisa_obyekt_lenta: { ruxsat: 'narx.read|financial.read', tozala: hodisaTozala },
 };
 /** `kompaniyaId` - RPC ga ketgan (a'zoligi tekshirilgan) kompaniya. */

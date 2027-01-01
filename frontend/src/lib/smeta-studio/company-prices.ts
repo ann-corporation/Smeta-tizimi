@@ -2,6 +2,7 @@
  * Codes are deliberately absent from both queries and candidate identity (owner 2026-10-10).
  * Observations are secondary offers; they never displace a material catalogue price.
  */
+import { namunami } from '../namuna';
 import { sbOqi } from '../../api/supabase';
 import type { KatalogQatori } from '../narx-katalog/types';
 import { characteristics, matchResource, normName, type MatchCatalog, type MatchResult } from './resource-match';
@@ -49,18 +50,19 @@ export async function kompaniyaKuzatuvlari(kompaniyaId: number, nomlar: string[]
   if (!raw.size) return [];
   const objects=[...new Set([...raw.values()].map(r=>r.obyekt_id))];
   const sources=[...new Set([...raw.values()].map(r=>r.manba_id).filter((id):id is number=>id!=null))];
-  const objectNames=new Map<number,string>(), sourceNames=new Map<number,string>();
+  const objectNames=new Map<number,string>(), sourceNames=new Map<number,string>(), samples=new Set<number>();
   for (let i=0;i<objects.length;i+=120) {
-    const r=await sbOqi<{id:number;nom:string}>({jadval:'t2_obyekt',ustunlar:'id,nom',filtr:`kompaniya_id=eq.${kompaniyaId}&id=in.(${objects.slice(i,i+120).join(',')})`,limit:120});
+    const r=await sbOqi<{id:number;nom:string;namuna?:boolean|null}>({jadval:'t2_obyekt',ustunlar:'id,nom,namuna',filtr:`kompaniya_id=eq.${kompaniyaId}&id=in.(${objects.slice(i,i+120).join(',')})`,limit:120});
     if (!r.ok || !Array.isArray(r.qatorlar) || r.toliq===false) throw new Error('COMPANY_PRICE_SOURCE_UNAVAILABLE');
-    for (const x of r.qatorlar) objectNames.set(x.id,x.nom);
+    for (const x of r.qatorlar) { objectNames.set(x.id,x.nom); if (namunami(x)) samples.add(x.id); }
   }
   for (let i=0;i<sources.length;i+=120) {
     const r=await sbOqi<{id:number;fayl_nom:string|null;varaq:string|null}>({jadval:'t2_manba',ustunlar:'id,fayl_nom,varaq',filtr:`kompaniya_id=eq.${kompaniyaId}&id=in.(${sources.slice(i,i+120).join(',')})`,limit:120});
     if (!r.ok || !Array.isArray(r.qatorlar) || r.toliq===false) throw new Error('COMPANY_PRICE_SOURCE_UNAVAILABLE');
     for (const x of r.qatorlar) sourceNames.set(x.id,[x.fayl_nom,x.varaq].filter(Boolean).join(' / ') || `Manba #${x.id}`);
   }
-  return [...raw.values()].map(r=>({id:r.id,nom:r.nom,birlik:r.birlik,narx:Number(r.narx),obyektId:r.obyekt_id,manbaId:r.manba_id,documentId:r.source_document_id ?? null,
+  // Made-up sample prices are never company experience.
+  return [...raw.values()].filter(r=>!samples.has(r.obyekt_id)).map(r=>({id:r.id,nom:r.nom,birlik:r.birlik,narx:Number(r.narx),obyektId:r.obyekt_id,manbaId:r.manba_id,documentId:r.source_document_id ?? null,
     obyekt:objectNames.get(r.obyekt_id) ?? `Obyekt #${r.obyekt_id}`,
     smeta:r.source_document_id!=null ? (r.source_document?.kompaniya_id===kompaniyaId && r.source_document.original_filename ? r.source_document.original_filename : `Hujjat #${r.source_document_id}`) : r.manba_id==null?'Manba ko‘rsatilmagan':sourceNames.get(r.manba_id) ?? `Manba #${r.manba_id}`,sana:r.yangilandi}));
 }

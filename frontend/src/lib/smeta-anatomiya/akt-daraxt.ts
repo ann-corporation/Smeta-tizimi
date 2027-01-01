@@ -67,12 +67,14 @@ export function anatomiyadanAktDaraxt(v: VaraqAnatomiyasi): AktDaraxtNatija {
     ...(v.mustaqilResurslar ?? []).map((r) => ({ qator: r.manzil.qator, mustaqil: r })),
   ].sort((a, b) => a.qator - b.qator);
 
+  // Hajm katagida ikki son («120 / 150»): norma uning o'rniga hajm bo'lib yozilmaydi.
+  const noaniqHajm = new Set(v.review.filter((x) => x.kod === 'son_noaniq' && x.izoh.startsWith('hajm')).map((x) => x.manzil?.qator));
   let otkazildi = 0;
   for (const h of hodisalar) {
     if (h.sarlavha) { rzQosh(h.sarlavha); continue; }
     if (h.mustaqil) {
       const r = h.mustaqil;
-      const rh = r.hajm ?? r.normaBirlikka;
+      const rh = r.hajm ?? (noaniqHajm.has(r.manzil.qator) ? null : r.normaBirlikka);
       if (!r.xom || !rh) { otkazildi++; continue; }
       const tur: AktNode['type'] = r.texnikBelgi?.startsWith('ob') ? 'ob' : r.texnikBelgi?.startsWith('mat') ? 'mat' : 'rs';
       joy(r.sarlavha ?? null).push({
@@ -91,7 +93,7 @@ export function anatomiyadanAktDaraxt(v: VaraqAnatomiyasi): AktDaraxtNatija {
     const nomK = kalit(ish.xom);
     const resurslar: Tugun[] = [];
     for (const r of ish.resurslar) {
-      const rh = r.hajm ?? r.normaBirlikka;
+      const rh = r.hajm ?? (noaniqHajm.has(r.manzil.qator) ? null : r.normaBirlikka);
       if (!r.xom || !rh) { otkazildi++; continue; }
       resurslar.push({
         uid: `anat_r${r.manzil.qator}`, type: 'rs', kod: r.kod ?? '', nom: r.xom, bir: r.birlik ?? '',

@@ -16,6 +16,10 @@ on:
       - 'supabase/tests/sub-qamrov-yama-pglite.mjs'
       - 'supabase/migrations/*t2_sub_qk*'
       - 'supabase/tests/sub-qk-pglite.mjs'
+      - 'supabase/migrations/*t2_subpudrat_zanjir*'
+      - 'supabase/migrations/*t2_sub_zanjir*'
+      - 'supabase/migrations/*t2_tolov_zanjir*'
+      - 'supabase/tests/sub-zanjir-oyna-pglite.mjs'
       - 'supabase/migrations/*t2_obyekt_yarat_ruxsat*'
       - 'supabase/tests/obyekt-yarat-ruxsat-pglite.mjs'
       - 'supabase/tests/lib/migratsiya-yuklash.mjs'
@@ -45,4 +49,5 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/foto-dalil-ulash-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-yama-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qk-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-zanjir-oyna-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-yarat-ruxsat-pglite.mjs

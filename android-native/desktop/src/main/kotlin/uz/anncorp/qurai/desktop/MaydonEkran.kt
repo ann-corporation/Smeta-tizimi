@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import uz.anncorp.smeta.core.data.BffApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import uz.anncorp.qurai.ui.components.*
@@ -53,12 +54,16 @@ fun MaydonScreen(c: Ctx) {
             QButton(T("Saytda ochish"), ::sayt, kind = QButtonKind.Ghost)
         }
         if (o == null) { QEmpty(T("Obyekt tanlang")); return@Page }
+        // Reads keep an encrypted copy: the site has no signal more often than the office.
+        var eski by remember(c.place.companyId) { mutableStateOf<Long?>(null) }
+        val api = remember(c.sv, c.place.companyId) { KeshliBff(keshliTransport(c.sv, c.place.companyId) { eski = it }) }
+        uz.anncorp.qurai.ui.kompaniya.KEskiQator(eski, { st(it) })
         val kalit = o.id to (c.tick * 1000 + bump)
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {
-                MTab.Bugun -> Bugun(c, o.id, kalit)
-                MTab.Brigada -> Brigada(c, o.id, kalit)
-                MTab.Ijro -> Ijro(c, o.id, kalit)
+                MTab.Bugun -> Bugun(c, api, o.id, kalit)
+                MTab.Brigada -> Brigada(c, api, o.id, kalit)
+                MTab.Ijro -> Ijro(c, api, o.id, kalit)
                 MTab.Hisobot -> {
                     KunlikYozuvOyna(c, o.id) { bump++ }
                     uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(c.sv.api, c.place.companyId, o.id, nazoratTil(), nazoratVeb(c), tick = c.tick * 1000 + bump)
@@ -91,9 +96,9 @@ private fun <T> Manbadan(title: String, m: Manba<T>, cols: List<QCol<T>>, bosh: 
 }
 
 @Composable
-private fun Bugun(c: Ctx, oid: Long, kalit: Pair<Long, Int>) {
+private fun Bugun(c: Ctx, api: BffApi, oid: Long, kalit: Pair<Long, Int>) {
     val bugun = LocalDate.now().toString()
-    val d = oqi(kalit, "bugun") { maydonBugun(c.sv.api, c.place.companyId, oid, bugun) } ?: run { QLoading(); return }
+    val d = oqi(kalit, "bugun") { maydonBugun(api, c.place.companyId, oid, bugun) } ?: run { QLoading(); return }
     QHint(T("Bugun rejadagi va kechikayotgan ishlar (kalendar grafik) saytda hisoblanadi: «Saytda ochish»."))
     Manbadan(
         T("Kutilayotgan materiallar"), d.material,
@@ -133,10 +138,10 @@ private val ISH_USTUN: List<QCol<FaktIsh>>
     )
 
 @Composable
-private fun Brigada(c: Ctx, oid: Long, kalit: Pair<Long, Int>) {
+private fun Brigada(c: Ctx, api: BffApi, oid: Long, kalit: Pair<Long, Int>) {
     var kun by remember { mutableStateOf(LocalDate.now().toString()) }
     QDateField(kun, { kun = it }, label = T("Kun"), modifier = Modifier.width(150.dp))
-    val d = oqi(kalit, kun) { maydonBrigada(c.sv.api, c.place.companyId, oid, kun) } ?: run { QLoading(); return }
+    val d = oqi(kalit, kun) { maydonBrigada(api, c.place.companyId, oid, kun) } ?: run { QLoading(); return }
     QCard(Modifier.fillMaxWidth(), title = T("Kelganlar (tabel)")) {
         when (val o = d.odam) {
             is Manba.Yoq -> Yoq(o.sabab)
@@ -173,9 +178,9 @@ private fun kamchilikNomi(k: Kamchilik) = when (k) {
 }
 
 @Composable
-private fun Ijro(c: Ctx, oid: Long, kalit: Pair<Long, Int>) {
+private fun Ijro(c: Ctx, api: BffApi, oid: Long, kalit: Pair<Long, Int>) {
     var hammasi by remember { mutableStateOf(false) }
-    val d = oqi(kalit, "ijro") { maydonIjro(c.sv.api, c.place.companyId, oid) } ?: run { QLoading(); return }
+    val d = oqi(kalit, "ijro") { maydonIjro(api, c.place.companyId, oid) } ?: run { QLoading(); return }
     if (d is IjroNatija.Yoq) { Yoq(d.sabab); return }
     val n = d as IjroNatija.Bor
     val t = n.toliqlik

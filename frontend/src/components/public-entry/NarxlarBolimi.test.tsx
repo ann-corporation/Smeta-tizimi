@@ -37,7 +37,8 @@ describe('Ochiq sayt: Narxlar bo‘limi', () => {
     expect(bolim.textContent).toContain('Excel smetani yuklash');
     expect(bolim.textContent).not.toMatch(/7\s150/);
     expect(document.body.textContent).not.toMatch(/300 token/);
-    expect(document.body.textContent).toMatch(/Bepul: 1\s000 token/);
+    expect(document.body.textContent).toMatch(/Bepul: 1\s000 token, telefon tasdiqlangach/);   // bonus sharti yashirilmaydi
+    expect(bolim.textContent).toMatch(/telefoningizni tasdiqlasangiz/);
     expect(screen.getAllByRole('link', { name: narxCopy.eyebrow[0] })[0].getAttribute('href')).toBe('#entry-pricing');
   });
 

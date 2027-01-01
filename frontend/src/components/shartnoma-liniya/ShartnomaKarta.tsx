@@ -18,6 +18,7 @@ import { shartnomaHujjatlarOl, type ShartnomaHujjatlar } from '../../api/t2-shar
 import { shartnomaKartaOl, shartnomaKartaSaqla, type KartaDaraja, type ShartnomaKartaMaydon } from '../../api/t2-shartnoma-karta';
 import { t2NakrutkaKoefOl, type NakrutkaKoeffitsientlar } from '../../api/t2-nakrutka';
 import type { LiniyaTomon } from '../../api/t2-shartnoma-liniya';
+import { ShartnomaMuddat } from './ShartnomaMuddat';
 
 export type KartaMaydonKod = 'raqam' | 'nom' | 'turi' | 'tomonlar' | 'obyektlar';
 type Props = {
@@ -148,6 +149,8 @@ export function ShartnomaKarta({ kompaniyaId, shartnoma: s, obyektNomlari, svod,
           <span>{s.obyektlar.map((o) => obyektNomlari.get(o) ?? `#${o}`).join(', ')}</span>
         ), undefined, 'obyektlar')}
       </dl>
+
+      {kompaniyaId != null && <ShartnomaMuddat kompaniyaId={kompaniyaId} shartnomaId={s.id} />}
 
       <div className="mt-1.5 border-t border-border/50 pt-1.5">
         <p className="mb-0.5 font-semibold text-text">{tr('Qo‘shimcha kelishuvlar')} <span className="fz-chip">{dsRoyxat.length}</span></p>

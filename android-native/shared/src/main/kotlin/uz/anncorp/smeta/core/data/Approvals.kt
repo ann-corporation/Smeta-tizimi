@@ -168,8 +168,10 @@ data class TodayData(
     val approvals: Int?, val f2Drafts: Int?, val faktDrafts: Int?, val notifications: List<NotificationItem>, val unread: Int?,
 )
 
-fun draftCountRequest(companyId: Long, tur: String): JsonObject = buildJsonObject {
-    put("jadval", "t2_akt"); put("filtr", "kompaniya_id=eq.$companyId&tur=eq.$tur&lifecycle_status=eq.draft"); put("ustunlar", "id"); put("limit", 1000)
+/** Drafts of one kind; a sample object's draft ([namuna], see Namuna.kt) is not the day's work and is not counted (same filter as the bot's /bugun). */
+fun draftCountRequest(companyId: Long, tur: String, namuna: Set<Long> = emptySet()): JsonObject = buildJsonObject {
+    val namunasiz = if (namuna.isEmpty()) "" else "&obyekt_id=not.in.(${namuna.sorted().joinToString(",")})"
+    put("jadval", "t2_akt"); put("filtr", "kompaniya_id=eq.$companyId&tur=eq.$tur&lifecycle_status=eq.draft$namunasiz"); put("ustunlar", "id"); put("limit", 1000)
 }
 
 fun parseCount(body: JsonElement?): Int? {
@@ -236,8 +238,9 @@ class TodayRepository(private val api: BffApi) {
         val inbox = api.bff("/api/hujjat-aylanish?bolim=kiruvchi&kompaniya_id=$companyId")
         val notes = api.bff("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=5")
         val exec = isExecutive(role)
-        val f2 = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "f2")).body) else null
-        val fakt = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "fakt")).body) else null
+        val namuna = if (exec) parseNamuna(api.bff("/api/sb", "POST", namunaRequest(companyId)).body) else emptySet()
+        val f2 = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "f2", namuna)).body) else null
+        val fakt = if (exec) parseCount(api.bff("/api/sb", "POST", draftCountRequest(companyId, "fakt", namuna)).body) else null
         val list = if (notes.ok) parseNotifications(notes.body) else null
         return TodayData(if (inbox.ok) inboxCount(inbox.body) else null, f2, fakt, list?.items?.take(5).orEmpty(), list?.unread)
     }

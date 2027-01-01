@@ -50,10 +50,12 @@ export async function eskiQatorlarOl(obyektId: number, versiyaId: number) {
 
 /** Eski (almashtirilgan) qatorlardagi tasdiqlangan F2 — tarix, o'zgarmaydi. */
 export async function eskiF2Ol(obyektId: number) {
-  return t2ToliqOqiParallel<F2Qator>(sbOqi, {
-    jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&versiya_holat=eq.almashtirilgan&or=(f2_hajm.neq.0,f2_summa.neq.0)`,
+  // Shlyuz `or=(…)` filtrini qabul qilmaydi (FILTR): F-2 siz qatorlar shu yerda tashlanadi. F-2 yopiq odamda qator qoladi, summa null (noma'lum).
+  const r = await t2ToliqOqiParallel<F2Qator & { pul_yashirin?: boolean }>(sbOqi, {
+    jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&versiya_holat=eq.almashtirilgan`,
     ustunlar: 'qator_id,f2_hajm,f2_summa', limit: 200000,
   }, 'qator_id');
+  return r.ok && r.qatorlar ? { ...r, qatorlar: r.qatorlar.filter((q) => q.pul_yashirin || Number(q.f2_hajm ?? 0) !== 0 || Number(q.f2_summa ?? 0) !== 0) } : r;
 }
 
 /** E — «bajarilgan, smetadan tashqari / da'vo» o'qish modeli (fakt jurnali uchun; faktga avtomatik yozilmaydi). */

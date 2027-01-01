@@ -33,9 +33,14 @@ import uz.anncorp.qurai.ui.kabinet.KabCtx
 import uz.anncorp.qurai.ui.kabinet.KabinetApi
 import uz.anncorp.qurai.ui.kabinet.KabinetEkrani
 import uz.anncorp.qurai.ui.kompaniya.KRes
+import uz.anncorp.qurai.ui.asbob.AObyekt
+import uz.anncorp.qurai.ui.asbob.AjratishEkran
+import uz.anncorp.qurai.ui.asbob.AsbobCtx
 import uz.anncorp.qurai.ui.kompaniya.KTransport
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.data.BffApi
+import uz.anncorp.smeta.core.data.KabinetEskiQator
+import uz.anncorp.smeta.core.data.keshliTransport
 import java.util.UUID
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -80,9 +85,6 @@ class BitimViewModel @Inject constructor(@ApplicationContext app: Context, priva
     val demo = Demo.enabled(app)
     val ekran = BitimEkran(BitimKlient(api), viewModelScope)
     private val base = BuildConfig.API_BASE_URL
-
-    /** taqdimlar / murojaatlar / loyihachi native kabinetlari uchun: mavjud BFF (Bearer + step-up ApiClient ichida). */
-    fun transport() = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
 
 }
 
@@ -213,10 +215,13 @@ private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til:
     val hujjatPl = remember(ctx) { uz.anncorp.smeta.feature.xodim.AndroidHujjatPlatforma(ctx, vm.bff) }
     val saqlash = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
     androidx.compose.runtime.SideEffect { hujjatPl.launcher = { saqlash.launch(it) } }
+    var eski by remember(kompaniyaId) { mutableStateOf<Long?>(null) }
+    val oqish = remember(kompaniyaId) { keshliTransport(ctx, vm.bff, kompaniyaId) { eski = it } }
+    val keng = Q.layout.wide
     val kabCtx = remember(kompaniyaId, til) {
         val tr = KTransport { path, method, body -> vm.bff.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
         KabCtx(
-            api = KabinetApi(tr, kompaniyaId) { UUID.randomUUID().toString() },
+            api = KabinetApi(oqish, kompaniyaId) { UUID.randomUUID().toString() },
             t = { SiteI18n.t(it, til) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L }, newOp = { UUID.randomUUID().toString() },
             openWeb = { sahifa ->
                 kabinetlar.firstOrNull { it.kod == sahifa }?.let { k ->
@@ -230,7 +235,15 @@ private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til:
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         QButton(SiteI18n.t("Orqaga", til), onOrqaga, kind = QButtonKind.Ghost)
         Text(SiteI18n.t(nom, til), style = Q.type.titleLarge, color = Q.colors.text)
-        KabinetEkrani(kod, kabCtx)
+        KabinetEskiQator(vm.bff, eski, kabCtx.t)
+        KabinetEkrani(kod, kabCtx) { obyektlar, obyektId ->
+            AjratishEkran(remember(obyektlar, obyektId, keng) {
+                AsbobCtx(
+                    oqish, kompaniyaId, kabCtx.t, { java.time.LocalDate.now().toString() }, kabCtx.newOp, obyektlar.map { AObyekt(it.id, it.nom) }, obyektId, keng,
+                    openWeb = { k -> vebOch(QobiqIlova.biletYol(k), kabCtx.t(nom)) },
+                )
+            })
+        }
     }
 }
 
@@ -242,9 +255,12 @@ private fun BitimNativKabinet(nk: String, kompaniyaId: Long, vm: BitimViewModel,
     BackHandler { onOrqaga() }
     if (nk in BITIM_KABINET_NATIV) {
         val kbFayl = uz.anncorp.smeta.core.ui.rememberKbFayl(kompaniyaId, vm.bff)
-        val bctx = remember(kompaniyaId, til, kbFayl) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vebOch(n.biletYol, SiteI18n.t(k.nom, til)) } } }) }
+        var eski by remember(kompaniyaId) { mutableStateOf<Long?>(null) }
+        val context = LocalContext.current
+        val bctx = remember(kompaniyaId, til, kbFayl) { BContext(keshliTransport(context, vm.bff, kompaniyaId) { eski = it }, kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vebOch(n.biletYol, SiteI18n.t(k.nom, til)) } } }) }
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             QButton(orqaga, onOrqaga, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
+            KabinetEskiQator(vm.bff, eski) { SiteI18n.t(it, til) }
             BitimKabinetEkran(nk, bctx)
         }
     } else KabinetHost(nk, kompaniyaId, vm, til) { onOrqaga() }

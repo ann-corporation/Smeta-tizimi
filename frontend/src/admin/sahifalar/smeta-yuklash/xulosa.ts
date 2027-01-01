@@ -152,6 +152,13 @@ export function muammolarRoyxati(k: MuammoKirish): Muammo[] {
     out.push({ kalit: 'ombor-hisobot', ton: 'xato', matn: m });
   }
   const oj = k.oqishJami;
+  if (oj?.noaniqSonlar?.length) {
+    out.push({
+      kalit: 'son-noaniq', ton: 'xato',
+      matn: t('{n} ta katakda bitta aniq son yo‘q («120 / 150» kabi). Ular olinmadi: Excel’da to‘g‘ri sonni qoldirib, faylni qayta yuklang.', { n: oj.noaniqSonlar.length }),
+      tafsilot: oj.noaniqSonlar.slice(0, 50).map((x) => t('{varaq}, {qator}-qator: {izoh}', { varaq: x.varaq, qator: x.qator, izoh: x.izoh })),
+    });
+  }
   if (oj) {
     const farqli = oj.varaqlar.filter((v) => v.holat === 'farq');
     if (farqli.length > 0) {

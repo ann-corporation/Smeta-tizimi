@@ -209,7 +209,12 @@ function bloklovchi(id: ZanjirQadamId, k: ZanjirKirish, tugamagan: ReadonlySet<Z
     case 'fakt': return k.smeta.bor === false ? t('Avval smetani yuklang') : null;
     /* Obyekt darajasi: «Avval fakt kerak» faqat obyektda umuman (saqlangan) fakt bo'lmasa — qoralama yoki boshqa oy to'smaydi. */
     /* NULL ≠ 0: faqat ANIQ ma'lumot to'sadi (akt reestri o'qilgan, saqlangan ham, qoralama ham fakt yo'q). Fakt qoralamasi bor — ish boshlangan, to'smaydi. */
-    case 'aosr': case 'f2': return (k.faktSaqlangan === 0 && !musbat(k.faktQoralama) && k.faktHolatda !== true) || k.smeta.bor === false ? t('Avval fakt kerak') : null;
+    case 'aosr': case 'f2': {
+      if (k.smeta.bor === false) return t('Avval fakt kerak');
+      if (!(k.faktSaqlangan === 0 && !musbat(k.faktQoralama) && k.faktHolatda !== true)) return null;
+      /* F-2 da hajm qo'lda ham yoziladi (manba — smeta qoldig'i): «fakt kerak» degan gap yangi odamni F-2 sahifasidan qaytarib yuborardi. */
+      return id === 'f2' ? t('Fakt yo‘q: hajmni F-2 da qo‘lda yozasiz') : t('Avval fakt kerak');
+    }
     /* F3 va slichitelniy: obyektda tasdiqlangan F2 umuman bo'lmasa bloklanadi (oyga qarab emas). */
     case 'nakopitelniy': case 'f3': return f2Jami(k) === 0 ? f2Yorliq('avvalYakun', k.f2Rejim) : null;
     case 'slichitelniy': return f2Jami(k) === 0 ? f2Yorliq('avvalYakun', k.f2Rejim) : null;

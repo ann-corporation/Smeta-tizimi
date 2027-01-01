@@ -10,9 +10,12 @@ import { ChopOyna } from '../loyihachi/ChopOyna';
 import { nullJami } from './bugun-yordam';
 import { PulHolatiKatak } from './PulHolati';
 import { pulHolati } from './pul-holati';
+import { pulsizJavob } from './pul-yopiq';
+import { PulsizIzoh } from './tomon-ui';
 import { TAQDIM_HOLAT_NOMI, oyMatn, pul, tugma } from './tomon-yordam';
 
-export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: () => void }) {
+/** `pulsiz` — ota sahifa a'zoda pul huquqi yo'qligini biladi (javob kelguncha ham noto'g'ri sabab ko'rinmasin). */
+export function SverkaOyna({ kid, o, yop, pulsiz: otadan = false }: { kid: number; o: BugunObyekt; yop: () => void; pulsiz?: boolean }) {
   const [d, setD] = useState<SverkaJavob | null>(null);
   const [holat, setHolat] = useState<'yuklanmoqda' | 'bor' | 'yoq' | 'xato'>('yuklanmoqda');
   const [xato, setXato] = useState('');
@@ -24,6 +27,7 @@ export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: 
     });
     return () => { faol = false; };
   }, [kid, o.aloqa_id, o.obyekt_id]);
+  const pulsiz = otadan || pulsizJavob(d);
   const h = pulHolati(o);
   const aktJami = d?.aktlar ? nullJami(d.aktlar.map((a) => a.qqs_bilan)) : null;
   const qabulJami = d?.aktlar ? nullJami(d.aktlar.filter((a) => a.taqdim_holat === 'qabul').map((a) => a.qqs_bilan)) : null;
@@ -34,7 +38,7 @@ export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: 
       <p>{t('Pudratchi')}: <b>{d?.pudratchi.nom ?? o.qarshi_nom}</b>{d?.pudratchi.inn ? ` · ${t('STIR')} ${d.pudratchi.inn}` : ''}</p>
       {d?.buyurtmachi.nom && <p>{t('Buyurtmachi')}: <b>{d.buyurtmachi.nom}</b>{d.buyurtmachi.inn ? ` · ${t('STIR')} ${d.buyurtmachi.inn}` : ''}</p>}
       <p>{t('Shartnoma')}: {o.shartnoma_raqam ? `№ ${o.shartnoma_raqam}` : o.obyekt_nom}</p>
-      <div style={{ margin: '8px 0' }}><PulHolatiKatak o={o} testId="sverka-qoldiq" chop /></div>
+      <div style={{ margin: '8px 0' }}>{pulsiz ? <PulsizIzoh /> : <PulHolatiKatak o={o} testId="sverka-qoldiq" chop />}</div>
       {holat === 'yuklanmoqda' && <p role="status">{t('Yuklanmoqda…')}</p>}
       {holat === 'yoq' && <p data-testid="sverka-server-yoq">{t('Akt va to‘lov qatorlari serverda hali yoqilmagan (yangilanish kutilmoqda). Yuqoridagi jami hisob amalda.')}</p>}
       {holat === 'xato' && <p role="alert">{t(xato)}</p>}
@@ -45,8 +49,8 @@ export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: 
             <table><thead><tr><th>№</th><th>{t('Oy')}</th><th>{t('Obyekt')}</th><th>{t('Holat')}</th><th>{t('Summa')}</th></tr></thead>
               <tbody>
                 {d.aktlar.map((a) => <tr key={a.akt_id}><td>{a.raqam ?? a.akt_id}</td><td>{oyMatn(a.oy)}</td><td>{a.obyekt_nom}</td><td>{a.taqdim_holat ? t(TAQDIM_HOLAT_NOMI[a.taqdim_holat as TaqdimHolat] ?? a.taqdim_holat) : '—'}</td><td>{pul(a.qqs_bilan)}</td></tr>)}
-                <tr><td colSpan={4}><b>{t('Jami yuborilgan')}</b></td><td><b>{pul(aktJami?.summa)}</b></td></tr>
-                <tr><td colSpan={4}>{t('shundan siz qabul qilgan')}</td><td>{pul(qabulJami?.summa ?? 0)}</td></tr>
+                {!pulsiz && <><tr><td colSpan={4}><b>{t('Jami yuborilgan')}</b></td><td><b>{pul(aktJami?.summa)}</b></td></tr>
+                <tr><td colSpan={4}>{t('shundan siz qabul qilgan')}</td><td>{pul(qabulJami?.summa ?? 0)}</td></tr></>}
               </tbody></table>)}
           {!!d.forma3?.length && !h.asosQabul && (
             <><h3 style={{ fontWeight: 700, marginTop: 12 }}>{t('Forma-3')}</h3>
@@ -57,9 +61,9 @@ export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: 
             <table><thead><tr><th>{t('Sana')}</th><th>{t('Hujjat raqami')}</th><th>{t('Summa')}</th></tr></thead>
               <tbody>
                 {d.tolovlar.map((x, i) => <tr key={i}><td>{x.sana ?? '—'}</td><td>{x.raqam ?? '—'}</td><td>{pul(x.summa)}</td></tr>)}
-                <tr><td colSpan={2}><b>{t('Jami')}</b></td><td><b>{pul(tolovJami?.summa)}</b></td></tr>
+                {!pulsiz && <tr><td colSpan={2}><b>{t('Jami')}</b></td><td><b>{pul(tolovJami?.summa)}</b></td></tr>}
               </tbody></table>)}
-          {h.asos != null && qabulJami && h.asosQabul && (qabulJami.summa ?? 0) !== h.asos && (
+          {!pulsiz && h.asos != null && qabulJami && h.asosQabul && (qabulJami.summa ?? 0) !== h.asos && (
             <p data-testid="sverka-farq">{t('Hisob asosi {a}, platformada qabul qilgan aktlaringiz jami {b}. Farq imzolangan Forma-3 yoki hali qabul belgisi qo‘yilmagan aktlar hisobidan bo‘lishi mumkin — qatorlarni solishtiring.', { a: pul(h.asos), b: pul(qabulJami.summa ?? 0) })}</p>)}
         </>
       )}
@@ -68,12 +72,12 @@ export function SverkaOyna({ kid, o, yop }: { kid: number; o: BugunObyekt; yop: 
   );
 }
 
-export function SverkaTugma({ kid, o, matn }: { kid: number; o: BugunObyekt; matn?: string }) {
+export function SverkaTugma({ kid, o, matn, pulsiz }: { kid: number; o: BugunObyekt; matn?: string; pulsiz?: boolean }) {
   const [ochiq, setOchiq] = useState(false);
   return (
     <>
       <button type="button" className={tugma} data-testid="sverka-tugma" onClick={() => setOchiq(true)}>{matn ?? t('Akt-sverka')}</button>
-      {ochiq && <SverkaOyna kid={kid} o={o} yop={() => setOchiq(false)} />}
+      {ochiq && <SverkaOyna kid={kid} o={o} pulsiz={pulsiz} yop={() => setOchiq(false)} />}
     </>
   );
 }

@@ -1,0 +1,22 @@
+{
+  "Muddatni shu orada boshqa odam o‘zgartirgan. Yangi sana yuklandi — tekshirib, qayta saqlang.": { "ru": "Срок только что изменил другой человек. Загружена новая дата — проверьте и сохраните ещё раз.", "en": "Someone else has just changed the deadline. The new date is loaded — check it and save again." },
+  "Tugash sanasi shartnoma sanasidan oldin bo‘lolmaydi.": { "ru": "Дата окончания не может быть раньше даты договора.", "en": "The end date cannot be earlier than the contract date." },
+  "Muddat nima asosida o‘zgarganini yozing (masalan, qo‘shimcha kelishuv raqami).": { "ru": "Укажите основание изменения срока (например, номер доп. соглашения).", "en": "State the reason for the change (for example, the supplementary agreement number)." },
+  "Shartnoma muddati hali yoqilmagan.": { "ru": "Срок договора ещё не включён.", "en": "The contract deadline is not enabled yet." },
+  "Muddatdan {n} kun o‘tgan": { "ru": "Просрочено на {n} дн.", "en": "{n} days overdue" },
+  "Bugun tugaydi": { "ru": "Заканчивается сегодня", "en": "Ends today" },
+  "Ish muddati saqlandi": { "ru": "Срок работ сохранён", "en": "Work deadline saved" },
+  "Tugash sanasi kiritilmagan": { "ru": "Дата окончания не указана", "en": "End date not entered" },
+  "Muddatni o‘zgartirish": { "ru": "Изменить срок", "en": "Change the deadline" },
+  "Muddatni kiritish": { "ru": "Указать срок", "en": "Enter the deadline" },
+  "O‘zgarish asosi": { "ru": "Основание изменения", "en": "Reason for the change" },
+  "masalan: DS № 2": { "ru": "например: ДС № 2", "en": "for example: SA No. 2" },
+  "Obyekt fotosi": { "ru": "Фото объекта", "en": "Site photo" },
+  "Pudratchi obyekt fotolarini sizga ochmagan.": { "ru": "Подрядчик не открыл вам фото объекта.", "en": "The contractor has not shared the site photos with you." },
+  "Pudratchi hali foto yuklamagan.": { "ru": "Подрядчик ещё не загрузил фото.", "en": "The contractor has not uploaded any photos yet." },
+  "{n} ta foto": { "ru": "Фото: {n}", "en": "Photos: {n}" },
+  "oxirgisi": { "ru": "последнее", "en": "latest" },
+  "Pudratchi shartnomani sizga ochmagan — muddat noma’lum.": { "ru": "Подрядчик не открыл вам договор — срок неизвестен.", "en": "The contractor has not shared the contract with you — the deadline is unknown." },
+  "Pudratchi tugash sanasini hali kiritmagan.": { "ru": "Подрядчик ещё не указал дату окончания.", "en": "The contractor has not entered the end date yet." },
+  "Shaxsiy ish joyingiz bilan ulanasiz — kompaniya va STIR kerak emas.": { "ru": "Вы подключитесь через своё личное рабочее место — компания и ИНН не нужны.", "en": "You will connect with your personal workspace — no company or tax number is needed." }
+}

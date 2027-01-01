@@ -33,7 +33,8 @@ export function f2AktUstunlari(rows: readonly F2Tafsilot[], period: string, baho
   const tartib = [...meta.values()].sort((a, b) => a.oy.localeCompare(b.oy) || String(a.raqam ?? '').localeCompare(String(b.raqam ?? ''), 'ru', { numeric: true }) || a.aktId - b.aktId);
   const aktlar: NakopitelniyAktMeta[] = tartib.map((a) => {
     const b = bahoBy.get(a.aktId);
-    return { kalit: `a${a.aktId}`, aktId: a.aktId, oy: a.oy, raqam: a.raqam, nk: b?.nk ?? null, qqsBilan: b ? b.qqsBilan : null, birlikSoni: b?.birlikSoni, imzolangan: b?.imzolangan ?? null, podvalQatorlar: b?.podvalQatorlar ?? null };
+    return { kalit: `a${a.aktId}`, aktId: a.aktId, oy: a.oy, raqam: a.raqam, nk: b?.nk ?? null, qqsBilan: b ? b.qqsBilan : null, birlikSoni: b?.birlikSoni, imzolangan: b?.imzolangan ?? null, podvalQatorlar: b?.podvalQatorlar ?? null,
+      ...(b?.imzoAmalda && b.qqsBilan != null ? { imzo: { itogo4: b.ustamali, nds: b.qqs, vsego: b.qqsBilan } } : {}) };
   });
   // Bekor aktlar (akt reestridan): jamiga kirmaydi; almashtirgan akt — `correction_of_akt_id`, sabab matnidagi «akt N», yoki shu oy/raqamli tasdiqlangan akt.
   const bekorAktlar = bekorRoyxat.map((a) => {

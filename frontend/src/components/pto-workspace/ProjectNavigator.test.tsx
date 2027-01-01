@@ -134,3 +134,27 @@ describe('ostatka kartasi — SMETA/FAKT/F2 bilan bir xil 3 daraja', () => {
     expect(ost.textContent).toContain('42'); expect(ost.textContent).toMatch(/ustamasiz/);
   });
 });
+
+describe('namuna obyekt', () => {
+  const namuna = { id: 12, nom: 'Namuna obyekt', loyiha_id: null, jami: 491629000, qator_soni: 72, razdel: 2, ish: 18, resurs: 52, narxsiz: 0, namuna: true } as T2Obyekt;
+  const nol = { known: 0, unknown: 0 };
+  const chiz = (url: string) => render(<MemoryRouter initialEntries={[url]}><ProjectNavigator companyId={901} objects={[...objects, namuna]} onOpen={m.open} onEdit={vi.fn()} onArchive={vi.fn()} /></MemoryRouter>);
+  const qosh = () => {
+    m.rows = [...m.rows, { obyekt_id: 12, smeta: { known: 491629000, unknown: 0 }, fakt: { known: 113787000, unknown: 0 }, f2: nol, ostatka: nol }];
+    m.line = { ...(m.line as object), obyektlar: [...objects, namuna] };
+  };
+  it('barcha loyihalar jamiga kirmaydi: jami namunasiz holat bilan bir xil', () => {
+    start(); const oldin = screen.getByLabelText('Moliyaviy ko‘rsatkichlar').textContent; cleanup(); qosh();
+    chiz('/admin/obyektlar');
+    expect(screen.getByLabelText('Moliyaviy ko‘rsatkichlar').textContent).toBe(oldin);
+    expect(document.body.textContent?.replace(/\D/g, '')).not.toContain('491629');
+    expect(screen.getAllByText('Namuna obyekt jamiga kirmaydi.').length).toBeGreaterThan(0);
+  });
+  it('kartasi «Namuna» belgisi bilan ko‘rinadi va ochiladi', () => {
+    qosh();
+    chiz('/admin/obyektlar?loyiha=biriktirilmagan&shartnoma=biriktirilmagan');
+    expect(screen.getByText('Namuna obyekt')).toBeTruthy(); expect(screen.getByText('Namuna')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Smetani ochish' }));
+    expect(m.open.mock.calls[0][0]).toMatchObject({ id: 12 });
+  });
+});

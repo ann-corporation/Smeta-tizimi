@@ -16,7 +16,7 @@ import { nakrutkaPodvaliniOqi } from './nakrutka';
 import { aktPodvalYuki, type AktPodvalYuk } from '../akt-podval';
 import { yaxlitAkt, yaxlitVaraqmi } from './f2-yaxlit';
 import { sarlavhaYoli } from './ierarxiya';
-import { kalit, son, xom } from './matn';
+import { kalit, katakSonlari, son, xom, izohRaqamlimi } from './matn';
 import type { KirishKitob, KirishVaraq, Manzil, Resurs, VaraqAnatomiyasi } from './turlar';
 
 export type F2TugunTuri = 'rz' | 'bl' | 'rs' | 'mat' | 'ob';
@@ -58,10 +58,32 @@ export function guruhSarlavhasimi(r: { kod: string | null; xom: string; birlik: 
   return !!r.xom?.trim() && !r.kod && !String(r.birlik ?? '').trim() && r.hajm == null && r.narx == null && (r.summa == null || r.summa === 0);
 }
 
+export interface F2NoaniqKatak { kalit: string; nom: string; matn: string; sonlar: number[] }
+/** Foydalanuvchi javobi: `varaq!qator:ustun` (1 dan) → son; null — katak bo'sh deb olinsin. */
+export type F2SonJavoblari = Record<string, number | null>;
+const katakKaliti = (m: Manzil): string => `${m.varaq}!${m.qator}:${m.ustun ?? 0}`;
+export function aktlarniOqiJavobBilan(kitob: KirishKitob, javoblar?: F2SonJavoblari | null): F2Akt[] {
+  const bor = !!javoblar && Object.keys(javoblar).length > 0;
+  return f2AktlarniOqi(sonJavoblariniQoy(kitob, javoblar)).map((a) => (bor ? { ...a, sonJavoblari: javoblar! } : a));
+}
+/** Javoblar faylning o'qilgan nusxasiga qo'yiladi (asl fayl o'zgarmaydi), akt shundan qayta o'qiladi. */
+export function sonJavoblariniQoy(kitob: KirishKitob, javoblar?: F2SonJavoblari | null): KirishKitob {
+  if (!javoblar || !Object.keys(javoblar).length) return kitob;
+  return { ...kitob, varaqlar: kitob.varaqlar.map((v) => {
+    const shu = Object.entries(javoblar).flatMap(([k, son]) => { const m = /^(.*)!(\d+):(\d+)$/.exec(k); return m && m[1] === v.nom ? [{ r: Number(m[2]) - 1, c: Number(m[3]) - 1, son }] : []; });
+    if (!shu.length) return v;
+    const rows = v.rows.map((row) => row);
+    for (const { r, c, son: n } of shu) { const row = [...(rows[r] ?? [])]; row[c] = n; rows[r] = row; }
+    return { ...v, rows };
+  }) };
+}
+
 export interface F2Ogohlantirish {
-  kod: 'JAMI_FARQ' | 'XATO_QIYMAT' | 'NOMSIZ_RESURS' | 'HAJMSIZ_ISH' | 'MANFIY_QATOR' | 'DAVR_YOQ' | 'AKT_VARAQ_YOQ' | 'KOP_AKT_VARAQ';
+  kod: 'JAMI_FARQ' | 'XATO_QIYMAT' | 'NOMSIZ_RESURS' | 'HAJMSIZ_ISH' | 'MANFIY_QATOR' | 'DAVR_YOQ' | 'AKT_VARAQ_YOQ' | 'KOP_AKT_VARAQ' | /** Son yonida izoh raqami bor («120¹») */ 'IZOH_RAQAMI' | /** Katakda bitta aniq son yo'q («120 / 150») */ 'SON_NOANIQ';
   izoh: string;
   manzil?: Manzil;
+  /** `SON_NOANIQ`: katak yozuvi va undagi sonlar — foydalanuvchi qaysi biri ekanini aytmaguncha akt yozilmaydi. */
+  katak?: F2NoaniqKatak;
 }
 
 export interface F2Jami {
@@ -94,6 +116,8 @@ export interface F2Akt {
   anatomiya: VaraqAnatomiyasi;
   /** Hujjatning O'Z podvali (foizlar, isbot bilan) - t2_akt_podval ga yoziladi. null - hujjatda podval topilmadi. */
   podval?: AktPodvalYuk | null;
+  /** Noaniq kataklarga foydalanuvchi bergan sonlar: qoralama qayta ochilganda fayl shular bilan o'qiladi. */
+  sonJavoblari?: F2SonJavoblari;
 }
 
 // ─── Podval (qo'lda qatorlar) ─────────────────────────────────────────────────
@@ -152,6 +176,13 @@ function qiymatXatosi(v: VaraqAnatomiyasi, k: KirishVaraq, qator1: number): stri
   return null;
 }
 
+/** Qatorning hajm, narx yoki summa katagida izoh raqami yopishgan son. */
+function izohRaqami(v: VaraqAnatomiyasi, k: KirishVaraq, qator1: number): string | null {
+  const u = v.ustunlar, row = k.rows[qator1 - 1] ?? [];
+  const c = u ? [u.hajmBirlikka, u.hajmLoyiha, u.narx, u.summa].find((i) => i >= 0 && izohRaqamlimi(row[i])) : undefined;
+  return c == null ? null : xom(row[c]);
+}
+
 function jamiTop(v: VaraqAnatomiyasi): F2Jami {
   const j = (re: RegExp) => v.jamilar.find((x) => re.test(kalit(x.xom)))?.qiymat ?? null;
   return {
@@ -192,6 +223,23 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
   const rzXarita = new Map<string, F2Tugun>();
   const ildiz: F2Tugun[] = [];
   const uid = (m: Manzil) => `${m.varaq}!${m.qator}`;
+  const izohTekshir = (t: F2Tugun, nom: string): void => {
+    const x = izohRaqami(v, k, t.manzil.qator);
+    if (!x) return;
+    (t.ogohlantirish ??= []).push(`«${x}»: son yonidagi izohni tekshiring`);
+    ogoh.push({ kod: 'IZOH_RAQAMI', izoh: `${nom}: «${x}» yozilgan, son izoh raqamisiz o‘qildi — hujjatdagi izohni tekshiring`, manzil: t.manzil });
+  };
+
+  const noaniq = new Map<number, typeof v.review>();
+  for (const x of v.review) if (x.kod === 'son_noaniq' && x.manzil) noaniq.set(x.manzil.qator, [...(noaniq.get(x.manzil.qator) ?? []), x]);
+  /** Katakda ikki son: qiymat noma'lum qoladi, qator tushib qolmaydi. */
+  const noaniqTekshir = (t: F2Tugun, nom: string): void => {
+    for (const x of noaniq.get(t.manzil.qator) ?? []) {
+      const matn = xom(k.rows[x.manzil!.qator - 1]?.[(x.manzil!.ustun ?? 1) - 1]);
+      (t.ogohlantirish ??= []).push(x.izoh);
+      ogoh.push({ kod: 'SON_NOANIQ', izoh: `${nom}: ${x.izoh}`, manzil: x.manzil, katak: { kalit: katakKaliti(x.manzil!), nom, matn, sonlar: katakSonlari(matn) } });
+    }
+  };
 
   /** RZ zanjiri (titul/qurilish darajalari bundan tashqari — ular varaq sarlavhasi). */
   const rzTugun = (sarlavhaId: number | null): F2Tugun | null => {
@@ -232,6 +280,8 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
         (tugun.ogohlantirish ??= []).push(`katakda ${xato}`);
         ogoh.push({ kod: 'XATO_QIYMAT', izoh: `${r.tartib || 'qator'} "${(r.xom || r.kod || '').slice(0, 40)}": katakda ${xato} — qiymat noma'lum`, manzil: r.manzil });
       } else if (r.summa != null) qatorlarJami += r.summa;
+      izohTekshir(tugun, `${r.tartib || 'qator'} "${(r.xom || r.kod || '').slice(0, 40)}"`);
+      noaniqTekshir(tugun, `${r.tartib || 'qator'} "${(r.xom || r.kod || '').slice(0, 40)}"`);
       if (!r.xom) ogoh.push({ kod: 'NOMSIZ_RESURS', izoh: `${r.tartib || 'qator'} (kod ${r.kod ?? '—'}) — nomi bo'sh; kod bo'yicha tekshiring`, manzil: r.manzil });
       barglar++;
       if (ota) ota.bolalar.push(tugun); else ildiz.push(tugun);
@@ -248,7 +298,7 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
       barg: !ish.resurslar.some((r) => !guruhSarlavhasimi(r)), texnikBelgi: ish.texnikBelgi,
       ...(ish.belgi ? { belgi: ish.belgi } : {}),
     };
-    if (ish.hajm == null && !ishXato) {
+    if (ish.hajm == null && !ishXato && !noaniq.has(ish.manzil.qator)) {
       ogoh.push({ kod: 'HAJMSIZ_ISH', izoh: `${ish.tartib}-ish "${ish.xom.slice(0, 50)}" — hajmi bo'sh: shu oy bajarilmagan deb olinadi (aktga kirmaydi)`, manzil: ish.manzil });
       continue;
     }
@@ -257,6 +307,8 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
       (bl.ogohlantirish ??= []).push(`katakda ${ishXato}`);
       ogoh.push({ kod: 'XATO_QIYMAT', izoh: `${ish.tartib}-ish: katakda ${ishXato} (tashqi faylga havola) — qiymat noma'lum`, manzil: ish.manzil });
     }
+    izohTekshir(bl, `${ish.tartib}-ish "${ish.xom.slice(0, 40)}"`);
+    noaniqTekshir(bl, `${ish.tartib}-ish "${ish.xom.slice(0, 40)}"`);
     if ((ish.hajm ?? 0) < 0) ogoh.push({ kod: 'MANFIY_QATOR', izoh: `${ish.tartib}-ish: manfiy hajm ${ish.hajm} — перерасчет (oldingi F2 kamayadi)`, manzil: ish.manzil });
     let guruh: { nom: string; uid: string } | null = null;
     for (const r of ish.resurslar) {
@@ -271,6 +323,8 @@ function aktQur(kitob: KirishKitob, v: VaraqAnatomiyasi): F2Akt {
       } else if (r.summa != null) {
         qatorlarJami += r.summa;
       }
+      izohTekshir(rt, `${r.tartib} "${(r.xom || r.kod || '').slice(0, 40)}"`);
+      noaniqTekshir(rt, `${r.tartib} "${(r.xom || r.kod || '').slice(0, 40)}"`);
       if (!r.xom) ogoh.push({ kod: 'NOMSIZ_RESURS', izoh: `${r.tartib} (kod ${r.kod ?? '—'}) — nomi bo'sh; kod bo'yicha bog'lanadi`, manzil: r.manzil });
       barglar++;
       bl.bolalar.push(rt);

@@ -8,11 +8,12 @@
  * Muhim (dalil): `t2_akt_lifecycle_transition_v1` (F2TarixNative tugmasi) yadroni CHAQIRMAYDI — limit faqat `akt_tasdiqlash`
  * yo'lida (`t2_akt_tasdiqlash_v1`: assistent, TestF2) rad etiladi. Shuning uchun `limitBlok` sukut bo'yicha false: limit
  * ko'rsatiladi, lekin tugmani YOPMAYDI (aks holda qaysi akt tasdiqlanishi o'zgarardi — egasi qarori kerak, F-14/F-15).
- * Faqat son (hajm) taqqoslanadi; pul hisobi yo'q.
+ * Hajm taqqoslanadi; puldan faqat «summa = hajm × narx» tekshiriladi (`f2-summa-farq`, ogohlantirish, tugma yopilmaydi).
  */
 import { t } from '../i18n/til';
+import { summaFarqlari, summaFarqMatni, type SummaQator } from './f2-summa-farq';
 
-export type TasdiqKod = 'limit' | 'fakt_kiritilmagan' | 'smetadan_oshadi' | 'asl_akt' | 'hosila_fakt' | 'narxsiz' | 'avto_narxsiz' | 'tuzatish_hisoblanmadi' | 'oqilmadi';
+export type TasdiqKod = 'summa_farq' | 'limit' | 'fakt_kiritilmagan' | 'smetadan_oshadi' | 'asl_akt' | 'hosila_fakt' | 'narxsiz' | 'avto_narxsiz' | 'tuzatish_hisoblanmadi' | 'oqilmadi';
 export type TasdiqSabab = {
   kod: TasdiqKod;
   /** `blok` — tasdiqlash tugmasi yopiladi; `ogoh` — ko'rinadi, to'smaydi. */
@@ -32,7 +33,7 @@ export type TasdiqHolat = {
 export type TasdiqAktQator = {
   qator_id: number | null; hajm?: number | string | null; certified_quantity?: number | string | null;
   summa?: number | string | null; certified_amount?: number | string | null;
-};
+} & Pick<SummaQator, 'narx' | 'certified_unit_price' | 'raw_snapshot'>;
 export type TasdiqKirish = {
   aktQatorlar: readonly TasdiqAktQator[];
   holat: readonly TasdiqHolat[] | null;
@@ -41,6 +42,8 @@ export type TasdiqKirish = {
   /** Akt tuzatish (correction) — asl akt hajmi serverda ayiriladi, oldindan hisoblanmaydi. */
   tuzatish: boolean;
   limitBlok?: boolean;
+  /** Qator nomi (smeta tarixidan); berilmasa `holat` dagi nom. */
+  nom?: (qatorId: number) => string | null | undefined;
 };
 
 const EPS = 0.000001;
@@ -68,6 +71,12 @@ export function tasdiqSabablari(k: TasdiqKirish): TasdiqSabab[] {
     kod: 'narxsiz', daraja: 'ogoh', qatorIdlar: narxsiz,
     matn: t('{n} ta qatorda narx yo‘q — jami to‘liq emas, lekin hujjat tasdiqlanadi.', { n: narxsiz.length }),
     qadam: t('Narx kiriting yoki tasdiqlashdan oldin narxsiz ekanini tekshiring.'),
+  });
+  const farq = summaFarqlari(k.aktQatorlar);
+  if (farq.length) out.push({
+    kod: 'summa_farq', daraja: 'ogoh', qatorIdlar: farq.flatMap((f) => (f.qatorId != null ? [f.qatorId] : [])),
+    matn: summaFarqMatni(farq, k.nom ?? ((id) => k.holat?.find((h) => h.qator_id === id)?.nom)),
+    qadam: t('Tasdiqlash to‘xtatilmaydi: summa hujjatdagidek qoladi. Xato bo‘lsa, avval qatorni tuzating.'),
   });
   if (k.holat == null) {
     out.push({ kod: 'oqilmadi', daraja: 'ogoh', qatorIdlar: [], matn: t('Hajm qoldig‘i o‘qilmadi — limit oldindan ko‘rsatilmadi (server tasdiqda tekshiradi).'), qadam: t('Sahifani yangilang.') });
