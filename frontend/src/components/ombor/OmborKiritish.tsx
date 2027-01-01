@@ -169,6 +169,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
   };
   // Ketma-ket savollar (material -> yetkazuvchi -> obyekt): oldingi tanlovlar saqlanadi, aks holda savol qayta chiqadi. Matn o'zgarsa yoki bekor qilinsa tozalanadi.
   const tanlovlar = useRef<OmborTanlov>({});
+  const yopTaymer = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(yopTaymer.current), []);
   const yubor = async (tanlov?: OmborTanlov, rejimTanlov?: Rejim) => {
     if (!matn.trim()) return;
     /* Manfiy miqdor serverga (va AI ga) yuborilmaydi: «-5» — minus raqamga yopishgan. */
@@ -247,7 +248,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
         <div className="relative min-w-0 flex-1">
           <input ref={matnRef} aria-label={t('Material yoki buyruq')} value={matn} autoComplete="off" inputMode="search" disabled={!!karta}
             placeholder={kirimMi ? t('Nima keldi? Yozing yoki ayting: «sement 10 tonna»') : t('Nima berildi? Yozing yoki ayting: «mix 20 kg Aliga»')}
-            onFocus={() => setOchiq(true)} onBlur={() => setTimeout(() => setOchiq(false), 150)}
+            onFocus={() => setOchiq(true)} onBlur={() => { yopTaymer.current = setTimeout(() => setOchiq(false), 150); }}
             onChange={(e) => { setMatn(e.target.value); setNatija(null); setOchiq(true); tanlovlar.current = {}; }}
             onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (/(qancha|qoldiq|hisobot|nima)/i.test(matn)) void yubor(); else if (bolak.miqdor && bolak.birligi && !/(^|\s)\d+([.,]\d+)?(\s|$)/.test(bolak.nomi)) void mahalliyOch(); else if (/\d/.test(matn)) void yubor(); else yangiMaterial(); }}
             className={inp} />
