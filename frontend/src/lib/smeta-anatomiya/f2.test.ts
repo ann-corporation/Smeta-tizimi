@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { davrniOqi, f2AktlarniOqi } from './f2';
+import { son } from './matn';
 import type { KirishKitob, Katak } from './turlar';
 
 const SARLAVHA: Katak[][] = [
@@ -40,6 +41,14 @@ const ISHLAR: Katak[][] = [
 ];
 
 describe('F2 o‘quvchisi (smeta anatomiyasi ustida)', () => {
+  it('«120¹»: son izoh raqamisiz o‘qiladi, ish aktdan tushib qolmaydi va izohni tekshirish so‘raladi', () => {
+    expect([son('120¹'), son('1 250,5²'), son('(12)³'), son('м²'), son('¹')]).toEqual([120, 1250.5, -12, null, null]);
+    const asl = f2AktlarniOqi(kitob(ISHLAR, []))[0], u = ISHLAR.map(r => [...r]), i = u.findIndex(r => r.some(c => typeof c === 'number') && r.filter(c => typeof c === 'number').length >= 3);
+    const c = u[i].findLastIndex(x => typeof x === 'number'); u[i][c] = `${u[i][c]}¹`;
+    const akt = f2AktlarniOqi(kitob(u, []))[0];
+    expect([akt.ishlarSoni, akt.qatorlarJami]).toEqual([asl.ishlarSoni, asl.qatorlarJami]);
+    expect(akt.ogohlantirishlar.filter(o => o.kod === 'IZOH_RAQAMI')).toHaveLength(1);
+  });
   it('davr: rus/o‘zbek oy nomlari', () => {
     expect(davrniOqi('За сентябрь месяц 2025 года')).toBe('2025-09');
     expect(davrniOqi('ЗА ИЮНЬ  МЕСЯЦ 2025 ГОДА')).toBe('2025-06');
