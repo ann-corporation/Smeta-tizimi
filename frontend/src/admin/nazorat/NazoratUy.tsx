@@ -3,7 +3,7 @@
  * Besh katta tugma (yangi tekshiruv, АОСР qarori, F2 qarori, predpisaniyalar, jurnal) + o'zi nazorat qiladigan obyektlar
  * (har birida ochiq predpisaniya, kechikkan, kutayotgan hujjat va oxirgi tekshiruv). Ma'lumot: 2 ta parallel so'rov.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardCheck, FileSignature, FileSpreadsheet, ListChecks, NotebookText } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
@@ -16,9 +16,12 @@ import { KechikkanPredpisaniyalar } from './KechikkanPredpisaniyalar';
 import { nazoratUyOl, type NazoratUy as UyMalumot } from '../../api/t2-nazorat';
 import { labNatijalarOl, type LabNatija } from '../../api/t2-lab-sorov';
 import { nazoratTayinlarOl, type NazoratTayinlar } from '../../api/t2-tomon';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
+
+const MaterialNazorati = lazy(() => import('./MaterialNazorati'));
 
 type Tugma = { yol: string; nom: string; son?: number; ogoh?: boolean; ikonka: typeof ClipboardCheck; izoh: string };
 
@@ -36,6 +39,7 @@ function KattaTugma({ x }: { x: Tugma }) {
 export default function NazoratUy() {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
+  const qarorQiladi = useRuxsat('quality.decide');
   const [obyektlar, setObyektlar] = useState<PulsizObyekt[]>([]);
   const [davlat, setDavlat] = useState(false);
   const [ochiqPasport, setOchiqPasport] = useState<number | null>(null);
@@ -94,6 +98,8 @@ export default function NazoratUy() {
         )}
 
         <KechikkanPredpisaniyalar key={urinish} kompaniyaId={kompaniyaId} />
+
+        {qarorQiladi && <Suspense fallback={null}><MaterialNazorati key={kompaniyaId} kompaniyaId={kompaniyaId} /></Suspense>}
 
         {tayin && tayin.olgan.length > 0 && (
           <Bolim sarlavha="Men kimning nomidan nazorat qilaman">

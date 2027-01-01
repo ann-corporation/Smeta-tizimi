@@ -33,6 +33,8 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
     token_holat_v1 token_kvitansiya_royxat_v1 token_referal_holat_v1 obuna_holat_v1 obuna_rejalar_v1 obuna_yuk_hisob_v1 osuvchi_ol_v1 osuvchi_platforma_ol_v1 tizim_xaritasi_v1 tizim_xaritasi_ruxsat_tekshir_v1
     transport_ol_v1 yb_ol_v1 tender_royxat_v1 tender_tafsilot_v2 tender_yetkazuvchilar_v1 tender_tahlil_v1 narx_indeks_royxat_v1
     akt_lifecycle_history_v1 shartnoma_oylik_paket_tekshir_v1 f2_import_job_holat_v1 f2_import_job_royxat_v1`, OCHIQ),
+  // Xarid kirimi va yetkazuvchiga qaytarish dalolatnomasi: ta'rifida narx yo'q. Zanjirda narx bor (faqat xarid huquqiga) - pulsiz; to'langan xaridlar buxgalterniki.
+  ...bir('yetkazuvchi_qaytarish_royxat_v1 zayavka_kirimlar_v1', OCHIQ), zayavka_zanjir_v1: { tur: 'niqob' }, zayavka_tolangan_v1: YOPIQ,
   // Bitta obyekt yoki akt ichidagi hisob: ta'rifi `where obyekt_id = p_obyekt_id` / `akt_id = p_akt_id` (2026-12-31 bittalab o'qilgan).
   ...bir(`ai_kontekst price_control_v1 obyekt_f2_paket_v1 obyekt_f2_bolim_paket_v1 akt_podval_ol_v1 akt_podval_nomzod_v1 f2_versiya_kochirma_v1 smeta_ozgarish_qatlam_v1
     akt_reestr_obyekt_v1 qator_muhr_farq_obyekt_v1 obyekt_nakrutka_v1`, obyekt('yopiq', 'obyekt_id')),

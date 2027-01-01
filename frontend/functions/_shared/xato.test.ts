@@ -48,6 +48,8 @@ describe('bazaBiznesKodi — F2 baza qoidalari sababli kod bilan (audit A-8)', (
     expect(bazaBiznesKodi(JSON.stringify({ code: '23514', message: 'new row violates check constraint "t2_akt_qator_hajm_check"' }))).toBe('F2_HAJM_NOL');
     expect(bazaBiznesKodi(JSON.stringify({ code: 'P0001', message: 'QATOR_ALMASHTIRILGAN: qator 5 yangi smeta versiyasi bilan almashtirilgan' }))).toBe('QATOR_ALMASHTIRILGAN');
     expect(bazaBiznesKodi(JSON.stringify({ code: '23514', message: 'other_check' }))).toBeNull();
+    expect(bazaBiznesKodi(JSON.stringify({ code: 'P0001', message: 'OZ_SOROVI' }))).toBe('OZ_SOROVI');
+    for (const k of ['ZAYAVKA_KIM_NOMALUM', 'QAYTARISH_QATORI']) expect(bazaBiznesKodi(JSON.stringify({ code: 'P0001', message: k }))).toBe(k);
     expect(bazaBiznesKodi('<html>')).toBeNull();
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const j = await xavfsizXato('F2_HAJM_NOL', 409, 'xom').json() as { code: string; error: string };
