@@ -144,6 +144,7 @@ export async function f2ServerSaqla(d: F2IshchiQoralama, documentId: number, sta
     d.server = state; // Idempotent retry after later network/batch failure.
   }
   const cursor = { phase: 'f2_v3_review', parserVersiya: F2_PARSER_VERSIYA, sourceDocumentId: documentId, month: d.davr, actIdx: d.aktIdx,
+    ...(d.aktlar[d.aktIdx].sonJavoblari ? { sonJavoblari: d.aktlar[d.aktIdx].sonJavoblari } : {}),
     correction: d.correction ?? null, rejali: d.rejali ?? [], ochirishlar: d.ochirishlar ?? [], aktRaqam: d.raqam ?? '', file: d.source.name, sourceOperationId: d.sourceOperationId, writeOperationId: d.operationId, rzBog: [...d.rzBog], savedRows: state.rows.size };
   const checkpoint = async (complete: boolean) => {
     const r = await sbT2F2ImportJobIlgarilash({ jobId: state!.jobId, expectedVersiya: state!.versiya,
@@ -224,7 +225,7 @@ export async function f2ServerCorrectionSaqla(d: F2IshchiQoralama): Promise<void
   const toliq = nodes.every((n) => state.rows.has(n.uid));
   const r = await sbT2F2ImportJobIlgarilash({jobId:state.jobId,expectedVersiya:state.versiya,
     processedDelta:0,matchedDelta:0,unmatchedDelta:0,cursor:{phase:'f2_v3_review',
-      sourceDocumentId:d.source.documentId,month:d.davr,actIdx:d.aktIdx,aktRaqam:d.raqam??'',file:d.source.name,
+      sourceDocumentId:d.source.documentId,month:d.davr,actIdx:d.aktIdx,...(d.aktlar[d.aktIdx].sonJavoblari?{sonJavoblari:d.aktlar[d.aktIdx].sonJavoblari}:{}),aktRaqam:d.raqam??'',file:d.source.name,
       sourceOperationId:d.sourceOperationId,writeOperationId:d.operationId,rzBog:[...d.rzBog],
       savedRows:state.rows.size,complete:toliq,correction:d.correction??null}});
   if (!r.ok || r.versiya == null) throw new Error(r.code || r.error || 'Tuzatish belgisi saqlanmadi. Qayta urinib ko‘ring.');

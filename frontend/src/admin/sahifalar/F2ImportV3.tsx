@@ -62,6 +62,8 @@ import { F2V3Workbench } from './F2V3Workbench';
 import { F2DavomRoyxat } from './F2DavomRoyxat';
 import { F2EgizakNusxa } from './F2EgizakNusxa';
 import { F2DublikatPanel } from './F2DublikatPanel';
+import { F2SonSavollari } from './F2SonSavollari';
+import type { F2SonJavoblari } from '../../lib/smeta-anatomiya/f2';
 import { F2MoslashHisoboti } from './F2MoslashHisoboti';
 import { toast } from '../../umumiy/ui/Toast';
 import { f2YozishXatoMatni } from '../../lib/f2-tayyor-sabab';
@@ -444,7 +446,8 @@ function Sessiya({ companyId }: { companyId: number }) {
   useEffect(() => { if (tahrirAkt != null && mavjudQoralama?.id === tahrirAkt && almashtirTasdiq !== tahrirAkt) setAlmashtirTasdiq(tahrirAkt); }, [tahrirAkt, mavjudQoralama?.id, almashtirTasdiq]);
   const tahrirdaQoralama = tahrirAkt != null && mavjudQoralama?.id === tahrirAkt ? mavjudQoralama : null;
   const maqsadMosEmas = !!maqsadAkt && !!akt && !takrorTekshirilmoqda && mavjudQoralama?.id !== maqsadAkt.id; // maqsad qoralama topilmasa YANGI akt yaratilmasin
-  const saqlashBlok = takrorTekshirilmoqda || (!!joriyAvvalgi?.akt && !mavjudQoralama) || almashtirishKutilmoqda || maqsadMosEmas;
+  const noaniqKataklar = useMemo(() => (akt?.ogohlantirishlar ?? []).flatMap((o) => (o.katak ? [o.katak] : [])), [akt]);
+  const saqlashBlok = noaniqKataklar.length > 0 || takrorTekshirilmoqda || (!!joriyAvvalgi?.akt && !mavjudQoralama) || almashtirishKutilmoqda || maqsadMosEmas;
   useEffect(() => {
     if (!avvalgiKalit) return;
     let active = true;
@@ -537,6 +540,16 @@ function Sessiya({ companyId }: { companyId: number }) {
       setAktlar(a); setAktIdx(0); setDavr(a[0].davr ?? (urlDavr() || f2OyFayldan(file.name) || ''));
       setHolat(a[0].davr || urlDavr() ? 'Akt o‘qildi. Mos qatorlarni bog‘lash tugmasini bosing yoki qo‘lda bog‘lang.' : 'Akt o‘qildi. Hisobot davrini tanlang.');
     } catch (e) { setXato(e instanceof Error ? e.message : 'Fayl o‘qilmadi.'); setHolat('Fayl o‘qilmadi.'); }
+    finally { setBusy(false); }
+  }
+
+  /** Noaniq kataklarga javob: fayl shu sonlar bilan qayta o'qiladi (qator manzillari o'zgarmaydi, bog'lanishlar saqlanadi). */
+  async function sonJavobBer(j: F2SonJavoblari) {
+    const file = rawFile.current;
+    if (!file || !akt || busy) return;
+    setBusy(true); setXato('');
+    try { setAktlar(await f2AktlarniOqiFonda(file.name, file, { ...akt.sonJavoblari, ...j })); setHolat(t('Sonlar qabul qilindi, akt qayta o‘qildi.')); }
+    catch (e) { setXato(e instanceof Error ? e.message : t('Fayl o‘qilmadi.')); }
     finally { setBusy(false); }
   }
 
@@ -980,7 +993,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       void malumotP.catch(() => undefined);
       const bytes = await o.qadam('fayl', faylBaytlari(docId));
       const file = new File([bytes.slice()], String(c.file), { type: XLSX_MIME });
-      const acts = await o.qadam('fayl_oqish', f2AktlarniOqiFonda(file.name, file));
+      const acts = await o.qadam('fayl_oqish', f2AktlarniOqiFonda(file.name, file, (c.sonJavoblari ?? undefined) as F2SonJavoblari | undefined));
       const a = acts[idx];
       if (!a) throw new Error('Qoralamadagi akt varag‘i manba faylida topilmadi.');
       // Versiyaga chidamli tiklash: parser yaxshilanganda saqlangan qoralamalar buzilmaydi. Har qator uid bo'yicha alohida
@@ -1370,7 +1383,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       qadam('tekshiruv', 'xato', t('Yozish bekor qilindi — dublikat ogohlantirishini tekshiring.')); return;
     }
     if (saqlashBlok) {
-      qadam('tekshiruv', 'xato', takrorTekshirilmoqda ? t('Avvalgi F2 tekshirilmoqda — bir lahzadan so‘ng qayta urinib ko‘ring.')
+      qadam('tekshiruv', 'xato', noaniqKataklar.length ? t('Faylda {n} ta katakda bitta aniq son yo‘q. Avval ularga javob bering.', { n: noaniqKataklar.length }) : takrorTekshirilmoqda ? t('Avvalgi F2 tekshirilmoqda — bir lahzadan so‘ng qayta urinib ko‘ring.')
         : almashtirishKutilmoqda ? t('Shu raqamdagi F2 qoralamasini almashtirish tasdiqlanmagan. Boshqa F2 bo‘lsa, uning raqamini kiriting.')
         : t('Bu obyekt va oy uchun tasdiqlangan F2 bor — yangi akt yozilmaydi. F2 tarixini oching.'));
       return;
@@ -1536,9 +1549,10 @@ function Sessiya({ companyId }: { companyId: number }) {
     const dubOgoh = dublikatMasalalar.length - dubBlok;
     if (dubBlok) tekshiruvBandlari.push({ id: 'dub-blok', daraja: 'bad', matn: t('Dublikat nazorati to‘sig‘i: {n}', { n: dubBlok }), amal: { nom: t('Ko‘rsatish'), run: sakra('Dublikat tekshiruvi') } });
     if (dubOgoh) tekshiruvBandlari.push({ id: 'dub-ogoh', daraja: 'warn', matn: t('Dublikat nazorati ogohlantirishi: {n}', { n: dubOgoh }), amal: { nom: t('Ko‘rsatish'), run: sakra('Dublikat tekshiruvi') } });
+    if (noaniqKataklar.length) tekshiruvBandlari.push({ id: 'son-noaniq', daraja: 'bad', matn: t('Faylda {n} ta katakda bitta aniq son yo‘q. Avval ularga javob bering.', { n: noaniqKataklar.length }), amal: { nom: t('Ko‘rsatish'), run: sakra('Noaniq sonlar') } });
     if (takrorTekshirilmoqda) tekshiruvBandlari.push({ id: 'takror', daraja: 'bad', matn: t('Avvalgi F2 tekshirilmoqda — bir lahzadan so‘ng qayta urinib ko‘ring.') });
     else if (almashtirishKutilmoqda) tekshiruvBandlari.push({ id: 'almashtir', daraja: 'bad', matn: t('Shu raqamdagi F2 qoralamasini almashtirish tasdiqlanmagan. Boshqa F2 bo‘lsa, uning raqamini kiriting.'), amal: { nom: t('Ko‘rsatish'), run: sakra('Allaqachon kiritilgan') } });
-    else if (saqlashBlok) tekshiruvBandlari.push({ id: 'blok', daraja: 'bad', matn: maqsadMosEmas ? t('Maqsad qoralama topilmadi yoki o‘zgargan - saqlash to‘xtatildi (yangi akt yaratilmaydi). Sahifani qayta oching.') : t('Bu obyekt va oy uchun tasdiqlangan F2 bor — yangi akt yozilmaydi. F2 tarixini oching.') });
+    else if (saqlashBlok && !noaniqKataklar.length) tekshiruvBandlari.push({ id: 'blok', daraja: 'bad', matn: maqsadMosEmas ? t('Maqsad qoralama topilmadi yoki o‘zgargan - saqlash to‘xtatildi (yangi akt yaratilmaydi). Sahifani qayta oching.') : t('Bu obyekt va oy uchun tasdiqlangan F2 bor — yangi akt yozilmaydi. F2 tarixini oching.') });
     if (yozish && yozish.toxtatish.length > 0) tekshiruvBandlari.push({ id: 'toxtatish', daraja: 'bad', matn: yozish.toxtatish.join(' '), amal: { nom: t('Ko‘rsatish'), run: sakra('Moslash hisoboti') } });
     if (hisobot && (hisobot.stat.shubhali > 0 || hisobot.stat.xato > 0)) tekshiruvBandlari.push({ id: 'hisobot', daraja: hisobot.stat.xato > 0 ? 'bad' : 'warn',
       matn: t('Moslash hisoboti: shubhali {s}, xato {x} — PTO tekshirmaguncha jim yozilmasin', { s: hisobot.stat.shubhali, x: hisobot.stat.xato }), amal: { nom: t('Ko‘rsatish'), run: sakra('Moslash hisoboti') } });
@@ -1729,6 +1743,7 @@ function Sessiya({ companyId }: { companyId: number }) {
               {selectedObjectName && <> · Tanlangan obyekt: <span className="text-text">{selectedObjectName}</span></>}
             </p>
           )}
+          {!done && noaniqKataklar.length > 0 && <F2SonSavollari key={`${akt.varaq}:${noaniqKataklar.length}`} kataklar={noaniqKataklar} band={busy} onJavob={(j) => void sonJavobBer(j)} />}
           {akt.ogohlantirishlar.length > 0 && (
             <div>
               <p className="text-warn">Hujjat bo‘yicha {akt.ogohlantirishlar.length} ta ogohlantirish:</p>
