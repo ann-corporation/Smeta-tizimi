@@ -84,6 +84,8 @@ export type LabProtokol = {
   fayl_document_id: string | null; izoh: string | null; holat: 'faol' | 'bekor';
   versiya: number; yaratildi: string; yangilandi: string;
   aosr_ids: number[]; qator_ids: number[];
+  /** Hamma varaq (hujjat id lari, tartibi bilan). Server yangilanmagan bo'lsa yo'q: faqat fayl_document_id. */
+  varaqlar?: number[];
 };
 
 export type LabProtokolMalumot = Partial<Pick<LabProtokol,

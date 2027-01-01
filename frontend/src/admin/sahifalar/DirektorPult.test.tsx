@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,6 +11,9 @@ vi.mock('../../api/t2-rahbar-pult', async (orig) => ({
   useRahbarPult: () => ({ data: m.data, isError: m.error, isLoading: m.loading, isFetching: false, refetch: m.refetch }),
 }));
 vi.mock('../../components/rahbar-panel/RealFoydaPanel', () => ({ RealFoydaPanel: () => <div data-testid="real-foyda-mock" /> }));
+const o = vi.hoisted(() => ({ panel: vi.fn(async () => ({ ok: false, error: 'x' }) as unknown), tolov: vi.fn(async () => ({ ok: false, error: 'x' }) as unknown), muddat: vi.fn(async () => ({ ok: false, error: 'x' }) as unknown) }));
+vi.mock('../../api/t2-rahbar-panel', async (orig) => ({ ...(await orig<typeof import('../../api/t2-rahbar-panel')>()), rahbarPanelOl: o.panel }));
+vi.mock('../../api/t2-bux-hisob', async (orig) => ({ ...(await orig<typeof import('../../api/t2-bux-hisob')>()), buxTolovOl: o.tolov, buxTolovMuddatOl: o.muddat }));
 vi.mock('./NarxXavfiPlitka', () => ({ NarxXavfiPlitka: () => <div data-testid="pult-narx-xavfi" /> })); // narx plitkasi o'z testida (NarxXavfiPlitka.test.tsx)
 import DirektorPult from './DirektorPult';
 
@@ -44,6 +47,19 @@ describe('DirektorPult', () => {
     expect(screen.getByTestId('pult-hujjat').textContent).toContain('49');
     expect(screen.getByTestId('real-foyda-mock')).toBeTruthy();
     expect(screen.getByTestId('pult-narx-xavfi')).toBeTruthy(); // narx dinamikasi plitkasi (F5)
+  });
+  it('tepada besh gapli xulosa; panel bir marta o‘qiladi; o‘qilmagani «noma’lum» (0 emas)', async () => {
+    m.data = rahbarPultTozala(xom as Record<string, unknown>); o.panel.mockClear();
+    chiz();
+    const x = screen.getByTestId('direktor-xulosa');
+    expect(x.compareDocumentPosition(screen.getByTestId('pult-portfel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(x.querySelectorAll('li')).toHaveLength(5);
+    expect(screen.getByTestId('xulosa-obyekt').textContent).toContain('Obyekt A');
+    expect(screen.getByTestId('xulosa-kechikish').textContent).toContain('Muddati o‘tgan: 2 ta ko‘rsatma, 1 ta topshiriq.');
+    await waitFor(() => expect(screen.getByTestId('xulosa-pul').getAttribute('data-holat')).toBe('nomalum'));
+    expect(screen.getByTestId('xulosa-pul').textContent).toContain('noma’lum: o‘qib bo‘lmadi');
+    expect(screen.getByTestId('xulosa-qaror').getAttribute('data-holat')).toBe('nomalum');
+    expect(o.panel).toHaveBeenCalledTimes(1);
   });
   it('yuklanmoqda va xato holatlari', () => {
     m.error = true;

@@ -9,7 +9,8 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { darvozaRpc } from '../_shared/darvoza';
 
 type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string };
-const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { 'Cache-Control': 'no-store' } });
+/** `server_vaqt`: ekran telefon soati adashganini shundan biladi. */
+const json = (b: Record<string, unknown>, status = 200) => Response.json({ ...b, server_vaqt: Date.now() }, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const sess = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT).catch(() => null);
@@ -20,9 +21,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const q = darvozaRpc(so, actorId);
   if (!q.ok) return json({ ok: false, code: q.code }, 400);
   try {
-    const r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + q.rpc, {
+    const chaqir = (rpc: string) => fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + rpc, {
       method: 'POST', headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(q.body),
     });
+    let r = await chaqir(q.rpc);
+    if (r.status === 404 && q.zaxira) r = await chaqir(q.zaxira);
     if (r.status === 404) return json({ ok: false, code: 'SERVER_YANGILANMAGAN' }, 503);
     if (!r.ok) {
       const e = await r.json().catch(() => null) as { code?: string } | null;

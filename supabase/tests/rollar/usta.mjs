@@ -64,7 +64,7 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
     const q2 = (await one('select id from t2_naryad_qator where naryad_id = $1', [n2.id])).id; radKod("sherik naryadini bajarildi deya olmaydi", await baj(n2, q2, 1), 'USTA_EMAS');
     const nb = mumkin('bajardim: 2 m2', await baj(n1, qid, 2)); taqiq("o'z naryadini o'zi qabul qilolmaydi", await men.yoz('naryad_yoz_v1', { naryad_amal: 'qabul', naryad_id: n1.id, kutilgan_versiya: nb.versiya, yuk: { qatorlar: [{ id: qid, qabul_hajm: 2, fakt_hozir: 12 }] } }));
     // qabul imzosi: naryadda ikki imzo bor (usta va brigadir) — bitta odam ikkalasini qo'ya olmasin
-    const imzo = (rol) => men.yoz('maydon_naryad_imzo_v1', { naryad_id: n1.id, rol }); const oz = ROL === 'usta' ? 'master' : 'brigadir'; mumkin("o'z imzosini qo'yadi: " + oz, await imzo(oz));
+    const imzo = (rol) => men.yoz('maydon_naryad_imzo_v1', { naryad_id: n1.id, rol, versiya: nb.versiya }); const oz = ROL === 'usta' ? 'master' : 'brigadir'; mumkin("o'z imzosini qo'yadi: " + oz, await imzo(oz));
     rost("ikkinchi (birovning) imzoni qo'ya olmaydi", (await imzo(oz === 'master' ? 'brigadir' : 'master')).j?.ok === false, 'ikkala imzo bitta odamdan qabul qilindi', { nuqson: "R-USTA-2 t2_maydon_naryad_imzo_v1 imzolovchi rolini va ikki imzo ikki odamdan ekanini tekshirmaydi" });
     // ── davomat/tabel: brigadirga ruxsat berilgan (hr.tabel.write), ustaga yo'q
     const dav = await men.yoz('maydon_davomat_yoz_v1', { obyekt_id: o, sana: bugun, qatorlar: [{ kadr_id: k1, soat: 8 }] }); const tab = (k) => k.yoz('hr_tabel_saqla_v1', { oy, qatorlar: [{ kadr_id: k1, kunlar: { [kun]: 'K' }, holat: 'qoralama' }] });
@@ -79,7 +79,7 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
     mumkin('boss eski kadr kartasi (maosh bilan)', await boss.yoz('kadr_mustaqil_yarat', { ism_sharif: 'Eski Karta', lavozim: 'usta', oylik_maosh: 8888888 }));
     for (const [nom, r, iz] of [['shartnoma summasi (1 000 000 000)', await men.jadval('t2_shartnoma', `kompaniya_id=eq.${K}`), /"summa_bez_nds":1000000000/], ["birovning oyligi (kadrlar ro'yxati)", await men.jadval('t2_kadr_royxat', `kompaniya_id=eq.${K}`), /8888888/],
       ['ombor xarid narxi (500 000)', await men.jadval('t2_sklad_harakat', `kompaniya_id=eq.${K}`), /"narx":500000/], ['loyiha byudjeti (mindmap)', await men.soro('mindmap_grafi'), /"byudjet":1000000000/], ['F-2 summasi (hujjat nazorati)', await men.ol('/api/hujjat-nazorat', { amal: 'nakopitelniy', obyekt_id: o }), /22560000/],
-      ['AI konteksti: F-2 va smeta summasi', await men.soro('ai_kontekst', { obyekt_id: o }), /22560000/]]) rost("pul ko'rinmaydi: " + nom, !iz.test(matn(r.j)), { status: r.status, topildi: matn(r.j).match(iz)?.[0] }, PUL);
+      ['AI konteksti: F-2 va smeta summasi', await men.soro('ai_kontekst', { obyekt_id: o }), /22560000/]]) rost("pul ko'rinmaydi: " + nom, !iz.test(matn(r.j)), { status: r.status, topildi: matn(r.j).match(iz)?.[0] }, nom.startsWith('ombor xarid narxi') ? { ...PUL, yopadi: '20270303180000' } : PUL);
     // ── ikkinchi obyekt unga begona
     taqiq('begona obyekt: qoralama', await men.yoz('usta_zayavka_v1', { obyekt_id: o2, nomi: 'Mix', miqdor: 1, birlik: 'kg' }), DOIRA); taqiq('begona obyekt: maydon ekrani', ich(await men.soro('maydon_ol_v1', { bolim: 'brigadalar', filtr: { obyekt_id: o2 } })));
     teng("obyektlar ro'yxatida faqat o'zining obyekti", (await men.jadval('t2_obyekt_jami', `kompaniya_id=eq.${K}`)).j.qatorlar?.map((x) => x.id ?? x.obyekt_id), [o], DOIRA);

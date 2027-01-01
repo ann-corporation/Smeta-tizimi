@@ -16,6 +16,8 @@ on:
       - 'supabase/tests/rollar/**'
       - 'supabase/tests/rol-sikl*.mjs'
       - 'supabase/tests/f2-muzlatish-pglite.mjs'
+      - 'supabase/tests/f2-imzo-pglite.mjs'
+      - 'supabase/tests/f2-svod-qoida-pglite.mjs'
       - 'supabase/tests/quruvchi-yoli-pglite.mjs'
       - 'supabase/baseline/**'
       - 'frontend/functions/**'
@@ -55,13 +57,4 @@ jobs:
         working-directory: frontend
       - name: Har rol, butun qurilish sikli (haqiqiy shlyuz + SQL)
         run: node supabase/tests/rol-sikl.mjs
-      - name: Bitta qurilish, 21 qadam
-        if: ${{ !cancelled() }}
-        run: node supabase/tests/quruvchi-yoli-pglite.mjs
-      - name: Rol sikli tuzatishlari, F-2 tuzatish, AI vositalar lug'ati
-        if: ${{ !cancelled() }}
-        run: |
-          node supabase/tests/rol-sikl-tuzatish-pglite.mjs
-          node supabase/tests/f2-muzlatish-pglite.mjs
-          node supabase/tests/f2-tuzatish-pglite.mjs
-          node supabase/tests/jarvis-nazorat-lugat-pglite.mjs
+      # Sof SQL testlari (quruvchi-yoli, rol-sikl-tuzatish, f2-*) sql-hammasi.yml da yuradi.

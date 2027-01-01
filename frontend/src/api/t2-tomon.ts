@@ -47,7 +47,8 @@ export type TaqdimTafsilot = {
 export type AktUstama = {
   /** Buyurtmachi/nazoratga server bermaydi. */
   pryamye?: number; ustamali: number; katsiz: number; narxsiz_qator: number;
-  podval: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
+  /** Ustama tarkibi bank, investor va sug'urtaga berilmaydi: kalit yo'q (20270303182000). */
+  podval?: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
 };
 /** Shartnoma muddati (20270303182000): null = shartnoma ochilmagan; tugash null = sana kiritilmagan (noma'lum). Eski serverda kalit yo'q. */
 export type ObyektMuddat = { boshlanish: string | null; tugash: string | null; qolgan_kun: number | null };
@@ -250,7 +251,7 @@ export type BugunKutayotgan = {
 /** pul_korinadi: false — a'zoning O'ZIDA pul ko'rish huquqi yo'q, hamma summa null (soni va sanalar qoladi). Kalit yo'q — eski server. */
 export type Bugun = { obyektlar: BugunObyekt[]; kutayotgan: BugunKutayotgan; sana: string; pul_korinadi?: boolean };
 export type TolovXabari = {
-  id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number; sana: string;
+  id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number | null; summa_yashirin?: boolean; sana: string;
   hujjat_raqam: string | null; izoh: string | null; holat: 'xabar' | 'tasdiqlangan' | 'rad' | 'bekor'; forma3_id: number | null; forma3_raqam: string | null;
   kelgan: boolean; qaror_izoh: string | null; qaror_vaqti: string | null; yaratildi: string;
 };

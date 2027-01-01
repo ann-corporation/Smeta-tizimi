@@ -46,6 +46,9 @@ export const ID_JADVAL: Readonly<Record<string, string>> = {
 /** Massiv argumentlar. */
 export const IDLAR_JADVAL: Readonly<Record<string, string>> = { p_aosr_ids: 't2_aosr', p_qator_ids: 't2_qator', p_obyektlar: 't2_obyekt', p_birlik_ids: 't2_sotuv_birlik' };
 
+/** Shu amalda argument boshqa jadvalniki: MJSh qabul akti F-2 akti (t2_akt) emas — aks holda ombor akti hech qachon qabul qilinmas edi. */
+const AMAL_ID_JADVAL: Readonly<Record<string, Readonly<Record<string, string>>>> = { sklad_mjsh_qabul_v1: { p_akt_id: 't2_sklad_mjsh_akt' } };
+
 /** `p_id` — amalga qarab qaysi jadval (null = p_id bu amalda ishlatilmaydi / mindmap kabi o'zi tekshiradi). */
 export const P_ID_JADVAL: Readonly<Record<string, string>> = {
   hr_tuzatma_qaror_v1: 't2_hr_tuzatma',
@@ -105,7 +108,7 @@ export function yozishTalablari(amal: string, xom: Record<string, unknown>): Yoz
   }
   for (const [arg, jadval] of Object.entries(ID_JADVAL)) {
     const id = musbat(yuk[arg]);
-    if (id) qosh(jadval, id);
+    if (id) qosh(AMAL_ID_JADVAL[amal]?.[arg] ?? jadval, id);
   }
   for (const [arg, jadval] of Object.entries(IDLAR_JADVAL)) {
     const v = yuk[arg];
@@ -148,6 +151,7 @@ export function yozishTalablari(amal: string, xom: Record<string, unknown>): Yoz
 export const EGA_JADVALLARI: ReadonlySet<string> = new Set([
   ...Object.values(ID_JADVAL), ...Object.values(IDLAR_JADVAL), ...Object.values(P_ID_JADVAL),
   ...Object.values(RESURS_JADVAL), 't2_shaxsiy_smeta', 't2_sklad_harakat',
+  ...Object.values(AMAL_ID_JADVAL).flatMap((x) => Object.values(x)),
 ]);
 
 /** Bitta so'rovda egaligi tekshiriladigan id lar chegarasi va o'qish bo'lagi. */

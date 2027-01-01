@@ -49,6 +49,14 @@ describe('grafikHisobla', () => {
     expect(g.qatorlar[1].oz?.kunManba).toBe('override');
   });
 
+  it('smeta summasi yopiq lavozim: foiz va kechikish serverdagi ulush bilan chiqadi, summa null qoladi', () => {
+    const xom = (r: object) => ({ ok: true, bugun: '2030-04-30', obyekt: { id: 1, nom: 'S' }, shartnoma_sana: '2030-03-04', sozlama: [], f2_oylik: [], tolov_oylik: [], razdellar: [{ id: 1, tartib: 1, nom: 'A', chel_soat: 800, fakt_birinchi: '2030-03-05', ...r }] });
+    const toliq = grafikMalumot(xom({ summa: 200, fakt_summa: 50 }))!, yopiq = grafikMalumot({ ...xom({ summa: null, fakt_summa: null, fakt_foiz: 0.25 }), pul_yashirin: true })!;
+    expect([toliq.pulYashirin, yopiq.pulYashirin]).toEqual([undefined, true]);
+    const a = grafikHisobla(toliq).qatorlar[0], b = grafikHisobla(yopiq).qatorlar[0];
+    expect([b.rejaFoiz, b.faktFoiz, b.holat, b.kechikishKun]).toEqual([a.rejaFoiz, a.faktFoiz, a.holat, a.kechikishKun]); expect([b.summaJami, b.faktFoiz]).toEqual([null, 0.25]);
+  });
+
   it('boshlanish sanasi yo‘q: sana o‘ylab topilmaydi', () => {
     const g = grafikHisobla(baza([rz(1, 1, { chel_soat: 80, summa: 10 })], { shartnomaSana: null }));
     expect(g.boshSana).toBeNull();

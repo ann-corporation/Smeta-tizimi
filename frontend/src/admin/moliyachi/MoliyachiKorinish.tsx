@@ -84,7 +84,8 @@ function ObyektKartasi({ o }: { o: MoliyachiObyekt }) {
   );
 }
 
-export default function MoliyachiKorinish() {
+/** `faqat` - bosh ekranda bitta obyekt bosilganda: shu obyekt kartasining o'zi (sarlavha va kompaniyalar ro'yxatisiz). */
+export default function MoliyachiKorinish({ faqat }: { faqat?: { aloqaId: number; obyektId: number } } = {}) {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   const [d, setD] = useState<Malumot | null>(null);
@@ -100,8 +101,8 @@ export default function MoliyachiKorinish() {
   }, [kompaniyaId, urinish]);
 
   if (!kompaniyaId) return <KompaniyaKerak nima="Bank va investor ko‘rinishi" />;
-  return (
-    <Sahifa sarlavha="Bank va investor ko‘rinishi" tavsif="Sizga ochilgan obyektlar: shartnoma, bajarilish, aktlar, to‘lovlar va fotolar. Faqat ko‘rish">
+  const obyektlar = (d?.obyektlar ?? []).filter((o) => !faqat || (o.aloqa_id === faqat.aloqaId && o.obyekt_id === faqat.obyektId));
+  const ichki = (
       <div className="space-y-4">
         {xato && <YuklashXatosi xato={xato} qayta={() => setUrinish((n) => n + 1)} />}
         {yoqilmagan && <p className="fz-note" data-testid="moliyachi-yoqilmagan">{t('Bu ko‘rinish hali yoqilmagan: server yangilanishi kutilmoqda.')}</p>}
@@ -114,17 +115,19 @@ export default function MoliyachiKorinish() {
         )}
         {d && d.aloqalar.length > 0 && <>
           {!d.pul_korinadi && <p className="fz-note" data-testid="moliyachi-pulsiz">{t('Sizning lavozimingizda pul ko‘rish huquqi yo‘q, shuning uchun summa va foizlar «—» bilan yopilgan: kompaniyangiz rahbaridan so‘rang.')}</p>}
-          <Bolim sarlavha="Sizga obyekt ochgan kompaniyalar" amal={<span className="text-xs text-text-dim">{t('Bugungi sana')}: {sanaKorinish(d.sana)}</span>}>
+          {!faqat && <Bolim sarlavha="Sizga obyekt ochgan kompaniyalar" amal={<span className="text-xs text-text-dim">{t('Bugungi sana')}: {sanaKorinish(d.sana)}</span>}>
             <ul className="divide-y divide-border">{d.aloqalar.map((a) => (
               <li key={a.aloqa_id} className="flex flex-wrap items-center gap-2 py-1.5 text-[13px]" data-testid={`moliyachi-aloqa-${a.aloqa_id}`}>
                 <b>{a.qarshi_nom}</b><span className="fz-chip">{t('Siz')}: {t(ROL_NOMI[a.rol] ?? a.rol)}</span>
                 <span className="text-text-dim">{a.obyekt_soni > 0 ? t('{n} ta obyekt ochilgan', { n: a.obyekt_soni }) : t('Rahbar hali obyekt ochmagan')}</span>
               </li>))}</ul>
-          </Bolim>
-          {d.obyektlar.map((o) => <ObyektKartasi key={`${o.aloqa_id}-${o.obyekt_id}`} o={o} />)}
-          {d.obyektlar.length > 0 && <p className="text-[11px] text-text-mute">{t('Hamma summa so‘mda, QQS bilan. «—» — noma’lum (nol emas). «Rahbar ochmagan» — kompaniya rahbari bu ko‘rsatkichni sizga ochmagan; uni o‘sha rahbardan so‘rang.')}</p>}
+          </Bolim>}
+          {obyektlar.map((o) => <ObyektKartasi key={`${o.aloqa_id}-${o.obyekt_id}`} o={o} />)}
+          {obyektlar.length > 0 && <p className="text-[11px] text-text-mute">{t('Hamma summa so‘mda, QQS bilan. «—» — noma’lum (nol emas). «Rahbar ochmagan» — kompaniya rahbari bu ko‘rsatkichni sizga ochmagan; uni o‘sha rahbardan so‘rang.')}</p>}
         </>}
       </div>
-    </Sahifa>
+  );
+  return faqat ? ichki : (
+    <Sahifa sarlavha="Bank va investor ko‘rinishi" tavsif="Sizga ochilgan obyektlar: shartnoma, bajarilish, aktlar, to‘lovlar va fotolar. Faqat ko‘rish">{ichki}</Sahifa>
   );
 }

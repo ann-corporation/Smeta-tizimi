@@ -21,12 +21,14 @@
  *   {nomi,birligi} | {nomi,yangi:true} | {kontragent} | {kontragent,kontragent_yangi:true} | {obyekt}); preview.yangi_element / yangi_kontragent / narx_taklif ({narx QQS siz, sana} yoki null).
  *   vosita    — Jarvis/agent vositalari (ombor-vositalar.ts): yozuv faqat tasdiq tokeni bilan; qoralama hech narsa yozmaydi.
  *
- * Ruxsat: a'zolik + warehouse.write|document.write (yozish) / warehouse.read|write|document.read (o'qish) — middleware + RPC ichida takror.
+ * Ruxsat: a'zolik + warehouse.write yoki document.write + fakt.write (yozish) / warehouse.read|write|document.read (o'qish) — middleware + RPC ichida takror.
  * Asboblar: asbob_yoz — warehouse.write|warehouse.receive; asbob_kadr — warehouse.read|write|hr.read; ro'yxat/kimda/tarixda odam ismi ombor yoki kadr ruxsatisiz faqat o'ziniki (SQL).
  * Audit: yozuvchi RPC lar t2_audit_yoz ga yozadi; tahlil/tasdiq bu yerda ham auditlanadi (matn EMAS — faqat uzunlik/amal/holat).
  */
 import { tekshir, type Sess } from '../_shared/auth';
 import { cachedAuthority, yopiqModul } from '../_shared/permission-policy';
+import { OMBOR_NARXI } from '../_shared/oqish-darajasi';
+import { YOZUV_SOHA_RUXSATI } from '../_shared/write-command-policy';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { AiByudjetXatosi, aiHisobli, type HisobEnv } from '../_shared/ai-hisobli';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -68,7 +70,7 @@ async function aktor(ctx: Context): Promise<Sess | Response> {
   return current ?? fail('AUTHORITY_UNAVAILABLE', 503);
 }
 
-/** Yozish: warehouse.write | document.write; o'qish: warehouse.read | warehouse.write | document.read. Aniq rad etilgan ruxsat ustun. */
+/** Yozish: warehouse.write yoki (document.write va fakt.write); o'qish: warehouse.read | warehouse.write | document.read. Aniq rad etilgan ruxsat ustun. */
 /** Asboblar: yozish - omborchi (warehouse.write) yoki prorab (warehouse.receive); bitta xodim qo'lidagilar - ombor yoki kadr ruxsati (document.read yetmaydi). Baza ham tekshiradi. */
 const ASBOB_YOZADI = ['warehouse.write', 'warehouse.receive'] as const, ASBOB_SHAXS = ['warehouse.read', 'warehouse.write', 'hr.read'] as const;
 function ruxsat(s: Sess, kid: number, yozish: boolean, faqat?: readonly string[]): Response | null {
@@ -76,11 +78,32 @@ function ruxsat(s: Sess, kid: number, yozish: boolean, faqat?: readonly string[]
   if (!s.kompaniyalar?.some((c) => c.kompaniya_id === kid)) return fail('PERMISSION_DENIED', 403);
   const bor = s.permissionsByCompany[kid] ?? [];
   const rad = s.explicitDenialsByCompany?.[kid] ?? [];
+  const ochiq = (p: string) => bor.includes(p) && !rad.includes(p);
   const kerak = faqat ?? (yozish ? ['warehouse.write', 'document.write'] : ['warehouse.read', 'warehouse.write', 'document.read']);
-  const ruxsatli = kerak.find((p) => bor.includes(p) && !rad.includes(p));
+  const ruxsatli = kerak.find(ochiq);
+  // document.write keng ruxsat (laborant, yurist, smetachi ham): omborga yozish uchun ustiga ombor sohasi ruxsati ham kerak (baza: _t2_yozuv_soha_v1).
+  if (yozish && !faqat && !YOZUV_SOHA_RUXSATI.ombor.split('|').some(ochiq)) return fail('PERMISSION_DENIED', 403);
   if (!ruxsatli) return fail('PERMISSION_DENIED', 403);
   if (yopiqModul(ruxsatli, [kid], s.modullarOffByCompany)) return fail('MODULE_DISABLED', 403);
   return null;
+}
+
+/** Omborga yozadigan odam narxni o'zi kiritadi, shuning uchun ko'radi ham. */
+const pulKorinadi = (s: Sess, kid: number): boolean => {
+  const bor = s.permissionsByCompany?.[kid] ?? [], rad = s.explicitDenialsByCompany?.[kid] ?? [];
+  return s.rol === 'superadmin' || (OMBOR_NARXI + '|warehouse.write').split('|').some((p) => bor.includes(p) && !rad.includes(p));
+};
+/** Narx va summa kalitlari null bo'ladi (0 emas); hajm, nom, sana, belgilar o'z holicha. Yangi amal qo'shilsa ham shu chegaradan o'tadi. */
+const PUL_KALITI = /narx|summa|qiymat/i;
+export function omborPulsiz(x: unknown, pul = false): unknown {
+  if (Array.isArray(x)) return x.map((v) => omborPulsiz(v, pul));
+  if (!x || typeof x !== 'object') return pul && typeof x !== 'boolean' ? null : x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, omborPulsiz(v, pul || PUL_KALITI.test(k))]));
+}
+async function pulsizJavob(r: Response): Promise<Response> {
+  if (!/json/.test(r.headers.get('Content-Type') ?? '')) return r;
+  const d = await r.clone().json().catch(() => null);
+  return d && typeof d === 'object' && !Array.isArray(d) ? json({ ...(omborPulsiz(d) as Record<string, unknown>), pul_yashirin: true }, r.status) : r;
 }
 
 async function rpc<T = Record<string, unknown>>(env: Env, nom: string, yuk: Record<string, unknown>): Promise<{ status: number; data: T | null }> {
@@ -303,6 +326,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const lim = Number(b.limit ?? 50), off = Number(b.offset ?? 0);
   if (!Number.isInteger(lim) || lim < 1 || lim > 500 || !Number.isInteger(off) || off < 0 || off > 1_000_000) return fail('PAGINATION_INVALID', 400);
 
+  const pul = pulKorinadi(s, kid);
+  // Hisobot faylida narx va summa ustunlari bor: ekrandagi (narxsiz) hisobot ochiq qoladi.
+  if (!pul && amal === 'eksport' && b.tur === 'hisobot') return fail('NARX_YOPIQ', 403);
+  const bajar = async (): Promise<Response> => {
   switch (amal) {
     case 'qoldiq':
       if (typeof b.sana === 'string' && b.sana) return qoldiqSana(ctx.env, kid, sid, b.sana, filtr(b.filtr), lim, off);
@@ -374,6 +401,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     case 'tasdiq': return tasdiq(ctx, s, kid, sid, b);
     default: return fail('AMAL_NOMALUM', 400);
   }
+  };
+  const javob = await bajar();
+  return pul ? javob : pulsizJavob(javob);
 };
 
 /**

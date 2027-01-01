@@ -5,7 +5,7 @@
  * «Bir marta kiritish»: kirim (sana, material, miqdor, yetkazuvchi) omborda bor — qayta so'ralmaydi; tekshirgan, asbob, dopusk — oxirgi
  * yozuvdan (manbasi yozilgan), faqat «O'zgartirish». Telefon: 390 px — kartalar, katta tugmalar (≥ 40 px).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { toast } from '../../umumiy/ui/Toast';
@@ -25,6 +25,7 @@ import { geodezistManbaOl, nazoratTanlovOl } from '../../api/t2-quruvchi';
 import type { KirishQator } from '../../lib/quruvchi/kirish-jurnal';
 import { hujjatYukla } from '../../api/t2-hujjat-canonical';
 import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
+import { KattaSon, NuqtaKatta, OlchovKatta } from './geodezist-qator';
 
 /** Asl fayl — kanonik yuklash (R2 + reyestr); fayl tanlanmagan bo‘lsa id = null. */
 export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt' | 'loyiha_ish_ishlab_chiqarish' | 'texnologik_karta') {
@@ -35,6 +36,30 @@ export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, doc
   if (!y.ok) return { ok: false as const, xato: y.xato || 'Fayl yuklanmadi' };
   return { ok: true as const, id: y.data.document_id };
 }
+
+/**
+ * Telefon rejimi (GeodezistUyi.tsx): shakl shu, faqat o'lchov qatorlari katta, tayyor ma'lumot yig'ilgan holda, qoralama tashqarida saqlanadi va
+ * yuborish telefondagi navbat orqali ketadi. Berilmasa — prorab va PTO tabidagi avvalgi ko'rinish.
+ */
+export type SxemaYuki = Parameters<typeof ijroSxemaYoz>[0]['forma'];
+export type GeodezYuki = Parameters<typeof geodezYoz>[0]['forma'];
+export type SxemaHolati = { nom: string; raqam: string; varaq: string; sana: string; chizdi: string; tekshirdi: string; qatorlar: ChetlanishKirish[]; fayl: File | null };
+export type AsbobMalumot = { nom: string; raqam: string; tekshiruv: string; amal: string };
+export type GeodezHolati = { tur: GeodezTur; raqam: string; sana: string; joy: string; asbob: AsbobMalumot; bajardi: string; dopPlan: string; dopBal: string; rollar: string[]; nuqtalar: NuqtaKirish[]; fayl: File | null };
+/** Shaklning boshlang'ich (qoralama yoki tayyor) qiymatlari. */
+export type FormaBoshi = Partial<SxemaHolati & GeodezHolati>;
+export type FormaTelefon<H, Y> = {
+  boshlangich: Partial<H>; onHolat: (h: H) => void; yubor(forma: Y, fayl: File | null): Promise<void>;
+  asboblar?: readonly AsbobMalumot[]; imzochilar?: readonly { rol: string; fio: string | null }[];
+};
+/** Holat o'zgarganda (birinchi ko'rinishda emas) qoralamani tashqariga beradi. */
+function useHolatXabari<H>(holat: H, onHolat: ((h: H) => void) | undefined) {
+  const birinchi = useRef(true); const cb = useRef(onHolat); cb.current = onHolat;
+  const kalit = JSON.stringify(holat) + ((holat as { fayl?: File | null }).fayl?.name ?? '');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (birinchi.current) { birinchi.current = false; return; } cb.current?.(holat); }, [kalit]);
+}
+const SXEMA_FAYL_TURI = 'image/*,application/pdf,.dwg,.dxf';
 
 /* ───── kichik bo'laklar ───── */
 /** Fayl tanlash maydoni; saqlash doim sifatFaylYukla (R2 + reyestr) orqali. */
@@ -264,35 +289,85 @@ export function KirishNazoratXulosa({ nazorat, obyektNom, son: s }: { nazorat: S
   );
 }
 
+/* ───── Telefon rejimi bo'laklari ───── */
+const inpT = 'input mt-1 block h-12 w-full px-3 text-[16px] text-text';
+function FaylKatta({ fayl, onFayl }: { fayl: File | null; onFayl: (f: File | null) => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <label className="flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface px-3 text-center text-[15px] font-semibold text-text focus-within:outline focus-within:outline-2 focus-within:outline-accent">
+        {fayl ? fayl.name : t('Sxema fayli yoki surati (DWG, DXF, PDF, rasm)')}
+        <input type="file" accept={SXEMA_FAYL_TURI} className="sr-only" onChange={(e) => { onFayl(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+      </label>
+      {fayl && <button type="button" className="fz-btn fz-btn--ghost min-h-11" onClick={() => onFayl(null)}>{t('Olib tashlash')}</button>}
+    </div>
+  );
+}
+function SaqlashTelefon({ xato, band, yoqilgan, onSaqla, onYop, testid }: { xato: string | null; band: boolean; yoqilgan: boolean; onSaqla: () => void; onYop: () => void; testid: string }) {
+  return <>
+    {!yoqilgan && <SifatYoqOgoh sabab={SIFAT_YOQ_SABAB} />}
+    {xato && <div className="text-[14px] text-text-dim" role="status">{t(xato)}</div>}
+    <div className="flex gap-2">
+      <button type="button" className="fz-btn fz-btn--primary min-h-14 flex-1 text-[17px]" disabled={band || !!xato || !yoqilgan} onClick={onSaqla} data-testid={testid}>{band ? t('Saqlanmoqda…') : t('Saqlash')}</button>
+      <button type="button" className="fz-btn min-h-14" onClick={onYop}>{t('Yopish')}</button>
+    </div>
+  </>;
+}
+
 /* ───── Ijro sxemasi formasi ───── */
 const boshChet = (): ChetlanishKirish => ({ nom: '', loyiha: '', haqiqiy: '', birlik: 'mm', dopusk_minus: '', dopusk_plus: '' });
-export function SxemaForma({ kompaniyaId, obyektId, aosrId, qatorId, ishNom, yoqilgan, onSaqlandi, onYop }: {
+export function SxemaForma({ kompaniyaId, obyektId, aosrId, qatorId, ishNom, yoqilgan, onSaqlandi, onYop, telefon }: {
   kompaniyaId: number; obyektId: number; aosrId: number | null; qatorId: number | null; ishNom: string; yoqilgan: boolean; onSaqlandi: () => void; onYop: () => void;
+  telefon?: FormaTelefon<SxemaHolati, SxemaYuki>;
 }) {
+  const b = telefon?.boshlangich;
   const oldingi = oxirgi<{ chizdi: string; tekshirdi: string }>('sxema');
-  const [nom, setNom] = useState(`${t('Ijro sxemasi')}: ${ishNom}`.slice(0, 300));
-  const [raqam, setRaqam] = useState(''); const [varaq, setVaraq] = useState('1'); const [sana, setSana] = useState(bugunToshkent());
-  const [chizdi, setChizdi] = useState(oldingi?.chizdi ?? ''); const [tekshirdi, setTekshirdi] = useState(oldingi?.tekshirdi ?? '');
-  const [qatorlar, setQatorlar] = useState<ChetlanishKirish[]>([boshChet()]);
-  const [fayl, setFayl] = useState<File | null>(null); const [band, setBand] = useState(false);
+  const [nom, setNom] = useState(b?.nom ?? `${t('Ijro sxemasi')}: ${ishNom}`.slice(0, 300));
+  const [raqam, setRaqam] = useState(b?.raqam ?? ''); const [varaq, setVaraq] = useState(b?.varaq ?? '1'); const [sana, setSana] = useState(b?.sana ?? bugunToshkent());
+  const [chizdi, setChizdi] = useState(b?.chizdi ?? oldingi?.chizdi ?? ''); const [tekshirdi, setTekshirdi] = useState(b?.tekshirdi ?? oldingi?.tekshirdi ?? '');
+  const [qatorlar, setQatorlar] = useState<ChetlanishKirish[]>(b?.qatorlar?.length ? b.qatorlar : [boshChet()]);
+  const [fayl, setFayl] = useState<File | null>(b?.fayl ?? null); const [band, setBand] = useState(false);
+  useHolatXabari<SxemaHolati>({ nom, raqam, varaq, sana, chizdi, tekshirdi, qatorlar, fayl }, telefon?.onHolat);
   const x = useMemo(() => chetlanishlarXulosa(qatorlar.filter((q) => q.nom || q.loyiha || q.haqiqiy)), [qatorlar]);
-  const xato = nom.trim().length < 2 ? 'Sxema nomini yozing' : chizdi.trim().length < 2 ? 'Kim chizganini yozing' : x.xato ? 'Chetlanishlar jadvalida xato bor' : null;
+  const xato = nom.trim().length < 2 ? 'Sxema nomini yozing' : chizdi.trim().length < 2 ? 'Kim chizganini yozing' : x.xato ? 'Chetlanishlar jadvalida xato bor'
+    : telefon && x.qatorlar.length === 0 && !fayl ? 'Kamida bitta o‘lchov yoki sxema fayli kerak' : null;
   const ozgar = (i: number, k: keyof ChetlanishKirish, v: string) => setQatorlar((s) => s.map((q, j) => (j === i ? { ...q, [k]: v } : q)));
   const saqla = async () => {
     if (xato || !yoqilgan) return;
     setBand(true);
     try {
+      const forma: SxemaYuki = { nom: nom.trim(), raqam: raqam.trim() || undefined, varaq: varaq.trim() || undefined, sana, chizdi_fio: chizdi.trim(), tekshirdi_fio: tekshirdi.trim() || undefined,
+        chetlanishlar: x.qatorlar.map(({ nom: n, loyiha, haqiqiy, birlik, dopusk_minus, dopusk_plus }) => ({ nom: n, loyiha, haqiqiy, birlik, dopusk_minus, dopusk_plus })) };
+      if (telefon) { eslab('sxema', { chizdi: chizdi.trim(), tekshirdi: tekshirdi.trim() }); await telefon.yubor(forma, fayl); return; }
       const f = await sifatFaylYukla(kompaniyaId, fayl, 'ijro_sxema');
       if (!f.ok) { toast(t(f.xato), 'danger'); return; }
-      const r = await ijroSxemaYoz({ kompaniyaId, obyektId, aosrId, qatorId, documentId: f.id,
-        forma: { nom: nom.trim(), raqam: raqam.trim() || undefined, varaq: varaq.trim() || undefined, sana, chizdi_fio: chizdi.trim(), tekshirdi_fio: tekshirdi.trim() || undefined,
-          chetlanishlar: x.qatorlar.map(({ nom: n, loyiha, haqiqiy, birlik, dopusk_minus, dopusk_plus }) => ({ nom: n, loyiha, haqiqiy, birlik, dopusk_minus, dopusk_plus })) } });
+      const r = await ijroSxemaYoz({ kompaniyaId, obyektId, aosrId, qatorId, documentId: f.id, forma });
       if (!r.ok) { toast(t(r.xato), 'danger'); return; }
       eslab('sxema', { chizdi: chizdi.trim(), tekshirdi: tekshirdi.trim() });
       toast(r.chetda ? t('Ijro sxemasi saqlandi: {n} ta o‘lchov dopuskdan chiqqan.', { n: r.chetda }) : t('Ijro sxemasi saqlandi.'), r.chetda ? 'warn' : 'ok');
       onSaqlandi();
     } finally { setBand(false); }
   };
+  if (telefon) return (
+    <div className="flex flex-col gap-3" data-testid="sxema-forma">
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">{qatorlar.map((q, i) => <OlchovKatta key={i} i={i} q={q} onOzgar={(y) => setQatorlar((s) => s.map((z, j) => (j === i ? { ...z, ...y } : z)))}
+        onOlib={qatorlar.length > 1 ? () => setQatorlar((s) => s.filter((_, j) => j !== i)) : undefined} />)}</ul>
+      {/* Keyingi o'lchov: birlik va dopusk odamning o'zi yozgan oxirgisidan — qayta terilmaydi. */}
+      <button type="button" className="fz-btn min-h-12 text-[15px]" onClick={() => setQatorlar((s) => { const o = s[s.length - 1]; return [...s, { ...boshChet(), birlik: o?.birlik ?? 'mm', dopusk_minus: o?.dopusk_minus ?? '', dopusk_plus: o?.dopusk_plus ?? '' }]; })}>{t('+ Yana o‘lchov')}</button>
+      <FaylKatta fayl={fayl} onFayl={setFayl} />
+      <details className="rounded-[var(--radius-md)] border border-border p-3" open={chizdi.trim().length < 2 || nom.trim().length < 2}>
+        <summary className="min-h-11 cursor-pointer text-[14px] text-text"><b className="block">{nom}</b><span className="text-[13px] text-text-dim">{sana} · {t('Kim chizdi')}: {chizdi || '—'}</span></summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <label className={lbl}>{t('Sxema nomi')}<input className={inpT} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={300} /></label>
+          <label className={lbl}>{t('Sana')}<input type="date" className={inpT} value={sana} max={bugunToshkent()} onChange={(e) => e.target.value && setSana(e.target.value)} /></label>
+          <label className={lbl}>{t('Kim chizdi')}<input className={inpT} value={chizdi} onChange={(e) => setChizdi(e.target.value)} maxLength={200} /></label>
+          <label className={lbl}>{t('Kim tekshirdi')}<input className={inpT} value={tekshirdi} onChange={(e) => setTekshirdi(e.target.value)} maxLength={200} /></label>
+          <div className="grid grid-cols-2 gap-2"><label className={lbl}>{t('Raqami')}<input className={inpT} value={raqam} onChange={(e) => setRaqam(e.target.value)} maxLength={100} /></label>
+            <label className={lbl}>{t('Varaq')}<input className={inpT} value={varaq} onChange={(e) => setVaraq(e.target.value)} maxLength={50} /></label></div>
+        </div>
+      </details>
+      <SaqlashTelefon xato={xato} band={band} yoqilgan={yoqilgan} onSaqla={() => void saqla()} onYop={onYop} testid="sxema-saqla" />
+    </div>
+  );
   return (
     <div className="mt-2 flex flex-col gap-2 rounded border border-border p-2" data-testid="sxema-forma">
       <div className="grid gap-2 sm:grid-cols-2">
@@ -336,28 +411,31 @@ export function SxemaForma({ kompaniyaId, obyektId, aosrId, qatorId, ishNom, yoq
 /* ───── Geodezik hujjat formasi ───── */
 const boshNuqta = (): NuqtaKirish => ({ nom: '', x_l: '', y_l: '', z_l: '', x_h: '', y_h: '', z_h: '' });
 type AsbobXotira = { nom: string; raqam: string; tekshiruv: string; amal: string; bajardi: string; dopPlan: Partial<Record<GeodezTur, string>>; dopBal: Partial<Record<GeodezTur, string>> };
-export function keyingiRaqam(tur: GeodezTur, mavjud: readonly GeodezYozuv[]): string {
+export function keyingiRaqam(tur: GeodezTur, mavjud: readonly Pick<GeodezYozuv, 'tur' | 'raqam'>[]): string {
   const prefiks = { razbivka: 'R', reper: 'RP', syomka: 'IS' }[tur];
   const n = mavjud.filter((g) => g.tur === tur).map((g) => Number(/(\d+)\s*$/.exec(g.raqam)?.[1] ?? 0)).reduce((a, b) => Math.max(a, b), 0);
   return `${prefiks}-${n + 1}`;
 }
-export function GeodezForma({ kompaniyaId, obyektId, tur: boshTur, aosrId, qatorId, ishNom, mavjud, yoqilgan, onSaqlandi, onYop }: {
-  kompaniyaId: number; obyektId: number; tur: GeodezTur; aosrId: number | null; qatorId: number | null; ishNom: string | null; mavjud: readonly GeodezYozuv[];
-  yoqilgan: boolean; onSaqlandi: () => void; onYop: () => void;
+export function GeodezForma({ kompaniyaId, obyektId, tur: boshTur, aosrId, qatorId, ishNom, mavjud, yoqilgan, onSaqlandi, onYop, telefon }: {
+  kompaniyaId: number; obyektId: number; tur: GeodezTur; aosrId: number | null; qatorId: number | null; ishNom: string | null; mavjud: readonly Pick<GeodezYozuv, 'tur' | 'raqam'>[];
+  yoqilgan: boolean; onSaqlandi: () => void; onYop: () => void; telefon?: FormaTelefon<GeodezHolati, GeodezYuki>;
 }) {
+  const b = telefon?.boshlangich;
   const bugun = bugunToshkent();
   const xot = oxirgi<AsbobXotira>('asbob');
-  const [tur, setTur] = useState<GeodezTur>(boshTur);
-  const [raqam, setRaqam] = useState(keyingiRaqam(boshTur, mavjud));
-  const [sana, setSana] = useState(bugun); const [joy, setJoy] = useState(ishNom ?? '');
-  const [asbob, setAsbob] = useState({ nom: xot?.nom ?? '', raqam: xot?.raqam ?? '', tekshiruv: xot?.tekshiruv ?? '', amal: xot?.amal ?? '' });
-  const [asbobOzgar, setAsbobOzgar] = useState(!xot?.nom);
-  const [bajardi, setBajardi] = useState(xot?.bajardi ?? '');
-  const [dopPlan, setDopPlan] = useState(xot?.dopPlan?.[boshTur] ?? ''); const [dopBal, setDopBal] = useState(xot?.dopBal?.[boshTur] ?? '');
-  const [rollar, setRollar] = useState<string[]>(['texnadzor', 'pudratchi']);
-  const [nuqtalar, setNuqtalar] = useState<NuqtaKirish[]>([boshNuqta()]);
-  const [fayl, setFayl] = useState<File | null>(null); const [band, setBand] = useState(false);
-  useEffect(() => { setRaqam(keyingiRaqam(tur, mavjud)); setDopPlan(xot?.dopPlan?.[tur] ?? ''); setDopBal(xot?.dopBal?.[tur] ?? ''); // eslint-disable-next-line react-hooks/exhaustive-deps
+  const [tur, setTur] = useState<GeodezTur>(b?.tur ?? boshTur);
+  const [raqam, setRaqam] = useState(b?.raqam ?? keyingiRaqam(boshTur, mavjud));
+  const [sana, setSana] = useState(b?.sana ?? bugun); const [joy, setJoy] = useState(b?.joy ?? ishNom ?? '');
+  const [asbob, setAsbob] = useState<AsbobMalumot>(b?.asbob ?? { nom: xot?.nom ?? '', raqam: xot?.raqam ?? '', tekshiruv: xot?.tekshiruv ?? '', amal: xot?.amal ?? '' });
+  const [asbobOzgar, setAsbobOzgar] = useState(!asbob.nom);
+  const [bajardi, setBajardi] = useState(b?.bajardi ?? xot?.bajardi ?? '');
+  const [dopPlan, setDopPlan] = useState(b?.dopPlan ?? xot?.dopPlan?.[boshTur] ?? ''); const [dopBal, setDopBal] = useState(b?.dopBal ?? xot?.dopBal?.[boshTur] ?? '');
+  const [rollar, setRollar] = useState<string[]>(b?.rollar ?? ['texnadzor', 'pudratchi']);
+  const [nuqtalar, setNuqtalar] = useState<NuqtaKirish[]>(b?.nuqtalar?.length ? b.nuqtalar : [boshNuqta()]);
+  const [fayl, setFayl] = useState<File | null>(b?.fayl ?? null); const [band, setBand] = useState(false);
+  useHolatXabari<GeodezHolati>({ tur, raqam, sana, joy, asbob, bajardi, dopPlan, dopBal, rollar, nuqtalar, fayl }, telefon?.onHolat);
+  const turBirinchi = useRef(true); /* ochilishda qoralamadagi raqam va dopusk ustidan yozilmasin */
+  useEffect(() => { if (turBirinchi.current) { turBirinchi.current = false; return; } setRaqam(keyingiRaqam(tur, mavjud)); setDopPlan(xot?.dopPlan?.[tur] ?? ''); setDopBal(xot?.dopBal?.[tur] ?? ''); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tur]);
   const hisob = useMemo(() => nuqtalar.map((n) => (n.nom || n.x_l || n.y_l || n.z_l ? nuqtaHisob(n, tur, dopPlan || null, dopBal || null) : null)), [nuqtalar, tur, dopPlan, dopBal]);
   const toliq = hisob.filter((h): h is NonNullable<typeof h> => !!h);
@@ -370,19 +448,59 @@ export function GeodezForma({ kompaniyaId, obyektId, tur: boshTur, aosrId, qator
     if (xato || !yoqilgan) return;
     setBand(true);
     try {
-      const f = await sifatFaylYukla(kompaniyaId, fayl, 'geodezik_akt');
-      if (!f.ok) { toast(t(f.xato), 'danger'); return; }
-      const r = await geodezYoz({ kompaniyaId, obyektId, aosrId, qatorId, documentId: f.id, forma: {
+      const forma: GeodezYuki = {
         tur, raqam: raqam.trim(), sana, joy: joy.trim() || undefined, asbob_nom: asbob.nom.trim(), asbob_raqam: asbob.raqam.trim() || undefined,
         asbob_tekshiruv_sana: asbob.tekshiruv, asbob_amal_gacha: asbob.amal, dopusk_plan_mm: dopPlan || undefined, dopusk_balandlik_mm: dopBal || undefined,
-        bajardi_fio: bajardi.trim(), nuqtalar: toliq.map(({ nom, x_l, y_l, z_l, x_h, y_h, z_h }) => ({ nom, x_l, y_l, z_l, x_h, y_h, z_h })), imzochi_rollar: rollar } });
+        bajardi_fio: bajardi.trim(), nuqtalar: toliq.map(({ nom, x_l, y_l, z_l, x_h, y_h, z_h }) => ({ nom, x_l, y_l, z_l, x_h, y_h, z_h })), imzochi_rollar: rollar };
+      const xotira: AsbobXotira = { ...asbob, bajardi: bajardi.trim(), dopPlan: { ...(xot?.dopPlan ?? {}), [tur]: dopPlan }, dopBal: { ...(xot?.dopBal ?? {}), [tur]: dopBal } };
+      if (telefon) { eslab('asbob', xotira); await telefon.yubor(forma, fayl); return; }
+      const f = await sifatFaylYukla(kompaniyaId, fayl, 'geodezik_akt');
+      if (!f.ok) { toast(t(f.xato), 'danger'); return; }
+      const r = await geodezYoz({ kompaniyaId, obyektId, aosrId, qatorId, documentId: f.id, forma });
       if (!r.ok) { toast(t(r.xato), 'danger'); return; }
-      eslab<AsbobXotira>('asbob', { ...asbob, bajardi: bajardi.trim(), dopPlan: { ...(xot?.dopPlan ?? {}), [tur]: dopPlan }, dopBal: { ...(xot?.dopBal ?? {}), [tur]: dopBal } });
+      eslab('asbob', xotira);
       toast(r.chetda ? t('Akt saqlandi: {n} ta nuqta dopuskdan chiqqan.', { n: r.chetda }) : t('Akt saqlandi.'), r.chetda ? 'warn' : 'ok');
       onSaqlandi();
     } finally { setBand(false); }
   };
   const reper = tur === 'reper';
+  if (telefon) {
+    const fio = (rol: string) => telefon.imzochilar?.find((x) => x.rol === rol)?.fio ?? null;
+    return (
+      <div className="flex flex-col gap-3" data-testid="geodez-forma">
+        <div className="flex flex-col gap-1" role="group" aria-label={t('Akt turi')}>
+          {(['razbivka', 'reper', 'syomka'] as const).map((k) => <button key={k} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn min-h-12 text-[14px] ${tur === k ? 'fz-btn--primary' : ''}`}>{t(GEODEZ_TUR_NOMI[k])}</button>)}
+        </div>
+        {!reper && <div><div className="grid grid-cols-2 gap-2">
+          <KattaSon nom={t('Dopusk plan bo‘yicha, mm')} qiymat={dopPlan} onQiymat={setDopPlan} /><KattaSon nom={t('Dopusk balandlik bo‘yicha, mm')} qiymat={dopBal} onQiymat={setDopBal} /></div>
+          <Manbasi matn="Dopuskni loyiha yoki norma bo‘yicha yozing; oxirgi aktingizdagi qiymat o‘zi turadi." /></div>}
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">{nuqtalar.map((n, i) => <NuqtaKatta key={i} i={i} q={n} natija={hisob[i]} reper={reper} onOzgar={(k, v) => ozgar(i, k, v)} onOlib={nuqtalar.length > 1 ? () => setNuqtalar((s) => s.filter((_, j) => j !== i)) : undefined} />)}</ul>
+        <button type="button" className="fz-btn min-h-12 text-[15px]" onClick={() => setNuqtalar((s) => [...s, boshNuqta()])}>{t('+ Yana nuqta')}</button>
+        <FaylKatta fayl={fayl} onFayl={setFayl} />
+        <details className="rounded-[var(--radius-md)] border border-border p-3" open={asbobOzgar || yaroqli !== true || bajardi.trim().length < 2}>
+          <summary className="min-h-11 cursor-pointer text-[14px] text-text"><b className="block">№ {raqam} · {sana}</b><span className="text-[13px] text-text-dim">{asbob.nom || t('Asbob')}{asbob.raqam ? ` № ${asbob.raqam}` : ''}{asbob.amal ? ` · ${t('qiyoslash')} ${asbob.amal}` : ''} · {bajardi || '—'}</span></summary>
+          <div className="mt-2 flex flex-col gap-2">
+            {yaroqli === false && <SChip rang="danger">{t('Qiyoslash muddati o‘tgan')}</SChip>}
+            {(telefon.asboblar?.length ?? 0) > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label={t('Asbob')}>{telefon.asboblar!.map((a) => (
+              <button key={`${a.nom}|${a.raqam}`} type="button" aria-pressed={a.nom === asbob.nom && a.raqam === asbob.raqam} onClick={() => setAsbob({ ...a })} className={`fz-chip min-h-11 ${a.nom === asbob.nom && a.raqam === asbob.raqam ? 'fz-chip--accent' : ''}`}>{a.nom}{a.raqam ? ` № ${a.raqam}` : ''}</button>))}</div>}
+            <label className={lbl}>{t('Nomi (taxeometr, nivelir)')}<input className={inpT} value={asbob.nom} onChange={(e) => setAsbob({ ...asbob, nom: e.target.value })} /></label>
+            <label className={lbl}>{t('Zavod raqami')}<input className={inpT} value={asbob.raqam} onChange={(e) => setAsbob({ ...asbob, raqam: e.target.value })} /></label>
+            <div className="grid grid-cols-2 gap-2"><label className={lbl}>{t('Qiyoslangan sana')}<input type="date" className={inpT} value={asbob.tekshiruv} onChange={(e) => setAsbob({ ...asbob, tekshiruv: e.target.value })} /></label>
+              <label className={lbl}>{t('Amal qilish muddati')}<input type="date" className={inpT} value={asbob.amal} onChange={(e) => setAsbob({ ...asbob, amal: e.target.value })} /></label></div>
+            <div className="grid grid-cols-2 gap-2"><label className={lbl}>{t('Raqami')}<input className={inpT} value={raqam} onChange={(e) => setRaqam(e.target.value)} maxLength={100} /></label>
+              <label className={lbl}>{t('Sana')}<input type="date" className={inpT} value={sana} max={bugun} onChange={(e) => e.target.value && setSana(e.target.value)} /></label></div>
+            <label className={lbl}>{t('Joyi (o‘qlar, qavat)')}<input className={inpT} value={joy} onChange={(e) => setJoy(e.target.value)} maxLength={500} /></label>
+            <label className={lbl}>{t('Bajardi (geodezist)')}<input className={inpT} value={bajardi} onChange={(e) => setBajardi(e.target.value)} maxLength={200} /></label>
+          </div>
+        </details>
+        <fieldset className="m-0 flex flex-col rounded-[var(--radius-md)] border border-border p-3 text-[14px]"><legend className="px-1 text-[13px] text-text-dim">{t('Imzochilar (imzochilar ma’lumotnomasidan olinadi)')}</legend>
+          {(['texnadzor', 'pudratchi', 'zakazchik', 'loyihachi'] as const).map((r) => (
+            <label key={r} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={rollar.includes(r)} onChange={(e) => setRollar((s) => (e.target.checked ? [...s, r] : s.filter((z) => z !== r)))} /><span>{t(ROL_NOMI[r])}<span className="block text-[12px] text-text-dim">{fio(r) ?? t('ma’lumotnomada yo‘q')}</span></span></label>))}
+        </fieldset>
+        <SaqlashTelefon xato={xato} band={band} yoqilgan={yoqilgan} onSaqla={() => void saqla()} onYop={onYop} testid="geodez-saqla" />
+      </div>
+    );
+  }
   return (
     <div className="mt-2 flex flex-col gap-2 rounded border border-border p-2" data-testid="geodez-forma">
       <div className="flex flex-wrap gap-1" role="group" aria-label={t('Akt turi')}>
@@ -450,7 +568,7 @@ export function GeodezForma({ kompaniyaId, obyektId, tur: boshTur, aosrId, qator
 const ROL_NOMI: Record<string, string> = { texnadzor: 'Texnik nazorat', pudratchi: 'Pudratchi', zakazchik: 'Buyurtmachi', loyihachi: 'Loyihachi (mualliflik nazorati)', subpudratchi: 'Subpudratchi' };
 
 /* ───── Hujjat kartalari (sxema / geodezik akt) ───── */
-export function SxemaKarta({ s, ish = null, obyektNom, kompaniyaId, yoqilgan, onBekor }: { s: SxemaYozuv; ish?: string | null; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void }) {
+export function SxemaKarta({ s, ish = null, obyektNom, kompaniyaId, yoqilgan, onBekor, bekorMumkin = true }: { s: SxemaYozuv; ish?: string | null; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void; bekorMumkin?: boolean }) {
   const [ochiq, setOchiq] = useState(false);
   return (
     <li className="rounded border border-border px-2 py-1.5 text-[13px]" data-testid="sxema-karta">
@@ -462,13 +580,13 @@ export function SxemaKarta({ s, ish = null, obyektNom, kompaniyaId, yoqilgan, on
       </div>
       <div className="mt-1 flex flex-wrap gap-1">
         <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" aria-expanded={ochiq} onClick={() => setOchiq((x) => !x)}>{ochiq ? t('Yopish') : t('Rasmiy ko‘rinish')}</button>
-        <BekorTugma kompaniyaId={kompaniyaId} tur="sxema" id={s.id} yoqilgan={yoqilgan} onBekor={onBekor} />
+        {bekorMumkin && <BekorTugma kompaniyaId={kompaniyaId} tur="sxema" id={s.id} yoqilgan={yoqilgan} onBekor={onBekor} />}
       </div>
       {ochiq && <RasmiyKorinish tur="ijro_sxema" jadval={ijroSxemaHujjat({ obyekt: obyektNom, ish, sxema: s })} />}
     </li>
   );
 }
-export function GeodezKarta({ g, ish = null, obyektNom, kompaniyaId, yoqilgan, onBekor }: { g: GeodezYozuv; ish?: string | null; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void }) {
+export function GeodezKarta({ g, ish = null, obyektNom, kompaniyaId, yoqilgan, onBekor, bekorMumkin = true }: { g: GeodezYozuv; ish?: string | null; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void; bekorMumkin?: boolean }) {
   const [ochiq, setOchiq] = useState(false);
   const topilmadi = g.imzochilar.filter((i) => i.topilmadi).map((i) => t(ROL_NOMI[i.rol] ?? i.rol));
   return (
@@ -482,7 +600,7 @@ export function GeodezKarta({ g, ish = null, obyektNom, kompaniyaId, yoqilgan, o
       </div>
       <div className="mt-1 flex flex-wrap gap-1">
         <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" aria-expanded={ochiq} onClick={() => setOchiq((x) => !x)}>{ochiq ? t('Yopish') : t('Rasmiy ko‘rinish')}</button>
-        <BekorTugma kompaniyaId={kompaniyaId} tur="geodez" id={g.id} yoqilgan={yoqilgan} onBekor={onBekor} />
+        {bekorMumkin && <BekorTugma kompaniyaId={kompaniyaId} tur="geodez" id={g.id} yoqilgan={yoqilgan} onBekor={onBekor} />}
       </div>
       {ochiq && <RasmiyKorinish tur="geodezik_akt" jadval={geodezAktHujjat({ obyekt: obyektNom, ish, akt: g })} />}
     </li>
@@ -516,7 +634,7 @@ export function ishNomlari(ijro: { qamrov: readonly { qator_id: number; nom: str
 
 /* ───── Geodezist ish ekrani ───── */
 type GeodezistManba = { manba: Awaited<ReturnType<typeof geodezistManbaOl>>; sifat: SifatOqish<IjroRoyxat> };
-const NAVBAT_TUR: Record<NavbatQator['tur'], { nom: string; geodez: GeodezTur | null }> = {
+export const NAVBAT_TUR: Record<NavbatQator['tur'], { nom: string; geodez: GeodezTur | null }> = {
   razbivka: { nom: 'Razbivka kerak', geodez: 'razbivka' }, syomka: { nom: 'Ijro s‘yomkasi kerak', geodez: 'syomka' }, sxema: { nom: 'Ijro sxemasi kerak', geodez: null },
 };
 export function GeodezistKorinish({ kompaniyaId, obyektId, obyektNom, bugun, tayyor }: { kompaniyaId: number; obyektId: number; obyektNom: string; bugun: string; tayyor?: GeodezistManba }) {

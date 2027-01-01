@@ -50,7 +50,7 @@ export function f2StornoFaktYoz(p: { obyektId: number; sana: string; yozuvlar: r
 }
 
 /** Storno qatorlari metama'lumoti (versiya: tarix) — bir smeta qatori. */
-export type StornoTarixQator = { id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; kat: string | null; tartib: number | null };
+export type StornoTarixQator = { id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; kat: string | null; tartib: number | null; transport_usul?: string | null };
 
 /**
  * B1 (audit 2026-11-06): storno qatorlari ko'pincha ESKI (almashtirilgan) smeta versiyasida — `t2_daraxt`/faol o'qish ularni
@@ -65,7 +65,7 @@ export async function f2StornoQatorTarixOl(obyektId: number, idlar: Iterable<num
       const bolak = navbat.slice(i, i + 300);
       const r = await sbOqi<StornoTarixQator>({
         jadval: 't2_qator', filtr: `obyekt_id=eq.${obyektId}&id=in.(${bolak.join(',')})`, versiya: 'tarix',
-        ustunlar: 'id,ota_id,tur,kod,nom,birlik,kat,tartib', limit: 5000,
+        ustunlar: 'id,ota_id,tur,kod,nom,birlik,kat,tartib,transport_usul', limit: 5000,
       });
       if (!r.ok) return { ok: false, qatorlar: [...olingan.values()] };
       for (const x of r.qatorlar ?? []) olingan.set(x.id, { ...x, tur: x.tur ?? '' });

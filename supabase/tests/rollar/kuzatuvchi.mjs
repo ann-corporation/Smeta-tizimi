@@ -8,7 +8,7 @@ const reyestr = readFileSync(new URL('../../../frontend/functions/_shared/write-
 const bosh = reyestr.indexOf('WRITE_COMMAND_POLICY'); const BUYRUQ = [...reyestr.slice(bosh, reyestr.indexOf('\n};', bosh)).matchAll(/(?:^|[\s,])([a-z0-9_]+): '([a-z0-9_.|]+)'/gm)].map((x) => [x[1], x[2]]);
 /** Kuzatuvchining company.read huquqi yetadigan 8 buyruq: shaxsiy token/obuna/o'rganish. Ro'yxat uzaysa sinov yiqiladi — yangi yozish yo'li ongli qo'shilsin. */
 const SHAXSIY = ['obuna_ortiqcha_v1', 'obuna_sorov_v1', 'osuvchi_yoz_v1', 'token_qaytar_v1', 'token_referal_bogla_v1', 'token_referal_kod_ol_v1', 'token_sarfla_v1', 'token_yakunla_v1'];
-const NARX = { nuqson: 'R-KUZATUVCHI-1 narx.read olib tashlangan (20270212004905), lekin tannarx smeta.read / f2.read / document.read orqali keladi' };
+const NARX = { nuqson: 'R-KUZATUVCHI-1 narx.read olib tashlangan (20270212004905), lekin tannarx smeta.read / f2.read / document.read orqali keladi', yopadi: '20270303180000' };
 
 await rolSinovi('kuzatuvchi', async ({ S, kim, mumkin, taqiq, teng, rost, one, sql }) => {
   const men = kim('K', 'kuzatuvchi'), begona = kim('B', 'kuzatuvchi'), K = men.kid, o = S.o; const kf = `kompaniya_id=eq.${K}`, of = `obyekt_id=eq.${o}`;
@@ -21,8 +21,9 @@ await rolSinovi('kuzatuvchi', async ({ S, kim, mumkin, taqiq, teng, rost, one, s
   const ob = mumkin("obyektlar ro'yxati", await men.jadval('t2_obyekt', kf)); teng('faqat bitta obyekt', ob.qatorlar?.length, 1);
   const ish = mumkin('ishlar holati', await men.jadval('t2_qator_holat', `${of}&tur=eq.bl`)).qatorlar; const h = (id) => { const x = ish.find((q) => q.qator_id === id); return x && [x.smeta_hajm, x.fakt_hajm, x.f2_hajm]; };
   teng('A: smeta 10, fakt 9, F-2 6; B: 20, 12, 12; C: 8, 0, 0', [h(S.ishA.id), h(S.ishB.id), h(S.ishC.id)], [[10, 9, 6], [20, 12, 12], [8, 0, 0]]);
-  for (const [nom, j, f] of [['smeta daraxti', 't2_daraxt', `${kf}&${of}`], ["F-2 va fakt hujjatlari", 't2_akt', of], ['F-2 qatorlari', 't2_f2_tafsilot', kf], ["ombor qoldig'i", 't2_sklad_qoldiq', kf], ['shartnomalar', 't2_shartnoma', kf], ['loyihalar', 't2_loyiha_royxat', kf], ["a'zolar", 't2_azolik_royxat', kf], ['zayavkalar', 't2_zayavka_royxat', kf], ['yashirin ish aktlari', 't2_aosr_reestr_v2', kf], ['texnika', 't2_texnika_royxat', kf], ['hodisalar lentasi', 't2_hodisa_lenta', kf], ['audit', 't2_audit_reestr', kf]])
+  for (const [nom, j, f] of [['smeta daraxti', 't2_daraxt', `${kf}&${of}`], ["F-2 va fakt hujjatlari", 't2_akt', of], ['F-2 qatorlari', 't2_f2_tafsilot', kf], ["ombor qoldig'i", 't2_sklad_qoldiq', kf], ['shartnomalar', 't2_shartnoma', kf], ['loyihalar', 't2_loyiha_royxat', kf], ["a'zolar", 't2_azolik_royxat', kf], ['zayavkalar', 't2_zayavka_royxat', kf], ['yashirin ish aktlari', 't2_aosr_reestr_v2', kf], ['texnika', 't2_texnika_royxat', kf]])
     mumkin("ko'radi: " + nom, await men.jadval(j, f));
+  for (const [nom, j] of [['hodisalar lentasi', 't2_hodisa_lenta'], ['audit', 't2_audit_reestr']]) taqiq("ko'rmaydi: " + nom + ' (kim nima qilgani rahbarlarga)', await men.jadval(j, kf));
   for (const [nom, y, q] of [['«Kutilmoqda»', '/api/kutilmoqda', {}], ['hujjatlar', '/api/hujjat-royxat', {}], ['hujjat nazorati', '/api/hujjat-nazorat', { amal: 'workbench', obyekt_id: o }], ['foto-dalillar', '/api/foto-dalil', { obyekt_id: o }], ['grafik', '/api/grafik', { obyekt_id: o }], ['topshiriqlar', '/api/topshiriq', { yonalish: 'menga' }], ['tomonlar: obyektlar', '/api/tomon', { bolim: 'obyektlar' }], ['tomonlar: hujjatlar', '/api/tomon', { bolim: 'taqdimlar' }]])
     mumkin("ko'radi: " + nom, ich(await men.ol(y, q)));
   const f2 = mumkin('F-2 (noyabr) qatorlari', await men.jadval('t2_akt_qator', `akt_id=eq.${S.f2}`)).qatorlar; rost('F-2 qatorlari bor', f2?.length > 0, f2);

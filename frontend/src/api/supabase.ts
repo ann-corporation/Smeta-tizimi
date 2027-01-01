@@ -768,6 +768,7 @@ export async function yozAmali(yuk: Record<string, unknown>): Promise<AktNatija>
       ms: ms() }; }
     if (r.status === 401) { j.ok = false; j.code = 'SESSION_EXPIRED'; j.error = SESSIYA_TUGAGAN; }
     else if (!r.ok) { j.ok = false; if (!j.error) j.error = `HTTP ${r.status}: yozish so'rovi rad etildi`; if (!j.code) j.code = r.status >= 500 ? 'SERVER' : r.status === 403 ? 'FORBIDDEN' : undefined; }
+    if (!j.ok && !j.error && j.code && DOIRA_RADI[j.code]) j.error = DOIRA_RADI[j.code];
     /* Har muvaffaqiyatli yozish obyektlar ro'yxati jami (qator soni, summa, narxsiz) ni o'zgartirishi mumkin. */
     if (j.ok) { obyektlarEskirdi(); ogirYozildi(yozishBelgisi('sb-yoz', tana)); }
     return { ...j, ms: ms() };
@@ -776,6 +777,12 @@ export async function yozAmali(yuk: Record<string, unknown>): Promise<AktNatija>
     return { ...(await tarmoqXatosi(e)), ms: ms() };
   }
 }
+
+/** Maydon yozuvining bazadagi radi (20270303205000) faqat kod bilan keladi; ko'p ekran uni matnsiz ko'rsatardi. */
+const DOIRA_RADI: Record<string, string> = {
+  OBYEKT_DOIRA: 'Bu obyekt sizga biriktirilmagan.',
+  USTA_BEGONA: 'Bu usta kompaniyangizda ishlamaydi. Ro‘yxatdan boshqa odamni tanlang.',
+};
 
 const SESSIYA_TUGAGAN = 'Kirish muddati tugagan — o‘zgarish saqlanmadi. Yangi varaqda tizimga qayta kiring, so‘ng bu yerda qayta saqlang (sahifani yangilamang: kiritilganlar brauzerda saqlangan).';
 

@@ -29,6 +29,11 @@ const meta = [
 
 describe('reestrYig', () => {
   const y = reestrYig(manbalar());
+  it('laboratoriya protokolining hamma varag‘i to‘plamga tartibi bilan kiradi; eski serverda bitta fayl', () => {
+    const lab = (q: object) => reestrYig(manbalar({ aosr: { ok: true, q: [] }, lab: { ok: true, q: [{ id: 4, raqam: 'P-4', sana: null, natija: 'mos', holat: 'faol', konstruksiya: null, marka: null, laboratoriya: null, fayl_document_id: '502', aosr_ids: [], qator_ids: [], ...q }] as never } }))[0].fayllar;
+    expect(lab({ varaqlar: [502, 500, 501] })).toEqual([{ documentId: 502, nom: 'Протокол-P-4.pdf' }, { documentId: 500, nom: 'Протокол-P-4_лист-2.pdf' }, { documentId: 501, nom: 'Протокол-P-4_лист-3.pdf' }]);
+    expect(lab({})).toEqual([{ documentId: 502, nom: 'Протокол-P-4.pdf' }]); expect(lab({ fayl_document_id: null, varaqlar: [] })).toEqual([]);
+  });
   it('bekor akt kirmaydi, bo‘lim tartibi va holatlar', () => {
     expect(y.map((x) => [x.kalit, x.holat])).toEqual([['aosr:1', 'bor'], ['aosr:2', 'imzolanmagan'], ['lab:4', 'bor']]);
     expect(y[0].fayllar).toEqual([{ documentId: 501, nom: 'akt-1.pdf' }]);

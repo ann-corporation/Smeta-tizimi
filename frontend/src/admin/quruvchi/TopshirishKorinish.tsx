@@ -67,6 +67,9 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
   const joriy = useRef(0);
   const faqatOqish = useFaqatOqish();
   const yozaOladi = useRuxsat('document.write') && !faqatOqish;
+  /* АОСР ni ishga bog'lash document.write dan tashqari shulardan birini so'raydi (write-command-policy.ts, «aosr» sohasi); lab protokoli — yo'q. */
+  const faktYozadi = useRuxsat('fakt.write'), f2Tuzadi = useRuxsat('f2.prepare'), sifatHal = useRuxsat('quality.decide');
+  const aosrBoglaydi = yozaOladi && (faktYozadi || f2Tuzadi || sifatHal);
   const koruvchi = useKoruvchi();
   const { bog, menyu } = useKontekstMenyu();
 
@@ -207,7 +210,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
               <li key={y.kalit} className="rounded border border-border px-2 py-1.5 text-[13px]" {...bog(() => bandlar(y), { nom: y.nom })}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0">{y.raqam ? `№ ${y.raqam} · ` : ''}{y.nom}</span>
-                  {yozaOladi && <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" aria-expanded={boglash === y.kalit} onClick={() => setBoglash(boglash === y.kalit ? null : y.kalit)}>{t('Ishga bog‘lash')}</button>}
+                  {(y.kalit.startsWith('lab:') ? yozaOladi : aosrBoglaydi) && <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" aria-expanded={boglash === y.kalit} onClick={() => setBoglash(boglash === y.kalit ? null : y.kalit)}>{t('Ishga bog‘lash')}</button>}
                 </div>
                 {boglash === y.kalit && data.qamrov.ok && (
                   <Boglash yozuv={y} ishlar={data.qamrov.q} tavsif={data.manbalar.aosr.ok ? data.manbalar.aosr.q.find((a) => y.kalit === `aosr:${a.id}`)?.ish_tavsifi : null} kompaniyaId={kompaniyaId} onTayyor={() => { setBoglash(null); yukla(); }} />

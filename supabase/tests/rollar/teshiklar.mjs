@@ -99,7 +99,7 @@ await rolSinovi('kirish teshiklari', async ({ S, G, kim, mumkin, taqiq, teng, ro
       rost(`boss: ${nom} summa bilan ochiladi`, bor(b, s), b); if (!bor(b, s)) continue;
       const pt = await sor(pto); rost(`PTO: ${nom} ochiladi`, pt.status === 200 && pt.j.ok !== false, pt);
       for (const r of ['laborant', 'sifat', 'omborchi', 'mehnat_muhofaza', 'usta', 'ishchi', 'qorovul', ...yangi(['kassir', 'geodezist'])]) {
-        const x = await sor(k(r)); const sizdi = bor(x, s); rost(`${r}: ${nom} — summa kelmaydi`, !sizdi, x, OCHIQ[nom]?.includes(r) ? PUL : undefined);
+        const x = await sor(k(r)); const sizdi = bor(x, s); rost(`${r}: ${nom} — summa kelmaydi`, !sizdi, x, OCHIQ[nom]?.includes(r) ? (nom === "tomon to'lovlari" ? { ...PUL, yopadi: '20270303180000' } : PUL) : undefined);
       }
     }
   });

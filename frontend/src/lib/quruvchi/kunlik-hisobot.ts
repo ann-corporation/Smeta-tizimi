@@ -22,7 +22,7 @@ export type HisobotTarkib = {
   fakt: HisobotFakt[]; texnika: HisobotTexnika[]; foto_soni: number | null; izoh: string | null;
   manba?: Record<string, string>;
 };
-export type KunlikHisobot = { id: number; obyekt_id: number; sana: string; raqam: string; versiya: number; tarkib: HisobotTarkib; yaratildi: string };
+export type KunlikHisobot = { id: number; obyekt_id: number; sana: string; raqam: string; versiya: number; tarkib: HisobotTarkib; yaratildi: string; yuborildi?: string | null };
 
 /** Mijoz bo'limlari: shu kun fakti (qator bo'yicha yig'ilgan, 0 tashlanadi), shu kun texnikasi, foto soni. */
 export function kunlikBolimlar(p: { sana: string; fakt: readonly FaktKirish[]; texnika: readonly TexnikaKunQator[]; fotoSoni: number | null; izoh?: string | null }): HisobotBolimlar {

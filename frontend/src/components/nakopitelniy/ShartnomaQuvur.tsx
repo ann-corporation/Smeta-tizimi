@@ -21,18 +21,19 @@ const QOLDIQ_IZOH: Record<string, () => string> = { '1': () => t('mijoz qarzi (s
 type Bosqich = { kalit: string; nom: string; tiyin: number | null; izoh?: string; foiz?: number | null; rang: string; qoldiq?: boolean; uchlik?: Uchlik };
 
 export function ShartnomaQuvur({ shartnoma, f2, f3, tolov, qoldiq, pul }: {
-  shartnoma: number | null; f2: number; f3: number; tolov: number; qoldiq: number; pul: (x: number | null) => string;
+  shartnoma: number | null; f2: number; f3: number; tolov: number | null; qoldiq: number | null; pul: (x: number | null) => string;
 }) {
   const f2Rejim = useF2Rejim();
-  const ishora = String(Math.sign(qoldiq));
+  const yopiq = tolov == null; // to'lovlar shu odamga yopiq: «—», 0 emas
+  const ishora = String(Math.sign(qoldiq ?? 0));
   const asos = shartnoma != null && shartnoma > 0 ? shartnoma : null;
-  const nisbat = (x: number): number | null => (asos == null ? null : foizOl(x, asos));
+  const nisbat = (x: number | null): number | null => (asos == null ? null : foizOl(x, asos));
   const bosqichlar: Bosqich[] = [
     { kalit: 'ds', nom: t('Shartnoma summasi (qo‘shimcha kelishuvlar bilan)'), tiyin: shartnoma, rang: 'var(--border-strong)', foiz: asos == null ? null : 100 },
     { kalit: 'f2', nom: f2Yorliq('f2Holat', f2Rejim), tiyin: f2, rang: 'var(--accent)', izoh: t('nakrutkasiz — shartnomaga foiz berilmaydi'), uchlik: ustamasizUchlik(somga(f2)) },
     { kalit: 'f3', nom: t('Sotuv (F3)'), tiyin: f3, rang: 'var(--info)', foiz: nisbat(f3), izoh: t('shartnomaning {p}%', { p: nisbat(f3) ?? '—' }) },
-    { kalit: 'tolov', nom: t('To‘lov'), tiyin: tolov, rang: 'var(--ok)', foiz: nisbat(tolov), izoh: t('sotuvning {p}%', { p: foizOl(tolov, f3) ?? '—' }) },
-    { kalit: 'qoldiq', nom: t('Qoldiq'), tiyin: qoldiq, rang: QOLDIQ_RANG[ishora] ?? 'var(--border-strong)', qoldiq: true, izoh: QOLDIQ_IZOH[ishora]?.() ?? t('qarz yo‘q') },
+    { kalit: 'tolov', nom: t('To‘lov'), tiyin: tolov, rang: 'var(--ok)', foiz: nisbat(tolov), izoh: yopiq ? t('sizga yopiq') : t('sotuvning {p}%', { p: foizOl(tolov, f3) ?? '—' }) },
+    { kalit: 'qoldiq', nom: t('Qoldiq'), tiyin: qoldiq, rang: QOLDIQ_RANG[ishora] ?? 'var(--border-strong)', qoldiq: true, izoh: qoldiq == null ? t('sizga yopiq') : QOLDIQ_IZOH[ishora]?.() ?? t('qarz yo‘q') },
   ];
   const chiziq = (b: Bosqich): CSSProperties => ({ width: `${Math.max(0, Math.min(100, b.foiz ?? 0))}%` });
   return (

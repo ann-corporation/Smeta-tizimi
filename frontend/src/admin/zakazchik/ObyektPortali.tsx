@@ -23,6 +23,7 @@ import { aktQabuli, bajarilishFoizi, foizMatni, holatYigindisi } from './obyekt-
 import { pulHuquqiYoq } from './pul-yopiq';
 import { oyMatn, pul, rolMatni, sana } from './tomon-yordam';
 import AktQatorlari from './AktQatorlari';
+import KelganHisobotlar from './KelganHisobotlar';
 import { YuklashXatosi } from './YuklashXatosi';
 import { raqamTozala } from '../../lib/raqam-belgi';
 
@@ -108,6 +109,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
           <ObyektHolatRasmi obyektId={obyektId} foto={obyekt.foto} muddat={obyekt.muddat} foiz={foiz} foizSababi={foizSababi} qobiq={qobiq} />
           {!qobiq && <MijozXulosa kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />}
           <QatorHajmlari kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />
+          <KelganHisobotlar kompaniyaId={kompaniyaId} obyektId={obyektId} />
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
           {foiz != null && (
             <section className="fz-panel" aria-label={t('Bajarilish')}>
@@ -152,7 +154,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
                     <td>{aktMaks > 0 && a.jami != null ? <span className="fz-meter" title={t('eng katta aktga nisbatan')}><span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${Math.max(0, Number(a.jami)) / aktMaks * 100}%` }} /></span></span> : <span className="text-text-mute">—</span>}</td>
                     <td className="fz-c-num">{a.ustama ? (
                       <div className="flex flex-col items-end gap-1"><TomonSummaJuft u={a.ustama} kichik />
-                        {!pulsiz && <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details>}</div>
+                        {!pulsiz && a.ustama.podval && <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details>}</div>
                     ) : <span className="tabular-nums">{pul(a.jami)}{a.jami != null && <span className="block text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span>}</span>}</td></tr>
                   {ochiq && yuborilgan && <tr><td colSpan={5}><AktQatorlari kompaniyaId={kompaniyaId} taqdimId={yuborilgan.id} /></td></tr>}
                   </Fragment>); })}</tbody></table></div></>)}

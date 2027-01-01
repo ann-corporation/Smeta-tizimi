@@ -50,7 +50,7 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
   teng('raddan keyin holat o\'zgarmadi', (await one('select holat from t2_tomon_taqdim where id = $1', [t1])).holat, 'yuborilgan');
   const kuz = mumkin("kuzatuvchi hujjatni ko'radi", await ol(bKuz, 'taqdim', { taqdim_id: t1 })); teng("kuzatuvchiga F-2 summasi berilmaydi (narx.read yo'q)", kuz.mijoz_jami ?? null, null);
   const kb = await ol(bKuz, 'bugun'); rost("kuzatuvchining «Bugun» ekranida ham pul yo'q (bitta qoida: _t2_tomon_pul_korinadi)", kb.j?.ok && !JSON.stringify(kb.j.obyektlar).includes(String(QQS_BILAN)) && kb.j.obyektlar[0].shartnoma_summa == null, kb.j?.obyektlar,
-    { nuqson: 'R-BUYURTMACHI-2 «Bugun» F-2, qarz va shartnoma summasini pul ruxsati yoq kuzatuvchiga beradi' });
+    { nuqson: 'R-BUYURTMACHI-2 «Bugun» F-2, qarz va shartnoma summasini pul ruxsati yoq kuzatuvchiga beradi', yopadi: '20270303180000' });
 
   // ── qaytarish -> qayta yuborish -> qabul
   radKod('tuzatish izohsiz so\'ralmaydi', await qaror(men, t1, { qaror: 'tuzatish' }), 'IZOH_KERAK');
@@ -73,7 +73,7 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
   mumkin('obyekt sahifasi: F-2 podvali (ustama=1)', await ol(men, 'obyektlar', { obyekt_id: S.o, ustama: 1 }));
   const px = await rpc('t2_zakazchik_obyektlar_v2', { ...T0, p_obyekt_id: S.o, p_ustama: true }); const po = px[0].f2.ustama_jami.podval;
   teng('podval (baza): transport, sklad, ИТОГО-1, прочие, страхование, НДС qo\'lda hisobga teng', [po.tr_mat, po.skl_mat, po.itogo1, po.prochie, po.strax, po.nds, po.vsego], [256500, 102600, 5639100, 563910, 19849.63, 746743.16, QQS_BILAN]);
-  const qk = await sv(); const kuzSv = await rpc('t2_zakazchik_sverka_v1', { ...dArgs, p_actor_id: bKuz.id }); rost('sverka ham kuzatuvchiga summasiz', qk.ok && !JSON.stringify(kuzSv.aktlar).includes(String(QQS_BILAN)), kuzSv.aktlar, { nuqson: 'R-BUYURTMACHI-2 sverka summasi pul ruxsati yoq kuzatuvchiga ham boradi' });
+  const qk = await sv(); const kuzSv = await rpc('t2_zakazchik_sverka_v1', { ...dArgs, p_actor_id: bKuz.id }); rost('sverka ham kuzatuvchiga summasiz', qk.ok && !JSON.stringify(kuzSv.aktlar).includes(String(QQS_BILAN)), kuzSv.aktlar, { nuqson: 'R-BUYURTMACHI-2 sverka summasi pul ruxsati yoq kuzatuvchiga ham boradi', yopadi: '20270303180000' });
 
   // ── Forma-3 va to'lov xabari
   mumkin('pudratchi bugalteri F-3 tuzadi', await kBug.yubor('/api/hujjat-nazorat', { amal: 'forma3-yarat', loyiha_id: S.loyiha, obyekt_id: S.o, shartnoma_id: S.sh, davr_boshi: '2026-12-01', davr_oxiri: '2026-12-31', akt_ids: [f2], raqam: 'F3-12' }));

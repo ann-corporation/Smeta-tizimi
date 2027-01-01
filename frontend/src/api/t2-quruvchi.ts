@@ -20,7 +20,8 @@ import { aosrBogHajmQatiy, eskiHajmOl } from './t2-aosr-hajm';
 import { ishQamrovi } from '../lib/aosr-resurs';
 import { kamchiliklarKeshdan } from './t2-nuqson-royxat';
 import { hseRoyxatOl } from './t2-hse';
-import { grafikHisobla, type GrafikQator as RejaQator } from '../lib/grafik/reja';
+import { grafikHisobla, grafikMalumot, type GrafikQator as RejaQator } from '../lib/grafik/reja';
+import { sbOqish } from './t2-sifat';
 import { ogirRpc } from '../lib/og-ir-rpc-navbat';
 import type { KirimYozuv } from '../lib/quruvchi/kirish-jurnal';
 import type { NaryadKirish } from '../lib/quruvchi/brigada-hisobot';
@@ -210,10 +211,16 @@ export async function geodezistManbaOl(p: { kompaniyaId: number; obyektId: numbe
     ijroManbaOl(p),
     grafikQatorlar(p.kompaniyaId, p.obyektId).catch(() => yoq('Grafik o‘qilmadi')),
   ]);
-  const grafik: Manba<NavbatGrafik> = g.ok
-    ? { ok: true, qatorlar: g.qatorlar.filter((q) => q.oz).map((q) => ({ id: q.id, kod: q.kod, nom: q.nom, bosh: q.oz!.bosh, tugash: q.oz!.tugash, holat: q.holat, qatorId: q.id })) }
-    : g;
-  return { ijro, grafik };
+  return { ijro, grafik: g.ok ? { ok: true, qatorlar: navbatGrafigi(g.qatorlar) } : g };
+}
+/** Kalendar reja qatorlari -> navbat (faqat o'z jadvali bor ishlar). */
+const navbatGrafigi = (r: readonly RejaQator[]): NavbatGrafik[] => r.filter((q) => q.oz).map((q) => ({ id: q.id, kod: q.kod, nom: q.nom, bosh: q.oz!.bosh, tugash: q.oz!.tugash, holat: q.holat, qatorId: q.id }));
+
+/** Geodezistning o'z ekrani uchun reja (20270303202000): /api/grafik summalar ham beradi va hujjat o'qish huquqini talab qiladi, bu esa faqat sanalar. */
+export async function geodezistRejaOl(kompaniyaId: number, obyektId: number): Promise<Manba<NavbatGrafik>> {
+  const r = await sbOqish('aosr_ijro_geodezist_reja_v1', kompaniyaId, obyektId);
+  const m = r.ok ? grafikMalumot(r.natija) : null;
+  return m ? { ok: true, qatorlar: navbatGrafigi(grafikHisobla(m).qatorlar) } : yoq('Kalendar reja o‘qilmadi');
 }
 
 /** Kirish nazorati formasi uchun tanlovlar: fakt hajmi bor ishlar (material qaysi ishga) va faol laboratoriya protokollari. Xato — bo'sh ro'yxat + sabab. */

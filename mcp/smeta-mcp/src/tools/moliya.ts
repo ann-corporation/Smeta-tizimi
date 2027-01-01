@@ -108,7 +108,7 @@ async function svodSolishtir(m: Mijoz, kompaniyaId: number, aktor: number, shart
 
 export const shartnomaSvod = tool({
   nom: 'shartnoma_svod',
-  tavsif: 'Kompaniya shartnomalari bo\'yicha yig\'ma moliya svodi (`t2_shartnoma_svod_v1`): shartnoma summasi, F-2, Forma 3 (sotuv), kelib tushgan to\'lovlar va debitor/kreditor qoldiq. '
+  tavsif: 'Kompaniya shartnomalari bo\'yicha yig\'ma moliya svodi (`t2_shartnoma_svod_v1`): shartnoma summasi, F-2, Forma 3 (sotuv), kelib tushgan to\'lovlar va debitor/kreditor qoldiq. `tolov_yopiq:true` — to\'lovlar aktorga yopiq (bo\'sh ro\'yxat «to\'lov yo\'q» degani EMAS, qarz hisoblamang). '
     + 'Har pul maydonining darajasi `darajalar` da (svoddagi F-2 = hujjat_jami, USTAMASIZ). `solishtir:true` — svod F-2 ↔ aktma-akt yadro yig\'indisi (ustamasiz/ustamali/QQS bilan), '
     + 'farqli aktlar sababi bilan va raqam nazorati (t2_kesh_raqam_nazorat_v1: reestr/qog\'oz jami) topilmalari; bir chaqiruvda ≤ 20 shartnoma.',
   kirish: {

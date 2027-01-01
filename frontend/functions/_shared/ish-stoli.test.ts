@@ -89,6 +89,13 @@ describe('ish-stoli: rol fikstura', () => {
     expect(ids(r)).toEqual([]);
     expect(r.bolimlar.every((b) => b.tur === 'matn')).toBe(true);
   });
+  it('kompaniyadagi kadrlar xodimi va alohida stoli yo\'q a\'zo: o\'z ishi ko\'rinadi, «taklif kodi bilan qo\'shiling» yo\'q', () => {
+    const stol = (rol: string, ruxsat: string[]) => ishStoliQur({ ishJoylari: [{ kompaniya_id: 1, nom: 'A', turi: 'tashkilot', rol }], ruxsatlar: { 1: ruxsat } });
+    const r = stol('kadr', ['company.read', 'object.read', 'document.read', 'hr.read', 'hr.write', 'hr.tabel.write']);
+    expect(r.tomon_nom).toBe('Kompaniya xodimi'); expect(ids(r)).toEqual(['xodimlar', 'tabel', 'bugun', 'jarvis']); expect(r.birlamchi_amal).toBe('xodimlar');
+    for (const x of [r, stol('qorovul', ['company.read'])]) { expect(ids(x)).not.toContain('taklif_qoshil'); expect(JSON.stringify(x)).not.toMatch(/Taklif kodi|Shaxsiy ish joyi/); }
+    expect(ids(stol('qorovul', ['company.read']))).toEqual(['bugun', 'jarvis']);
+  });
   it('superadmin hamma amalni ko\'radi (rol bo\'yicha bo\'limlar ichida)', () => {
     const r = ishStoliQur({ ishJoylari: [{ kompaniya_id: 1, nom: 'A', turi: 'tashkilot', rol: 'boss' }], superadmin: true });
     expect(ids(r)).toEqual(expect.arrayContaining(['tasdiqlash', 'moliya', 'hujjat_yarat']));

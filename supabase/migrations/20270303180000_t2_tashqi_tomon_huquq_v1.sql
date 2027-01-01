@@ -146,7 +146,7 @@ returns jsonb language sql stable security definer set search_path = public, pg_
       'Siz bu F-2 ni yuborgan kompaniyada ham a''zosiz, shuning uchun uni o''zingiz qabul qila olmaysiz. '
       || case when cardinality(x.kim) = 0 then 'Hozir boshqa qabul qila oladigan a''zo yo''q: kompaniyangizga rahbar yoki nazoratchi qo''shing'
               else 'Qabul qila oladi: ' || array_to_string(x.kim[1:5], ', ') || case when cardinality(x.kim) > 5 then ' va yana ' || (cardinality(x.kim) - 5) || ' kishi' else '' end end)
-    from (select coalesce(array_agg(coalesce(nullif(btrim(f.ism), ''), f.login) order by f.ism, f.id), '{}'::text[]) as kim
+    from (select coalesce(array_agg(coalesce(nullif(btrim(f.ism), ''), 'ismi yozilmagan a''zo') order by f.ism, f.id), '{}'::text[]) as kim
             from public.t2_azolik z join public.t2_foydalanuvchi f on f.id = z.foydalanuvchi_id and f.holat = 'faol'
            where z.kompaniya_id = p_kompaniya_id and z.holat = 'faol' and public._t2_tomon_rol_ok(z.rol, 'qaror')
              and not exists (select 1 from public.t2_azolik y where y.kompaniya_id = p_yuboruvchi and y.foydalanuvchi_id = z.foydalanuvchi_id and y.holat = 'faol')) x

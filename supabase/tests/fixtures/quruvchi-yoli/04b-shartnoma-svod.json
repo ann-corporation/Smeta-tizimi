@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-30T21:57:42.908+00:00",
+    "generated_at": "2026-12-31T12:56:11.038+00:00",
     "shartnomalar": [
       {
         "ds": [],
@@ -25,6 +25,7 @@
             "nom": "Sinov obyekt"
           }
         ],
+        "tolov_yopiq": true,
         "jami_nds_bilan": 1120000000
       }
     ]

@@ -36,7 +36,7 @@ export function talabQiymati(jadval: Record<string, number | string> | null | un
 }
 
 /* Navbat hisobi toza modulda (sinov-navbat.ts) — bir manba. */
-export { kunQosh, sinovNavbati, type NavbatBandi } from './sinov-navbat';
+export { kunQosh, sinovBajarildi, sinovNavbati, type NavbatBandi } from './sinov-navbat';
 
 /** Eng kichik kub talabdan past (ogohlantirish rangi uchun; xulosa qoidasini o'zgartirmaydi). */
 export function engKichikPast(min: number, talab: string | undefined): boolean {

@@ -5,22 +5,25 @@
  * UI eski «noma'lum» holatini va sababini ko'rsatadi, yozish tugmalari o'chadi. Fayl baytlari — mavjud kanonik yuklash (R2, hujjatYukla).
  */
 import { yangiOperationId } from './supabase';
+import { qaytaUrinsaBoladi } from '../lib/qayta-urinish';
 import { ijroRoyxatOqi, nazoratRoyxatOqi, type IjroRoyxat, type NazoratRoyxat, type ChetlanishKirish, type NuqtaKirish, type GeodezTur, type NazoratNatija, type SertifikatTuri } from '../lib/quruvchi/sifat';
 
 export type SifatOqish<T> = { ok: true; data: T; tashlandi: number } | { ok: false; yoq: boolean; sabab: string };
 export const SIFAT_YOQ_SABAB = 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan (server yangilanishi kutilmoqda).';
 
-export async function sifatOqi(soro: string, kompaniyaId: number, obyektId: number, yoqSabab = SIFAT_YOQ_SABAB): Promise<{ ok: true; natija: unknown } | { ok: false; yoq: boolean; sabab: string }> {
+type Oqildi = { ok: true; natija: unknown } | { ok: false; yoq: boolean; sabab: string; code?: string | null };
+export async function sbOqish(soro: string, kompaniyaId: number, obyektId: number | null, yoqSabab = SIFAT_YOQ_SABAB): Promise<Oqildi> {
   try {
-    const r = await fetch('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, obyekt_id: obyektId }) });
+    const r = await fetch('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(obyektId == null ? {} : { obyekt_id: obyektId }) }) });
     const j = await r.json().catch(() => null) as { ok?: unknown; code?: unknown; error?: unknown; natija?: unknown } | null;
     if (!j || j.ok !== true) {
       const yoq = j?.code === 'FUNKSIYA_YOQ';
-      return { ok: false, yoq, sabab: yoq ? yoqSabab : typeof j?.error === 'string' ? j.error : 'O‘qib bo‘lmadi' };
+      return { ok: false, yoq, code: typeof j?.code === 'string' ? j.code : null, sabab: yoq ? yoqSabab : typeof j?.error === 'string' ? j.error : 'O‘qib bo‘lmadi' };
     }
     return { ok: true, natija: j.natija };
-  } catch (e) { return { ok: false, yoq: false, sabab: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
+  } catch (e) { return { ok: false, yoq: false, code: 'NETWORK', sabab: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }
+export const sifatOqi = (soro: string, kompaniyaId: number, obyektId: number, yoqSabab = SIFAT_YOQ_SABAB) => sbOqish(soro, kompaniyaId, obyektId, yoqSabab);
 
 export async function nazoratRoyxatOl(kompaniyaId: number, obyektId: number): Promise<SifatOqish<NazoratRoyxat>> {
   const r = await sifatOqi('sklad_kirish_nazorat_royxat_v1', kompaniyaId, obyektId);
@@ -52,26 +55,30 @@ export const SIFAT_XATO: Readonly<Record<string, string>> = {
   QIYOSLASH_KERAK: 'Asbob qiyoslash sanasi va muddatini yozing',
   DOPUSK_KERAK: 'Dopusk (mm) yozing',
   RAQAM_BAND: 'Bu raqamli akt shu obyektda allaqachon bor.',
+  OBYEKT_DOIRA: 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.',
+  BEGONA_YOZUV: 'Faqat o‘zingiz yozgan hujjatni bekor qila olasiz.',
   PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q (hujjat yozish huquqi kerak).',
 };
 
-export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean; /** Ko'plab qo'shishda: yozilgani va oldindan bori. */ qoshildi?: number; otkazildi?: number } | { ok: false; yoq: boolean; code: string | null; xato: string };
+export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean; /** Ko'plab qo'shishda: yozilgani va oldindan bori. */ qoshildi?: number; otkazildi?: number } | { ok: false; yoq: boolean; code: string | null; xato: string;
+  /** Tarmoq/server/sessiya sababli — keyinroq o'sha operation_id bilan qayta yuborsa bo'ladi. */ vaqtincha?: boolean };
 
 export async function sifatYoz(yuk: Record<string, unknown>, yoqSabab = SIFAT_YOQ_SABAB, xatolar: Readonly<Record<string, string>> = SIFAT_XATO): Promise<SifatYozNatija> {
   try {
     const r = await fetch('/api/sb-yoz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk) });
     const j = await r.json().catch(() => null) as Record<string, unknown> | null;
-    if (!j) return { ok: false, yoq: false, code: null, xato: 'Javob o‘qilmadi' };
+    const vaqtincha = r.status === 401 || qaytaUrinsaBoladi(r.status);
+    if (!j) return { ok: false, yoq: false, code: null, xato: 'Javob o‘qilmadi', vaqtincha: true };
     const n = j.natija && typeof j.natija === 'object' && !Array.isArray(j.natija) ? (j.natija as Record<string, unknown>) : j;
     if (j.ok !== true || n.ok !== true) {
       const code = typeof n.code === 'string' ? n.code : typeof j.code === 'string' ? j.code : null;
-      return { ok: false, yoq: code === 'FUNKSIYA_YOQ', code, xato: code === 'FUNKSIYA_YOQ' ? yoqSabab : code && xatolar[code] ? xatolar[code] : typeof n.error === 'string' ? n.error : typeof j.error === 'string' ? j.error : (code ?? 'Saqlanmadi') };
+      return { ok: false, yoq: code === 'FUNKSIYA_YOQ', code, vaqtincha, xato: code === 'FUNKSIYA_YOQ' ? yoqSabab : code && xatolar[code] ? xatolar[code] : typeof n.error === 'string' ? n.error : typeof j.error === 'string' ? j.error : (code ?? 'Saqlanmadi') };
     }
     const id = typeof n.id === 'number' && Number.isSafeInteger(n.id) ? n.id : null;
     const chetda = typeof n.chetda_soni === 'number' ? n.chetda_soni : null;
     return { ok: true, id, ogoh: Array.isArray(n.ogoh) ? n.ogoh.filter((x): x is string => typeof x === 'string') : [], chetda, qayta: n.qayta === true || n.takror === true,
       ...(typeof n.qoshildi === 'number' ? { qoshildi: n.qoshildi } : {}), ...(typeof n.otkazildi === 'number' ? { otkazildi: n.otkazildi } : {}) };
-  } catch (e) { return { ok: false, yoq: false, code: null, xato: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
+  } catch (e) { return { ok: false, yoq: false, code: null, vaqtincha: true, xato: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }
 
 export type NazoratForma = {

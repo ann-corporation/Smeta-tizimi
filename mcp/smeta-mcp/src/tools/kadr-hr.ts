@@ -13,7 +13,7 @@ import { azoTekshir, dryRunT, opS, oyS, quruq, rpcOk, ruxsatTekshir } from './is
 export const kadrHolat = tool({
   nom: 'kadr_holat',
   tavsif: 'Kadrlar, tabel, oylik hisob-kitobi va naryadlar ro\'yxati (faqat o\'qish): '
-    + '`bolim` = xodimlar | tabel | oylik | naryadlar (`oy` YYYY-MM — tabel/oylik uchun). PII (pasport/PINFL) qaytarilmaydi.',
+    + '`bolim` = xodimlar | tabel | oylik | naryadlar (`oy` YYYY-MM — tabel/oylik uchun). PII (pasport/PINFL) qaytarilmaydi. Maosh faqat oylik huquqi borga; aks holda null va `maosh_yopiq:true`.',
   kirish: {
     kompaniya_id: z.number().int().positive(),
     bolim: z.enum(['xodimlar', 'tabel', 'oylik', 'naryadlar']).optional().describe('standart: xodimlar'),
@@ -32,13 +32,14 @@ export const kadrHolat = tool({
     if (bolim === 'xodimlar') {
       await ruxsatTekshir(m, a.kompaniya_id, aktor, ['hr.read', 'payroll.read']);
       const rows = (await m.query(
-        `select k.id as kadr_id, k.ism_sharif, k.lavozim, k.oylik_maosh, k.valyuta, k.holat, k.foydalanuvchi_id,
-                x.rol as hr_rol, x.grafik, x.baza_turi, x.baza_summa, x.sxema_id, x.qabul_sana::text as qabul_sana, x.versiya
-           from public.t2_kadr_mustaqil k
+        `with p as (select public.t2_permission_allowed_v2($1, $3::bigint, 'payroll.read') or public.t2_permission_allowed_v2($1, $3::bigint, 'hr.write') as maosh)
+         select k.id as kadr_id, k.ism_sharif, k.lavozim, case when p.maosh then k.oylik_maosh end as oylik_maosh, not p.maosh as maosh_yopiq, k.valyuta, k.holat, k.foydalanuvchi_id,
+                x.rol as hr_rol, x.grafik, x.baza_turi, case when p.maosh then x.baza_summa end as baza_summa, x.sxema_id, x.qabul_sana::text as qabul_sana, x.versiya
+           from p cross join public.t2_kadr_mustaqil k
            left join public.t2_hr_xodim x on x.kadr_id = k.id
           where k.kompaniya_id = $1 and coalesce(k.holat, 'faol') <> 'bekor'
           order by k.ism_sharif nulls last, k.id limit $2`,
-        [a.kompaniya_id, limit])).rows;
+        [a.kompaniya_id, limit, aktor])).rows;
       return { kompaniya_id: a.kompaniya_id, bolim, soni: rows.length, xodimlar: rows };
     }
 

@@ -116,6 +116,11 @@ export type KassaKitob = {
   kunlar: Array<{ sana: string; kirim: number; chiqim: number; qoldiq: number }>;
   orderlar: Array<{ id: number; tur: 'kirim' | 'chiqim'; yil: number; raqam: number; sana: string; summa: number; qarshi_hisob: string; asos: string | null; kontragent: string | null; holat: 'faol' | 'bekor' }>;
 };
+/** Kassa orderi yozishga kerak nomlar (kassir uchun ham): qarz, qoldiq, INN, bank rekviziti yo'q. */
+export type KassaRoyxat = {
+  ok: true; kassa_hisob: string; hisoblar: Array<{ kod: string; nom_uz: string; nom_ru: string; kontragent_analitika: boolean }>;
+  kontragentlar: Array<{ id: number; nom: string }>; xodimlar: string[]; kesildi: boolean;
+};
 export type BuxFiltr = { qism?: string | null; obyekt_id?: number | null; material?: string | null; qarshi_kompaniya_id?: number | null; forma?: string | null; dan?: string | null; gacha?: string | null; kontragent_id?: number | null; shartnoma_id?: number | null; hisob?: string | null; limit?: number };
 
 async function oqi<T>(soro: string, kompaniyaId: number, f: BuxFiltr = {}): Promise<{ ok: true; natija: T } | { ok: false; error: string }> {
@@ -141,6 +146,7 @@ export const buxSverkaOl = (k: number, f: BuxFiltr) => oqi<BuxSverka>('bux_sverk
 export const buxSverkaTomonlarOl = (k: number) => oqi<BuxSverkaTomonlar>('bux_sverka_tomonlar_v1', k);
 export const buxBankTaklifOl = (k: number, f: BuxFiltr = {}) => oqi<BankNavbat>('bux_bank_taklif_v1', k, f);
 export const buxKassaKitobOl = (k: number, f: BuxFiltr) => oqi<KassaKitob>('bux_kassa_kitob_v1', k, f);
+export const buxKassaRoyxatOl = (k: number) => oqi<KassaRoyxat>('bux_kassa_royxat_v1', k);
 export const buxOsOl = (k: number, f: BuxFiltr = {}) => oqi<BuxOsRoyxat>('bux_os_v1', k, f);
 export const buxNdsOl = (k: number, f: BuxFiltr) => oqi<BuxNds>('bux_nds_v1', k, f);
 /** MAT sverka (ADR §3.2): A = buxgalteriya MAT, B = ombor prixodi MAT, farq = A − B (faqat ikkala tomon ma'lum bo'lsa; aks holda null + sabablar). */
@@ -302,6 +308,7 @@ export const buxAmortYurgiz = (p: { kompaniyaId: number; oy: string; dry: boolea
 export function buxXato(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''} ${r?.xabar ?? ''}`;
   if (/PERMISSION_DENIED|insufficient_privilege/i.test(m)) return 'Bu amal uchun buxgalteriya ruxsati kerak.';
+  if (/SANA_CHEGARA/.test(m)) return 'Kassir bugun va oxirgi 3 kun uchun yozadi. Boshqa sanani buxgalter yozadi.';
   if (/BOSHLANMAGAN/.test(m)) return 'Avval hisoblar rejasini yarating («Boshlash»).';
   if (/HISOB_NOTOGRI/.test(m)) return 'Hisob kodi noto‘g‘ri yoki faol emas (Debet va Kredit har xil bo‘lishi kerak).';
   if (/HISOB_MOSLIKDA/.test(m)) return 'Bu hisob avto-provodka qoidasida ishlatiladi — avval qoidani o‘zgartiring.';
@@ -317,6 +324,7 @@ export function buxXato(r: { error?: string; xabar?: string; code?: string } | n
   if (/ESF_XAVF_INVALID|ESF_HOLAT_INVALID/.test(m)) return 'ESF holati yoki xavf darajasi noto‘g‘ri.';
   if (/ESF_HOLAT_KERAK/.test(m)) return 'ESF raqami, sanasi yoki xavfi uchun avval ESF holatini tanlang.';
   if (/ASOS_TURI_NOTOGRI|ASOS_YOQ/.test(m)) return 'Bu hujjat uchun ESF yozib bo‘lmaydi (faqat yetkazib berish va bajarilgan ish hujjatlari).';
+  if (/OPERATION_ID_BAND/.test(m)) return 'Bu so‘rov boshqa yozuvga tegishli. Oynani yopib, orderni qayta kiriting.';
   if (/KASSA_MAYDON/.test(m)) return 'Kassa order: tur, sana va summa (0 dan katta) kerak.';
   if (/MUVOZANAT_YOQ/.test(m)) return 'Jami Debet jami Kreditga teng emas.';
   if (/SALDO_ALLAQACHON/.test(m)) return 'Boshlang‘ich qoldiq allaqachon yozilgan. Avval uni bekor qiling.';

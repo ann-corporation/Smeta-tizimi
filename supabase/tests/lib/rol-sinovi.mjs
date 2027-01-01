@@ -1,16 +1,20 @@
 // Rol sinovi yozish uchun kichik asbob. Har tekshiruv HAQIQIY shlyuz + SQL dan o'tadi (rol-sahna.mjs). Uch tur:
 //   mumkin — rol buni QILA OLISHI shart;  taqiq — rolga RAD etilishi shart (xato, 5xx yoki «maydon yetishmaydi» rad hisoblanmaydi);
 //   raqam — hujjat va pul raqami qo'lda hisoblanganiga teng.
+// { nuqson, yopadi: '<migratsiya raqami>' } — tuzatish boshqa PR da: o'sha migratsiya repoga tushgan zahoti belgi o'z-o'zidan kuchini yo'qotadi va tekshiruv qat'iy bo'ladi (birlashtirish tartibiga bog'liq emas).
 // Ma'lum nuqson: { nuqson: 'R-xx sabab' } — hozir yiqilishi kutiladi va hisobotda alohida turadi; tuzalib qolsa TUZALGAN deb aytiladi (belgi olib tashlansin).
+import { readdirSync } from 'node:fs';
 import { sahnaOch } from './rol-sahna.mjs';
 
-const RUXSAT_KOD = /PERMISSION|RUXSAT|ROL_YETARLI|AZO_EMAS|DENIED|FORBIDDEN|WRITE_ROLE|TARGET_SCOPE|BEGONA|TOPILMADI|NOT_FOUND|TOMON_EMAS|DOIRA|OBYEKT_YOQ|ALOQA_YOQ|ROLE|AKTOR|ACTOR|SCOPE|SOD_/i;
+const RUXSAT_KOD = /PERMISSION|RUXSAT|ROL_YETARLI|AZO_EMAS|DENIED|FORBIDDEN|WRITE_ROLE|TARGET_SCOPE|BEGONA|BIRIKTIRILMAGAN|TOPILMADI|NOT_FOUND|TOMON_EMAS|DOIRA|OBYEKT_YOQ|ALOQA_YOQ|ROLE|AKTOR|ACTOR|SCOPE|SOD_/i;
 const qisqa = (x) => { const s = typeof x === 'string' ? x : JSON.stringify(x); return (s ?? 'undefined').slice(0, 420); };
 
+const MIG = readdirSync(new URL('../../migrations/', import.meta.url)); const tushgan = (raqam) => MIG.some((f) => f.startsWith(raqam + '_'));
 export async function rolSinovi(rol, fn) {
   const c = await sahnaOch(); const { G, S } = c; const natija = [];
   G.env.HAMKOR_YOZISH = '1'; // rollar to'liq (ochiq) holatda yuradi; yopiq holat va saytdagi sukut: rollar/hamkor-kalit.mjs
-  const yoz = (tur, nom, ok, tafsil, { nuqson } = {}) => {
+  const yoz = (tur, nom, ok, tafsil, { nuqson: belgi, yopadi } = {}) => {
+    const nuqson = yopadi && tushgan(yopadi) ? undefined : belgi;
     const holat = nuqson ? (ok ? 'TUZALGAN' : 'MALUM') : ok ? 'PASS' : 'FAIL';
     natija.push({ rol, tur, nom, holat, ...(ok && !nuqson ? {} : { tafsil: qisqa(tafsil), ...(nuqson ? { nuqson } : {}) }) }); return ok;
   };

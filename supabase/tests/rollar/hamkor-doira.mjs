@@ -43,11 +43,11 @@ await rolSinovi('hamkor doirasi', async ({ S, kim, teng, rost, radKod, taqiq, mu
 
   // ── Rol: aloqa va obyekt joyida, lekin bu amal shu tomonning ishi emas. Tuzatishi #1360 da (20270303180000).
   const pred = (k) => ({ ...YOZ.tomon.murojaat_yarat[2], amal: 'murojaat_yarat', aloqa_id: al[k], turi: 'predpisaniya', sarlavha: 'Begona predpisaniya' });
-  taqiq('laboratoriya pudratchiga predpisaniya yozmaydi', await kim('L', 'boss').yubor(T, pred('L')), { nuqson: 'R-HAMKOR-ROL-1 predpisaniya turi yozuvchining roliga qaramaydi (#1360 da tuzatilgan)' });
-  taqiq('subpudratchi ham', await kim('P', 'boss').yubor(T, pred('P')), { nuqson: 'R-HAMKOR-ROL-1 predpisaniya turi yozuvchining roliga qaramaydi (#1360 da tuzatilgan)' });
+  radKod('laboratoriya pudratchiga predpisaniya yozmaydi', await kim('L', 'boss').yubor(T, pred('L')), 'ROL_NOTOGRI', { nuqson: 'R-HAMKOR-ROL-1 predpisaniya turi yozuvchining roliga qaramaydi (#1360 da tuzatilgan)', yopadi: '20270303180000' });
+  radKod('subpudratchi ham', await kim('P', 'boss').yubor(T, pred('P')), 'ROL_NOTOGRI', { nuqson: 'R-HAMKOR-ROL-1 predpisaniya turi yozuvchining roliga qaramaydi (#1360 da tuzatilgan)', yopadi: '20270303180000' });
   mumkin('nazoratchi yozadi', await kim('T', 'boss').yubor(T, pred('T')));
   await n("subga to'lov holati ochiladi", boss, T, { amal: 'grant_saqla', aloqa_id: al.P, grantlar: [{ resurs: 'tolov_holati', amallar: ['korish'], obyekt_id: o }] });
-  taqiq("subpudratchi bosh pudratchiga «to'lov qildim» deb yozmaydi", await kim('P', 'boss').yubor(T, { ...YOZ.tomon.tolov_xabar[2], amal: 'tolov_xabar' }), { nuqson: "R-HAMKOR-ROL-2 to'lov xabarini istalgan hamkor yozadi: #1360 da subpudratchi hali ro'yxatda yo'q" });
+  taqiq("subpudratchi bosh pudratchiga «to'lov qildim» deb yozmaydi", await kim('P', 'boss').yubor(T, { ...YOZ.tomon.tolov_xabar[2], amal: 'tolov_xabar' }), { nuqson: "R-HAMKOR-ROL-2 to'lov xabarini istalgan hamkor yozadi: #1360 tuzatadi", yopadi: '20270303180000' });
 
   // ── 3) Yopilgan aloqa. Laboratoriyada oldindan kelgan so'rov bor: eski so'rov obyektni ochiq qoldirmasin.
   await n("laboratoriya so'rovi", boss, L, { amal: 'sorov_yarat', aloqa_id: al.L, sinov_turi: 'beton_kub', obyekt_id: o, konstruksiya: 'Plita', namuna_soni: 3, muddat: '2027-01-05' });

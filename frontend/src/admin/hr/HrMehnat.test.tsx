@@ -9,7 +9,8 @@ vi.mock('../../lib/token-hujjat', () => ({ hujjatTokenBilan: m.token }));
 vi.mock('../../lib/construction-document-control/export/download-helper', () => ({ downloadBlob: vi.fn() }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
 
-import { HrMehnat, OdamlarJadvali, hrdanObyektlar, hrdanOdamlar } from './HrMehnat';
+import { HrMehnat, OdamlarJadvali, hrdanObyektlar, hrdanOdamlar, mehnatHavolaOqi } from './HrMehnat';
+import { oxirgiObyektYoz } from '../../umumiy/kontekst/oxirgiObyekt';
 import { guruhlar } from '../../lib/hse/hisob';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import type { HrXodimlarJavob } from '../../api/t2-hr';
@@ -145,5 +146,33 @@ describe('HrMehnat ekrani', () => {
     await waitFor(() => expect(m.token).toHaveBeenCalledTimes(1));
     expect(m.token.mock.calls[0][0]).toMatchObject({ kompaniyaId: 1, hujjat: 'MEHNAT_MUHOFAZASI' });
     expect(m.token.mock.calls[0][0].bytes).toBeInstanceOf(Uint8Array);
+  });
+});
+
+describe('havola va kunlik qulaylik', () => {
+  const bir = { ...yaxshi(), obyektlar: [{ id: 1, nom: 'Объект А' }, { id: 2, nom: 'Объект Б' }] };
+  it('havola aniq obyekt va xodimni ochadi; o‘tkazuvchi — kirgan odamning ismi', async () => {
+    m.royxat.mockResolvedValue(bir); m.yoz.mockResolvedValue({ ok: true });
+    render(<HrMehnat kid={1} kompaniyaNom="N" hr={hr} bolim="instruktaj" menIsm="Sinov Muhandis" havola={{ obyekt: 2, kadr: 5, yangi: false, xabar: null }} />);
+    await waitFor(() => expect(m.royxat).toHaveBeenCalled());
+    expect(((await screen.findByRole('option', { name: 'Obyektni tanlang' })).closest('select') as HTMLSelectElement).value).toBe('2');
+    expect(screen.getByDisplayValue('Sinov Muhandis')).toBeTruthy();
+    await waitFor(() => expect((screen.getAllByRole('checkbox') as HTMLInputElement[]).filter((c) => c.checked)).toHaveLength(1));
+  });
+  it('yagona obyekt o‘zi tanlanadi; ko‘p bo‘lsa oxirgi ishlagani; «hammasi» havolasi tegilmaydi', async () => {
+    m.royxat.mockResolvedValue(yaxshi());
+    const { unmount } = render(<HrMehnat kid={1} kompaniyaNom="N" hr={hr} bolim="instruktaj" />);
+    await waitFor(() => expect((screen.getByRole('option', { name: 'Obyektni tanlang' }).closest('select') as HTMLSelectElement).value).toBe('1')); unmount();
+    oxirgiObyektYoz(1, 2, null); m.royxat.mockResolvedValue(bir);
+    const b = render(<HrMehnat kid={1} kompaniyaNom="N" hr={hr} bolim="instruktaj" />);
+    await waitFor(() => expect((screen.getByRole('option', { name: 'Obyektni tanlang' }).closest('select') as HTMLSelectElement).value).toBe('2')); b.unmount();
+    m.royxat.mockClear();
+    render(<HrMehnat kid={1} kompaniyaNom="N" hr={hr} bolim="instruktaj" havola={{ obyekt: 'hammasi', kadr: null, yangi: false, xabar: null }} />);
+    await waitFor(() => expect(m.royxat).toHaveBeenCalled());
+    expect((screen.getByRole('option', { name: 'Obyektni tanlang' }).closest('select') as HTMLSelectElement).value).toBe('');
+  });
+  it('havola o‘qilishi: buzuq qiymat tashlanadi', () => {
+    expect(mehnatHavolaOqi(new URLSearchParams('obyekt=hammasi&kadr=x&yangi=1&xabar=-3'))).toEqual({ obyekt: 'hammasi', kadr: null, yangi: true, xabar: null });
+    expect(mehnatHavolaOqi(new URLSearchParams('obyekt=7&xabar=41'))).toEqual({ obyekt: 7, kadr: null, yangi: false, xabar: 41 });
   });
 });

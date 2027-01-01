@@ -28,6 +28,8 @@ on:
       - 'supabase/tests/taminot-chegara-pglite.mjs'
       - 'supabase/migrations/*t2_m29_manba*'
       - 'supabase/tests/m29-manba-pglite.mjs'
+      - 'supabase/migrations/*t2_darvoza*'
+      - 'supabase/tests/darvoza*-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -69,3 +71,7 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/taminot-chegara-pglite.mjs
       - name: M-29 manbalari (sabab oyi, kochirish, obyekt doirasi)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/m29-manba-pglite.mjs
+      - name: Darvoza - jurnal, aylanish sozlamasi, ombor qabuligacha
+        run: |
+          PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/darvoza-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/darvoza-sozlama-qabul-pglite.mjs

@@ -19,6 +19,11 @@ import { pulMatni } from '../../lib/format-yagona';
 const HOLAT_NOMI: Record<TolovXabari['holat'], string> = { xabar: 'Pudratchi javobi kutilmoqda', tasdiqlangan: 'Pudratchi tasdiqladi', rad: 'Pudratchi rad etdi', bekor: 'Bekor qilindi' };
 const HOLAT_RANG: Record<TolovXabari['holat'], string> = { xabar: 'fz-stamp--warn', tasdiqlangan: 'fz-stamp--ok', rad: 'fz-stamp--danger', bekor: 'fz-stamp--draft' };
 const bugunISO = () => bugunToshkent();
+/** Summa huquqi yo'q xodimga server null + belgi beradi (20270303210700): «—» yoki 0 emas, sababi aytiladi. */
+function XabarSumma({ x }: { x: TolovXabari }) {
+  if (x.summa_yashirin) return <span className="text-text-dim">{t('Summa sizga yopiq')}</span>;
+  return <span className="font-semibold">{pul(x.summa)}</span>;
+}
 
 /** Buyurtmachi: to'lov xabarini yozish va o'zining xabarlari. `obyektlar` — portfeldagi (to'lov ruxsati bor) obyektlar. */
 export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi }: { kompaniyaId: number; obyektlar: readonly BugunObyekt[]; tanlangan: number | null; onOzgardi: () => void }) {
@@ -74,7 +79,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
       {royxat.length > 0 && (
         <ul className="mt-3 divide-y divide-border text-[13px]">{royxat.slice(0, 8).map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-2 py-1.5">
-            <span className="font-semibold">{pul(x.summa)}</span><span className="text-text-dim">{x.obyekt_nom ?? '—'} · {x.qarshi_nom ?? '—'} · {sana(x.sana)}</span>
+            <XabarSumma x={x} /><span className="text-text-dim">{x.obyekt_nom ?? '—'} · {x.qarshi_nom ?? '—'} · {sana(x.sana)}</span>
             <span className={`fz-stamp ${HOLAT_RANG[x.holat]}`}>{t(HOLAT_NOMI[x.holat])}</span>
             {x.qaror_izoh && <span className="text-xs text-text-dim">{x.qaror_izoh}</span>}
             {x.holat === 'xabar' && <button data-sorovli="" type="button" className={`${tugma} ml-auto`} onClick={() => void bekor(x.id)}>{t('Bekor qilish')}</button>}
@@ -106,9 +111,9 @@ export function TolovXabarlariKelgan({ kompaniyaId }: { kompaniyaId: number }) {
     <Bolim sarlavha="Buyurtmachidan kelgan to‘lov xabarlari">
       <ul className="divide-y divide-border text-[13px]">{royxat.map((x) => (
         <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
-          <span className="font-semibold">{pul(x.summa)}</span><span className="text-text-dim">{t('QQS bilan')} · {x.qarshi_nom ?? '—'} · {x.obyekt_nom ?? '—'} · {sana(x.sana)}{x.hujjat_raqam ? ` · № ${x.hujjat_raqam}` : ''}</span>
+          <XabarSumma x={x} /><span className="text-text-dim">{t('QQS bilan')} · {x.qarshi_nom ?? '—'} · {x.obyekt_nom ?? '—'} · {sana(x.sana)}{x.hujjat_raqam ? ` · № ${x.hujjat_raqam}` : ''}</span>
           <input className={`${inp} min-w-[180px] flex-1`} placeholder={t('Rad etish sababi')} value={sabab[x.id] ?? ''} onChange={(e) => setSabab({ ...sabab, [x.id]: e.target.value })} />
-          <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaror(x, 'tasdiq')}>{t('Tasdiqlash')}</button>
+          <button type="button" className={tugmaAsosiy} disabled={band || x.summa_yashirin} onClick={() => void qaror(x, 'tasdiq')}>{t('Tasdiqlash')}</button>
           <button type="button" className={tugma} disabled={band} onClick={() => void qaror(x, 'rad')}>{t('Rad etish')}</button>
         </li>))}</ul>
     </Bolim>

@@ -74,7 +74,8 @@ export function F2PodvalBackfillOyna(p: { obyektId: number; kompaniyaId: number;
         const aktId = tanlov[m.varaq.varaq] as number;
         const r = await aktPodvalYoz({ kompaniyaId: p.kompaniyaId, aktId, manba: 'backfill', podval: m.varaq.podval! }).catch(() => null);
         setNatija((s) => ({ ...s, [m.varaq.varaq]: r?.ok ? 'ok' : 'xato' }));
-        if (r?.code === 'F2_QABUL_QILINGAN') setXato(t('Buyurtmachi qabul qilgan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.'));
+        if (r?.code === 'F2_QABUL_QILINGAN') setXato(t('Tasdiqlangan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.'));
+        if (r?.code === 'F2_REESTRGA_MOS_EMAS') setXato(t('Tasdiqlangan F-2 faqat reestrda qo‘lda yozilgan imzolangan summaga teng chiqsa tiklanadi. Reestrdagi raqamni tekshiring.'));
         if (!r?.ok) continue;
         // Podval endi bor: aktning mavjud tasdiqlanmagan storno qoralamalariga ishora-teskari nusxalanadi.
         const sn = await aktPodvalStornoQoralamalarga({ kompaniyaId: p.kompaniyaId, obyektId: p.obyektId, manbaAktId: aktId }).catch(() => null);

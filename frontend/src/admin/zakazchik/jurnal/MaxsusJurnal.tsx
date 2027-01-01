@@ -35,7 +35,7 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
   tur: JurnalTuri; kompaniyaId: number; obyektId: number; kun: string; bugun: string;
   /** Shu tur va razdel bo'yicha saralangan yozuvlar. */
   yozuvlar: JurnalYozuv[]; takliflar: Taklif[]; qatorlar: Record<number, JurnalQator>;
-  fakt: FaktYozuv[]; lab: LabYozuv[]; material: MaterialYozuv[]; labFayl: ReadonlyMap<number, number>;
+  fakt: FaktYozuv[]; lab: LabYozuv[]; material: MaterialYozuv[]; labFayl: ReadonlyMap<number, readonly number[]>;
   /** null — server ishlayapti; aks holda sabab (forma o'chiq). */
   serverXato: string | null; onOzgardi: () => void;
 }) {
@@ -161,7 +161,7 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
                 <div className="text-xs text-text-dim">{tarif.ustunlar.filter((c) => c.k !== tarif.asosiy && y.qiymatlar[c.k] != null).slice(0, 6).map((c) => `${t(c.uz)}: ${y.qiymatlar[c.k]}`).join(' · ')}</div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {y.lab_id != null && labFayl.has(y.lab_id) && <KorishTugma url={hujjatYuklabOlishUrl(labFayl.get(y.lab_id)!)} kalit={`doc:${labFayl.get(y.lab_id)}`} />}
+                {y.lab_id != null && (labFayl.get(y.lab_id) ?? []).map((id) => <KorishTugma key={id} url={hujjatYuklabOlishUrl(id)} kalit={`doc:${id}`} />)}
                 {yozadi && <button type="button" className="fz-btn fz-btn--sm fz-btn--icon min-h-[40px] min-w-[40px]" aria-label={t('Tahrirlash')} disabled={yopiq} onClick={() => tahrir(y)}><Pencil size={14} /></button>}
               </div>
             </div>

@@ -10,7 +10,7 @@
  *  - `svodYaxlitQqs` / `bolimQqsBilan` — yaxlit summa QQS BILAN (svodda НДС dan keyin, yakuniy — egasi 2026-10-30).
  * Hisob qadami yadroda (`lib/hisob-yadro/yaxlit-svod.ts`).
  */
-import { f2YaxlitdanChiqadi, katJami, kesimNomalumBilan, kesimYigish, yaxlit2 as r2, yaxlitKOplate, yaxlitKorinish, yaxlitQoldiqF2, type Kesim } from './hisob-yadro';
+import { f2YaxlitdanChiqadi, katJami, kesimNomalumBilan, kesimYigish, yaxlit2 as r2, yaxlitKOplate, yaxlitKorinish, yaxlitQoldiqF2, type Kesim, type YaxlitIdlar } from './hisob-yadro';
 
 export type SvodYaxlitBolim = {
   id: number; qator_id: number; nom: string | null;
@@ -21,6 +21,8 @@ export type SvodYaxlitBolim = {
   barglar: number;
   asos: 'svod' | 'barglar';
   dalil: Record<string, unknown>;
+  /** Bo'lim turi (server `t2_svod_yaxlit.turi`); berilmagan eski javob — 'svod'. */
+  turi?: 'svod' | 'subpudrat' | 'ustamasiz' | null;
 };
 export type SvodYaxlit = { qqssiz: number; barglar: number; summasiz: number; bolimlar: SvodYaxlitBolim[] };
 
@@ -61,9 +63,10 @@ export function kaskadCats<C>(r: { cats?: C; cats_kaskad?: C; svod_yaxlit?: Svod
 /**
  * Belgili bo'limlar (svod_yaxlit.bolimlar[].qator_id) va ularning BARCHA avlodlari (ota_id bo'yicha) — server
  * `t2_svod_yaxlit_obyekt_v1` dagi rekursiya bilan bir xil to'plam. Belgi yo'q — bo'sh to'plam.
+ * `toliq` - turi «svod» bo'lmagan belgidagilar: F-2 da mehnat (ЧЕЛ/МАШ) istisnosi ularga tegmaydi (server `b.turi = 'svod'`; ichma-ich belgida kichik id hal qiladi).
  */
-export function yaxlitQatorIdlari(qatorlar: Iterable<{ id: number; ota_id?: number | null }>, svod: SvodYaxlit | null | undefined): Set<number> {
-  const out = new Set<number>();
+export function yaxlitQatorIdlari(qatorlar: Iterable<{ id: number; ota_id?: number | null }>, svod: SvodYaxlit | null | undefined): Set<number> & YaxlitIdlar {
+  const toliq = new Set<number>(), out = Object.assign(new Set<number>(), { toliq });
   if (!svod?.bolimlar?.length) return out;
   const bolalar = new Map<number, number[]>();
   for (const q of qatorlar) {
@@ -71,12 +74,33 @@ export function yaxlitQatorIdlari(qatorlar: Iterable<{ id: number; ota_id?: numb
     const b = bolalar.get(q.ota_id);
     if (b) b.push(q.id); else bolalar.set(q.ota_id, [q.id]);
   }
-  const navbat = svod.bolimlar.map((b) => b.qator_id);
-  while (navbat.length) {
-    const id = navbat.pop()!;
-    if (out.has(id)) continue;
-    out.add(id);
-    for (const c of bolalar.get(id) ?? []) navbat.push(c);
+  for (const belgi of [...svod.bolimlar].sort((x, y) => x.id - y.id)) {
+    const navbat = [belgi.qator_id];
+    while (navbat.length) {
+      const id = navbat.pop()!;
+      if (out.has(id)) continue;
+      out.add(id);
+      if ((belgi.turi ?? 'svod') !== 'svod') toliq.add(id);
+      for (const c of bolalar.get(id) ?? []) navbat.push(c);
+    }
+  }
+  return out;
+}
+
+/**
+ * F-2 akti (yoki storno bloki) uchun ustamasiz qatorlar (SQL `_t2_summa_agg_v1`, 20270303150300). `hujjatQoidasi`: foizi imzolangan faylning o'z
+ * podvalidan olingan blokda «svod» bo'limi qatorlari oddiy kategoriya, faqat «ustamasiz» va subpudrat bo'limlari ustamasiz qoladi. Aks holda avvalgi to'plam.
+ * Ichma-ich belgida server kabi eng birinchi (kichik id) belgi hal qiladi.
+ */
+export function yaxlitQatorIdlariAkt(qatorlar: ReadonlyArray<{ id: number; ota_id?: number | null }>, svod: SvodYaxlit | null | undefined, hujjatQoidasi: boolean): Set<number> & YaxlitIdlar {
+  if (!hujjatQoidasi || !svod) return yaxlitQatorIdlari(qatorlar, svod);
+  const toliq = new Set<number>(), out = Object.assign(new Set<number>(), { toliq }), olingan = new Set<number>();
+  for (const b of [...svod.bolimlar].sort((x, y) => x.id - y.id)) {
+    for (const id of yaxlitQatorIdlari(qatorlar, { ...svod, bolimlar: [b] })) {
+      if (olingan.has(id)) continue;
+      olingan.add(id);
+      if ((b.turi ?? 'svod') !== 'svod') { out.add(id); toliq.add(id); }
+    }
   }
   return out;
 }
@@ -155,7 +179,7 @@ export function svodKorinishKesimi<T>(
   const bolimOf = new Map<number, SvodYaxlitBolim>();
   for (const b of svod?.bolimlar ?? []) for (const id of yaxlitQatorIdlari(daraxt, { ...svod!, bolimlar: [b] })) bolimOf.set(id, b);
   // `f2` (tasdiqlangan F2 ko'rinishi): bo'lim ichidagi ЧЕЛ / МАШ qatorlari yaxlit emas — oddiy kategoriya (server agg bilan aynan).
-  const yaxlitda = (x: T) => { const id = f.id(x); return id != null && bolimOf.has(id) && !(o.f2 && f2YaxlitdanChiqadi(f.kat(x))); };
+  const yaxlitda = (x: T) => { const id = f.id(x); const b = id == null ? undefined : bolimOf.get(id); return !!b && !(o.f2 && (b.turi ?? 'svod') === 'svod' && f2YaxlitdanChiqadi(f.kat(x))); };
   const oddiy = barglar.filter((x) => !yaxlitda(x));
   const k = kesimYigish(oddiy, f.kat, f.summa);
   // `qoldiqF2` (F2 qoldig'i ko'rinishi): svod bo'limida qoldiq = yaxlit (shu qism ulushi) − F2 AYNAN (F2 masshtablanmaydi).

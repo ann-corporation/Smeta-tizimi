@@ -62,6 +62,8 @@ import { useJadvalFiltr } from '../../umumiy/jadval-filtr/useJadvalFiltr';
 import { FiltrHolatQatori, UstunFiltrTugma } from '../../umumiy/jadval-filtr/UstunFiltrTugma';
 import { FAKT_DARAXT, faktFiltrQatorlar, faktFiltrQoll, type FaktFiltrQator } from './FaktJadvalFiltr';
 import { FaktInlineAmal, ZamenaJuftBelgi } from '../../components/fakt/FaktInlineAmal';
+import { TashqariIshOyna } from '../../components/fakt/TashqariIshOyna';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { useFaktInlineTugmalar } from '../../components/fakt/useFaktInlineTugmalar';
 import { bolimTop, ozgarishBor, zamenaJuftlari, zamenaYoqSabab, type InlineKontekst, type InlineTur } from '../../lib/fakt-inline-amal';
 import { FaktQoralamaBanner } from '../../components/fakt/FaktQoralamaBanner';
@@ -263,6 +265,8 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   // ── Brauzer qoralamasi (draft himoyasi) — lib/ish-varaq/qoralama-himoya (hodisa 2026-11-09). ──
   // Foydalanuvchi id kalitda (bir profilda ikki hisob almashsa, B A ning saqlanmagan qoralamasini ko'rmaydi).
   const foydalanuvchiId = useKompaniya().foydalanuvchi?.id ?? null;
+  // Zamena va resursli qo'shimcha ish smeta.write talab qiladi (server ham); faqat fakt.write bori (prorab) smetada yo'q ishni sodda oynada, narxsiz yozadi.
+  const smetaYozadi = useRuxsat('smeta.write');
   const { tiklandi, ziddiyatMap, qoralamaYozDarhol, qoralamaBekor, qoralamaTozala } = useQoralamaHimoya({
     kompaniyaId, obyektId, foydalanuvchiId, qatorSoni: rows.length, faktlar, kiritmalar, setKiritmalar,
     tarixTozala: () => setTarix([]), sana, setSana,
@@ -385,7 +389,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     // chiq — bajHajm dan hosila
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inlineQator, rowById, bajHajm]);
-  const inlineOch = (qatorId: number, tur: InlineTur) => { if (!inlineById.has(qatorId)) return false; setInline({ qatorId, tur }); };
+  const inlineOch = (qatorId: number, tur: InlineTur) => { if (!smetaYozadi || !inlineById.has(qatorId)) return false; setInline({ qatorId, tur }); };
   const inlineYop = () => { const id = inline?.qatorId; setInline(null); if (id != null) fokusgaOt(id); };
   /** Juft qatorga o'tish: ko'rinsa — fokus/ko'rsatish; boshqa bo'limda bo'lsa — qidiruv orqali ko'rsatiladi. */
   const juftgaOt = (id: number) => {
@@ -650,7 +654,7 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
   };
   const zamenaTugma = (q: JurnalQator, kichik?: boolean) => q.otaId != null && !q.qoshimcha && !q.zamena && q.tur !== 'bl' && mehnatResursmi(q)
     ? <span className={`${tugmaCls} cursor-not-allowed opacity-40`} title={t(MEHNAT_ZAMENA_YOQ)} aria-label={t('Zamena yo‘q: {nom}', { nom: q.nom })} data-testid="zamena-yoq"><Repeat2 size={kichik ? 12 : 14} /></span>
-    : q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && chiq(q)) // chiqarilgan resurs — avval chiqarishni bekor qiling
+    : smetaYozadi && q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && chiq(q)) // chiqarilgan resurs — avval chiqarishni bekor qiling
     ? <button type="button" tabIndex={-1} onClick={() => inlineOch(q.id, 'zamena')} title={sarlavhaBilan(q.tur === 'bl' ? t('Ish zamenasi — boshqa ish bilan almashtirish') : t('Resurs zamenasi — shu ish ichida boshqa resurs bilan almashtirish'), 'z')} aria-label={`Zamena: ${q.nom}`} className={`${tugmaCls} hover:text-[var(--info)]`}><Repeat2 size={kichik ? 12 : 14} /></button> : null;
   /** «Ishdan chiqarish»: ish ichidagi asl resurs (rs/mat/ob) F2 ga kirmaydi — «bajarilmaydi» qatlami, butun smeta hajmi. */
   const chiqarishHolati = (r: JurnalQator) => {
@@ -1119,7 +1123,7 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
       if (!alohida) b.push({ nom: t('Qamrov %'), bos: () => qamrovIsh(ish) });
       if (!alohida && !tenglashYuk && (holatMap.get(ish.id)?.f2_hajm ?? 0) - ish.fakt > 1e-9) b.push({ nom: t('Fakt ni F2 ga tenglash'), bos: () => void tenglashOch(ish.nom, [ish]) });
     }
-    if (q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && (mehnatResursmi(q) || chiq(q)))) b.push({ nom: t('Zamena'), belgi: <Repeat2 size={16} />, bos: () => inlineOch(q.id, 'zamena') });
+    if (smetaYozadi && q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && (mehnatResursmi(q) || chiq(q)))) b.push({ nom: t('Zamena'), belgi: <Repeat2 size={16} />, bos: () => inlineOch(q.id, 'zamena') });
     if (q.qoshimcha || q.zamena) b.push({ nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => tahrirOch(q) });
     if (zayavkaBoladi(q)) b.push({ nom: t('Shu material uchun zayavka'), belgi: <ClipboardList size={16} />, bos: () => zayavkaOch(q) });
     b.push(nusxaBandi(t('Nomni nusxalash'), q.nom));
@@ -1352,7 +1356,9 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
       {chiqModal && <ResursChiqarishModal kompaniyaId={kompaniyaId} obyektId={obyektId} sana={sana} qator={chiqModal} onYop={() => setChiqModal(null)}
         onSaqlandi={(xabar) => { setChiqModal(null); toast(xabar, 'ok'); void bajYangila(); }} />}
 
-      {modal && <IshAbcModal kompaniyaId={kompaniyaId} obyektId={obyektId} sana={sana}
+      {modal?.rejim.tur === 'additional' && !modal.tahrir && !smetaYozadi && <TashqariIshOyna kompaniyaId={kompaniyaId} obyektId={obyektId} sana={sana} onYop={() => setModal(null)}
+        onSaqlandi={(xabar) => { setModal(null); toast(xabar, 'ok'); void tuzilmaniYangila(); }} />}
+      {modal && smetaYozadi && <IshAbcModal kompaniyaId={kompaniyaId} obyektId={obyektId} sana={sana}
         bolimlar={bolimlar.map((b) => ({ id: b.id, versiya: b.versiya, nom: `${'· '.repeat(b.daraja)}${b.nom}` }))}
         rejim={modal.rejim} tahrir={modal.tahrir} normativId={modal.normativId} onYop={() => setModal(null)}
         almashtirishBelgila={modal.rejim.tur === 'resurs_zamena' ? zamenaMiqdorBelgila : undefined}

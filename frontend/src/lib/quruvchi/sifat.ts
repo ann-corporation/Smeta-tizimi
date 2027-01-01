@@ -162,11 +162,14 @@ export function nazoratRoyxatOqi(j: unknown): (NazoratRoyxat & { tashlandi: numb
 export type SxemaYozuv = {
   id: number; aosrId: number | null; aosrRaqam: string | null; qatorId: number | null; nom: string; raqam: string | null; varaq: string | null; sana: string;
   chizdi: string; tekshirdi: string | null; documentId: number | null; fayl: string | null; chetlanishlar: ChetlanishNatija[]; olchovSoni: number; chetdaSoni: number;
+  /** So'rayotgan odamning o'zi yozganmi (20270303202000); eski serverda — noma'lum (undefined). */
+  meniki?: boolean;
 };
 export type GeodezYozuv = {
   id: number; tur: GeodezTur; raqam: string; sana: string; aosrId: number | null; aosrRaqam: string | null; qatorId: number | null; joy: string | null;
   asbobNom: string; asbobRaqam: string | null; asbobTekshiruvSana: string | null; asbobAmalGacha: string | null; dopPlan: number | null; dopBal: number | null;
   nuqtalar: NuqtaNatija[]; nuqtaSoni: number; chetdaSoni: number; bajardi: string; imzochilar: Imzochi[]; documentId: number | null; fayl: string | null; izoh: string | null;
+  meniki?: boolean;
 };
 export type Imzochi = { rol: string; fio: string | null; lavozim: string | null; tashkilot: string | null; manba: 'obyekt' | 'loyiha' | null; topilmadi: boolean };
 export type IjroRoyxat = { sxemalar: SxemaYozuv[]; geodez: GeodezYozuv[] };
@@ -188,7 +191,7 @@ export function ijroRoyxatOqi(j: unknown): (IjroRoyxat & { tashlandi: number }) 
       chizdi: String(s.chizdi_fio), tekshirdi: sm(s.tekshirdi_fio), documentId: idn(s.document_id), fayl: sm(s.fayl),
       chetlanishlar: ch.map((c) => ({ nom: String(c.nom ?? ''), loyiha: satrSon(c.loyiha) ?? '', haqiqiy: satrSon(c.haqiqiy) ?? '', birlik: sm(c.birlik),
         dopusk_minus: satrSon(c.dopusk_minus), dopusk_plus: satrSon(c.dopusk_plus), farq: satrSon(c.farq), ichida: typeof c.ichida === 'boolean' ? c.ichida : null, xato: null })),
-      olchovSoni: fin(s.olchov_soni) ?? ch.length, chetdaSoni: fin(s.chetda_soni) ?? 0,
+      olchovSoni: fin(s.olchov_soni) ?? ch.length, chetdaSoni: fin(s.chetda_soni) ?? 0, ...(typeof s.meniki === 'boolean' ? { meniki: s.meniki } : {}),
     });
   }
   const geodez: GeodezYozuv[] = [];
@@ -206,7 +209,7 @@ export function ijroRoyxatOqi(j: unknown): (IjroRoyxat & { tashlandi: number }) 
       nuqtaSoni: fin(g.nuqta_soni) ?? n.length, chetdaSoni: fin(g.chetda_soni) ?? 0, bajardi: String(g.bajardi_fio),
       imzochilar: im.map((i) => ({ rol: String(i.rol ?? ''), fio: sm(i.fio), lavozim: sm(i.lavozim), tashkilot: sm(i.tashkilot),
         manba: birida(i.manba, ['obyekt', 'loyiha'] as const), topilmadi: i.topilmadi === true })),
-      documentId: idn(g.document_id), fayl: sm(g.fayl), izoh: sm(g.izoh),
+      documentId: idn(g.document_id), fayl: sm(g.fayl), izoh: sm(g.izoh), ...(typeof g.meniki === 'boolean' ? { meniki: g.meniki } : {}),
     });
   }
   return { sxemalar, geodez, tashlandi };
@@ -289,7 +292,7 @@ export function geodezistNavbati(p: {
     chiqdi.add(`q:${c.qator_id}`);
   }
   for (const g of p.grafik ?? []) {
-    const bs = kun10(g.bosh); if (!bs || g.holat === 'tugagan') continue;
+    const bs = kun10(g.bosh); if (!bs || g.holat === 'tugagan' || g.holat === 'bajarildi') continue; /* 'bajarildi' — lib/grafik/reja.ts Holat */
     const qid = g.qatorId ?? null;
     if (qid && (razQator.has(qid) || chiqdi.has(`q:${qid}`))) continue;
     const farq = kunFarqi(p.bugun, bs);
