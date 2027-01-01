@@ -58,6 +58,10 @@ await rolSinovi('kirim-egasi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
   radKod('boshqa amal shu raqam bilan', await belgi(om, [b], 'pudratchi', { operation_id: o1 }), 'OPERATION_ID_CONFLICT');
   radKod("yo'q kirim", await belgi(om, [99999999]), 'KIRIM_TOPILMADI');
 
+  const aralash = async () => (await royxat()).j.natija.belgilangan.find((x) => x.nomi === 'Davalcheskiy sement')?.aralash;
+  const oldinAralash = await aralash(); const bizniki = await kirim('Davalcheskiy  sement', '2'); teng("omborda o'zimizniki ham bo'lsa aralash deb aytiladi", [oldinAralash, await aralash()], [false, true]);
+  mumkin("o'zimizniki bekor qilinadi", await O(om, 'tuzat', { harakat_id: bizniki, yangi: null, sabab: 'sinov uchun bekor' })); teng('bekor qilingani sanalmaydi', await aralash(), false);
+
   // 5. Kirim tuzatildi: belgi yangi yozuvga o'tadi. Bekor qilindi: sanalmaydi, aytiladi
   mumkin('kirim miqdori tuzatiladi', await O(om, 'tuzat', { harakat_id: b, yangi: { miqdor: '7' }, sabab: 'miqdor xato yozilgan' }));
   teng('belgi tuzatilgan kirimga o‘tdi', (await belgilangan()).filter((x) => x[0] === 'Rol sement'), [['Rol sement', 7, 'markaz']]);

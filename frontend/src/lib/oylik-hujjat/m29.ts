@@ -74,7 +74,7 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
     smeta, f2, sklad, ...(tarix.length ? { tarix } : {}),
     ...(m?.ok ? { sabablar: m.natija.sabablar, sinonimlar: m.natija.sinonimlar, ...(skladOk ? { kochirish: m.natija.kochirish } : {}) } : {}),
     ...(m ? { togridan: m.ok ? m.natija.togridan : null } : {}),
-    ...(e?.ok ? { buyurtmachi: e.natija.belgilangan.map((x) => ({ sana: x.sana, nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor })) } : egasiXato ? { buyurtmachi: null } : {}),
+    ...(e?.ok ? { buyurtmachi: e.natija.belgilangan.map((x) => ({ sana: x.sana, nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor, ...(x.aralash ? { aralash: true } : {}) })) } : egasiXato ? { buyurtmachi: null } : {}),
   };
   return { kirish, ogoh: ogohlar.join(' '), oylar: m29Oylari(kirish), davrlar: m?.ok ? m.natija.davrlar : null,
     ...(!skladOk || !tarixOk || egasiXato || (m && !m.ok && !m.yoqilmagan) ? { chala: true } : {}) };

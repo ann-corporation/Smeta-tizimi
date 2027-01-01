@@ -7,13 +7,14 @@ import { vaqtliOqish } from './vaqtli-fetch';
 /** obyekt - obyektning o'z kirimi; berilgan - markaziy ombordan obyektga berilgan; markaz - hali markaziy omborda. */
 export type KirimJoyi = 'obyekt' | 'berilgan' | 'markaz';
 export type EgasiKirim = { harakat_id: number; sana: string; nomi: string; birligi: string | null; miqdor: number | null; joy: KirimJoyi; postavshik: string | null;
-  /** Kirimga narx yozilgan: belgi narxni o'zgartirmaydi, tannarxda qoladi. */ narxli: boolean; kim: string | null };
+  /** Kirimga narx yozilgan: belgi narxni o'zgartirmaydi, tannarxda qoladi. */ narxli: boolean; kim: string | null;
+  /** Markaziy omborda shu materialdan belgisiz kirim ham bor. */ aralash?: boolean };
 export type KirimEgasi = { belgilangan: EgasiKirim[]; /** Belgilangan kirimi bekor qilingan: hisobga kirmaydi. */ bekor: EgasiKirim[]; tanlov: EgasiKirim[]; tanlovKesildi: boolean; yozadi: boolean };
 export type KirimEgasiNatija = { ok: true; natija: KirimEgasi } | { ok: false; yoqilmagan: boolean };
 
 const qatorlar = (x: unknown): EgasiKirim[] => (x as Array<Record<string, unknown>>).map((r) => ({
   harakat_id: Number(r.harakat_id), sana: String(r.sana ?? ''), nomi: String(r.nomi ?? ''), birligi: r.birligi == null ? null : String(r.birligi), miqdor: r.miqdor == null ? null : Number(r.miqdor),
-  joy: r.joy === 'markaz' || r.joy === 'berilgan' ? r.joy : 'obyekt', postavshik: r.postavshik == null ? null : String(r.postavshik), narxli: r.narxli === true, kim: r.kim == null ? null : String(r.kim),
+  joy: r.joy === 'markaz' || r.joy === 'berilgan' ? r.joy : 'obyekt', postavshik: r.postavshik == null ? null : String(r.postavshik), narxli: r.narxli === true, kim: r.kim == null ? null : String(r.kim), ...(r.aralash === true ? { aralash: true } : {}),
 }));
 
 export async function kirimEgasiOl(p: { kompaniyaId: number; obyektId: number; qidir?: string }): Promise<KirimEgasiNatija> {

@@ -180,6 +180,13 @@ begin
     or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.write') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.read'));
   with faol as materialized (select * from public._t2_ombor_kirim_egasi_faol_v1(p_kompaniya_id, p_obyekt_id)),
   bekor as materialized (select b.id from public._t2_ombor_kirim_bekor_v1(p_kompaniya_id) b),
+  -- Markazda shu nomli boshqa (belgisiz) kirim ham bo'lsa, obyektga berilgani kimniki ekani yozilmagan: aralash.
+  markaz_boshqa as materialized (
+    select distinct public.t2_resurs_nom_kalit(h.nomi) as k from public.t2_sklad_harakat h
+     where exists (select 1 from faol f where f.joy = 'markaz') and h.kompaniya_id = p_kompaniya_id and h.obyekt_id is null and h.c11_sklad_id is not null and h.operatsiya = 'prixod'
+       and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0 and coalesce(h.manba, '') not in ('ombor_tuzat_storno_v1', 'ombor_chiqim_qaytarish_v1', 'c11_warehouse_storno_v1')
+       and not exists (select 1 from bekor b where b.id = h.id) and not exists (select 1 from faol f where f.harakat_id = h.id)
+  ),
   nomzod as (
     select h.id, h.sana, h.nomi, h.birligi, h.obyomi, h.postavshik, case when h.obyekt_id is null then 'markaz' when h.manba = 'c11_berdim_obyekt_v1' then 'berilgan' else 'obyekt' end as joy
       from public.t2_sklad_harakat h
@@ -197,7 +204,7 @@ begin
   )
   select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id,
     'belgilangan', coalesce((select jsonb_agg(jsonb_build_object('harakat_id', h.id, 'sana', h.sana, 'nomi', h.nomi, 'birligi', h.birligi, 'miqdor', h.obyomi, 'joy', f.joy,
-        'narxli', h.narx is not null, 'tuzatilgan', f.asl_id <> f.harakat_id, 'kim', u.ism, 'vaqt', b.yaratildi) order by h.sana, h.id)
+        'narxli', h.narx is not null, 'aralash', f.joy = 'markaz' and public.t2_resurs_nom_kalit(h.nomi) in (select x.k from markaz_boshqa x), 'tuzatilgan', f.asl_id <> f.harakat_id, 'kim', u.ism, 'vaqt', b.yaratildi) order by h.sana, h.id)
       from faol f join public.t2_sklad_harakat h on h.id = f.harakat_id join public.t2_ombor_kirim_egasi b on b.id = f.belgi_id left join public.t2_foydalanuvchi u on u.id = b.actor_id), '[]'::jsonb),
     'bekor', coalesce((select jsonb_agg(jsonb_build_object('harakat_id', h.id, 'sana', h.sana, 'nomi', h.nomi, 'birligi', h.birligi, 'miqdor', h.obyomi) order by h.sana, h.id)
       from faol f join public.t2_sklad_harakat h on h.id = f.asl_id where f.harakat_id is null), '[]'::jsonb),

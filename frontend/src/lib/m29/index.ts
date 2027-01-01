@@ -53,7 +53,7 @@ export interface M29SkladQator { operatsiya: string; sana: string; nomi: string 
 export interface M29TogridanYozuv { davr: string; nomi: string | null; birligi: string | null; /** null — miqdori yozilmagan. */ berildi: number | null; qaytdi: number | null; /** Berish yozuvlari soni. */ soni: number }
 
 /** Buyurtmachi bergan (davalcheskiy) deb belgilangan kirim (t2_ombor_kirim_egasi). Markaziy ombordagisi ham: obyekt skladiga hali o'tmagan bo'lishi mumkin. */
-export interface M29BuyurtmachiKirimi { sana: string; nomi: string | null; birligi: string | null; miqdor: number | null }
+export interface M29BuyurtmachiKirimi { sana: string; nomi: string | null; birligi: string | null; miqdor: number | null; /** Markaziy omborda shu materialdan o'zimizniki ham bor: obyektga qaysi biri berilgani yozilmagan. */ aralash?: boolean }
 
 /** Obyektlararo ko'chirish (t2_sklad_kochirish_harakat) — t2_sklad_harakat ga yozilmaydi, shuning uchun alohida. */
 export interface M29Kochirish { sana: string; tomon: 'kirim' | 'chiqim'; nomi: string | null; birligi: string | null; miqdor: number | null }
@@ -378,12 +378,13 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     sabab: `с центрального склада выдано напрямую ${x.jami == null ? 'неизвестное количество' : fmt(x.jami)} (записей: ${x.soniJami}), на склад объекта не оприходовано; израсходовано ли — неизвестно: в «Фактически» и остаток не входит${oxiri}` });
 
   // Buyurtmachi bergan qism: sklad jamisining ichidagi ulush — hech bir jami o'zgarmaydi.
-  const bz = new Map<string, M29Alohida & { nomi: string; birligi: string | null }>();
+  const bz = new Map<string, M29Alohida & { nomi: string; birligi: string | null; aralash?: boolean }>();
   for (const s of k.buyurtmachi ?? []) {
     const oy = s.sana.slice(0, 7);
     if (!oy || oy > davr) continue;
     const n = mosla(s.nomi, s.birligi), kalit = n.mos ? n.mos.kalit : matKalit(s.nomi, s.birligi), koef = n.mos?.koef ?? 1;
     const x = bz.get(kalit) ?? { ...yangiAlohida(), nomi: s.nomi ?? '', birligi: s.birligi };
+    if (s.aralash) x.aralash = true;
     bz.set(kalit, x);
     alohidaQosh(x, oy === davr, s.miqdor == null || koef === 1 ? s.miqdor : kopN(s.miqdor, koef, 9), 1);
   }
@@ -394,7 +395,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     const kirim = !y ? 0 : y.miqdorsizKirim.size || y.miqdorsizKoch.size ? null : yig(y.kirimOldin, y.kirimOy, y.kochKirimOldin, y.kochKirimOy);
     const ketgan = !y ? 0 : y.miqdorsizChiqim.size || y.miqdorsizKoch.size || !kochBor ? null : yig(y.chiqimOldin, y.chiqimOy, y.kochChiqimOldin, y.kochChiqimOy);
     // Obyektga buyurtmachi berganidan ko'p kelgan yoki ombordan to'g'ridan berilgan: sarflangani kimniki ekani yozilmagan.
-    const aralash = a.jami == null || kirim == null || kirim > a.jami + 1e-6 || !!togridanOl(kalit);
+    const aralash = !!x?.aralash || a.jami == null || kirim == null || kirim > a.jami + 1e-6 || !!togridanOl(kalit);
     return { ...a, aralash, qoldiq: aralash || ketgan == null ? null : yig(a.jami!, -ketgan) };
   };
 

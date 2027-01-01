@@ -18,6 +18,7 @@ describe('M-29: buyurtmachi bergan material', () => {
   });
   it('o‘zimizniki ham kelgan: aralash, qoldiq noma‘lum', () => expect(mat({ buyurtmachi: [b(30)] }).buyurtmachi).toMatchObject({ jami: 30, aralash: true, qoldiq: null }));
   it('markazda turibdi, obyektga qismi berilgan: qoldiq to‘liq olingandan hisoblanadi', () => expect(mat({ buyurtmachi: [b(60)] }).buyurtmachi).toMatchObject({ jami: 60, aralash: false, qoldiq: 40 }));
+  it('markazda o‘zimizniki ham bor: obyektga qaysi biri berilgani noma’lum', () => expect(mat({ buyurtmachi: [{ ...b(60), aralash: true }] }).buyurtmachi).toMatchObject({ jami: 60, aralash: true, qoldiq: null }));
   it('miqdori yoki ko‘chirishi noma‘lum: 0 emas', () => {
     expect(mat({ buyurtmachi: [b(null)] }).buyurtmachi).toMatchObject({ jami: null, qoldiq: null });
     expect(mat({ buyurtmachi: [b(45)], kochirish: null }).buyurtmachi).toMatchObject({ jami: 45, qoldiq: null });
