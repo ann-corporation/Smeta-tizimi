@@ -21,8 +21,10 @@ import { t, tilLocale } from '../../i18n/til';
  *      — bu holda yuklanmoqda/bo'sh/xato holatlari AVTOMAT hal qilinadi.
  */
 export function Sahifa<T = unknown>({
-  sarlavha, tavsif, amallar, yangilangan, onYangila, yangilanmoqda, soragan, bosh, keng = false, xaritali = false, children,
+  sarlavha, tavsif, amallar, yangilangan, onYangila, yangilanmoqda, soragan, bosh, keng = false, xaritali = false, telefondaYaxlit = false, children,
 }: {
+  /** Telefonda sarlavha va amallar qotib turmaydi: butun sahifa bitta bo'lib aylanadi (sarlavha baland ekranlar uchun). */
+  telefondaYaxlit?: boolean;
   sarlavha: string;
   tavsif?: string;
   amallar?: ReactNode;
@@ -45,7 +47,7 @@ export function Sahifa<T = unknown>({
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
-      className={keng ? 'relative flex min-h-full min-w-0 flex-col' : 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden'}
+      className={keng ? 'relative flex min-h-full min-w-0 flex-col' : `flex flex-col h-full min-h-0 min-w-0 overflow-hidden ${telefondaYaxlit ? 'max-sm:overflow-y-auto' : ''}`}
     >
       <header className={`fz-pagehead flex-shrink-0 ${keng ? 'dz-bosh-ixcham' : ''} ${xaritali ? 'dz-bosh-xarita' : ''}`}>
         <div className="min-w-0">
@@ -69,7 +71,7 @@ export function Sahifa<T = unknown>({
           {amallar}
         </div>
       </header>
-      <div className={keng ? 'min-w-0 flex-1' : 'flex-1 min-h-0 min-w-0 overflow-auto px-6 pb-6'}>{ichki}</div>
+      <div className={keng ? 'min-w-0 flex-1' : `flex-1 min-h-0 min-w-0 overflow-auto px-6 pb-6 ${telefondaYaxlit ? 'max-sm:flex-none max-sm:overflow-visible' : ''}`}>{ichki}</div>
     </motion.div>
   );
 }

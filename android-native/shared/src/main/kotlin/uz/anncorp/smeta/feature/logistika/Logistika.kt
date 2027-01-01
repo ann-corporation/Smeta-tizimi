@@ -63,6 +63,30 @@ fun navigatorHavolalar(nuqtalar: List<Nuqta>): List<Havola> {
     )
 }
 
+/** `geo:` with the place name as the pin label (Android intents guide); without a name, the plain point. */
+private fun geo(p: Nuqta, nom: String?): String {
+    val joy = "${s(p.lat)},${s(p.lng)}"
+    val belgi = nom?.replace(Regex("[()]"), " ")?.trim().orEmpty()
+    return if (belgi.isEmpty()) "geo:$joy?q=$joy" else "geo:0,0?q=$joy(" + java.net.URLEncoder.encode(belgi, "UTF-8").replace("+", "%20") + ")"
+}
+
+/**
+ * [navigatorHavolalar] plus Google Maps (all stops, up to 3 on the way) and 2GIS (one point only), tried after the Yandex apps and before `geo:`,
+ * which knows only the next stop. An app that would silently drop a stop is left out. [nom] = pin label for `geo:`.
+ */
+fun navigatorYollari(nuqtalar: List<Nuqta>, nom: String? = null): List<Havola> {
+    val asosiy = navigatorHavolalar(nuqtalar)
+    val oxiri = nuqtalar.lastOrNull() ?: return asosiy
+    val via = nuqtalar.dropLast(1)
+    val google = if (nuqtalar.size > 4) null else Havola(
+        "https://www.google.com/maps/dir/?api=1&destination=${s(oxiri.lat)}%2C${s(oxiri.lng)}" +
+            (if (via.isEmpty()) "" else "&waypoints=" + via.joinToString("%7C") { "${s(it.lat)}%2C${s(it.lng)}" }) + "&travelmode=driving",
+        "com.google.android.apps.maps",
+    )
+    val ikkiGis = if (via.isNotEmpty()) null else Havola("dgis://2gis.ru/routeSearch/rsType/car/to/${s(oxiri.lng)},${s(oxiri.lat)}", null)
+    return asosiy.take(2) + listOfNotNull(google, ikkiGis) + asosiy.drop(2).map { if (it.uri.startsWith("geo:")) it.copy(uri = geo(nuqtalar.first(), nom)) else it }
+}
+
 /** Metres between two points (haversine); used only to NAME a place near the phone, never shown as a number to type. */
 fun masofaM(a: Nuqta, b: Nuqta): Double {
     val r = 6_371_000.0

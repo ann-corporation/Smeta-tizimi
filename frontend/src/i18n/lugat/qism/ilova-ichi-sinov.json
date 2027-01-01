@@ -1,0 +1,17 @@
+{
+  "Bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas.": { "ru": "Это завершение со стороны подрядчика, а не утверждение заказчика.", "en": "This is the contractor's finalization, not the client's approval." },
+  "1. Buyurtmachi → bosh pudratchi": { "ru": "1. Заказчик → генподрядчик", "en": "1. Client → general contractor" },
+  "2. Bosh pudratchi → subpudratchi": { "ru": "2. Генподрядчик → субподрядчик", "en": "2. General contractor → subcontractor" },
+  "Faktsiz ham tuziladi": { "ru": "Можно и без факта", "en": "Possible without actuals" },
+  "Har summa darajasi bilan yoziladi. «noma‘lum» — 0 emas; «ko‘rinmaydi» — sizga ruxsat yo‘q.": { "ru": "Каждая сумма указана с уровнем. «неизвестно» — это не 0; «не видно» — у вас нет доступа.", "en": "Every amount is shown with its level. “unknown” is not 0; “hidden” means you have no access." },
+  "Kreditor qarz (subpudratchiga)": { "ru": "Кредиторский долг (субподрядчику)", "en": "Payable (to subcontractor)" },
+  "Ochiq yozuvni avval saqlang yoki bekor qiling.": { "ru": "Сначала сохраните или отмените открытую запись.", "en": "Save or cancel the open entry first." },
+  "Oddiy ko‘rinish": { "ru": "Обычный вид", "en": "Normal view" },
+  "Qabul qilingan subpudrat aktlari soni": { "ru": "Количество принятых субподрядных актов", "en": "Accepted subcontract acts (count)" },
+  "Qabul qilingan subpudrat aktlari summasi": { "ru": "Сумма принятых субподрядных актов", "en": "Accepted subcontract acts (amount)" },
+  "Ruxsat berish va shartnoma bo‘yicha aloqa — Kontragentlar sahifasida.": { "ru": "Выдача доступа и договорные отношения — на странице «Контрагенты».", "en": "Access grants and contract relations are on the Counterparties page." },
+  "Subpudratchiga to‘langan": { "ru": "Оплачено субподрядчику", "en": "Paid to subcontractor" },
+  "Subpudratchiga topshirilgan (kelishilgan narx × hajm)": { "ru": "Передано субподрядчику (согласованная цена × объём)", "en": "Handed to subcontractor (agreed price × volume)" },
+  "To‘lov zanjiri: buyurtmachi → bosh pudratchi → subpudratchi": { "ru": "Цепочка платежей: заказчик → генподрядчик → субподрядчик", "en": "Payment chain: client → general contractor → subcontractor" },
+  "Yuborilmadi: {sabab}": { "ru": "Не отправлено: {sabab}", "en": "Not sent: {sabab}" }
+}
