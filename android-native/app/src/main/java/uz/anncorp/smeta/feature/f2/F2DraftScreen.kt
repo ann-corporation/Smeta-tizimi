@@ -78,6 +78,10 @@ fun F2DraftScreen(onBack: () -> Unit, vm: F2DraftViewModel = hiltViewModel()) {
                             val til = remember { uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == uz.anncorp.smeta.feature.hub.uiLang() } ?: uz.anncorp.smeta.core.i18n.Lang.Uz }
                             uz.anncorp.qurai.ui.nazorat.F2NarxSignaliPanel(vm.api, cid, vm.aktId, til, page)
                         }
+                        if (f2NextStep(F2Status.of(page.head.lifecycle ?: page.head.holat)) != null) item(key = "f2-ogoh") {
+                            val til = remember { uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == uz.anncorp.smeta.feature.hub.uiLang() } ?: uz.anncorp.smeta.core.i18n.Lang.Uz }
+                            uz.anncorp.qurai.ui.nazorat.F2OgohPaneli(vm.api, cid, vm.objectId, vm.aktId, til, page)
+                        }
                     }
                     if (ui.suggestions.isNotEmpty()) item { SuggestionSummaryCard(ui.suggestions) }
                     if (page.rows.isEmpty()) item { Text(stringResource(R.string.f2d_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }

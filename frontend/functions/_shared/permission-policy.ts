@@ -64,7 +64,7 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   if (/tolov|xarajat|faktura|bux|debitor|financial|boss|rahbar_panel|rahbar_pult|moslash_qutisi/.test(n)) return write ? 'financial.write' : 'financial.read';
   if (/fakt/.test(n)) return write ? 'fakt.write' : 'fakt.read';
   if (/narx|price|nakrutka|alias/.test(n)) return write ? 'narx.write' : 'narx.read';
-  if (/qator|smeta|daraxt|ish_turi|resurs_kategoriya|qoshimcha_ish|zamena_ish|resurs_bola|ish_resurs/.test(n)) return write ? 'smeta.write' : 'smeta.read';
+  if (/korrektirovka|qator|smeta|daraxt|ish_turi|resurs_kategoriya|qoshimcha_ish|zamena_ish|resurs_bola|ish_resurs/.test(n)) return write ? 'smeta.write' : 'smeta.read';
   if (/azolik/.test(n)) return write?'company.member.manage':'company.read';
   /* Logo rasmiy hujjat boshida turadi: ko'rish - kompaniyaning har a'zosi, almashtirish - profil huquqi. */
   if (/kompaniya_yangila|kompaniya_logo/.test(n)) return write ? 'company.profile.update' : 'company.read';

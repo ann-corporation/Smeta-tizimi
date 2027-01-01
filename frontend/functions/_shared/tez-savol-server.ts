@@ -15,8 +15,9 @@ import { onRequestGet as labGet } from '../api/laboratoriya';
 import type { Sorov } from '../../src/lib/raqam-manba/tez-rol';
 import { hisoblanmadi, tezSavolHisobla, type Tarjima, type TezJavob, type TezManba, type TezNiyat } from '../../src/lib/raqam-manba/tez-savol-yadro';
 import { summaPaket } from '../../src/lib/summa-paket';
-import { lugatniYukla, t as ozbekcha } from '../../src/i18n/til';
-import { lugatHolat } from '../../src/i18n/lugat-holat';
+import { tarjimon } from './tarjimon';
+
+export { tarjimon };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = any;
@@ -42,17 +43,6 @@ async function chaqir(ctx: Ctx, api: keyof typeof HANDLER, tana: Tana, query?: R
 }
 
 const sabab = (j: Tana | null, standart: string) => String(j?.error || j?.xabar || j?.code || standart);
-
-/** So'rovchi tilidagi tarjimon (ru/en); boshqa til yoki lug'at yuklanmasa — o'zbekcha. */
-export async function tarjimon(til: string | null | undefined): Promise<Tarjima> {
-  if (til !== 'ru' && til !== 'en') return ozbekcha;
-  try { await lugatniYukla(); } catch { return ozbekcha; }
-  const d = lugatHolat.lugat?.[til];
-  return ((m, p) => {
-    const s = d?.[m] ?? m;
-    return p ? s.replace(/\{(\w+)\}/g, (x, k: string) => (k in p ? String(p[k]) : x)) : s;
-  }) as Tarjima;
-}
 
 function manba(ctx: Ctx, t: Tarjima): TezManba {
   const bux = async (soro: string, k: number, f: Tana) => {

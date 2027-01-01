@@ -40,6 +40,7 @@ import { SanalYonaltirgich } from './nativ/SanalYonaltirgich';
 import { TasmaVaOynalar, UstPanelImkoniyatlari } from './EskiImkoniyatlar';
 import './qobiq-a.css';
 import '../dizayn/qobiq-standart.css';
+import '../dizayn/kartali-jadval.css';
 
 /* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» yoki «kamchilik:ochish»
    so'rovigacha yuklanmaydi; yuklangach so'rov AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */

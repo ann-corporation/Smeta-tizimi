@@ -31,6 +31,7 @@ import { roleAuthority, ruxsatBormi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } f
 import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared/kalit-oraliq';
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
+import { f2OgohMatnBilan } from '../_shared/f2-ogoh-matn';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
@@ -231,6 +232,10 @@ export const onRequestPost: PagesFunction<{
         /* 20261203001300 (egasi 2026-11-06 «smeta — const»): asl smeta + asoslangan o'zgarishlar (qo'shimcha, zamena farqi,
            bajarilmaydi) + «smeta + o'zgarishlar» hosilasi. `stable`; a'zolik + smeta.read RPC ichida. */
         smeta_ozgarish_qatlam_v1: 'obyekt_actor',
+        /* Korrektirovka (20270303220000): nomzodlar, paketlar; F-2 tasdig'idan oldingi ogohlantirishlar. A'zolik + ruxsat RPC ichida ham. */
+        korrektirovka_nomzod_v1: 'obyekt_kompaniya_actor',
+        korrektirovka_ol_v1: 'obyekt_kompaniya_actor',
+        f2_ogoh_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261222400000): akt reestri (obyekt / kompaniya) va qator muhri farqi - view'lar o'rniga keshli RPC (iflos bo'lsa jonli view). `stable`; a'zolik + f2.read / smeta.read RPC ichida. */
         akt_reestr_obyekt_v1: 'obyekt_actor',
         akt_reestr_kompaniya_v1: 'kompaniya_actor',
@@ -572,6 +577,14 @@ export const onRequestPost: PagesFunction<{
           if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
           q.set('p_limit', String(lim));
         }
+      }
+      if (so.soro === 'korrektirovka_ol_v1' || so.soro === 'f2_ogoh_v1') {
+        const kalit = so.soro === 'f2_ogoh_v1' ? 'akt_id' : 'korrektirovka_id';
+        const v = (so as Record<string, unknown>)[kalit];
+        const id = Number(v);
+        const bor = v != null && v !== '';
+        if ((bor || so.soro === 'f2_ogoh_v1') && (!Number.isSafeInteger(id) || id <= 0)) return Response.json({ ok: false, error: `${kalit} noto'g'ri` });
+        if (bor) q.set(so.soro === 'f2_ogoh_v1' ? 'p_akt_id' : 'p_id', String(id));
       }
       if (so.soro === 'sklad_partiya_izi_v1') {
         const { nomi: nomiXom } = so as { nomi?: unknown };
@@ -1103,6 +1116,9 @@ export const onRequestPost: PagesFunction<{
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
         }
+        if (rr.status === 404 && (so.soro === 'korrektirovka_nomzod_v1' || so.soro === 'korrektirovka_ol_v1' || so.soro === 'f2_ogoh_v1')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Korrektirovka bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' });
@@ -1118,6 +1134,8 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
+      /* F-2 ogohlantirishi: ilova va Telegram tayyor matn oladi (`matn_til`), F-2 sahifasi bilan bir xil yozuvdan. */
+      if (so.soro === 'f2_ogoh_v1') natija = await f2OgohMatnBilan(natija, (so as Record<string, unknown>).matn_til);
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 

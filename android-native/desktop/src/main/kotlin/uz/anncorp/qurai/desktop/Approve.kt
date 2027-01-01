@@ -102,6 +102,8 @@ fun ApprovalDialog(c: Ctx, item: ApprovalItem, onClose: (changed: Boolean) -> Un
                     QKv("Turi", d.tur); QKv("Raqam", d.raqam ?: Tx.dash); QKv("Obyekt", d.obyekt ?: Tx.dash); QKv("Sana", formatDate(d.sana))
                     if (showAmount) QKv("Jami (QQS siz)", money(d.jami))
                 }
+                val f2o = doc?.f2ObyektId; val f2a = doc?.f2AktId
+                if (dt?.myTurn == true && f2o != null && f2a != null) uz.anncorp.qurai.ui.nazorat.F2OgohPaneli(c.sv.api, c.place.companyId, f2o, f2a, nazoratTil(), balandlik = 240.dp)
                 dt?.steps?.forEach { s -> QKv("${s.tartib}. ${s.rol}", s.holat + (if (s.men) " (siz)" else "")) }
                 if (dt != null && !dt.myTurn) Text(serverErrorText("NAVBAT_EMAS"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (dt?.myTurn == true) QInput(comment, { comment = it }, label = "Izoh (rad etish va qaytarish uchun majburiy)", modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -132,6 +134,7 @@ fun F2StepBar(c: Ctx, act: F2Act, onChanged: () -> Unit) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        uz.anncorp.qurai.ui.nazorat.F2OgohPaneli(c.sv.api, c.place.companyId, act.obyektId, act.id, nazoratTil(), act.version, balandlik = 240.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QPrimaryButton(onClick = { go(next, null) }, enabled = !busy) { Text(f2StepLabel(act.state) ?: "") }
             if (f2CanReject(act.state)) QSecondaryButton(onClick = { rejecting = !rejecting }, enabled = !busy) { Text("Rad etish") }

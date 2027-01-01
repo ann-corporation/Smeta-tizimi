@@ -41,6 +41,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   ish_abc_saqla_v1: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",
   ish_abc_tahrir_v1: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",
   ish_kartasi_arxiv_v1: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",
+  korrektirovka_yoz_v1: "Korrektirovka paketi: obyekt smetasi sahifasida; kelishuv va asos odam qarori, AI yuzasi keyingi qadamda",
   ish_kartasi_saqla_v1: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",
   ish_kartasi_ulush_saqla_v1: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",
   ish_resurslar_bilan_yarat_v1: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",

@@ -14,6 +14,8 @@ import { profildanRekvizit, type HujjatNatija } from './umumiy';
 import { tomonlarYukla } from './yuklash';
 import { tolovTopshiriqHujjat } from './tolov-topshiriq';
 import { dopKelishuvHujjat } from './dop-kelishuv';
+import { korrektirovkaKelishuvHujjat, korrektirovkaVedomostHujjat } from './korrektirovka';
+import type { Korrektirovka, ShartnomaQismlar } from '../../api/t2-korrektirovka';
 import { zamenaAktiHujjat } from './zamena-akti';
 import { bajarilmadiAktiHujjat } from './bajarilmadi-akti';
 import { esm7Hujjat } from './esm7';
@@ -30,6 +32,11 @@ export async function tolovHujjatTayyorla(kid: number, x: BuxTolov, obyektNom?: 
 }
 export async function dopKelishuvTayyorla(kid: number, obyektId: number, qator: QoshimchaGuruh, obyektNom?: string | null): Promise<HujjatNatija> {
   return dopKelishuvHujjat({ qator, kontekst: await kontekstOl(kid, obyektId), obyektNom: obyektNom ?? null });
+}
+/** Korrektirovka paketi: ro'yxat (`vedomost`) yoki bir nechta ishli qo'shimcha kelishuv (`kelishuv`, ilovasi bilan). */
+export async function korrektirovkaHujjatTayyorla(tur: 'vedomost' | 'kelishuv', kid: number, obyektId: number, paket: Korrektirovka, shartnoma: ShartnomaQismlar | null): Promise<HujjatNatija> {
+  const k = { paket, shartnoma, kontekst: await kontekstOl(kid, obyektId) };
+  return tur === 'vedomost' ? korrektirovkaVedomostHujjat(k) : korrektirovkaKelishuvHujjat(k);
 }
 export async function zamenaHujjatTayyorla(kid: number, obyektId: number, qator: ZamenaGuruh, obyektNom?: string | null): Promise<HujjatNatija> {
   return zamenaAktiHujjat({ qator, kontekst: await kontekstOl(kid, obyektId), obyektNom: obyektNom ?? null });

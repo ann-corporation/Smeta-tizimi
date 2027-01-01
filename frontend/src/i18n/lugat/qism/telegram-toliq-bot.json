@@ -81,5 +81,8 @@
   "Yasash tokenlardan yechiladi (bir xil hujjatni qayta yuklash bepul). Davom etasizmi?": { "ru": "Создание спишет токены (повторная загрузка того же документа бесплатна). Продолжить?", "en": "Building charges tokens (re-downloading the same document is free). Continue?" },
   "Yozildi": { "ru": "Записано", "en": "Written" },
   "Yozildi.": { "ru": "Записано.", "en": "Written." },
-  "Yuborildi": { "ru": "Отправлено", "en": "Sent" }
+  "Yuborildi": { "ru": "Отправлено", "en": "Sent" },
+  "Manba: {v}": { "ru": "Источник: {v}", "en": "Source: {v}" },
+  "Yana {n} ta ogohlantirish F-2 sahifasida.": { "ru": "Ещё предупреждений на странице Ф-2: {n}.", "en": "More warnings on the F-2 page: {n}." },
+  "Shartnoma va ekspertiza chegarasi tekshirilmadi. Tasdiqlashdan oldin F-2 sahifasida ko‘ring.": { "ru": "Сумма договора и лимиты экспертизы не проверены. Посмотрите страницу Ф-2 до утверждения.", "en": "The contract sum and the expert review limits were not checked. Look at the F-2 page before approving." }
 }

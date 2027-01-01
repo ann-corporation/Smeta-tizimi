@@ -56,6 +56,9 @@ function hrPick(src: unknown, kalitlar: readonly string[]): Record<string, unkno
   return r;
 }
 
+/** `korrektirovka_yoz_v1` ichki amallari (RPC dagi ro'yxat bilan bir xil). */
+const KORREKTIROVKA_AMALLARI: ReadonlySet<string> = new Set(['yarat', 'sarlavha', 'qator_qosh', 'qator_tahrir', 'qator_olib_tashla', 'qator_ish', 'qator_bogla', 'holat', 'ds_bogla']);
+
 /** Har amal → qaysi RPC va uni kim chaqira oladi. */
 const AMALLAR = {
   qoshimcha_ish_yarat_v1: { rpc: 't2_qoshimcha_ish_yarat_v1' },
@@ -77,6 +80,8 @@ const AMALLAR = {
   smeta_bolim_yarat_v1: { rpc: 't2_smeta_bolim_yarat_v1' },
   /* Egasi 2026-11-05: ish kartasi (amaliy ish birligi ↔ smeta qatorlari, ishora va koef bilan) + bosqich ulushlari.
      RPC a'zolik + smeta.write ni o'zi tekshiradi; idempotent (operation_id), CAS (kutilgan_versiya). */
+  /* Korrektirovka paketi (20270303220000): bitta yozuvchi RPC, ichki amal oq ro'yxatdan; a'zolik + smeta.write RPC da; idempotent, CAS. */
+  korrektirovka_yoz_v1: { rpc: 't2_korrektirovka_yoz_v1' },
   ish_kartasi_saqla_v1: { rpc: 't2_ish_kartasi_saqla_v1' },
   ish_kartasi_arxiv_v1: { rpc: 't2_ish_kartasi_arxiv_v1' },
   ish_kartasi_ulush_saqla_v1: { rpc: 't2_ish_kartasi_ulush_saqla_v1' },
@@ -1329,6 +1334,20 @@ export const onRequestPost: PagesFunction<{
           yuk = { ...asos, p_karta_id: kid, p_kutilgan_versiya: kv, p_karta: karta, p_bog: boglar };
         }
       }
+    } else if (amal === 'korrektirovka_yoz_v1') {
+      const ichki = String(so.korrektirovka_amal || '');
+      const id = so.korrektirovka_id == null ? null : Number(so.korrektirovka_id);
+      const kv = so.kutilgan_versiya == null ? null : Number(so.kutilgan_versiya);
+      const m = so.malumot;
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !KORREKTIROVKA_AMALLARI.has(ichki)
+          || !m || typeof m !== 'object' || Array.isArray(m) || JSON.stringify(m).length > 400_000
+          || (ichki === 'yarat' ? id != null : !Number.isSafeInteger(id) || Number(id) <= 0 || !Number.isSafeInteger(kv))) {
+        return Response.json({ ok: false, error: 'Korrektirovka: amal, ma‘lumot, versiya yoki operatsiya noto‘g‘ri.' }, { status: 400 });
+      }
+      yuk = {
+        p_kompaniya_id: so.kompaniya_id, p_actor_id: sess.foydalanuvchi_id, p_obyekt_id: so.obyekt_id, p_id: id, p_amal: ichki,
+        p_yuk: m, p_kutilgan_versiya: kv, p_operation_id: so.operation_id,
+      };
     } else if (amal === 'naryad_yoz_v1') {
       /* Naryad: ichki amal va yuk oq ro'yxatdan (faqat tipli maydonlar); biznes qoidalari va tenant (har smeta qatori, obyekt) — RPC da. */
       const xato400 = (x: string) => Response.json({ ok: false, error: 'Naryad: ' + x }, { status: 400 });
@@ -4464,6 +4483,10 @@ export const onRequestPost: PagesFunction<{
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal.startsWith('hse_') && !amal.startsWith('hse_instruktaj_')) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mehnat muhofazasi kengaytmasi bu bazada hali yoqilmagan.' }, { status: 501 });
       }
+    /* Korrektirovka: migratsiya (20270303220000) hali qo'llanmagan — 501 + FUNKSIYA_YOQ. */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'korrektirovka_yoz_v1') {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Korrektirovka bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
+    }
     /* Qurilish maydoni: migratsiya (20270212014100) hali qo'llanmagan — 501 + FUNKSIYA_YOQ (UI shaklni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^maydon_/.test(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });

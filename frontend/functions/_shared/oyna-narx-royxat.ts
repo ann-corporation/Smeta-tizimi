@@ -42,6 +42,8 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
   ...bir(`mindmap_grafi mindmap_grafi_v2 mindmap_grafi_v4 ish_turi_qidir_v1 resurs_qidir_v1 ish_kartasi_ol_v1 naryad_ol_v1 akt_reestr_kompaniya_v1 f2_oylik_paket_v1
     shartnoma_hujjat_royxat_v1 shartnoma_oylik_paket_royxat_v1 shartnoma_liniya_v1`, { tur: 'niqob' }),
   // Faqat pul uchun mavjud yoki boshqa obyekt narxini beradi (resurs_narx_taklif_v1: «boshqa shartnoma» narxi).
+  /* #1362 ning yangi o'qishlari (korrektirovka nomzodlari va paketi, F-2 chegara ogohlantirishi): summali. Yozilmagan nom ham yopiq edi, hech narsa ochilmadi. */
+  ...bir(`korrektirovka_nomzod_v1 korrektirovka_ol_v1 f2_ogoh_v1`, YOPIQ),
   ...bir(`ai_umumiy resurs_narx_taklif_v1 narx_anomaliya_v1 f2_import_draft_royxat_v1 nakrutka_koef_ol_v1 obyekt_nakrutka_paket_v1 shartnoma_qamrov_ol_v1 qarzdorlik_royxat_v1 qarz_svod_v1
     bux_holat_v1 bux_jurnal_v1 bux_osv_v1 bux_kontragent_v1 bux_nds_v1 bux_qqs_holat_v1 bux_tolov_v1 bux_tolov_muddat_v1 bux_yozilmagan_v1 bux_topilma_yopish_ol_v1 bux_akt_sverka_v1
     bux_kartochka_v1 bux_pul_korinish_v1 bux_hisobot_v1 bux_sverka_v1 bux_qayta_otkazish_korish_v1 bux_bank_taklif_v1 bux_kassa_kitob_v1 bux_ish_haqi_holat_v1 bux_sverka_tomonlar_v1 bux_sozlama_v1 bux_os_v1

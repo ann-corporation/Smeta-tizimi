@@ -63,7 +63,7 @@ data class DetailUi(
 @HiltViewModel
 class ApprovalDetailViewModel @Inject constructor(
     handle: SavedStateHandle, private val repo: ApprovalsRepository, private val ctx: WorkContext, connectivity: ConnectivityMonitor,
-    private val modules: uz.anncorp.smeta.core.data.ModulesRepository,
+    private val modules: uz.anncorp.smeta.core.data.ModulesRepository, val api: uz.anncorp.smeta.core.data.BffApi,
 ) : ViewModel() {
     val id: Long = checkNotNull(handle["id"])
     private val local = MutableStateFlow(DetailUi())
@@ -84,6 +84,8 @@ class ApprovalDetailViewModel @Inject constructor(
             local.value = local.value.copy(loading = false, detail = d, doc = doc, result = r, showAmount = amounts)
         }
     }
+
+    fun companyId(): Long? = ctx.current.value?.companyId
 
     fun clearError() { local.value = local.value.copy(error = null, errorCode = null) }
 
