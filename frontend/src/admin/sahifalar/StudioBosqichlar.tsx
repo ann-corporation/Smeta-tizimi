@@ -33,6 +33,7 @@ import { standartPodval, type Podval } from '../../lib/nakrutka-konstruktor';
 import { kaskad as yadroKaskad, podvalVsegoKodi, qatorSumma, yaxlit2, yigindi2, type KaskadNatija } from '../../lib/hisob-yadro';
 import { amaldagiPodval } from '../../api/t2-nakrutka-podval';
 import { narxTajribasi, narxTajribaYoz, smetachiNarxInternet, smetachiNarxTanla } from '../../api/smeta-ai';
+import { bepulNarxmi, bepulNarxQoy, useBepulNarx } from '../../lib/smeta-studio/narx-rejim';
 import { internetBuyruqlari } from '../../lib/smeta-studio/narx-internet';
 import { ishonchniKuchaytir, manbaKaliti, resursKaliti, type NarxTajriba } from '../../lib/smeta-studio/narx-ishonch';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
@@ -41,6 +42,8 @@ import { PriceResearchQueue } from '../../components/smeta-studio-workspace/Pric
 import { researchKey, retainResearch } from '../../components/smeta-studio-workspace/price-research-store';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { mashinistMehnati } from '../../lib/narx-bildirishnoma';
+import { qoldiqYop, royxatQoldigi } from '../../components/smeta-studio-workspace/IshlarRoyxatiHolat';
 import { keyingiProtokolRaqam, protokolRaqamSaqla } from '../../lib/narx-protokol-raqam';
 
 type UnitText = (code: string | null) => string | null;
@@ -81,6 +84,7 @@ export function NarxlashBosqichi({ doc, hisob, command, kompaniyaId, hudud, setH
   doc: EstimateDoc; hisob: DocCalc; command: (c: StudioCommand) => boolean; kompaniyaId: number | null;
   hudud: string; setHudud: (v: string) => void; unitText: UnitText; onNext: () => void;
 }) {
+  const bepulRejim = useBepulNarx(doc.draftId);
   const [cat, setCat] = useState<PriceCatalog | null>(null);
   const [catHolat, setCatHolat] = useState<'yuklanmoqda' | 'tayyor' | 'xato'>('yuklanmoqda');
   const [soat, setSoat] = useState<HourCatalog | null>(null);
@@ -298,6 +302,7 @@ export function NarxlashBosqichi({ doc, hisob, command, kompaniyaId, hudud, setH
    * the deterministic part still runs and says so.
    */
   async function hammasiniNarxla(): Promise<string> {
+    const bepul = bepulNarxmi(doc.draftId); // eng yangi tanlov: eskirgan yopilma pullik modelni chaqirib yubormasin
     pricingCancelled.current=false;
     setXabar('');
     jarayonYoz(t('Narxlash: {n} resurs; manbalar — mash-soat ro‘yxati 01.01.2026, narx indeksi, kompaniya KP', { n: guruhlar.filter(narxKerak).length }));
@@ -312,17 +317,22 @@ export function NarxlashBosqichi({ doc, hisob, command, kompaniyaId, hudud, setH
     if (kerak.length) {
       try {
         const nomzodlar = await nomzodManbasi(kerak);
-        if (kompaniyaId != null) {
+        if (kompaniyaId != null && !bepul) {
           try { ai = await aiBuyruqlar(kerak, nomzodlar); } catch { aiXato = true; }
           if (ai) { const net = await internetBosqichi(ai.qoldi); ai.commands.push(...net.commands); internet = net; }
         }
         // Without AI the candidates are still shown — the estimator picks; nothing is applied silently.
-        if (!ai) zaxira = new Map(kerak.map(g => [g.key, { key: g.key, nomzod: null, ishonch: 'past' as const, nomzodlar: nomzodlar(g, []),
-          sabab: 'AI ishlamadi — manbadagi nomzodlardan o‘zingiz tanlang' }]));
+        if (!ai) zaxira = new Map(kerak.map(g => {
+          const l = nomzodlar(g, []);
+          // AI'siz rejim: eng yaqin asosli nomzod ro'yxatda tanlab qo'yiladi, lekin foydalanuvchi qabul qilmaguncha narx bo'lmaydi.
+          const eng = bepul ? l.find(n => n.tur !== 'kompaniya' && !n.birlikBoshqa) ?? null : null;
+          return [g.key, { key: g.key, nomzod: eng, ishonch: 'past' as const, nomzodlar: l, ...(bepul ? { bepul: true as const } : {}),
+            sabab: !bepul ? 'AI ishlamadi — manbadagi nomzodlardan o‘zingiz tanlang' : eng ? t('Manbadagi eng yaqin nom: xarakteristikasini solishtirib qabul qiling') : l.length ? t('Aniq mos narx yo‘q: ro‘yxatdan tanlang yoki qayta hisoblang') : t('Bepul manbalarda mos narx topilmadi') }];
+        }));
       } finally { setAi({ ish: false, matn: '' }); }
     }
     if(!pricingValid())return t('Narxlash to‘xtadi. Topilgan takliflar izlanishlar navbatida saqlandi.');
-    if (!qoy([...avto.commands, ...(ai?.commands ?? [])], t('Narxlash: stavkalar, katalog va AI'))) return t('Narxlar qo‘llanmadi.');
+    if (!qoy([...avto.commands, ...(ai?.commands ?? [])], bepul ? t('Narxlash: stavkalar va katalog') : t('Narxlash: stavkalar, katalog va AI'))) return t('Narxlar qo‘llanmadi.');
     const takliflarYangi = ai?.qoldi ?? zaxira;
     setTakliflar(takliflarYangi);
     if (takliflarYangi.size) setFiltr('taklif');
@@ -339,6 +349,8 @@ export function NarxlashBosqichi({ doc, hisob, command, kompaniyaId, hudud, setH
         t('tekshiruvingizda: {n}', { n: ai.qoldi.size - yoq }), t('manbalarda yo‘q: {n}', { n: yoq }));
       if (internet.tekshirilmadi) qism.push(t('{n} ta resursga internetda havola topildi, lekin sahifada narx tasdiqlanmadi — havolalar ro‘yxatda', { n: internet.tekshirilmadi }));
     }
+    else if (bepul && kerak.length) qism.push(t('{n} resurs uchun manba nomzodlari ro‘yxatda, tanlang (AI ishlatilmadi)', { n: [...zaxira.values()].filter(x => x.nomzodlar.length).length }),
+      t('manbalarda yo‘q: {n}', { n: [...zaxira.values()].filter(x => !x.nomzodlar.length).length }));
     else if (kerak.length) qism.push(aiXato ? t('AI javob bermadi — {n} resurs uchun manba nomzodlari ro‘yxatda, tanlang', { n: kerak.length })
       : t('AI uchun kompaniya tanlanmagan — {n} resurs uchun katalog nomzodlari ro‘yxatda, tanlang', { n: kerak.length }));
     if (kutadi.length) qism.push(t('AI tanlagan {n} ta narx tasdiqingizni kutmoqda — «AI tanlagan narxlarni tasdiqlash» yoki chatda «tasdiqlayman» deng', { n: kutadi.length }));
@@ -417,7 +429,7 @@ export function NarxlashBosqichi({ doc, hisob, command, kompaniyaId, hudud, setH
   function qabul(g: ResursGuruh, n: NarxNomzod, sabab: string) {
     if (qoy(narxBuyruqlari({ qatorlar: narxsizQatorlar(g, hisob).length ? narxsizQatorlar(g, hisob) : g.qatorlar }, n, sabab), t('Narx tanlandi'))) {
       // The estimator chose a different source than the AI → the AI's pick is a rejection for this resource.
-      const ai = takliflar.get(g.key)?.nomzod;
+      const tk = takliflar.get(g.key), ai = tk?.bepul ? null : tk?.nomzod;
       tajribaYoz([{ g, n, holat: 'qabul' }, ...(ai && manbaKaliti(ai) !== manbaKaliti(n) ? [{ g, n: ai, holat: 'rad' as const }] : [])]);
       setTakliflar(m => { const x = new Map(m); x.delete(g.key); return x; });
     }
@@ -446,6 +458,8 @@ export function NarxlashBosqichi({ doc, hisob, command, kompaniyaId, hudud, setH
           onChange={e => { const [y, q] = e.target.value.split('-').map(Number); setDavr({ year: y, quarter: q }); }}>
           {labourPeriods(soat).map(p => <option key={`${p.year}-${p.quarter}`} value={`${p.year}-${p.quarter}`}>{t('{y} yil {q}-chorak', { y: p.year, q: p.quarter })}</option>)}
         </select></label>}
+      <label className="flex items-center gap-1" title={t('Narx katalogi, birja, mashina-soat ro‘yxati, KP va kompaniya smetalari. AI va internet agenti chaqirilmaydi, token sarflanmaydi.')}>
+        <input type="checkbox" checked={bepulRejim} disabled={ai.ish} onChange={e => bepulNarxQoy(doc.draftId, e.target.checked)} />{t('Faqat bepul manbalar (AI’siz)')}</label>
       <span className="text-xs text-text-mute">{catHolat === 'yuklanmoqda' ? t('Narx katalogi yuklanmoqda...') : catHolat === 'xato' ? t('Narx katalogi ochilmadi')
         : t('Narx manbalari: {n} qator ({m} nashr: katalog, birja, prays-list), QQS siz', { n: cat?.rows.length.toLocaleString('ru-RU') ?? '0', m: cat?.dict.manbalar?.length ?? 1 })}</span>
       {kpm && (kpm.qatorlar > 0 || kpm.qqsNomalum > 0) && <span className="text-xs text-text-mute">{t('Kompaniya KP/prays: {n} narx', { n: kpm.qatorlar })}
@@ -529,13 +543,14 @@ function AiTaklif({ g, taklif, onQabul }: { g: ResursGuruh; taklif: AiNarxNatija
   const hisob = tanlangan?.birlikBoshqa && formula.trim() ? qaytaHisobla(tanlangan, g.nom, g.birlik, formula, izoh) : null;
   const n = !tanlangan ? null : !tanlangan.birlikBoshqa ? tanlangan : hisob && !('xato' in hisob) ? hisob : null;
   return <div className="mt-1 rounded border border-warn/50 bg-warn/5 p-1.5 text-[11.5px]">
-    <p><b>{t('AI')}</b> ({taklif.ishonch === 'orta' ? t('o‘rta ishonch') : t('past ishonch')}): {taklif.sabab}</p>
+    <p>{taklif.bepul ? <b>{t('Manbadan taklif')}</b> : <><b>{t('AI')}</b> ({taklif.ishonch === 'orta' ? t('o‘rta ishonch') : t('past ishonch')})</>}: {taklif.sabab}</p>
+    {tanlangan && <p className="text-[11px] text-text-mute">{t('Manba')}: {tanlangan.manba}</p>}
     {taklif.nomzodlar.length > 0 && <div className="mt-1 flex flex-wrap items-center gap-1">
       <select aria-label={t('Narx nomzodi')} className="input h-7 max-w-full flex-1 text-[11px]" value={tanlov} onChange={e => { setTanlov(e.target.value); setFormula(''); setIzoh(''); }}>
         <option value="">{t('— nomzodni tanlang —')}</option>
         {taklif.nomzodlar.map(x => <option key={x.id} value={x.id}>{x.nom.slice(0, 80)} · {x.birlik ?? '—'} · {fmt(x.narx)}{x.birlikBoshqa ? ` · ${t('boshqa birlik — qayta hisob kerak')}` : ''} · {x.manba.slice(0, 40)}</option>)}
       </select>
-      <button type="button" className="fz-btn fz-btn--sm" disabled={!n} onClick={() => n && onQabul(g, n, tanlangan?.id === taklif.nomzod?.id ? taklif.sabab : 'operator tanladi')}>{t('Qabul qilish')}</button>
+      <button type="button" className="fz-btn fz-btn--sm" disabled={!n} onClick={() => n && onQabul(g, n, tanlangan?.id === taklif.nomzod?.id && !taklif.bepul ? taklif.sabab : 'operator tanladi')}>{t('Qabul qilish')}</button>
     </div>}
     {tanlangan?.birlikBoshqa && <div className="mt-1 space-y-1">
       <p className="text-[11px] text-text-dim">{t('Narx {a} uchun, smetada {b}. O‘lchamlar nomdan olinadi: smeta narxi = narx × formula.', { a: tanlangan.birlik ?? '—', b: g.birlik ?? '—' })}</p>
@@ -679,7 +694,7 @@ function katSummalari(doc: EstimateDoc, hisob: DocCalc, unitText: UnitText): { k
   for (const o of Object.values(doc.occurrences)) for (const l of hisob.occurrences[o.id]?.lines ?? []) {
     if (!l.resource) continue;
     const kat: NakrutkaKat | null = qatorKategoriyasi(o, l.recipeId, l.resource, unitText);
-    if (l.amount == null) { if (l.price == null) narxsiz++; continue; }
+    if (l.amount == null) { if (l.price == null && !mashinistMehnati({ nom: l.resource.name })) narxsiz++; continue; }
     if (!kat) { aniqlanmagan++; nomalumSumma = yaxlit2(nomalumSumma + Number(l.amount)); continue; }
     ks[kat] = yaxlit2(ks[kat] + Number(l.amount));
   }
@@ -758,16 +773,19 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
   async function yukla(): Promise<string | null> {
     try {
       const { abcHujjat } = await import('../../lib/smeta-studio/abc-hujjat');
-      const r = abcHujjat(doc, hisob, { resource: unitText, work: workUnit }, { obyekt: doc.context.objectLabel || null, qurilish: doc.context.title || null, imzo: tomonlar });
-      const tx = await tokenBilanBer(r.bytes, hisob.total.unresolved ? `DRAFT_${r.faylNomi}` : r.faylNomi, 'LRV_RES', 'ЛРВ + РС + обоснование цен');
+      // Ro'yxatdagi ishning hajmi tasdiqlanmagan bo'lsa, narxlar to'liq bo'lsa ham smeta tayyor emas.
+      const qoldi = royxatQoldigi(kompaniyaId, doc);
+      const r = abcHujjat(doc, hisob, { resource: unitText, work: workUnit }, { obyekt: doc.context.objectLabel || null, qurilish: doc.context.title || null, imzo: tomonlar, ...(qoldi ? { tasdiqsizIsh: qoldi.soni } : {}) });
+      const tx = await tokenBilanBer(r.bytes, hisob.total.unresolved || qoldi ? `DRAFT_${r.faylNomi}` : r.faylNomi, 'LRV_RES', 'ЛРВ + РС + обоснование цен');
       if (tx == null) return null;
-      const m = (hisob.total.unresolved ? t('Qoralama yuklandi. Narx, hajm yoki norma aniqlanmagan qatorlar bor; yakuniy smeta summasi hali hisoblanmagan.') : t('LRV va RES yuklandi (tirik formulalar).')) + (tx ? ` · ${tx}` : '');
+      const m = (hisob.total.unresolved ? t('Qoralama yuklandi. Narx, hajm yoki norma aniqlanmagan qatorlar bor; yakuniy smeta summasi hali hisoblanmagan.') : qoldi ? t('Qoralama yuklandi: ishlar ro‘yxatidan {n} ta ish tasdiqlanmagan, smetaga kirmagan.', { n: qoldi.soni }) : t('LRV va RES yuklandi (tirik formulalar).')) + (tx ? ` · ${tx}` : '');
       setXabar(m); return m;
     } catch (e) {
       setXabar(e instanceof Error && e.message === 'LRV_BOSH' ? t('Hujjat uchun avval smetaga ish qo‘shing.') : t('Hujjat tayyorlanmadi. Qayta urinib ko‘ring.'));
       return null;
     }
   }
+  const [, setQoldiqYopildi] = useState(0), qoldiq = royxatQoldigi(kompaniyaId, doc);
   const hujjatRef = useRef({ yukla, protokolYukla });
   hujjatRef.current = { yukla, protokolYukla };
   useEffect(() => agentRegister('hujjat', async v => {
@@ -780,6 +798,8 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
   return <div className="space-y-3">
     <section aria-label={t('Resurs smeta (RES)')} className="fz-card space-y-2 p-3 text-[12.5px]">
       <strong className="fz-panel__h">{t('Resurs smeta (RES) — hisob')}</strong>
+      {qoldiq && kompaniyaId != null && <p role="status" className="text-warn">{t('«{f}» ro‘yxatidan {n} ta ish hali tasdiqlanmagan va smetaga kirmagan: smeta to‘liq emas.', { f: qoldiq.fayl, n: qoldiq.soni })}{' '}
+        <button type="button" className="fz-btn fz-btn--sm" onClick={() => { qoldiqYop(kompaniyaId, doc.draftId); setQoldiqYopildi(n => n + 1); }}>{t('Qolgani kerak emas')}</button></p>}
       {narxsiz > 0 && <p className="text-warn">{t('Narxsiz resurs qatorlari: {n} — jami faqat ma’lum qismdan', { n: narxsiz })}</p>}
       {aniqlanmagan > 0 && <p className="text-warn">{t('Kategoriyasi aniqlanmagan {n} qator ИТОГО-4 ga ustamasiz qo‘shildi — natija taxminiy (≈).', { n: aniqlanmagan })}</p>}
       <table className="w-full max-w-2xl"><tbody>

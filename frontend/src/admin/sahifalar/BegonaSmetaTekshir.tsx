@@ -29,13 +29,14 @@ const turNomi = (x: TopilmaTuri): string => ({
   norma: t('Norma'), narx: t('Narx'), arifmetika: t('Arifmetika'), takror: t('Takror'), ustama: t('Ustama'),
 }[x]);
 const kichikNomi = (k: TopilmaKichik): string => ({
-  norma_kod_yoq: t('Shifr katalogda topilmadi'), norma_birlik: t('Birlik farq qiladi'), norma_sarf: t('Sarf normadan farq qiladi'), norma_koef: t('Butun ish uchun koeffitsient'),
+  norma_kod_yoq: t('Shifr katalogda topilmadi'), norma_nom: t('Nomi shifrdagi normaga mos emas'), norma_birlik: t('Birlik farq qiladi'), norma_sarf: t('Sarf normadan farq qiladi'), norma_koef: t('Butun ish uchun koeffitsient'),
   narx_yuqori: t('Narx katalogdan yuqori'), narx_past: t('Narx katalogdan past'), narx_topilmadi: t('Narx topilmadi'),
   ar_qator: t('Hajm × narx ≠ summa'), ar_ish: t('Ish summasi ≠ resurslar yig‘indisi'), ar_jami: t('Jami isbotlanmadi'), ar_formula: t('Formula natijasi farq qiladi'),
   takror: t('Ehtimoliy takror'), ustama: t('Ustama foizi'),
 }[k]);
 const kichikIzoh = (k: TopilmaKichik): string => ({
   norma_kod_yoq: t('Katalog to‘liq bo‘lmasligi mumkin (mahalliy normalar): bu «topilmadi», «xato» emas.'),
+  norma_nom: t('Shu shifr katalogda boshqa ishniki ko‘rinadi. O‘xshash norma (аналог) olingan bo‘lishi mumkin: bu «farq», «xato» emas.'),
   norma_birlik: t('O‘lchov birligi yoki miqyosi normadagidan boshqa.'),
   norma_koef: t('Ishning bir nechta resursi bir xil koeffitsient bilan farq qiladi — odatda qabul qilingan koeffitsient (К=…). Bu «farq», «xato» emas.'),
   norma_sarf: t('Qabul qilingan koeffitsient qonuniy bo‘lishi mumkin: bu «farq», «xato» emas. Koeffitsient = fayl / katalog.'),
@@ -55,12 +56,12 @@ const sababNomi = (s: string): string => ({
   katalog_yuklanmadi: t('katalog yuklanmadi'), resurs_normada_yoq: t('resurs normada yo‘q'), resurs_kodi_takror: t('resurs kodi takrorlangan'),
   katalog_sarf_yoq: t('katalogda sarf nomaʼlum'), mehnat_mashina: t('mehnat va mashina material katalogida yo‘q'), fayl_narx_yoq: t('faylda narx yo‘q'),
   fayl_narx_nol: t('fayldagi narx 0 (qasddan nol bo‘lishi mumkin)'), katalog_narx_yoq: t('katalogda narx topilmadi'), moslik_noaniq: t('mos mahsulot noaniq'),
-  birlik_nomalum: t('birlik nomaʼlum'), davr_nomalum: t('katalog davri nomaʼlum'), nom_yoq: t('resurs nomi yo‘q'), boshqa: t('solishtirib bo‘lmadi'),
+  birlik_nomalum: t('birlik nomaʼlum'), davr_nomalum: t('katalog davri nomaʼlum'), nom_yoq: t('resurs nomi yo‘q'), ish_nomi_yoq: t('ish nomi yo‘q'), nom_solishtirilmadi: t('nomi ruscha emas yoki so‘zsiz: solishtirib bo‘lmadi'), katalog_nom_yoq: t('katalogda ish nomi yo‘q'), boshqa: t('solishtirib bo‘lmadi'),
   toxtatildi: t('tekshiruv to‘xtatildi'), toplam_katalogda_yoq: t('shifr to‘plami katalogda yo‘q'), dop_shifr: t('ШНК «ДОП» qo‘shimcha shifri katalogda alohida emas'),
   birlik_noaniq: t('birlik nomi aniq emas'), resurs_birlik_farqli: t('resurs birligi katalogdagidan farqli va o‘tkazib bo‘lmadi'), jami_isbotlanmadi: t('ИТОГО qatori yig‘indi bilan isbotlanmadi (xato degani emas)'),
 }[s] ?? s);
 const qamrovNomi = (k: QamrovKaliti): string => ({
-  ish: t('Ishlar: shifr katalogda tekshirildi'), birlik: t('Ishlar: birlik solishtirildi'), sarf: t('Resurslar: sarf normaga solishtirildi'),
+  ish: t('Ishlar: shifr katalogda tekshirildi'), nom: t('Ishlar: nomi shifrdagi normaga solishtirildi'), birlik: t('Ishlar: birlik solishtirildi'), sarf: t('Resurslar: sarf normaga solishtirildi'),
   narx: t('Resurslar: narx katalogga solishtirildi'), arifmetika: t('Arifmetika: qator va formulalar tekshirildi'),
 }[k]);
 const manbaYorlig = (m: TanlovManba, yoq: boolean): string => yoq ? t('fayldagi davr katalogda yo‘q — eng yaqini olindi')
