@@ -153,7 +153,7 @@ function KeyingiQadam({ kompaniyaId, d, yur, band, faylYukla }: { kompaniyaId: n
   useEffect(() => { setOchiq(null); }, [e.versiya, e.holat]);
   const qaytganlar = d.izohlar.filter((x) => x.holat !== 'ochiq');
   const kiritish = <IzohKiritish boshlangich={d.izohlar.some((x) => x.raund === e.raund) ? '' : d.ekspert_matni ?? ''} qaytganlar={qaytganlar} band={band} raundi={e.raund}
-    saqla={async (yuk) => { const r = await yur('izoh_keldi', yuk, t('Izohlar yozildi')); if (r && r.takror > 0) toast(t('{n} ta izoh oldin yozilgan edi, takrorlanmadi', { n: String(r.takror) }), 'info'); return !!r; }} />;
+    saqla={async (yuk) => { const r = await yur('izoh_keldi', yuk, t('Izohlar yozildi')); if (r && r.takror > 0) toast(t('{n} ta izoh oldin yozilgan edi, takrorlanmadi', { n: String(r.takror) }), 'ok'); return !!r; }} />;
   if (e.holat === 'bekor') return <p className="text-sm text-text-dim">{t('Ekspertiza bekor qilingan.')}</p>;
   if (e.holat === 'tayyorlanmoqda') return <Topshirish d={d} yur={yur} band={band} />;
   if (e.holat === 'topshirildi') return qurai
