@@ -28,7 +28,6 @@ import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { kassaStornoJavobi, tolovTakrorJavobi } from '../_shared/pul-darvoza';
-import { hisobdorYuk } from '../_shared/hisobdor-yuk';
 import { bazaBiznesKodi, xavfsizUpstream, xavfsizXato } from '../_shared/xato';
 import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompanies } from '../_shared/role-authority';
@@ -140,8 +139,6 @@ const AMALLAR = {
   bux_tolov_dublikat_inkor_v1: { rpc: 't2_tolov_dublikat_inkor_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
   bux_kassa_bekor_v1: { rpc: 't2_bux_kassa_bekor_v1' },
-  /* Xodimga berilgan naqd pul va avans hisoboti (20270304110500). */
-  bux_hisobdor_yoz_v1: { rpc: 't2_bux_hisobdor_yoz_v1' },
   bux_tolov_muddat_yoz_v1: { rpc: 't2_bux_tolov_muddat_yoz_v1' },
   bux_topilma_yopish_v1: { rpc: 't2_bux_topilma_yopish_v1' },
   bux_ish_haqi_hujjat_yoz_v1: { rpc: 't2_bux_ish_haqi_hujjat_yoz_v1' },
@@ -1865,10 +1862,6 @@ export const onRequestPost: PagesFunction<{
           || (xavf != null && !['past', 'orta', 'yuqori'].includes(xavf)) || (holat != null && !['kutilmoqda', 'qabul', 'rad'].includes(holat))) return xato400('hujjat, ESF holati, xavf va sana noto‘g‘ri.');
         yuk = { ...asos, p_qarz_asos_id: Number(so.qarz_asos_id), p_esf_raqam: matn(so.esf_raqam, 64), p_esf_sana: so.esf_sana ? String(so.esf_sana) : null,
           p_esf_xavf: xavf, p_esf_holat: holat, p_tolangan_sana: so.tolangan_sana ? String(so.tolangan_sana) : null };
-      } else if (amal === 'bux_hisobdor_yoz_v1') {
-        const data = hisobdorYuk((so as { data?: unknown }).data);
-        if (!data) return xato400('xodimdagi naqd pul maydonlari noto‘g‘ri.');
-        yuk = { ...asos, p_data: data };
       } else if (amal === 'bux_kassa_bekor_v1') {
         if (idXato(so.order_id) || so.order_id == null) return xato400('order talab qilinadi.');
         yuk = { ...asos, p_order_id: Number(so.order_id) };
@@ -4481,9 +4474,6 @@ export const onRequestPost: PagesFunction<{
     }
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'tr_shina_yoz_v1' || amal === 'mashina_xarajat_v1')) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: amal === 'tr_shina_yoz_v1' ? 'Shina hisobi serverda hali yoqilmagan.' : 'Mashina ishi hisobi serverda hali yoqilmagan.' }, { status: 501 });
-    }
-    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'bux_hisobdor_yoz_v1') {
-      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Xodimdagi naqd pul hisobi serverda hali yoqilmagan.' }, { status: 501 });
     }
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && jurnalAmalmi(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' }, { status: 501 });

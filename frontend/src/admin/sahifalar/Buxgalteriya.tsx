@@ -27,7 +27,6 @@ import { KompaniyaFoyda } from '../buxgalteriya/KompaniyaFoyda';
 import { BankAniq } from '../buxgalteriya/BankAniq';
 import { Eksport } from '../buxgalteriya/Eksport';
 import { Kassa } from '../buxgalteriya/Kassa';
-import { Hisobdorlar } from '../buxgalteriya/Hisobdorlar';
 import { IshHaqi } from '../buxgalteriya/IshHaqi';
 import { TekshiruvOldi } from '../buxgalteriya/TekshiruvOldi';
 import { BankOgoh } from '../buxgalteriya/BankMosligi';
@@ -37,7 +36,7 @@ import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import MijozSverkaHavolasi from '../zakazchik/MijozSverkaHavolasi';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'tekshiruv' | 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'hisobdor' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport' | 'oyyopish';
+type Tab = 'tekshiruv' | 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport' | 'oyyopish';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
@@ -51,7 +50,6 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['bankaniq', () => t('Bank: aniqlash'), () => t('Bank ko‘chirmasi qatorlari: taklif, bir bosishda qabul, aniqlanmaganlar navbati (выписка банка).')],
   ['ishhaqi', () => t('Ish haqi'), () => t('Ish haqi to‘lovi, avans va zachet, ushlab qolish, obyektlarga taqsimlash (зарплата).')],
   ['kassa', () => t('Kassa'), () => t('Kassa orderlari (ПКО/РКО), kunlik kassa kitobi, chop etish (касса).')],
-  ['hisobdor', () => t('Xodimdagi naqd pul'), () => t('Xodimga berilgan naqd pul, chek bilan avans hisoboti, qaytim va kimda qancha qolgani (подотчёт).')],
   ['sverka', () => t('Akt sverki (tomonlar)'), () => t('Ikki kompaniya o‘rtasida akt sverki: ikkala daftardan, qator-ma‘qator farq (акт сверки).')],
   ['hisobot', () => t('Forma № 1 / № 2'), () => t('Forma № 1 (balans) va Forma № 2 (moliyaviy natijalar) jurnaldan; Excel.')],
   ['tannarx', () => t('Tannarx'), () => t('Obyekt xarajatini sotilgan tannarxga o‘tkazish: ko‘rik, yozish, bekor (себестоимость).')],
@@ -66,7 +64,7 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
 /** Har kungi ish (egasi 2026-12-13: «sodda va aniq»): qolgan bo'limlar «Yana» ichida, kerak bo'lganda ochiladi. */
-const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'hisobdor', 'ishhaqi', 'nds', 'osv', 'tekshiruv', 'oyyopish']);
+const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv', 'tekshiruv', 'oyyopish']);
 
 /** Bo'lim, davr va hisob filtri manzil satrida turadi: «Orqaga» aynan o'sha ko'rinishga qaytaradi. */
 type ManzilProps = { sp: URLSearchParams; yozManzil: (o: Record<string, string>, almashtir: boolean) => void };
@@ -264,7 +262,6 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} davrlar={holat.davrlar} />}
-              {tab === 'hisobdor' && <Hisobdorlar kid={kid} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'sverka' && <><Link className="fz-btn fz-btn--ghost mb-2" to="/admin/solishtiruv">{t('Modullar orasidagi farqlar (Solishtiruv)')}</Link><SverkaTomon kid={kid} davr={davr} versiya={versiya} /></>}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} onTekshiruv={() => setTab('tekshiruv')} />}
               {tab === 'tekshiruv' && <TekshiruvOldi kid={kid} davr={davr} versiya={versiya} onOch={(m) => otish(m.tab, m.hisob ?? undefined)} />}

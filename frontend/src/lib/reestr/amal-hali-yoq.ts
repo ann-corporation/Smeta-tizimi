@@ -172,7 +172,6 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'tomon:sub_akt_qabulli': "Sub-aktni qabul qilingan kunliklardan to'ldirish: faqat sahifa orqali; AI yuzasi keyingi qadamda; egasi 2026-12-16 tasdiqladi",
   'tomon:sub_kun_qaror': "Kunlik hajmni qabul/rad qilish (PTO): faqat sahifa orqali; AI yuzasi keyingi qadamda; egasi 2026-12-16 tasdiqladi",
   tr_shina_yoz_v1: "Shina o'rnatish, yechish va chiqarish: mexanik mashina yonida, joy va km ni o'zi ko'rib yozadi; AI yuzasi hali yo'q",
-  bux_hisobdor_yoz_v1: "Xodimga naqd pul berish va avans hisoboti: pul amali, buxgalter chek va ogohlantirishni ko'rib sahifada tasdiqlaydi; AI yuzasi yo'q",
   mashina_xarajat_v1: "Ijara akti yoki reysni obyekt xarajatiga yozish: pul amali, buxgalter ogohlantirishni ko'rib sahifada tasdiqlaydi; AI yuzasi yo'q",
   'tomon:texnika_ijara_yarat': "Texnika ijarasi buyurtmasi: faqat sahifa orqali; AI yuzasi keyingi qadamda; egasi 2026-12-16 tasdiqladi",
   'tomon:texnika_kun_yoz': "Texnika kunlik soat jurnali: faqat sahifa orqali; AI yuzasi keyingi qadamda; egasi 2026-12-16 tasdiqladi",

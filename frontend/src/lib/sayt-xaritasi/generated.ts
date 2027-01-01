@@ -597,10 +597,6 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_kassa_bekor_v1"
     },
     {
-      "amal": "bux_hisobdor_yoz_v1",
-      "rpc": "t2_bux_hisobdor_yoz_v1"
-    },
-    {
       "amal": "bux_tolov_muddat_yoz_v1",
       "rpc": "t2_bux_tolov_muddat_yoz_v1"
     },
