@@ -88,7 +88,7 @@ export const HUJJAT_OQISHI: Readonly<Record<string, HujjatOqishi>> = {
   /* Xarid stornosi va yetkazuvchiga qaytarish (20270303131000, 132000): huquqni bazaning o'zi so'raydi; zanjir narxni ham o'zi yopadi. */
   zayavka_zanjir_v1: { rpc: 'procurement.read' }, zayavka_kirimlar_v1: { rpc: 'warehouse.receive' }, zayavka_tolangan_v1: { rpc: 'accounting.write' },
   yetkazuvchi_qaytarish_royxat_v1: { pulsiz: 'qaytarish dalolatnomasi: nom, miqdor, sabab, narxsiz' },
-  yb_ol_v1: { rpc: 'procurement.read' }, ish_kartasi_ol_v1: { rpc: 'smeta.read' }, naryad_ol_v1: { rpc: 'self.work.write' },
+  yb_ol_v1: { rpc: 'procurement.read' }, tr_shina_ol_v1: { rpc: 'machinery.read' }, ish_kartasi_ol_v1: { rpc: 'smeta.read' }, naryad_ol_v1: { rpc: 'self.work.write' },
   token_holat_v1: { pulsiz: 'dastur balansi (tannarx tizim-maxfiy.ts da tozalanadi)' }, token_kvitansiya_royxat_v1: { pulsiz: 'dastur xizmati kvitansiyasi' }, token_referal_holat_v1: { pulsiz: 'o‘z taklif kodi' },
   faollik_holat_v1: { pulsiz: 'birinchi qadamlar' }, obuna_holat_v1: { pulsiz: 'dastur obunasi' }, obuna_rejalar_v1: { pulsiz: 'dastur tariflari' }, obuna_yuk_hisob_v1: { rpc: '_t2_obuna_boshqaruvchi_v1' },
   t2_object_ostatka_paket_v1: { rpc: 'smeta.read' },

@@ -48,6 +48,8 @@ export const OYNA_SORO: Readonly<Record<string, OynaQaror>> = kompaniyali({
   /* #1361 ning yangi o'qishlari (ijro rejasi, to'lov zanjiri, yakuniy qabul, pretenziya, M-29 manbalari, texnika ta'miri): boshqa rollarning ekranlari.
      Yozilmagan nom ham yopiq edi, ya'ni hech narsa ochilmadi. Bittasini ochish alohida qaror. */
   ...bir(`aosr_ijro_reja_royxat_v1 tolov_zanjir_v1 shartnoma_tolov_qabul_holat_v1 shartnoma_pretenziya_royxat_v1 shartnoma_pretenziya_ol_v1 shartnoma_pretenziya_manba_v1 m29_manba_v1 tr_tamir_ol_v1`, YOPIQ),
+  // Geodezist hajmi va cho'kish kuzatuvi (#1371): pudratchi geodezistining ekrani, subpudratchi prorabiga ochilmaydi.
+  ...bir('aosr_ijro_geodezist_hajm_v1 aosr_ijro_geodezist_chokish_v1', YOPIQ),
   // Faqat pul uchun mavjud yoki boshqa obyekt narxini beradi (resurs_narx_taklif_v1: «boshqa shartnoma» narxi).
   /* #1362 ning yangi o'qishlari (korrektirovka nomzodlari va paketi, F-2 chegara ogohlantirishi): summali. Yozilmagan nom ham yopiq edi, hech narsa ochilmadi. */
   ...bir(`korrektirovka_nomzod_v1 korrektirovka_ol_v1 f2_ogoh_v1`, YOPIQ),
@@ -124,6 +126,7 @@ export const OYNA_API: Readonly<Record<string, OynaQaror | ((p: { method: string
   ...bir('boss-dashboard system-control', KOMPANIYALI_YOPIQ),
   'kompaniya-eksport': OCHIQ, // faqat boss / admin: rolni baza tekshiradi
   ...bir('boshqaruv gas', YOPIQ), // platforma darajasi
+  zanjir: YOPIQ, // ta'minot zanjiri (#1363): F-2, faktura va to'lov summalari
   /* Fayl eshiklari: narxli tayyor faylni bazadagi fayl tekshiruvi yopadi (docs §4). */
   ...bir('hujjat-ol hujjat-royxat hujjat-paket hujjat-maydoni hujjat-maydoni-ol hujjat-maydoni-yukla hujjat-maydoni-tozala hujjat-buyruq hujjat-yukla boss-documents', OCHIQ),
   /* Odam o'zi yuborgan fayl yoki matn ustida ishlaydi, bazadagi narxni qaytarmaydi. */

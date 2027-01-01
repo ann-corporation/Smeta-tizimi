@@ -70,6 +70,6 @@ describe('/admin/maydon: birinchi ekran savolsiz kerakli obyektda', () => {
       m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol, aloqaId: 9 })] }; och('/?tab=brigada');
       expect(bolimlar()).toEqual(['Bugun', 'Remark va predpisaniya']); expect(screen.getByTestId('maydon-ulashilgan')).toBeTruthy(); cleanup();
     }
-    m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol: 'subpudratchi', aloqaId: 9 })] }; och(); expect(bolimlar()).toHaveLength(10);
+    m.r = { ...m.r, obyektlar: [ob(3, { manba: 'ulashilgan', faqatOqish: true, rol: 'subpudratchi', aloqaId: 9 })] }; och(); expect(bolimlar()).toHaveLength(11);
   });
 });
