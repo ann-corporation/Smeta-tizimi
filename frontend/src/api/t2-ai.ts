@@ -43,7 +43,7 @@ export type AiKontekst = {
   };
   kategoriya: Record<string, { summa: number | null; qator: number }>;
   bajarish: {
-    fakt_summa: number; f2_summa: number; f2_mumkin_summa: number;
+    fakt_summa: number; f2_summa: number | null; f2_mumkin_summa: number | null;
     /** Smeta 0 bo'lsa `null` — yolg'on «0%» ko'rsatilmaydi. */
     fakt_foiz: number | null; f2_foiz: number | null;
     /** Foiz maxraji: `joriy` — asl smeta + o'zgarishlar; `asl` — asl smeta (o'zgarishlar hali hisoblanmagan); `rz_jami` — kesh yo'q, rz yig'indisi. */
@@ -56,6 +56,8 @@ export type AiKontekst = {
   narxsiz_royxat: Array<{ nom: string; birlik: string | null; hajm: number | null }>;
   kozgu: { holat: string | null; oxirgi_yozish: string | null };
   ogohlantirish: AiOgohlantirish[];
+  /** F-2 huquqi yo'q odam: F-2 kalitlari null va bu belgi (noma'lum emas, yopiq). */
+  f2_yopiq?: boolean;
   izoh: string;
 };
 
@@ -64,8 +66,9 @@ export type AiUmumiy = {
   obyektlar: Array<{
     id: number; nom: string;
     smeta: number | null; narxsiz: number; toliq: boolean;
-    fakt: number; f2: number;
+    fakt: number; f2: number | null;
   }>;
+  f2_yopiq?: boolean;
   izoh: string;
 };
 
@@ -130,7 +133,9 @@ export function aiKontekstMatni(k: AiKontekst): string {
   }
   qatorlar.push(
     `BAJARILGAN (ФАКТ): ${pul(k.bajarish.fakt_summa)}` +
-      (k.bajarish.fakt_foiz != null ? ` (${k.bajarish.fakt_foiz}%)` : ''),
+      (k.bajarish.fakt_foiz != null ? ` (${k.bajarish.fakt_foiz}%)` : ''));
+  if (k.f2_yopiq) qatorlar.push('Ф2: bu foydalanuvchiga yopiq, summasini aytmang');
+  else qatorlar.push(
     `Ф2 YOZILGAN: ${pul(k.bajarish.f2_summa)}` +
       (k.bajarish.f2_foiz != null ? ` (${k.bajarish.f2_foiz}%)` : ''),
     `Ф2 GA OLISH MUMKIN: ${pul(k.bajarish.f2_mumkin_summa)}`);

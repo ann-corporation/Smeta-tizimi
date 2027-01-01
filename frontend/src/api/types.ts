@@ -22,7 +22,7 @@ export type TreeNode = {
   qoshimcha?: boolean;
   zamena?: boolean;
   f2ol: number;
-  f2mum: number;
+  f2mum: number | null;
   stFakt?: number | null; stF2?: number | null; stOst?: number | null;
   /** "F2 olish mumkin" PUL qiymati — `f2mum`ning summa juftligi (fakt - f2). */
   stF2Mum?: number | null;
