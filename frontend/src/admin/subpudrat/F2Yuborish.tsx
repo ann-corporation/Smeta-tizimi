@@ -7,6 +7,7 @@ import { sbT2AktReestrOl, type T2AktReestr } from '../../api/supabase';
 import { subAktlarOl, type SubAktQisqa } from '../../api/t2-sub';
 import { t } from '../../i18n/til';
 import { f2Yubor, yangiOperationId, type Rad } from './api';
+import { FaqatBoshqaruv } from './FaqatBoshqaruv';
 import { sababMatni, xatoMatni } from './matn';
 
 const oyi = (s: string | null | undefined) => (s ?? '').slice(0, 7);
@@ -73,7 +74,7 @@ export default function F2Yuborish({ kid, qamrovId, aloqaId, oynaId }: { kid: nu
       const s = aktTopish(x, aktlar, aloqaId);
       if (s?.holat === 'qabul' || s?.holat === 'yuborilgan') return null;
       if (x.holat !== 'tasdiqlangan') return <Link className="fz-btn fz-btn--sm" to={`/admin/f2-tarix?obyekt=${oynaId}`}>{t('Avval tasdiqlang')}</Link>;
-      return <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band != null} onClick={() => void yubor(x)}>{t('Genpodryadga yuborish')}</button>;
+      return <FaqatBoshqaruv><button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band != null} onClick={() => void yubor(x)}>{t('Genpodryadga yuborish')}</button></FaqatBoshqaruv>;
     } },
   ];
 

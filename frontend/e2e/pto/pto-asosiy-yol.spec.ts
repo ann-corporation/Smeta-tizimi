@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { mockBffOrnat, KOMPANIYA_ID, OBYEKT_ID, type MockHolat } from './mock-bff';
+import { mockBffOrnat, toshkentOyi, KOMPANIYA_ID, OBYEKT_ID, SINOV_SOATI, type MockHolat } from './mock-bff';
 import { ptoSozlama } from './handlers';
 import { QATOR } from './fixtures';
 
@@ -25,9 +25,13 @@ async function qollanmaniYop(page: Page) {
 
 const sbYoz = (h: MockHolat, amal: string) => h.log.filter((l) => l.yol === '/api/sb-yoz' && l.tana?.amal === amal);
 
-test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopitelniy → eksport', async ({ page }) => {
+/** Yo'l uch vaqtda to'liq yuradi: oddiy kun, yilning oxirgi soati va yangi yilning birinchi soati (UTC da hali eski yil, oy Toshkent bo'yicha bo'lishi shart). */
+const SOATLAR = [['oddiy kun', SINOV_SOATI], ['yil oxiri', '2026-12-31T23:30:00+05:00'], ['yangi yil', '2027-01-01T00:15:00+05:00']] as const;
+
+for (const [nom, soat] of SOATLAR) test(`PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopitelniy → eksport (${nom})`, async ({ page }) => {
   test.setTimeout(120_000);
-  const h = await mockBffOrnat(page, ptoSozlama());
+  const oy = toshkentOyi(soat);
+  const h = await mockBffOrnat(page, { ...ptoSozlama(), soat });
   const sahifaXatolari: string[] = [];
   page.on('pageerror', (e) => sahifaXatolari.push(e.message));
 
@@ -74,7 +78,7 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
 
     const yarat = sbYoz(h, 'akt_yarat_v2')[0].tana as { obyekt_id: number; oy: string; qatorlar: Array<{ qator_id: number; certified_quantity: number; price_intentionally_absent?: boolean; certified_unit_price?: number }> };
     expect(yarat.obyekt_id).toBe(OBYEKT_ID);
-    expect(yarat.oy).toBe('2026-12-01');
+    expect(yarat.oy).toBe(`${oy}-01`);
     expect(yarat.qatorlar.map((q) => [q.qator_id, q.certified_quantity])).toEqual([
       [QATOR.beton, 60], [QATOR.betonChel, 150], [QATOR.betonMat, 61.2],
     ]);
@@ -158,7 +162,7 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
     const yuklash = page.waitForEvent('download', { timeout: 30_000 });
     await page.getByRole('button', { name: 'XLSX eksport' }).click();
     const fayl = await yuklash;
-    expect(fayl.suggestedFilename()).toBe('Sinov obyekti_НАКОПИТЕЛЬНАЯ_ВЕДОМОСТЬ_2026-12.xlsx');
+    expect(fayl.suggestedFilename()).toBe(`Sinov obyekti_НАКОПИТЕЛЬНАЯ_ВЕДОМОСТЬ_${oy}.xlsx`);
 
     // Eksportdan oldin token (billing) yechildi: hujjat turi va obyekt aniq.
     const sarf = h.log.slice(n0).filter((l) => l.tana?.amal === 'token_sarfla_v1');
