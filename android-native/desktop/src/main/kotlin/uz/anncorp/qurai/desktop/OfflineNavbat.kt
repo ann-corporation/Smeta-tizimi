@@ -38,6 +38,7 @@ object NavbatTx {
     const val saved = "Oflayn: navbatga qo'yildi, tarmoq qaytganda o'zi yuboriladi."
     const val already = "Bu yozuv navbatda turibdi: tarmoq qaytganda o'zi yuboriladi."
     const val first = "Bu obyektning navbatdagi fakti hali serverga yetmagan. Avval u yuborilsin, keyin qayta oching."
+    const val reread = "Navbatdagi fakt serverga yetdi, jadval yangilanyapti. Bir zumdan keyin qayta bosing."
     fun waiting(n: Int) = "Navbatda $n qator fakt bor. «=» kiritmada ular hisobga olinadi, jadvalda esa serverga yetgach ko'rinadi."
     fun badge(n: Int) = "$title: $n"
     fun state(r: OutboxRow) = when (r.state) {

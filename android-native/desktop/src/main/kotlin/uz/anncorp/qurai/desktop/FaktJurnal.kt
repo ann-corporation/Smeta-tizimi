@@ -182,6 +182,8 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
     }
     val navbat by c.sv.offline.rows.collectAsState()
     val navbatFakt = remember(navbat, o.id, nusxaVaqti) { navbatdagiFakt(navbat, o.id, nusxaVaqti) }
+    /** Still not on the server (without the delivered ones this copy has not read yet). */
+    val kutayotganSoni = remember(navbat, o.id) { navbatdagiFakt(navbat, o.id, Long.MAX_VALUE).size }
     // The object's markup context (site useUstamaliSumma): coefficients + podval + round svod. null after loading = unreadable -> markup shown as unknown.
     val ustamaYuk by produceState<Pair<Boolean, UstamaMalumot?>>(false to null, o.id, c.tick, bump, yangila) { value = true to runCatching { ustamaOqi(c.sv.api, c.place.companyId, o.id) }.getOrNull() }
     val ustama = ustamaYuk.second
@@ -304,7 +306,7 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
         /** These tools compute from the server's fakt: with volumes still in the queue they would write them a second time. */
         fun navbatToxtatdi(): Boolean {
             if (navbatFakt.isEmpty()) return false
-            msg = NavbatTx.first to QTone.Warn; c.sv.offline.kick()
+            if (kutayotganSoni > 0) { msg = NavbatTx.first to QTone.Warn; c.sv.offline.kick() } else { msg = NavbatTx.reread to QTone.Warn; bump++ }
             return true
         }
         /** "Fakt = F2": read the F2 prices / own fakt (a failed read must NOT open the dialog), build the plan with the ported faktF2Reja / obyektF2Reja. */
@@ -453,7 +455,7 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
                     }
                 }
                 msg?.let { QNote(it.first, tone = it.second) }
-                if (navbatFakt.isNotEmpty()) QNote(NavbatTx.waiting(navbatFakt.size), tone = QTone.Warn)
+                if (kutayotganSoni > 0) QNote(NavbatTx.waiting(kutayotganSoni), tone = QTone.Warn)
                 tenglash?.let { oy2 ->
                     FaktTenglashDialog(c, o.id, sana, oy2.sarlavha, oy2.reja, oy2.eskiAktlar, ustama, ustamaYuk.first, { tenglash = null }) { tenglash = null; msg = tx("Fakt = F2") + " ✓" to QTone.Ok; bump++ }
                 }
