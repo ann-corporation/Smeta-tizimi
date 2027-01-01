@@ -28,7 +28,7 @@ import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
 import { KattaSon, NuqtaKatta, OlchovKatta } from './geodezist-qator';
 
 /** Asl fayl — kanonik yuklash (R2 + reyestr); fayl tanlanmagan bo‘lsa id = null. */
-async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
+export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
   if (!fayl) return { ok: true as const, id: null };
   const lr = await sbLoyihaUmumiy(kompaniyaId);
   if (!lr.ok || !lr.id) return { ok: false as const, xato: lr.error || 'Fayl uchun loyiha topilmadi' };
@@ -287,7 +287,7 @@ export function KirishNazoratXulosa({ nazorat, obyektNom, son: s }: { nazorat: S
 
 /* ───── Telefon rejimi bo'laklari ───── */
 const inpT = 'input mt-1 block h-12 w-full px-3 text-[16px] text-text';
-function FaylKatta({ fayl, onFayl }: { fayl: File | null; onFayl: (f: File | null) => void }) {
+export function FaylKatta({ fayl, onFayl }: { fayl: File | null; onFayl: (f: File | null) => void }) {
   return (
     <div className="flex items-center gap-2">
       <label className="flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface px-3 text-center text-[15px] font-semibold text-text focus-within:outline focus-within:outline-2 focus-within:outline-accent">

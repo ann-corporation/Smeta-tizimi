@@ -24,6 +24,7 @@ import { t } from '../../i18n/til';
 import { haftaOraligi, kunQosh } from '../../lib/quruvchi/umumiy';
 import { BugunKorinish, BrigadaKorinish, TexnikaKorinish, KirishKorinish, IjroKorinish, EslatmaKorinish, HaftaKorinish } from './korinishlar';
 import { BugunYozuvlar, BrigadaYozuvlar } from './maydon-yozuv';
+import { GeodezistOlchovlari } from './geodezist-ofis';
 import { GeodezistKorinish } from './sifat-korinish';
 import { TopshirishKorinish } from './TopshirishKorinish';
 
@@ -170,7 +171,7 @@ export default function QurilishMaydoni() {
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}
             {tab === 'topshirish' && <TopshirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} pudratchi={joriy?.nom} />}
             {tab === 'jurnal' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><IshJurnali key={obyektId} kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} obyekt={obyektId} /></Suspense>}
-            {tab === 'geodezist' &&<GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}
+            {tab === 'geodezist' && <div className="flex flex-col gap-3"><GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} /><GeodezistOlchovlari kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} /></div>}
             {tab === 'eslatma' && <EslatmaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} />}
             {tab === 'hafta' && <HaftaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={hafta.dan} gacha={hafta.gacha} bugun={bugun} />}
           </div>

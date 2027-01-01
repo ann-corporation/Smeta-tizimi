@@ -360,6 +360,10 @@ const AMALLAR = {
   aosr_ijro_sxema_yoz_v1: { rpc: 't2_aosr_ijro_sxema_yoz_v1' },
   aosr_ijro_geodez_yoz_v1: { rpc: 't2_aosr_ijro_geodez_yoz_v1' },
   aosr_ijro_bekor_v1: { rpc: 't2_aosr_ijro_bekor_v1' },
+  /* Syomkadan hajm va cho'kish kuzatuvi (20270304120000, 20270304120100). Fakt yozilmaydi: taklif prorab tasdig'iga tushadi. */
+  aosr_ijro_hajm_yoz_v1: { rpc: 't2_aosr_ijro_hajm_yoz_v1' },
+  aosr_ijro_hajm_holat_v1: { rpc: 't2_aosr_ijro_hajm_holat_v1' },
+  aosr_ijro_chokish_yoz_v1: { rpc: 't2_aosr_ijro_chokish_yoz_v1' },
   /* ISH JURNALLARI (20270222180000): kunlik qism va maxsus jurnallar. Yuk: _shared/jurnal-yuk.ts; RPC a'zolik + fakt.write; idempotent. */
   aosr_jurnal_kun_yoz_v1: { rpc: 't2_aosr_jurnal_kun_yoz_v1' },
   aosr_jurnal_import_v1: { rpc: 't2_aosr_jurnal_import_v1' },

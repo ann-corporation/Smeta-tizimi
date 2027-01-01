@@ -55,6 +55,7 @@ export const vaqtinchalikXato = (code?: string) => !!code && VAQTINCHALIK.has(co
 export function ustaXatoMatni(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''} ${r?.xabar ?? ''}`;
   if (/PERMISSION_DENIED|42501|FORBIDDEN/.test(m)) return 'Bu amal uchun ruxsatingiz yo‘q.';
+  if (/SYOMKA_ESKIRGAN/.test(m)) return 'Syomka hajmi yuborilgandan keyin shu davrga fakt yozilgan yoki boshqa hajm birga tanlangan. Hajm ikki marta kirmasligi uchun syomka hajmini rad eting: geodezist qayta yuborsa farqi o‘zi hisoblanadi.';
   if (/OBYEKT_BIRIKTIRILMAGAN/.test(m)) return 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.';
   if (/SANA_NOTOGRI/.test(m)) return 'Sana noto‘g‘ri (31 kundan eski yoki ertangi kundan keyin).';
   if (/FAKT_LINE_OUTSIDE_OBJECT|OBYEKT_NOT_FOUND/.test(m)) return 'Ish yoki obyekt topilmadi — ro‘yxatni yangilang.';

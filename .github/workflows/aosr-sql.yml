@@ -22,6 +22,9 @@ on:
       - 'supabase/migrations/*t2_geodezist*'
       - 'supabase/migrations/20270303210000_t2_idora_rollar_v1.sql'
       - 'supabase/tests/geodezist-pglite.mjs'
+      - 'supabase/tests/geodezist-hajm-pglite.mjs'
+      - 'supabase/tests/geodezist-chokish-pglite.mjs'
+      - 'frontend/src/lib/quruvchi/geodezist-hajm.namuna.json'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -51,3 +54,5 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-eslatma-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-predpisaniya-qoralama-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/geodezist-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/geodezist-hajm-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/geodezist-chokish-pglite.mjs

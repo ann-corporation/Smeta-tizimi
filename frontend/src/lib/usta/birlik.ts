@@ -28,13 +28,16 @@ export function birlikTahlil(birlik: string | null | undefined): BirlikTahlil | 
 
 const son = (v: number) => Number(v.toFixed(3)).toLocaleString('ru-RU', { maximumFractionDigits: 3 });
 
+/** Smeta birligidagi hajm, 5 xonagacha (baza aniqligi): «1000 m3» birlikda 37,5 m³ = 0,0375, 3 xonada 0,038 bo'lib boshqa hajm ko'rinardi. */
+export const hajmSoni = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : Number(v.toFixed(5)).toLocaleString('ru-RU', { maximumFractionDigits: 5 }));
+
 /** «5 × 100 m² = 500 m²» (ko'paytirgich 1 bo'lsa — «5 m²»). Hajm yo'q — «—». */
 export function hajmMatni(hajm: number | null | undefined, birlik: string | null | undefined): string {
   if (hajm == null || !Number.isFinite(hajm)) return '—';
   const b = birlikTahlil(birlik);
   if (!b) return son(hajm);
   if (b.ko === 1) return `${son(hajm)} ${b.asos}`;
-  return `${son(hajm)} × ${b.belgi} = ${son(hajm * b.ko)} ${b.asos}`;
+  return `${hajmSoni(hajm)} × ${b.belgi} = ${son(hajm * b.ko)} ${b.asos}`;
 }
 
 /** Katta tugmalar yonidagi tushuntirish: «Bitta birlik = 100 m². 5 ni kiritsangiz — 500 m² bajarilgan bo'ladi.» */

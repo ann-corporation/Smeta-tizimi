@@ -250,6 +250,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   aosr_ijro_sxema_yoz_v1: 'document.write|survey.write',
   aosr_ijro_geodez_yoz_v1: 'document.write|survey.write',
   aosr_ijro_bekor_v1: 'document.write|survey.write',
+  aosr_ijro_hajm_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_hajm_holat_v1: 'document.write|survey.write',
+  aosr_ijro_chokish_yoz_v1: 'document.write|survey.write',
   kompaniya_logo_saqla: 'company.profile.update',
   nakrutka_podval_saqla: 'narx.write',
   nakrutka_podval_ochir: 'narx.write',
@@ -372,7 +375,7 @@ export function writeCommandPermission(amal: string, body: Record<string, unknow
 /* ═══ YOZUV SOHASI (20270303210800): document.write keng ruxsat — uni geodezist ijro sxemasi, smetachi o'z hujjati uchun ham oladi. Shu sohalarda
  * yuqoridagi reyestr ruxsati USTIGA quyidagilardan biri ham kerak («a|b» — bittasi yetarli). SQL egizagi: _t2_yozuv_soha_v1 (aktori bor RPC lar);
  * aktori yo'q eski RPC larda (AOSR bog'i, kontragent, korzinka, resurs) yagona to'siq — shu jadval. Yangi shartnoma/AOSR/ombor buyrug'ini shu yerga ham qo'shing. */
-export type YozuvSoha = 'shartnoma' | 'aosr' | 'ombor' | 'kirish_nazorati' | 'savdo' | 'f2_hajm' | 'obyekt' | 'xodim' | 'texnika';
+export type YozuvSoha = 'shartnoma' | 'aosr' | 'ombor' | 'kirish_nazorati' | 'savdo' | 'f2_hajm' | 'obyekt' | 'xodim' | 'texnika' | 'geodeziya';
 export const YOZUV_SOHA_RUXSATI: Readonly<Record<YozuvSoha, string>> = {
   shartnoma: 'financial.write|project.write',
   aosr: 'fakt.write|f2.prepare|quality.decide',
@@ -383,6 +386,7 @@ export const YOZUV_SOHA_RUXSATI: Readonly<Record<YozuvSoha, string>> = {
   obyekt: 'object.write',
   xodim: 'object.write|hr.write', // oylik maosh ham shu yozuvda
   texnika: 'object.write|machinery.write',
+  geodeziya: 'survey.write|fakt.write|f2.prepare|quality.decide', // o'lchov va hajm: geodezistning o'zi yoki AOSR sohasidagilar (SQL: _t2_aosr_ijro_olchov_yoza_v1)
 };
 /** Capability ajratmaydigan yagona hol: yurist (rolida document.write dan boshqa yozish ruxsati yo'q), shartnoma esa uning ishi. */
 const YOZUV_SOHA_ROLI: Readonly<Partial<Record<YozuvSoha, readonly string[]>>> = { shartnoma: ['yurist'] };
@@ -405,6 +409,7 @@ const olish = <T>(m: Readonly<Record<string, T>>, k: string): T | null => (Objec
 export function buyruqSohasi(amal: string, yuk: Record<string, unknown>): YozuvSoha | null {
   if (amal === 'korzinkaga_tashlash' || amal === 'korzinkadan_tiklash' || amal === 'butunlay_ochirish') return olish(KORZINKA_SOHASI, String(yuk.p_jadval ?? ''));
   if (/^resurs_(yarat_v2|yangila_v2|bekor_v2|bog_saqla|bog_ochir)$/.test(amal)) return olish(RESURS_SOHASI, String(yuk.p_tur ?? ''));
+  if (/^aosr_ijro_(hajm|chokish)_/.test(amal)) return 'geodeziya';
   return olish(BUYRUQ_SOHASI, amal);
 }
 /** Soha ruxsati yetadimi (bitta kompaniyadagi JORIY ruxsatlar va lavozim bo'yicha). */
