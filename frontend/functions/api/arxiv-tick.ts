@@ -55,7 +55,10 @@ export function depsYarat(env: Env, fetchFn: typeof fetch = fetch): ArxivDeps {
     async rpc(nom, args) {
       const r = await fetchFn(baza + nom, { method: 'POST', headers: sarlavha, body: JSON.stringify(args) });
       if (!r.ok) throw new Error('RPC_' + nom + '_' + r.status);
-      return r.json();
+      /* `returns void` RPC (masalan t2_qator_muhr_sovuq_tasdiq_v1) bo'sh tana qaytaradi: r.json() «Unexpected end of JSON input» bilan yiqilardi
+       * va muhr sovutish 2026-12-18 dan beri har kecha to'xtab qolgan edi (audit 2026-12-30). */
+      const matn = await r.text();
+      return matn.trim() ? JSON.parse(matn) : null;
     },
     r2: {
       put: async (k, bayt) => { await r2Yoz(b, k, bayt, { httpMetadata: { contentType: 'application/gzip' } }); },

@@ -7,7 +7,7 @@
 import { AMALLAR, type Amal, type AmalMavzu } from './amal';
 import { amalRoyxati, type AmalKontekst } from './amal-motor';
 
-type Korish = Pick<AmalKontekst, 'permissions' | 'superadmin'>;
+type Korish = Pick<AmalKontekst, 'permissions' | 'superadmin' | 'rol'>;
 
 /** Mindmap tugun turi (graf) -> amal mavzusi. */
 export const TUGUN_MAVZU: Readonly<Record<string, AmalMavzu>> = {

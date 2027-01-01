@@ -3,6 +3,7 @@
  * Hamma ruxsat serverda (a'zolik, rol, faol aloqa); bu fayl faqat so'rov yuboradi va javobni tiplaydi. Fayllar — R2 (document_id).
  */
 import { yangiOperationId } from './supabase';
+import { royxatlar, shaklXatosi, type Shakl } from './javob-shakli';
 import type { QadamHolat, ZanjirHolat } from '../lib/hujjat-aylanish/zanjir';
 
 export type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
@@ -38,13 +39,15 @@ async function chaqir(url: string, init?: RequestInit): Promise<Xom> {
   } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }
 
-export async function aylanishOqi<T>(bolim: string, kompaniyaId: number | null, params: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function aylanishOqi<T>(bolim: string, kompaniyaId: number | null, params: Record<string, string | number | null | undefined> = {}, shakl?: Shakl): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   if (kompaniyaId != null) q.set('kompaniya_id', String(kompaniyaId));
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') q.set(k, String(v));
   const d = await chaqir('/api/hujjat-aylanish?' + q.toString(), { credentials: 'same-origin' });
   if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
-  return { ok: true, natija: ('natija' in d ? d.natija : d) as T };
+  const natija: unknown = 'natija' in d ? d.natija : d;
+  if (shakl && shaklXatosi(natija, shakl)) return { ok: false, error: 'Ma’lumot o‘qilmadi', code: 'JAVOB_SHAKLI' };
+  return { ok: true, natija: natija as T };
 }
 
 export async function aylanishYoz<T = Record<string, unknown>>(amal: string, kompaniyaId: number | null, yuk: Record<string, unknown> = {}): Promise<Javob<T>> {
@@ -53,7 +56,7 @@ export async function aylanishYoz<T = Record<string, unknown>>(amal: string, kom
   return { ok: true, natija: d as unknown as T };
 }
 
-export const kiruvchiOl = (k: number) => aylanishOqi<Kiruvchi>('kiruvchi', k);
+export const kiruvchiOl = (k: number) => aylanishOqi<Kiruvchi>('kiruvchi', k, {}, royxatlar('zanjirlar', 'xatlar', 'murojaatlar'));
 export const zanjirlarOl = (k: number, p: { yonalish?: 'menga' | 'mendan'; holat?: string } = {}) => aylanishOqi<ZanjirQisqa[]>('zanjirlar', k, { yonalish: p.yonalish, holat: p.holat });
 export const zanjirTafsilotOl = (k: number, zanjirId: number) => aylanishOqi<ZanjirTafsilot>('zanjir', k, { zanjir_id: zanjirId });
 export const xatlarOl = (k: number, p: { yonalish?: 'kiruvchi' | 'chiquvchi'; holat?: string } = {}) => aylanishOqi<XatQisqa[]>('xatlar', k, { yonalish: p.yonalish, holat: p.holat });

@@ -1,10 +1,11 @@
-import { KOMPANIYA_ID, OBYEKT_ID, type MockHolat, type MockSozlama, type Qator } from './mock-bff';
+import { KOMPANIYA_ID, OBYEKT_ID, toshkentOyi, type MockHolat, type MockSozlama, type Qator } from './mock-bff';
 import { daraxt, holat, obyekt } from './fixtures';
 
 /** Sintetik ustama koeffitsientlari (haqiqiy obyekt emas) — lib/hisob-yadro testlaridagi bilan bir xil. */
 export const NK = { ТРАНСПОРТ_МАТЕРИАЛ: 5, СКЛАДСКИЕ_МАТЕРИАЛ: 2, СКЛАДСКИЕ_МК: 0.75, ТРАНСПОРТ_КАБЕЛЬ: 1.5, ПРОЧИЕ_ПОДРЯДЧИК: 18, ТРАНСПОРТ_ОБОРУД: 2, ЗАГОТ_СКЛАД_ОБОРУД: 1.2, СТРАХОВАНИЕ: 0.32, РИСК: 0, НДС: 12 } as Record<string, number>;
 const bosh = { ok: true, qatorlar: [] as unknown[] };
-export const OY = '2026-12-01';
+/** Soxta server oyi (oy boshi): sinov soatidan, qotirilmagan. */
+const oyBoshi = (h: MockHolat) => `${toshkentOyi(h.soat)}-01`;
 
 const jadval = (h: MockHolat, nom: string) => h.jadvallar[nom] as Qator[];
 const num = (v: unknown) => Number(v ?? 0);
@@ -14,8 +15,8 @@ const holatOl = (h: MockHolat, id: number) => jadval(h, 't2_qator_holat').find((
 /** Akt (fakt yoki F-2) sarlavhasi `t2_akt` da; reestr o'qishi (`akt_reestr_obyekt_v1`) shundan hosil bo'ladi. */
 function aktQosh(h: MockHolat, a: Partial<Qator> & { id: number; tur: string }): Qator {
   const q: Qator = {
-    obyekt_id: OBYEKT_ID, kompaniya_id: KOMPANIYA_ID, obyekt: 'Sinov obyekti', raqam: null, oy: OY, holat: 'qoralama', lifecycle_status: 'draft',
-    fayl_id: null, izoh: null, yaratildi: '2026-12-03T09:00:00Z', hujjat_jami: null, yozilgan_jami: 0, qator_soni: 0, narxsiz_qator: 0, manba_qator: null,
+    obyekt_id: OBYEKT_ID, kompaniya_id: KOMPANIYA_ID, obyekt: 'Sinov obyekti', raqam: null, oy: oyBoshi(h), holat: 'qoralama', lifecycle_status: 'draft',
+    fayl_id: null, izoh: null, yaratildi: h.soat, hujjat_jami: null, yozilgan_jami: 0, qator_soni: 0, narxsiz_qator: 0, manba_qator: null,
     manfiy_qator: 0, farq: 0, reestr_holat: 'mos', versiya: 1, manba: null, ...a,
   };
   jadval(h, 't2_akt').push(q);
@@ -71,8 +72,8 @@ function nakopitelniyJavob(h: MockHolat) {
   const yig = (k: string) => yaxlit2(barglar.reduce((s, b) => s + num(b[k]), 0));
   const davrlar = aktlar.map((a) => ({ oy: a.oy, akt_id: a.id, raqam: a.raqam, holat: a.holat, hujjat_jami: a.hujjat_jami, davr_muhr: null, revision_id: null, joriy: true, oldingi: false, certified: a.holat === 'tasdiqlangan' }));
   return {
-    ok: true, generated_at: '2026-12-03T10:00:00Z', obyekt: { id: OBYEKT_ID, nom: 'Sinov obyekti', kompaniya_id: KOMPANIYA_ID, loyiha_id: null },
-    davr: OY, joriy_revision_id: null, qatorlar, qatorlar_jami: qatorlar.length, qatorlar_korsatildi: qatorlar.length, truncated: false, offset: 0, limit: 5000, keyingi_offset: null,
+    ok: true, generated_at: h.soat, obyekt: { id: OBYEKT_ID, nom: 'Sinov obyekti', kompaniya_id: KOMPANIYA_ID, loyiha_id: null },
+    davr: oyBoshi(h), joriy_revision_id: null, qatorlar, qatorlar_jami: qatorlar.length, qatorlar_korsatildi: qatorlar.length, truncated: false, offset: 0, limit: 5000, keyingi_offset: null,
     jami: {
       smeta_summa: 59_880_000, fakt_summa: yig('fakt_summa'), oldingi_summa: 0, joriy_tasdiqlangan_summa: yig('f2_summa'), joriy_qoralama_summa: yaxlit2(qatorlar.filter((q) => q.tur !== 'bl' && q.tur !== 'rz').reduce((s, q) => s + q.joriy_qoralama_summa, 0)),
       jami_tasdiqlangan_summa: yig('f2_summa'), qoldiq_summa: yaxlit2(59_880_000 - yig('f2_summa')), f2_mumkin_summa: yig('f2_mumkin_summa'), baseline_summa: null, narx_variance_summa: null,
@@ -162,13 +163,13 @@ export function ptoSozlama(): MockSozlama {
           const summa = q.certified_amount ?? (q.certified_unit_price != null ? yaxlit2(q.certified_quantity * q.certified_unit_price) : null);
           if (summa == null) { narxsiz++; if (d.tur !== 'bl') jami = null; } else if (jami != null) jami = yaxlit2(jami + summa);
           jadval(h, 't2_f2_tafsilot').push({
-            akt_id: aktId, obyekt_id: OBYEKT_ID, kompaniya_id: KOMPANIYA_ID, tur: 'f2', oy: OY, akt_holat: 'qoralama', raqam: (tana.raqam as string) || 'F-2/1', akt_kim: null, akt_sana: '2026-12-03',
+            akt_id: aktId, obyekt_id: OBYEKT_ID, kompaniya_id: KOMPANIYA_ID, tur: 'f2', oy: oyBoshi(h), akt_holat: 'qoralama', raqam: (tana.raqam as string) || 'F-2/1', akt_kim: null, akt_sana: oyBoshi(h),
             akt_qator_id: 7000 + i, qator_id: q.qator_id, kod: d.kod, nom: d.nom, birlik: d.birlik, kat: d.kat, qator_tur: d.tur, hajm: q.certified_quantity,
             narx: q.certified_unit_price ?? null, summa, izoh: null, certified_quantity: q.certified_quantity, certified_unit_price: q.certified_unit_price ?? null, certified_amount: summa,
           });
         });
         aktQosh(h, { id: aktId, tur: 'f2', raqam: (tana.raqam as string) || 'F-2/1', hujjat_jami: jami, yozilgan_jami: jami ?? 0, qator_soni: qatorlar.length, narxsiz_qator: narxsiz });
-        return { ok: true, akt_id: aktId, raqam: (tana.raqam as string) || 'F-2/1', oy: OY, tur: 'f2', holat: 'qoralama', qator_soni: qatorlar.length, narxsiz, jami, toliq: true };
+        return { ok: true, akt_id: aktId, raqam: (tana.raqam as string) || 'F-2/1', oy: oyBoshi(h), tur: 'f2', holat: 'qoralama', qator_soni: qatorlar.length, narxsiz, jami, toliq: true };
       },
       /** Lifecycle: draft → submitted → checked → approved. Tasdiqda qator holati (F2 hajm/summa, qoldiq) yangilanadi. */
       akt_lifecycle_transition_v1: (tana, h) => {
