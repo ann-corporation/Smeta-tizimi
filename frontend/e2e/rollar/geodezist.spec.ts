@@ -72,7 +72,7 @@ test.describe('geodezist yo‘li telefonda', () => {
     for (const t of ['1-1', '1-2', '2-1', '2-2']) await maydon(f, `${t} H2`).fill('99'); await expect(f.getByTestId('hajm-korinish')).toContainText('62,5 m³'); await surat(page, 'keyingi-syomka', true); await sigadi(page);
     await page.getByTestId('hajm-saqla').click(); const karta = await taklif(page, 'Kotlovan, 2-syomka', 'keyingi-boglash'); await expect(karta.getByTestId('hajm-bog')).toContainText('0,0625'); await sog(k);
 
-    const q = await prorabTaklifi(page, k, S); await q.getByRole('button', { name: 'Rad etish' }).click(); const oyna = page.getByRole('dialog'); await oyna.getByRole('textbox').fill('Shimoliy burchak hali qazilmagan'); await surat(page, 'prorab-rad');
+    const q = await prorabTaklifi(page, k, S); await q.getByRole('button', { name: 'Rad etish' }).click(); const oyna = page.getByRole('alertdialog'); await oyna.getByTestId('matn-sorov').fill('Shimoliy burchak hali qazilmagan'); await surat(page, 'prorab-rad');
     await oyna.getByRole('button', { name: 'Rad etish' }).click(); await expect(q).toHaveCount(0); await sog(k, 'usta_fakt_qaror_v1');
 
     await hajmOch(page, k); const k2 = page.getByTestId('hajm-karta').filter({ hasText: 'Kotlovan, 2-syomka' }); await expect(k2).toContainText('Prorab rad etdi'); await expect(k2).toContainText('Shimoliy burchak hali qazilmagan'); await surat(page, 'rad-sababi', true); await sigadi(page);

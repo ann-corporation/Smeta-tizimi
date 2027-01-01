@@ -105,6 +105,13 @@ describe('«Qurilish maydoni» dagi bo‘lim', () => {
     fireEvent.change(screen.getByLabelText(/Sxema fayli yoki surati/), { target: { files: [new File(['%PDF-1.7 x'], 'hisob.pdf', { type: 'application/pdf' })] } }); fireEvent.click(screen.getByTestId('hajm-saqla'));
     await waitFor(() => expect(yozuvlar()[0]).toMatchObject({ amal: 'aosr_ijro_hajm_yoz_v1', document_id: 501, malumot: { usul: 'dastur', asbob_nom: 'Taxeometr', kiritma: { dastur: 'Boshqa dastur', kesish: '12,5' } } }));
   });
+  it('asbob bir marta yoziladi: hajmda yozilgani cho‘kish shaklida tayyor turadi', async () => {
+    hajm = { ok: true, yozuvlar: [], ishlar: ISHLAR }; chokish = { ok: true, markalar: [{ ...MARKALAR[1] }], sikllar: [] }; ofis(); bos('Syomkadan hajm'); fireEvent.click(await screen.findByRole('button', { name: /Qatlam qalinligi/ })); yoz('Joyi', 'PK 0'); yoz('yoki maydoni, m²', '100'); yoz('1-nuqta qalinlik, mm', '200');
+    for (const x of screen.queryAllByRole('button', { name: /-nuqtani olib tashlash/ }).slice(1).reverse()) fireEvent.click(x);
+    yoz('Nomi (taxeometr, nivelir)', 'Nivelir'); yoz('Zavod raqami', '9'); yoz('Qiyoslangan sana', '2026-01-01'); yoz('Amal qilish muddati', kunQosh(bugun, 90)); yoz('Bajardi (geodezist)', 'Sinov Geodezist'); fireEvent.click(screen.getByTestId('hajm-saqla'));
+    await waitFor(() => expect(yozuvlar()).toHaveLength(1)); bos('Cho‘kish kuzatuvi'); fireEvent.click(await screen.findByRole('button', { name: 'Yangi o‘lchov' }));
+    expect((screen.getByLabelText('Nomi (taxeometr, nivelir)') as HTMLInputElement).value).toBe('Nivelir'); expect((screen.getByLabelText('Zavod raqami') as HTMLInputElement).value).toBe('9');
+  });
   it('faqat o‘qish: yozish tugmalari yo‘q, rasmiy ko‘rinish bor', async () => {
     kont.oqish = true; ofis(); bos('Syomkadan hajm'); const k = await screen.findByTestId('hajm-karta'); expect(screen.queryByRole('button', { name: /Kvadratlar/ })).toBeNull(); expect(within(k).queryByRole('button', { name: /Bekor|bog‘lash|Keyingi/ })).toBeNull();
     fireEvent.click(within(k).getByRole('button', { name: 'Rasmiy ko‘rinish' })); expect(await within(k).findByText(/ВЕДОМОСТЬ ПОДСЧЁТА/)).toBeTruthy();

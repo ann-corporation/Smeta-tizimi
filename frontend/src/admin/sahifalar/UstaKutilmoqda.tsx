@@ -76,7 +76,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi,
   const qaror = async (idlar: number[], q: 'tasdiqlangan' | 'rad') => {
     if (!idlar.length || band) return;
     let sabab: string | null = null;
-    if (q === 'rad') { sabab = await matnSora({ matn: 'Nima uchun rad etasiz? (yuborgan odam ko‘radi)', tasdiqMatni: 'Rad etish', xavfli: true }); if (sabab == null) return; }
+    if (q === 'rad') { sabab = await matnSora({ matn: 'Nima uchun rad etasiz? (yuborgan odam ko‘radi)', tasdiqMatni: 'Rad etish', xavfli: true, majburiy: true, minUzunlik: 3 }); if (sabab == null) return; }
     setBand(true);
     const r = await sbUstaQaror({ kompaniyaId, idlar, qaror: q, izoh: sabab, operationId: yangiOperationId() });
     setBand(false);

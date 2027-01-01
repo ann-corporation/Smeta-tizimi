@@ -20,6 +20,7 @@ import { Blok, Katta } from '../darvoza/qismlar';
 import { GeodezForma, GeodezKarta, ishNomlari, NAVBAT_TUR, SxemaForma, SxemaKarta, type FormaBoshi, type GeodezHolati, type SxemaHolati } from './sifat-korinish';
 import { HajmBolimi, hajmShakliga, type HajmShakli } from './geodezist-hajm';
 import { ChokishBolimi, siklShakliga, type SiklShakli } from './geodezist-chokish';
+import { useAsboblar } from './useGeoMalumot';
 import { useGeodezist, type OchiqForma } from './useGeodezist';
 
 const BIRDAN = 5;
@@ -53,11 +54,12 @@ export default function GeodezistUyi() {
   const taymer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bugun = bugunToshkent();
   const m = d.malumot; const ob = m?.obyekt ?? null;
+  const { asboblar, eslab } = useAsboblar(kid, uid, ob?.asboblar);
   const nom = m?.obyektlar.find((o) => o.id === ob?.id)?.nom ?? null;
   const navbat = useMemo(() => (ob ? geodezistNavbati({ bugun, grafik: d.reja, aosrlar: ob.aosrlar, aosrBog: ob.aosrBog, qamrov: ob.qamrov, ijro: ob.ijro }) : []), [ob, d.reja, bugun]);
 
   const ochish = (o: OchiqForma, boshlangich?: FormaBoshi, eskiYozuv?: string) => {
-    const q = d.qoralamalar[formaKaliti(o)]; const as = ob?.asboblar[0];
+    const q = d.qoralamalar[formaKaliti(o)]; const as = asboblar[0];
     /* Tayyor turadigan ma'lumot: ism akkauntdan, asbob oxirgi aktdan. Dopusk TAXMIN qilinmaydi. */
     const tayyor = { ...(ob?.men ? { chizdi: ob.men, bajardi: ob.men } : {}), ...(as ? { asbob: as } : {}) };
     setTanlash(false); setOch({ ...o, eskiYozuv, boshlangich: boshlangich ?? { ...tayyor, ...(q?.holat ?? {}) } });
@@ -93,7 +95,7 @@ export default function GeodezistUyi() {
         {o.shakl === 'sxema'
           ? <SxemaForma key={kalit} {...sahifa} ishNom={o.ish ?? ''} telefon={{ boshlangich, onHolat, yubor: (f, fayl) => yubor({ ...umumiy, shakl: 'sxema', forma: f }, fayl) }} />
           : <GeodezForma key={kalit} {...sahifa} tur={o.tur} ishNom={o.ish} mavjud={[...ob.ijro.geodez, ...d.navbat.map(yukOl).flatMap((p) => (p.shakl === 'geodez' ? [{ tur: p.forma.tur, raqam: p.forma.raqam }] : []))]}
-            telefon={{ boshlangich, onHolat, asboblar: ob.asboblar, imzochilar: ob.imzochilar, yubor: (f, fayl) => yubor({ ...umumiy, shakl: 'geodez', forma: f }, fayl) }} />}
+            telefon={{ boshlangich, onHolat, asboblar, imzochilar: ob.imzochilar, yubor: (f, fayl) => yubor({ ...umumiy, shakl: 'geodez', forma: f }, fayl) }} />}
       </section>
     );
   };
@@ -106,7 +108,7 @@ export default function GeodezistUyi() {
   else if (!ob) mazmun = <div className="flex flex-col gap-2"><p className="m-0 text-[16px] text-text">{t('Bugun qaysi obyektda ishlaysiz?')}</p>
     <IyerarxiyaTanlagich testid="geodezist-obyekt" yorliq={t('Obyekt')} bosMatn={t('Obyektni tanlang')} obyektlar={m.obyektlar} kompaniyaId={kid} qiymat={tanlangan} onTanla={setTanlangan} /></div>;
   else if (bolim) {
-    const u = { kompaniyaId: kid, obyektId: ob.id, obyektNom: nom ?? '', uid, men: ob.men, asboblar: ob.asboblar, yozadi: true, yangilik: d.kutmoqda.length, yubor: (y: Parameters<typeof d.bolimYoz>[1], fayl: File | null) => d.bolimYoz(ob.id, y, fayl) };
+    const u = { kompaniyaId: kid, obyektId: ob.id, obyektNom: nom ?? '', uid, men: ob.men, asboblar, yozadi: true, yangilik: d.kutmoqda.length, yubor: async (y: Parameters<typeof d.bolimYoz>[1], fayl: File | null) => { const r = await d.bolimYoz(ob.id, y, fayl); if (r.t !== 'rad') eslab(y); return r; } };
     mazmun = <section aria-label={bolim.tur === 'hajm' ? t('Syomkadan hajm') : t('Cho‘kish kuzatuvi')} className="flex flex-col gap-3">
       <button type="button" onClick={() => setBolim(null)} className="flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-[var(--accent-text)]"><ChevronLeft size={20} aria-hidden="true" />{t('Orqaga')}</button>
       <h2 className="m-0 text-[18px] font-bold text-text">{bolim.tur === 'hajm' ? t('Syomkadan hajm') : t('Cho‘kish kuzatuvi')}</h2>
@@ -116,7 +118,7 @@ export default function GeodezistUyi() {
   else if (och) mazmun = forma();
   else {
     const ishNomi = ishNomlari({ qamrov: ob.qamrov, aosrBog: ob.aosrBog }, d.reja ?? []);
-    const ogoh = asbobOgohlari(ob.asboblar, bugun); const qoralama = Object.entries(d.qoralamalar).sort((a, b) => b[1].vaqt - a[1].vaqt);
+    const ogoh = asbobOgohlari(asboblar, bugun); const qoralama = Object.entries(d.qoralamalar).sort((a, b) => b[1].vaqt - a[1].vaqt);
     const telefonda = new Set(d.navbat.map((y) => yukOl(y).navbatKaliti));
     const kutadi = navbat.filter((q) => !telefonda.has(q.kalit));
     const hujjatlar = [...ob.ijro.geodez.map((g) => ({ kalit: `g${g.id}`, sana: g.sana, id: g.id, g, s: null })), ...ob.ijro.sxemalar.map((s) => ({ kalit: `s${s.id}`, sana: s.sana, id: s.id, g: null, s }))].sort((a, b) => b.sana.localeCompare(a.sana) || b.id - a.id);
