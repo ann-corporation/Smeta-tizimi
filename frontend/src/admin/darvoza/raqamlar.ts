@@ -1,4 +1,5 @@
 /** Tez-tez kiradigan mashinalar: shu telefondagi tarix + bugungi lenta. Faqat raqamni tugma bilan to'ldirish uchun. */
+import { raqamTozala } from '../../lib/darvoza/mantiq';
 import type { DvYozuv } from '../../lib/darvoza/tur';
 
 const kalit = (kid: number) => `qurai:darvoza-raqam:${kid}`;
@@ -22,5 +23,8 @@ export function tezRaqamlar(kid: number, yozuvlar: DvYozuv[] | undefined, soni =
     const r = y.tur === 'mashina_kirdi' && !y.tuzatildi ? y.raqam?.trim().toUpperCase() : null;
     if (r) x[r] = Math.max(x[r] ?? 0, 1);
   }
-  return Object.entries(x).sort((a, b) => b[1] - a[1]).slice(0, soni).map(([r]) => r);
+  /* Bir mashina har xil yozilgan bo'lishi mumkin (bo'sh joy, kirill yoki lotin harf): bitta tugma, eng ko'p ishlatilgan yozuvi bilan. */
+  const birga = new Map<string, { r: string; n: number }>();
+  for (const [r, n] of Object.entries(x).sort((a, b) => b[1] - a[1])) { const k = raqamTozala(r); const bor = birga.get(k); if (bor) bor.n += n; else if (k) birga.set(k, { r, n }); }
+  return [...birga.values()].sort((a, b) => b.n - a.n).slice(0, soni).map((v) => v.r);
 }

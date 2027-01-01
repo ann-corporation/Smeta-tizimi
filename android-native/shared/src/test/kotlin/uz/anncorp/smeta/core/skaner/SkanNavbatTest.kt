@@ -64,6 +64,18 @@ class SkanNavbatTest {
         assertTrue(!n.qosh("job-00000002", "x", SkanIsh(8, null, SkanManzil.FAYL, nom = "x", pdf = SkanFayl("x", "y"), sana = "2026-03-10")))
     }
 
+    @Test fun `the same person after an expired sign-in gets the job back, another person does not`() = runBlocking {
+        var kim: Long? = 7
+        val n = SkanNavbat(File(tmp.root, "q"), cipher, kim = { kim }) { egasi }
+        qoy(n)
+        egasi = "device-b"; kim = 8
+        assertTrue(n.royxat().isEmpty())
+        assertEquals(0, n.hammasi { _, _, _ -> ApiResult(200, null) })
+        egasi = "device-c"; kim = 7
+        assertEquals(1, n.hammasi { _, _, _ -> ApiResult(200, null) })
+        assertTrue(n.royxat().isEmpty())
+    }
+
     @Test fun `files outside the queue are never read`() {
         val f = tmp.newFile("chet.txt").apply { writeText("x") }
         assertNull(navbat().oqi(f.absolutePath))

@@ -11,6 +11,7 @@ import { sbObyektManzilOl } from '../../api/t2-aosr';
 import { shartnomaLiniyaOl } from '../../api/t2-shartnoma-liniya';
 import { ishJurnaliManbalari } from '../../api/t2-ish-jurnali';
 import { sbLabProtokollarOl } from '../../api/t2-ijro';
+import { labVaraqlari } from '../../lib/laboratoriya/varaqlar';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { toast } from '../../umumiy/ui/Toast';
@@ -76,7 +77,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId:
   const [razdelId, setRazdelId] = useState<number | null>(null);
   const [manba, setManba] = useState<ManbaToplam | null>(null);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
-  const [labFayl, setLabFayl] = useState<ReadonlyMap<number, number>>(new Map());
+  const [labFayl, setLabFayl] = useState<ReadonlyMap<number, readonly number[]>>(new Map());
   const [manzil, setManzil] = useState<string | null>(null);
   const [shartnoma, setShartnoma] = useState<string | null>(null);
   const [raqam, setRaqam] = useState('');
@@ -103,7 +104,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId:
     setLabFayl(new Map());
     if (obyektId == null || !maxsusTab) return; let b = false;
     void Promise.resolve().then(() => sbLabProtokollarOl(kompaniyaId, obyektId)).then((r) => {
-      if (!b && r.ok && Array.isArray(r.qatorlar)) setLabFayl(new Map(r.qatorlar.filter((p) => Number(p.fayl_document_id) > 0).map((p) => [p.id, Number(p.fayl_document_id)])));
+      if (!b && r.ok && Array.isArray(r.qatorlar)) setLabFayl(new Map(r.qatorlar.map((p) => [p.id, labVaraqlari(p)])));
     }).catch(() => {});
     return () => { b = true; };
   }, [kompaniyaId, obyektId, maxsusTab]);

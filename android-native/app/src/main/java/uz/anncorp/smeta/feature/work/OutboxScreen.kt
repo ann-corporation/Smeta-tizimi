@@ -88,7 +88,7 @@ private fun EntryCard(e: OutboxEntity, vm: OutboxViewModel, onEditDraft: (Long) 
             if (e.state == OutboxState.FAILED) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (e.kind != KIND_PHOTO && e.kind != uz.anncorp.smeta.core.skaner.KIND_SKAN && !uz.anncorp.smeta.feature.ombor.isOmborKind(e.kind) && !uz.anncorp.smeta.feature.zayavka.isZayavkaKind(e.kind) && !uz.anncorp.smeta.feature.m29.isM29Kind(e.kind) && !uz.anncorp.smeta.feature.naryad.isNaryadKind(e.kind) && !uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) && !uz.anncorp.smeta.feature.hse.isHseKind(e.kind) && e.kind != uz.anncorp.smeta.feature.quruvchi.KIND_KUNLIK) OutlinedButton(onClick = { vm.edit(e.id, onEditDraft) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_edit)) }
+                    if (!maydonNavbati(e.kind) && e.kind != KIND_PHOTO && e.kind != uz.anncorp.smeta.core.skaner.KIND_SKAN && !uz.anncorp.smeta.feature.ombor.isOmborKind(e.kind) && !uz.anncorp.smeta.feature.zayavka.isZayavkaKind(e.kind) && !uz.anncorp.smeta.feature.m29.isM29Kind(e.kind) && !uz.anncorp.smeta.feature.naryad.isNaryadKind(e.kind) && !uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) && !uz.anncorp.smeta.feature.hse.isHseKind(e.kind) && e.kind != uz.anncorp.smeta.feature.quruvchi.KIND_KUNLIK) OutlinedButton(onClick = { vm.edit(e.id, onEditDraft) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_edit)) }
                     OutlinedButton(onClick = { vm.retry(e.id) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_retry_now)) }
                     TextButton(onClick = { vm.delete(e.id) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_remove), color = MaterialTheme.colorScheme.error) }
                 }
@@ -101,6 +101,9 @@ private fun EntryCard(e: OutboxEntity, vm: OutboxViewModel, onEditDraft: (Long) 
         }
     }
 }
+
+/** Signatures, incidents and tools have no fact draft to go back to: they are corrected on their own screen. */
+private fun maydonNavbati(kind: String): Boolean = uz.anncorp.smeta.feature.naryad.isImzoKind(kind) || uz.anncorp.smeta.feature.hse.isHodisaKind(kind) || uz.anncorp.smeta.feature.omborasbob.isOmborAsbobKind(kind)
 
 /** Server-side findings of a sent write: document number, rows over the estimate, rows without a price. */
 @Composable

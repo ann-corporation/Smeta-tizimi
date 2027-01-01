@@ -18,7 +18,7 @@ export function rolNomi(rol: string | null | undefined): string {
     boss: () => t('Boss'), admin: () => t('Admin'), rahbar: () => t('Rahbar'), pto: () => t('PTO'), prorab: () => t('Prorab'),
     bugalter: () => t('Bugalter'), usta: () => t('Usta'), brigadir: () => t('Brigadir'), haydovchi: () => t('Haydovchi'),
     inspektor: () => t('Inspektor'), kuzatuvchi: () => t('Kuzatuvchi'), buyurtmachi: () => t('Buyurtmachi'), pudratchi: () => t('Pudratchi'),
-    superadmin: () => t('Superadmin'),
+    superadmin: () => t('Superadmin'), ishchi: () => t('Oddiy ishchi'), qorovul: () => t('Qorovul'), geodezist: () => t('Geodezist'),
   };
   return m[r] ? m[r]() : rol || '—';
 }

@@ -83,6 +83,8 @@ class HomeViewModel @Inject constructor(
             val check = sessions.check()
             val session = (check as? SessionCheck.Valid)?.info
             val list = sessions.workplaces()
+            // Who is signed in is written before the queue continues: entries of another person stay (NavbatEgasi.kt).
+            if (session != null && session.userId > 0) db.meta().put(uz.anncorp.smeta.core.db.MetaEntity(uz.anncorp.smeta.core.data.SESSIYA_KIM, session.userId.toString()))
             if (session != null) outbox.resumeAfterLogin()
             _state.update {
                 val wp = list ?: it.workplaces

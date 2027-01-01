@@ -9,7 +9,7 @@ const OYLAR_RU = ['январь', 'февраль', 'март', 'апрель', 
 export const davrRu = (oy: string) => `${OYLAR_RU[Number(oy.slice(5, 7)) - 1] ?? ''} ${oy.slice(0, 4)}`;
 const kitob = (v: RasmiyVaraq) => rasmiyKitob([v]).bytes;
 
-export type VaraqaKirish = { kompaniya: string | null; oy: string; tasdiqlangan: boolean; q: VaraqaQator; ulush: number | null; til?: 'uz' | 'ru' };
+export type VaraqaKirish = { kompaniya: string | null; oy: string; tasdiqlangan: boolean; q: VaraqaQator; ulush: number | null; /** Naryad keyin o'zgargan: ulush qayta hisoblanguncha jamiga kirmaydi. */ eskirgan?: boolean; til?: 'uz' | 'ru' };
 
 const OYLAR_UZ = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 /** Hisob varaqasi matnlari: rasmiy hujjat tili (interfeys lug'ati emas). */
@@ -17,18 +17,18 @@ const VARAQA = {
   ru: {
     nom: 'Расчётный листок', sarlavha: 'РАСЧЁТНЫЙ ЛИСТОК', dastlabki: ' (ПРЕДВАРИТЕЛЬНЫЙ)', korxona: 'Организация:', xodim: 'Работник:', lavozim: 'Должность:', davr: 'Период:', kun: 'Отработано дней:',
     korsatkich: 'Показатель', summa: 'Сумма, сум', kunlik: 'Повременная оплата (дневная ставка × дни)', donabay: 'Повременная оплата (не применяется)', oklad: 'Оклад по табелю',
-    kpi: 'Премия по KPI', bonus: 'Премия', jarima: 'Штраф (удержание из начислений)', hisoblangan: 'Начислено по табелю', ndfl: 'НДФЛ', inps: 'ИНПС', sof: 'К выдаче по табелю', naryad: 'Сдельная оплата по наряду', jami: 'Всего доход (до удержаний)',
+    kpi: 'Премия по KPI', bonus: 'Премия', jarima: 'Штраф (удержание из начислений)', hisoblangan: 'Начислено по табелю', ndfl: 'НДФЛ', inps: 'ИНПС', sof: 'К выдаче по табелю', naryad: 'Сдельная оплата по наряду', qayta: ' (наряд изменён, доля пересчитывается, в доход не включена)', jami: 'Всего доход (до удержаний)',
     buxgalter: 'Бухгалтер: ____________________ (подпись)', oldim: 'Расчётный листок получил: ____________________ (подпись, дата)',
   },
   uz: {
     nom: 'Hisob varaqasi', sarlavha: 'HISOB VARAQASI', dastlabki: ' (DASTLABKI)', korxona: 'Tashkilot:', xodim: 'Xodim:', lavozim: 'Lavozimi:', davr: 'Davr:', kun: 'Ishlangan kunlar:',
     korsatkich: 'Ko‘rsatkich', summa: 'Summa, so‘m', kunlik: 'Vaqtbay haq (kunlik stavka × kun)', donabay: 'Vaqtbay haq (qo‘llanmaydi)', oklad: 'Tabel bo‘yicha oklad',
-    kpi: 'KPI mukofoti', bonus: 'Mukofot', jarima: 'Jarima (hisoblangandan ushlanadi)', hisoblangan: 'Tabel bo‘yicha hisoblangan', ndfl: 'JSHDS', inps: 'INPS', sof: 'Tabel bo‘yicha qo‘lga', naryad: 'Naryad bo‘yicha ishbay haq', jami: 'Jami daromad (ushlanmalargacha)',
+    kpi: 'KPI mukofoti', bonus: 'Mukofot', jarima: 'Jarima (hisoblangandan ushlanadi)', hisoblangan: 'Tabel bo‘yicha hisoblangan', ndfl: 'JSHDS', inps: 'INPS', sof: 'Tabel bo‘yicha qo‘lga', naryad: 'Naryad bo‘yicha ishbay haq', qayta: ' (naryad o‘zgargan, ulush qayta hisoblanmoqda, daromadga kirmagan)', jami: 'Jami daromad (ushlanmalargacha)',
     buxgalter: 'Buxgalter: ____________________ (imzo)', oldim: 'Hisob varaqasini oldim: ____________________ (imzo, sana)',
   },
 } as const;
 
-export function hisobVaraqaHujjat({ kompaniya, oy, tasdiqlangan, q, ulush, til = 'ru' }: VaraqaKirish): Uint8Array {
+export function hisobVaraqaHujjat({ kompaniya, oy, tasdiqlangan, q, ulush, eskirgan = false, til = 'ru' }: VaraqaKirish): Uint8Array {
   const m = VARAQA[til];
   const davr = til === 'uz' ? `${OYLAR_UZ[Number(oy.slice(5, 7)) - 1] ?? ''} ${oy.slice(0, 4)}` : davrRu(oy);
   const v = new RasmiyVaraq({
@@ -42,7 +42,7 @@ export function hisobVaraqaHujjat({ kompaniya, oy, tasdiqlangan, q, ulush, til =
     [q.baza_turi === 'kunlik' ? m.kunlik : q.baza_turi === 'donabay' ? m.donabay : m.oklad, q.baza],
     [m.kpi, kpi], [m.bonus, q.bonus], [m.jarima, q.jarima], [m.hisoblangan, q.hisoblangan],
     [`${m.ndfl}${q.ndfl_foiz == null ? '' : `, ${q.ndfl_foiz}%`}`, q.ndfl], [`${m.inps}${q.inps_foiz == null ? '' : `, ${q.inps_foiz}%`}`, q.inps], [m.sof, q.sof],
-    [m.naryad, naryadUlushi(q, ulush)], [m.jami, jamiDaromad(q, ulush)],
+    [`${m.naryad}${eskirgan ? m.qayta : ''}`, naryadUlushi(q, ulush, eskirgan)], [m.jami, jamiDaromad(q, ulush, eskirgan)],
   ];
   qatorlar.forEach(([nom, s], i) => v.qator(i === 4 || i === 7 || i === 9 ? 'jami' : 'oddiy', [i + 1, nom, s]));
   v.bosh();
@@ -51,7 +51,7 @@ export function hisobVaraqaHujjat({ kompaniya, oy, tasdiqlangan, q, ulush, til =
   return kitob(v);
 }
 
-export function hisoblashVedomosti(kompaniya: string | null, oy: string, qatorlar: readonly VaraqaQator[], ulushlar: ReadonlyMap<number, number>): Uint8Array {
+export function hisoblashVedomosti(kompaniya: string | null, oy: string, qatorlar: readonly VaraqaQator[], ulushlar: ReadonlyMap<number, number>, eskirgan: ReadonlySet<number> = new Set()): Uint8Array {
   const u: RasmiyUstun[] = [
     { sarlavha: '№', kenglik: 5, tur: 'tartib' }, { sarlavha: 'Ф.И.О.', kenglik: 28, tur: 'matn' }, { sarlavha: 'Дней', kenglik: 7, tur: 'birlik' },
     ...['По табелю', 'Начислено', 'НДФЛ', 'ИНПС', 'К выдаче', 'По наряду', 'Всего доход'].map((s): RasmiyUstun => ({ sarlavha: s, kenglik: 15, tur: 'pul' })),
@@ -61,9 +61,10 @@ export function hisoblashVedomosti(kompaniya: string | null, oy: string, qatorla
     titul: [['Организация:', kompaniya], ['Период:', davrRu(oy)]], ustunlar: u,
   });
   qatorlar.forEach((q, i) => {
-    const ul = ulushlar.get(q.kadr_id);
-    v.qator('oddiy', [i + 1, q.ism, q.kun_ishlagan, q.baza, q.hisoblangan, q.ndfl, q.inps, q.sof, naryadUlushi(q, ul), jamiDaromad(q, ul)]);
+    const ul = ulushlar.get(q.kadr_id), esk = eskirgan.has(q.kadr_id);
+    v.qator('oddiy', [i + 1, esk ? `${q.ism} *` : q.ism, q.kun_ishlagan, q.baza, q.hisoblangan, q.ndfl, q.inps, q.sof, naryadUlushi(q, ul, esk), jamiDaromad(q, ul, esk)]);
   });
+  if (qatorlar.some((q) => eskirgan.has(q.kadr_id))) { v.bosh(); v.blok([{ c1: 0, c2: u.length - 1, matn: '* Наряд изменён после распределения: доля пересчитывается и в доход не включена.', tur: 'izoh' }]); }
   return kitob(v);
 }
 

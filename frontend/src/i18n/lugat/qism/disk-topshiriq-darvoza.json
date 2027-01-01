@@ -1,0 +1,18 @@
+{
+  "Kompaniya diski sizning rolingizga ochilmagan: buning uchun hujjatlarni ko‘rish ruxsati kerak. Uni kompaniya rahbari beradi. «Mening diskim» va sizga ulashilgan fayllar ochiq.": {
+    "ru": "Диск компании для вашей роли не открыт: нужно право на просмотр документов. Его даёт руководитель компании. «Мой диск» и файлы, которыми с вами поделились, доступны.",
+    "en": "The company disk is not open for your role: it needs permission to view documents. Your company manager can grant it. “My disk” and files shared with you stay available."
+  },
+  "Kompaniya savati sizning rolingizga ochilmagan.": {
+    "ru": "Корзина компании для вашей роли не открыта.",
+    "en": "The company trash is not open for your role."
+  },
+  "Ish haqi, kadr yoki buxgalteriya hujjatlarining bir qismi bu yerda ko‘rsatilmaydi: ular alohida ruxsat bilan ochiladi.": {
+    "ru": "Часть документов по зарплате, кадрам или бухгалтерии здесь не показана: они открываются по отдельному разрешению.",
+    "en": "Some payroll, HR or accounting documents are not shown here: they open with a separate permission."
+  },
+  "Papkada sizga yopiq hujjat bor (ish haqi, kadr yoki buxgalteriya). Kerakli fayllarni alohida taqdim qiling.": {
+    "ru": "В папке есть документ, закрытый для вас (зарплата, кадры или бухгалтерия). Передайте нужные файлы по отдельности.",
+    "en": "The folder contains a document that is closed to you (payroll, HR or accounting). Submit the files you need one by one."
+  }
+}

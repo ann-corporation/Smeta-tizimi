@@ -1,7 +1,11 @@
 package uz.anncorp.qurai.desktop
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import uz.anncorp.smeta.core.data.ApiClient
@@ -15,7 +19,10 @@ import uz.anncorp.smeta.core.data.JarvisOutbox
 import uz.anncorp.smeta.core.data.FileOutboxStore
 import uz.anncorp.smeta.core.data.OfflineWriteQueue
 import uz.anncorp.smeta.core.data.SessionRepository
+import uz.anncorp.smeta.core.data.SubmitResult
 import uz.anncorp.smeta.core.data.TokenStore
+import uz.anncorp.smeta.core.data.egaToxtatdi
+import uz.anncorp.smeta.core.data.egasiz
 import java.util.concurrent.TimeUnit
 
 
@@ -40,6 +47,11 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     var demo = false; private set
     /** Demo-only switchable "network" (null outside the demo). */
     var demoNet: DemoNet? = null; private set
+    /**
+     * Who is signed in (null in the demo and before the sign-in). Every sign-in gets a new device id, so unsent records are kept by person: an expired sign-in
+     * must not hide them from their owner, and the next person must not send them.
+     */
+    var kim: Long? = null; private set
     // Unsaved drafts are not read-cache entries: clearing offline copies must not delete them.
     val jarvisOutbox = JarvisOutbox(java.io.File(AppPaths.root, "jarvis-outbox"), cipher, json) {
         if (demo) "00000000-0000-4000-8000-000000000000" else tokens.load()?.deviceId
@@ -48,11 +60,21 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     val offline = OfflineWriteQueue(
         // Demo: a fixed synthetic device id gives the demo its own queue file (it used to be "unavailable"), so the demo offline switch can queue and drain.
         FileOutboxStore(java.io.File(AppPaths.root, "outbox"), cipher, json) { if (demo) DEMO_DEVICE_ID else tokens.load()?.deviceId },
-        { row -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(row.payloadJson)) },
+        { row -> json.parseToJsonElement(row.payloadJson).let { p -> egaToxtatdi(p, kim) ?: api.bff("/api/sb-yoz", "POST", egasiz(p)) } },
         json,
+        who = { kim },
     )
+    /** After a sign-in, a session check or an offline start: the read cache and the unsent records of this person. */
+    fun kirdi(userId: Long) { kim = userId; cache.scope(userId) }
+    fun chiqdi() { kim = null }
+    /** The server answered since the app was opened: an app opened without a network is not «offline» for the rest of the day. */
+    var aloqaBor by mutableStateOf(false); private set
+
+    /** One `/api/sb-yoz` write: sent now, and only without a network put in the queue under its own operation id. */
+    suspend fun sbYoz(payload: JsonObject, obyektId: Long, obyektNom: String, qatorSoni: Int): SubmitResult =
+        offline.submit(payload, obyektId, obyektNom, qatorSoni) { api.bff("/api/sb-yoz", "POST", it) }
     /** Confirmed file sends waiting for the network (encrypted on disk, bound to this device credential). */
-    val skanNavbat = uz.anncorp.smeta.core.skaner.SkanNavbat(java.io.File(AppPaths.root, "skaner"), cipher) { if (demo) null else tokens.load()?.deviceId }
+    val skanNavbat = uz.anncorp.smeta.core.skaner.SkanNavbat(java.io.File(AppPaths.root, "skaner"), cipher, kim = { kim }) { if (demo) null else tokens.load()?.deviceId }
     /** One send of a queued scan: upload, then link - the same steps as the manual send. */
     suspend fun skanYubor(id: String, payload: String, saqla: (String) -> Unit): ApiResult =
         uz.anncorp.smeta.core.skaner.SkanYuboruvchi(realApi, skanNavbat::oqi, { _, p -> saqla(p) },
@@ -79,13 +101,14 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     val suhbatMedia: uz.anncorp.smeta.core.suhbat.SuhbatMediaYol get() = if (demo) demoMedia else mediaHttp
     /** Unsent chat messages and drafts, encrypted per device credential. */
     val suhbatNavbat by lazy {
-        uz.anncorp.smeta.core.suhbat.SuhbatNavbat({ suhbatIchi }, { suhbatMedia }, java.io.File(AppPaths.root, "suhbat-navbat"), cipher, { if (demo) DEMO_DEVICE_ID else tokens.load()?.deviceId })
+        uz.anncorp.smeta.core.suhbat.SuhbatNavbat({ suhbatIchi }, { suhbatMedia }, java.io.File(AppPaths.root, "suhbat-navbat"), cipher, { if (demo) DEMO_DEVICE_ID else kim?.let { "kim:$it" } ?: tokens.load()?.deviceId },
+            avvalgiEga = { if (demo) null else tokens.load()?.deviceId })
     }
     var session = SessionRepository(realApi, json); private set
     var jarvis = JarvisRepository(realApi); private set
 
     fun enterDemo() {
-        demo = true
+        demo = true; kim = null
         val d = DesktopDemoApi(json)
         val net = DemoNet().also { demoNet = it }
         api = DemoOfflineApi(d, net, json); session = SessionRepository(d, json); jarvis = JarvisRepository(d)
@@ -102,6 +125,7 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
             val parsed = parse(r.body)
             if (parsed == null) { Log.i("read $key bad-shape"); return Loaded.Failed("BAD_SHAPE") }
             r.body?.let { cache.put(key, it.toString()) }
+            aloqaBor = true
             Log.i("read $key ok")
             return Loaded.Fresh(parsed)
         }
@@ -122,6 +146,6 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
 
     fun signOut() {
         if (demo) { leaveDemo(); events.emitLogout(); return }
-        tokens.clear(); cache.wipe(); lastUserFile.delete(); events.emitLogout(); Log.i("signed out")
+        kim = null; tokens.clear(); cache.wipe(); lastUserFile.delete(); events.emitLogout(); Log.i("signed out")
     }
 }

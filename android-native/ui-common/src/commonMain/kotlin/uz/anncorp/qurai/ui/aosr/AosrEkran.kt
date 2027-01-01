@@ -110,7 +110,7 @@ private enum class AosrBolimTur(val nom: String) { AKTLAR("Aktlar"), QARZ("Hujja
 
 private sealed interface Rejim {
     data object Royxat : Rejim
-    data class Forma(val f: AosrForma, val tanlangan: List<AosrIsh>) : Rejim
+    data class Forma(val f: AosrForma) : Rejim
     data object Ishlar : Rejim
     data object Taklif : Rejim
 }
@@ -131,6 +131,10 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
     var tartibXato by remember { mutableStateOf(false) }
     var qatorMeta by remember { mutableStateOf<List<AosrQatorMeta>>(emptyList()) }
     var sinov by remember { mutableStateOf<Map<Long, AosrSinovHolati>>(emptyMap()) }
+    // Ticked works live here, not in one screen: going back, a re-read of the lists or a failed link does not lose them. Cleared only once they are linked.
+    var belgi by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var ogoh by remember { mutableStateOf<String?>(null) }
+    suspend fun ishlarniOl() { val r = c.api.ishlar(o.id); ishlar = r; belgi = aosrBelgiSaqla(belgi, r) }
     LaunchedEffect(o.id, nonce) {
         akts = null
         val a = c.api.akts(o.id)
@@ -154,22 +158,32 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
     val bugun = bugunToshkent(c.nowMillis())
     val reload = { nonce++ }
     val list = (akts as? KOut.Ok)?.v.orEmpty()
+    fun yangiAkt() { rejim = Rejim.Forma(aosrYangiForma(list, bugun, (ishlar as? KOut.Ok)?.v.orEmpty().filter { it.qatorId in belgi })) }
 
+    ogoh?.let { QNote(it, tone = QTone.Warn) }
     xabar?.let { (ok, m) -> QNote(m, tone = if (ok) QTone.Ok else QTone.Danger) }
     when (val r = rejim) {
         Rejim.Ishlar -> {
-            LaunchedEffect(o.id) { if (ishlar == null) ishlar = c.api.ishlar(o.id) }
-            AosrIshTanlash(c, ishlar, onBack = { rejim = Rejim.Royxat }) { sel -> rejim = Rejim.Forma(aosrYangiForma(list, bugun, sel), sel) }
+            LaunchedEffect(o.id) { if (ishlar == null) ishlarniOl() }
+            AosrIshTanlash(c, ishlar, belgi, { belgi = it }, onBack = { rejim = Rejim.Royxat }) { yangiAkt() }
         }
         Rejim.Taklif -> {
-            LaunchedEffect(o.id, nonce) { if (ishlar == null) ishlar = c.api.ishlar(o.id) }
+            LaunchedEffect(o.id, nonce) { if (ishlar == null) ishlarniOl() }
             when (val w = ishlar) {
                 null -> QLoading()
                 is KOut.Fail -> { QButton(t("Orqaga"), { rejim = Rejim.Royxat }, kind = QButtonKind.Ghost); QNote(w.matn(t), tone = QTone.Danger) }
-                is KOut.Ok -> AosrTaklifEkran(c, list, qatorMeta, w.v, onBack = { rejim = Rejim.Royxat }) { msg -> xabar = true to msg; ishlar = null; reload() }
+                is KOut.Ok -> AosrTaklifEkran(c, list, qatorMeta, w.v, onBack = { rejim = Rejim.Royxat }) { msg -> xabar = true to msg; ogoh = null; ishlar = null; reload() }
             }
         }
-        is Rejim.Forma -> AosrFormaEkran(c, o, r.f, r.tanlangan, list, r.f.id?.let { taqdim[it] }, bugun, yoza, r.f.id?.let { sinov[it] }, onBack = { rejim = Rejim.Royxat }) { msg -> xabar = true to msg; rejim = Rejim.Royxat; reload() }
+        is Rejim.Forma -> {
+            // The works are read only where they can be ticked: a new act, or an older one that is not linked yet.
+            val ishKerak = r.f.id == null || list.any { it.id == r.f.id && aosrBogsiz(it) }
+            LaunchedEffect(ishKerak, ishlar == null) { if (ishKerak && ishlar == null) ishlarniOl() }
+            AosrFormaEkran(
+                c, o, r.f, ishlar, belgi, { belgi = it }, { ishlar = null }, list, r.f.id?.let { taqdim[it] }, bugun, yoza, r.f.id?.let { sinov[it] },
+                onBack = { yozildi -> rejim = Rejim.Royxat; if (yozildi) { ishlar = null; reload() } },
+            ) { ok, msg -> if (ok) { xabar = true to msg; ogoh = null } else { xabar = null; ogoh = msg }; rejim = Rejim.Royxat; ishlar = null; reload() }
+        }
         Rejim.Royxat -> {
             var holat by remember { mutableStateOf("") }
             var query by remember { mutableStateOf("") }
@@ -182,7 +196,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
             var kamchilik by remember { mutableStateOf<AosrKamchilik?>(null) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (yoza) {
-                    QButton(t("Yangi akt"), { rejim = Rejim.Forma(aosrYangiForma(list, bugun), emptyList()) }, kind = QButtonKind.Primary)
+                    QButton(t("Yangi akt"), { yangiAkt() }, kind = QButtonKind.Primary)
                     QButton(t("Ishlardan akt"), { rejim = Rejim.Ishlar })
                 }
                 QButton(t("Yangilash"), { reload() }, kind = QButtonKind.Ghost)
@@ -214,7 +228,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                     QListRow(
                         "№ ${a.raqam.ifBlank { "—" }} · ${a.sana ?: "—"} (${a.boshlanish ?: "—"} → ${a.tugash ?: "—"})",
                         sub = a.muammo.joinToString(", ") { m -> t(if (m == "teskari") "teskari sana" else if (m == "kelajak") "kelajak sanasi" else "sanasiz") },
-                        onClick = akt?.let { x -> { rejim = Rejim.Forma(aosrFormaFrom(x), emptyList()) } },
+                        onClick = akt?.let { x -> { rejim = Rejim.Forma(aosrFormaFrom(x)) } },
                     )
                 }
             }
@@ -282,7 +296,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                             QListRow(
                                 "№ ${akt.raqam.ifBlank { "—" }} · ${akt.ishNomi.ifBlank { "—" }}",
                                 sub = listOfNotNull(
-                                    akt.sana, aosrTurNomi(t, akt.tur), akt.boglanganIsh?.let { "${t("Ishlar")}: $it" }, tartibMeta[akt.id]?.razdel?.nom?.takeIf { it.isNotBlank() },
+                                    akt.sana, aosrTurNomi(t, akt.tur), if (aosrBogsiz(akt)) t("Smeta ishiga bog‘lanmagan") else akt.boglanganIsh?.let { "${t("Ishlar")}: $it" }, tartibMeta[akt.id]?.razdel?.nom?.takeIf { it.isNotBlank() },
                                     aosrSinovMatni(sinov[akt.id]), if (aosrAvtoQoralama(akt)) t("avto-qoralama") else null,
                                 ).joinToString(" · "),
                                 trailing = {
@@ -290,7 +304,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                                     if (akt.holat == "yangi" && tq != null) QChip(aosrTaqdimNomi(t, tq.holat), tone = if (tq.holat == "qabul") QTone.Ok else if (tq.holat == "rad" || tq.holat == "tuzatish") QTone.Warn else QTone.Accent)
                                     else QChip(aosrHolatNomi(t, akt.holat), tone = holatTone(akt.holat))
                                 },
-                                onClick = { rejim = Rejim.Forma(aosrFormaFrom(akt), emptyList()) },
+                                onClick = { rejim = Rejim.Forma(aosrFormaFrom(akt)) },
                             )
                         }
                     }
@@ -303,11 +317,10 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
 // ---------------------------------------------------------------- works picker
 
 @Composable
-private fun AosrIshTanlash(c: AosrContext, ishlar: KOut<List<AosrIsh>>?, onBack: () -> Unit, onTanla: (List<AosrIsh>) -> Unit) {
+private fun AosrIshTanlash(c: AosrContext, ishlar: KOut<List<AosrIsh>>?, sel: Set<Long>, onSel: (Set<Long>) -> Unit, onBack: () -> Unit, onTanla: () -> Unit) {
     val t = c.t
     var query by remember { mutableStateOf("") }
     var aktsiz by remember { mutableStateOf(true) }
-    var sel by remember { mutableStateOf(setOf<Long>()) }
     QButton(t("Orqaga"), onBack, kind = QButtonKind.Ghost)
     QHint(t("Bajarilgan ishlarni belgilang — ularning nomi va hajmidan akt qoralamasi tuziladi (hajm serverdan)."))
     when (ishlar) {
@@ -318,13 +331,13 @@ private fun AosrIshTanlash(c: AosrContext, ishlar: KOut<List<AosrIsh>>?, onBack:
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 QButton(t("Aktsiz ishlar"), { aktsiz = true }, kind = if (aktsiz) QButtonKind.Primary else QButtonKind.Secondary)
                 QButton(t("Hammasi"), { aktsiz = false }, kind = if (!aktsiz) QButtonKind.Primary else QButtonKind.Secondary)
-                QButton("${t("Tanlash")} (${sel.size})", { onTanla(ishlar.v.filter { it.qatorId in sel }) }, kind = QButtonKind.Primary, enabled = sel.isNotEmpty())
+                QButton("${t("Tanlash")} (${sel.size})", onTanla, kind = QButtonKind.Primary, enabled = sel.isNotEmpty())
             }
             val shown = aosrIshFiltr(ishlar.v, query, aktsiz).take(400)
             LazyColumn(Modifier.heightIn(max = 560.dp)) {
                 items(shown, key = { it.qatorId }) { w ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Checkbox(w.qatorId in sel, { on -> sel = if (on) sel + w.qatorId else sel - w.qatorId })
+                        Checkbox(w.qatorId in sel, { on -> onSel(if (on) sel + w.qatorId else sel - w.qatorId) })
                         Column(Modifier.weight(1f)) {
                             Text(w.nom, style = Q.type.bodyMedium, color = Q.colors.text, maxLines = 2)
                             Text(
@@ -344,8 +357,10 @@ private fun AosrIshTanlash(c: AosrContext, ishlar: KOut<List<AosrIsh>>?, onBack:
 
 @Composable
 private fun AosrFormaEkran(
-    c: AosrContext, o: AosrObyekt, boshlang: AosrForma, tanlangan: List<AosrIsh>, hamma: List<AosrAkt>, taqdim: AosrTaqdim?, bugun: String, yoza: Boolean,
-    sinovHolati: AosrSinovHolati?, onBack: () -> Unit, onSaved: (String) -> Unit,
+    c: AosrContext, o: AosrObyekt, boshlang: AosrForma, ishlar: KOut<List<AosrIsh>>?, belgi: Set<Long>, onBelgi: (Set<Long>) -> Unit, onIshlarQayta: () -> Unit,
+    hamma: List<AosrAkt>, taqdim: AosrTaqdim?, bugun: String, yoza: Boolean,
+    /** onBack(true): the act was written meanwhile, the register must be read again. onSaved(false, ...): saved, but not linked to a work. */
+    sinovHolati: AosrSinovHolati?, onBack: (Boolean) -> Unit, onSaved: (Boolean, String) -> Unit,
 ) {
     val t = c.t
     val scope = rememberCoroutineScope()
@@ -358,7 +373,13 @@ private fun AosrFormaEkran(
     var pdfOchiq by remember { mutableStateOf(false) }
     var sanasiz by remember { mutableStateOf(false) }
     val akt = hamma.firstOrNull { it.id == f.id }
-    val locked = !yoza
+    // One operation id per form: a lost answer and a second press never make a second act.
+    val yangi = remember { AosrYangiYozuv(c.api.newId()) }
+    var ishSoraldi by remember { mutableStateOf(false) }
+    var ishsizTasdiq by remember { mutableStateOf(false) }
+    // The act is already saved and only its link is missing: the text is not edited any more here, the next press only links.
+    var ulanmadi by remember { mutableStateOf(false) }
+    val locked = !yoza || ulanmadi
 
     fun run(okMatn: String?, blok: suspend () -> KOut<*>) {
         if (busy) return
@@ -367,14 +388,30 @@ private fun AosrFormaEkran(
             val r = blok()
             busy = false
             r.fail(c)?.let { xabar = false to it; return@launch }
-            if (okMatn != null) onSaved(okMatn)
+            if (okMatn != null) onSaved(true, okMatn)
+        }
+    }
+    fun yangiSaqla(ishsiz: Boolean) {
+        if (busy) return
+        if (aosrIshSoraladi(f, belgi, ishsiz)) { ishSoraldi = true; xabar = null; return }
+        busy = true; xabar = null
+        val ishIds = belgi
+        scope.launch {
+            val r = yangi.saqla(c.api, o.id, f, ishIds)
+            busy = false
+            when (r) {
+                is AosrSaqlandi.Xato -> xabar = false to r.xato.matn(t)
+                is AosrSaqlandi.Bogli -> { onBelgi(emptySet()); onSaved(true, t("✓ Akt saqlandi")) }
+                is AosrSaqlandi.Bogsiz -> if (r.xato == null) onSaved(false, t("Akt № {r} saqlandi, lekin smeta ishiga bog‘lanmagan. Ishni belgilab, «Ochiq aktga ulash»ni bosing.").replace("{r}", f.raqam))
+                else { ulanmadi = true; xabar = false to t("Akt saqlandi, lekin ishlar bog‘lanmadi: {x}").replace("{x}", r.xato.matn(t)) }
+            }
         }
     }
 
-    QButton(t("Orqaga"), onBack, kind = QButtonKind.Ghost)
+    QButton(t("Orqaga"), { onBack(yangi.aktId != null) }, kind = QButtonKind.Ghost)
     Text(if (f.id != null) t("Akt № {r}").replace("{r}", f.raqam) else t("Yangi akt"), style = Q.type.titleMedium, color = Q.colors.text)
     xabar?.let { (ok, m) -> QNote(m, tone = if (ok) QTone.Ok else QTone.Danger) }
-    if (locked) QNote(t("Bu rol aktni faqat ko‘ra oladi."), tone = QTone.Info)
+    if (!yoza) QNote(t("Bu rol aktni faqat ko‘ra oladi."), tone = QTone.Info)
 
     QSelect(f.tur, AOSR_TURLAR, { aosrTurNomi(t, it) }, { f = f.copy(tur = it) }, title = t("Turi"), fill = true, enabled = !locked)
     QInput(f.raqam, { f = f.copy(raqam = it) }, Modifier.fillMaxWidth(), label = t("Raqam"), enabled = !locked)
@@ -452,17 +489,24 @@ private fun AosrFormaEkran(
         }
     }
 
-    if (akt != null) AosrHayotAmallari(c, akt, hamma, !locked) { m -> onSaved(m) }
+    if (akt != null) AosrHayotAmallari(c, akt, hamma, !locked) { m -> onSaved(true, m) }
 
     // ---- actions
+    val ulasaBoladi = akt != null && aosrUlasaBoladi(akt, taqdim)
+    if (yoza && (f.id == null || ulasaBoladi)) AosrIshBlok(c, ishlar, belgi, { onBelgi(it); if (it.isNotEmpty()) ishSoraldi = false }, ishSoraldi, onIshlarQayta, busy) { ishsizTasdiq = true }
+    if (ishsizTasdiq) QDialog(t("Ishga bog‘lamasdan saqlash"), { ishsizTasdiq = false }, confirm = t("Bog‘lamasdan saqlash"), onConfirm = { ishsizTasdiq = false; yangiSaqla(true) }) {
+        QHint(t("Akt reestrda «Smeta ishiga bog‘lanmagan» bo‘lib turadi va hech qaysi ishni yopmaydi. Keyin ulash mumkin."))
+    }
+    if (yoza && ulanmadi) QButton(t("Ochiq aktga ulash"), { yangiSaqla(false) }, kind = QButtonKind.Primary, loading = busy, enabled = belgi.isNotEmpty())
+    // An older unlinked act changes only by this deliberate press; «Saqlash» below never asks for it and never links.
+    if (yoza && akt != null && ulasaBoladi) QButton(t("Ochiq aktga ulash"), {
+        val ids = belgi.toList()
+        run(null) { c.api.boglash(akt.id, ids).also { if (it is KOut.Ok) { onBelgi(emptySet()); onSaved(true, t("✓ {n} ta ish ulandi").replace("{n}", ids.size.toString())) } } }
+    }, kind = QButtonKind.Secondary, loading = busy, enabled = belgi.isNotEmpty())
     if (!locked) QButton(t("Saqlash"), {
         val bad = aosrTekshir(f, bugun)
         if (bad != null) { xabar = false to (if (bad == "nom") t("Ish nomini kiriting") else aosrSanaXatoMatni(t, bad)); return@QButton }
-        run(t("✓ Akt saqlandi")) {
-            val r = c.api.saqla(o.id, f)
-            // A new act made from chosen works links them at once (the site does the same).
-            if (r is KOut.Ok && f.id == null && tanlangan.isNotEmpty() && r.v != null) c.api.boglash(r.v, tanlangan.map { it.qatorId }) else r
-        }
+        if (f.id == null) yangiSaqla(false) else run(t("✓ Akt saqlandi")) { c.api.saqla(o.id, f) }
     }, kind = QButtonKind.Primary, loading = busy)
 
     if (akt != null && !locked) {
@@ -497,7 +541,7 @@ private fun AosrFormaEkran(
         }
     }
 
-    if (matOchiq && akt != null) AosrMateriallarDialog(c, akt, { matOchiq = false }) { matOchiq = false; onSaved(t("✓ Akt yangilandi")) }
+    if (matOchiq && akt != null) AosrMateriallarDialog(c, akt, { matOchiq = false }) { matOchiq = false; onSaved(true, t("✓ Akt yangilandi")) }
     if (bekorOchiq && akt != null) QDialog(t("Aktni bekor qilish"), { bekorOchiq = false }, confirm = t("Bekor qilish"), danger = true, onConfirm = {
         bekorOchiq = false; run(t("Akt bekor qilindi")) { c.api.bekorQil(akt) }
     }) { QHint(t("Akt o‘chirilmaydi — tarixda qoladi.")) }

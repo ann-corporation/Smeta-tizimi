@@ -1,2 +1,2 @@
 {"sessiya":{"ok":true,"rol":"admin","email":"demo@example.test","foydalanuvchi_id":1,"tugaydi":4102444800000},
- "ish_joyi":{"ok":true,"ish_joylari":[{"kompaniya_id":1,"nom":"Demo Qurilish MChJ","turi":"pudratchi","rol":"prorab","obyektlar":4,"azolar":6}]}}
+ "ish_joyi":{"ok":true,"ish_joylari":[{"kompaniya_id":1,"nom":"Demo Qurilish MChJ","turi":"pudratchi","rol":"prorab","obyektlar":4,"azolar":6},{"kompaniya_id":2,"nom":"Demo usta ish joyi","turi":"pudratchi","rol":"usta","obyektlar":1,"azolar":6}]}}

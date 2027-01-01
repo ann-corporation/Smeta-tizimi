@@ -29,6 +29,14 @@ fun outboxTitle(e: OutboxEntity): String {
     if (uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind)) return stringResource(R.string.hd_outbox, uz.anncorp.smeta.feature.haydovchi.navbatdan(e.id, e.kind, e.payloadJson, e.state, e.lastError)?.bronId?.toString().orEmpty())
     if (uz.anncorp.smeta.feature.naryad.isNaryadKind(e.kind)) return stringResource(R.string.dl_nar_outbox, uz.anncorp.smeta.feature.naryad.summarizeReport(e.payloadJson).orEmpty()) + " - " + e.obyektNom
     if (e.kind == uz.anncorp.smeta.feature.quruvchi.KIND_KUNLIK) return uz.anncorp.smeta.core.i18n.SiteI18n.t("Kunlik hisobot", androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language) + " - " + e.obyektNom
+    val maydon = when {
+        uz.anncorp.smeta.feature.naryad.isImzoKind(e.kind) -> "Naryad imzosi"
+        e.kind == uz.anncorp.smeta.feature.hse.KIND_HODISA -> "Hodisa"
+        e.kind == uz.anncorp.smeta.feature.hse.KIND_XAVF_JAVOB -> "Xavf xabariga javob"
+        uz.anncorp.smeta.feature.omborasbob.isOmborAsbobKind(e.kind) -> if (uz.anncorp.smeta.feature.omborasbob.asbobNavbatdan(e.id, e.kind, e.payloadJson, e.state, e.info, e.lastError)?.harakat == "qaytarish") "Asbob qaytarish" else "Asbob berish"
+        else -> null
+    }
+    if (maydon != null) return uz.anncorp.smeta.core.i18n.SiteI18n.t(maydon, androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language) + " - " + e.obyektNom
     if (!isOmborKind(e.kind)) return e.obyektNom
     val s = summarizePayload(e.payloadJson) ?: return e.obyektNom
     val res = when (s.op) { "rasxod" -> R.string.ombor_outbox_rasxod; "berdim" -> R.string.ombor_outbox_berdim; else -> R.string.ombor_outbox_prixod }

@@ -77,7 +77,7 @@ import java.util.UUID
  * operation id as the replay guard; offline the write is refused with a clear message (never lost silently).
  */
 
-private fun objNom(c: Ctx, id: Long): String = c.objects.firstOrNull { it.id == id }?.nom ?: if (id > 0) "#$id" else Tx.dash
+internal fun objNom(c: Ctx, id: Long): String = c.objects.firstOrNull { it.id == id }?.nom ?: if (id > 0) "#$id" else Tx.dash
 
 // ====================================== Ta'minot (Material so'rovlari) ======================================
 
@@ -168,17 +168,23 @@ private fun ZayavkaCreate(c: Ctx, onClose: () -> Unit, onDone: () -> Unit) {
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
+    /** Taken by the offline queue: nothing more to send from this dialog. */
+    var navbatda by remember { mutableStateOf(false) }
+    val amal = remember { BirAmal() }
     val scope = rememberCoroutineScope()
     fun send() {
         val bad = validateRequest(obj?.id, item, qtyText, date)
         if (bad != null) { err = when (bad) { "obyekt" -> T("Obyektni tanlang"); "nom" -> T("Material nomini kiriting"); "miqdor" -> T("Miqdor noto'g'ri"); else -> T("Sana noto'g'ri (yyyy-mm-dd)") }; return }
         val q = parseQuantity(qtyText) ?: return
+        val o = obj ?: return
+        if (busy) return
         busy = true; err = null
-        val body = requestPayload(c.place.companyId, obj!!.id, item, q, unit, date, priority, composeNote(bl, note), UUID.randomUUID().toString())
+        val body = requestPayload(c.place.companyId, o.id, item, q, unit, date, priority, composeNote(bl, note), amal.id("${o.id}|$item|$q|$unit|$date|$priority|$bl|$note"))
         scope.launch {
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", body)
+            val r = c.sv.sbYoz(body, o.id, o.nom, 1).javob
             busy = false
             when {
+                r == null -> navbatda = true
                 r.ok -> onDone()
                 r.networkError -> err = Tx.offlineWrite
                 r.status == 403 -> err = Tx.forbidden
@@ -186,7 +192,7 @@ private fun ZayavkaCreate(c: Ctx, onClose: () -> Unit, onDone: () -> Unit) {
             }
         }
     }
-    QDialog(T("Yangi material so'rovi"), onClose, confirm = T("Yuborish"), onConfirm = { send() }, confirmEnabled = !busy) {
+    QDialog(T("Yangi material so'rovi"), onClose, confirm = T("Yuborish"), onConfirm = { send() }, confirmEnabled = !busy && !navbatda, dismissText = if (navbatda) NavbatTx.close else T("Bekor qilish")) {
         QSelect(obj, c.objects, { it.nom }, { obj = it }, placeholder = T("Obyekt tanlang"), title = T("Obyekt"), fill = true)
         QInput(item, { item = it }, Modifier.fillMaxWidth(), label = T("Material"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -198,6 +204,7 @@ private fun ZayavkaCreate(c: Ctx, onClose: () -> Unit, onDone: () -> Unit) {
         QInput(bl, { bl = it }, Modifier.fillMaxWidth(), label = T("Smeta qatori (ixtiyoriy)"))
         QInput(note, { note = it }, Modifier.fillMaxWidth(), label = T("Izoh"))
         err?.let { QNote(it, tone = QTone.Danger) }
+        if (navbatda) QNote(NavbatTx.saved, tone = QTone.Warn)
     }
 }
 
@@ -402,17 +409,22 @@ private fun NaryadReport(c: Ctx, d: NaryadDetail, line: NaryadLine, onClose: () 
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
+    /** Taken by the offline queue: nothing more to send from this dialog. */
+    var navbatda by remember { mutableStateOf(false) }
+    val amal = remember { BirAmal() }
     val scope = rememberCoroutineScope()
     val last = othersUnreported(d.lines, line.id) == 0
     fun send() {
         val q = parseQuantity(hajm)
         if (validateReport(q) != null) { err = T("Hajm noldan katta bo'lishi kerak"); return }
+        if (busy) return
         busy = true; err = null
-        val body = reportPayload(c.place.companyId, d.id, d.versiya, line, q!!, note, last, UUID.randomUUID().toString())
+        val body = reportPayload(c.place.companyId, d.id, d.versiya, line, q!!, note, last, amal.id("${d.versiya}|$q|$note|$last"))
         scope.launch {
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", body)
+            val r = c.sv.sbYoz(body, d.obyektId, d.obyektNom ?: objNom(c, d.obyektId), 1).javob
             busy = false
             when {
+                r == null -> navbatda = true
                 r.ok -> onDone()
                 r.networkError -> err = Tx.offlineWrite
                 r.status == 409 -> err = T("Naryad boshqa joyda o'zgargan: yangilab qayta urinib ko'ring")
@@ -421,11 +433,12 @@ private fun NaryadReport(c: Ctx, d: NaryadDetail, line: NaryadLine, onClose: () 
             }
         }
     }
-    QDialog(T("Bajardim") + ": " + line.nom, onClose, confirm = T("Yuborish"), onConfirm = { send() }, confirmEnabled = !busy) {
+    QDialog(T("Bajardim") + ": " + line.nom, onClose, confirm = T("Yuborish"), onConfirm = { send() }, confirmEnabled = !busy && !navbatda, dismissText = if (navbatda) NavbatTx.close else T("Bekor qilish")) {
         QHint("${T("Reja")}: ${qty(line.hajm)} ${line.birlik} · ${T("Bajarilgan")}: ${qty(line.bajarilgan)} · ${T("Qolgan")}: ${qty(line.qolgan)}")
         QInput(hajm, { hajm = it }, Modifier.fillMaxWidth(), label = T("Bajarilgan hajm") + " (${line.birlik})")
         QInput(note, { note = it }, Modifier.fillMaxWidth(), label = T("Izoh"))
         if (last) QHint(T("Bu oxirgi qator: naryad prorabga qabulga yuboriladi."))
         err?.let { QNote(it, tone = QTone.Danger) }
+        if (navbatda) QNote(NavbatTx.saved, tone = QTone.Warn)
     }
 }

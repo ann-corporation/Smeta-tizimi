@@ -17,6 +17,10 @@ import { f2Manba, type DiskManba } from '../../src/lib/disk-hujjat';
 export class Rad extends Error { constructor(readonly status: number, readonly code: string, msg: string) { super(msg); } }
 export const rad = (e: Rad) => Response.json({ ok: false, code: e.code, xato: e.message }, { status: e.status });
 
+/** Manba o'qilmadi: so'ragan odamning ruxsati yo'q bo'lsa 403 (qayta urinish foyda bermaydi), qolgan hollarda 502. */
+export const oqilmadiRad = (code: string | undefined, kod: string, msg: string): Rad =>
+  (/DENIED|FORBIDDEN|NOT_ALLOWED/.test(code ?? '') ? new Rad(403, 'PERMISSION_DENIED', 'Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.') : new Rad(502, kod, msg));
+
 export type Tayyor = { bytes: Uint8Array; faylNomi: string; turi: string; obyektId: number; davr: string | null; xesh: string; manba: DiskManba; arxivla: boolean };
 
 /** F-2 reestridagi bitta akt (qator). */
@@ -36,7 +40,7 @@ export type F2Tayyor = Tayyor & {
 export const f2DiskkaArxivlansinmi = (a: Pick<F2YasaAkt, 'holat' | 'raqam'>): boolean => a.holat !== 'bekor' && !/(taxminiy|prorab)/i.test(a.raqam ?? '');
 export async function f2Yasa(kompaniyaId: number, obyektId: number, aktId: number, opsiya: F2YasaOpsiya = {}): Promise<F2Tayyor> {
   const reestr = await sbT2AktReestrOl(obyektId, 'f2');
-  if (!reestr.ok || reestr.toliq === false) throw new Rad(502, 'REESTR_OQILMADI', 'F-2 reestri o‘qilmadi');
+  if (!reestr.ok || reestr.toliq === false) throw oqilmadiRad(reestr.ok ? undefined : reestr.code, 'REESTR_OQILMADI', 'F-2 reestri o‘qilmadi');
   const akt = (reestr.qatorlar ?? []).find((a) => a.id === aktId);
   if (!akt || akt.kompaniya_id !== kompaniyaId) throw new Rad(404, 'AKT_TOPILMADI', 'F-2 topilmadi');
   opsiya.tekshir?.(akt as F2YasaAkt, (reestr.qatorlar ?? []) as F2YasaAkt[]);

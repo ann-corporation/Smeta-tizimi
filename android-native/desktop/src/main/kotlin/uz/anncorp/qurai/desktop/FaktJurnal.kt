@@ -46,6 +46,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -172,7 +174,16 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
     val lang = DesktopPrefs.lang
     fun tx(k: String, p: Map<String, Any> = emptyMap()) = SiteI18n.t(k, lang, p)
     var bump by remember { mutableStateOf(0) }
-    val data = load(o.id, c.tick + bump + yangila) { c.sv.read("jurnal:${o.id}", { c.sv.api.bff("/api/obyekt-paket?obyekt_id=${o.id}") }, ::parseJurnalPaket) }
+    // When the copy on the screen was read: queued volumes delivered later are not in it yet.
+    var nusxaVaqti by remember(o.id) { mutableStateOf(0L) }
+    val data = load(o.id, c.tick + bump + yangila) {
+        val boshi = System.currentTimeMillis()
+        c.sv.read("jurnal:${o.id}", { c.sv.api.bff("/api/obyekt-paket?obyekt_id=${o.id}") }, ::parseJurnalPaket).also { nusxaVaqti = if (it is uz.anncorp.smeta.core.data.Loaded.Offline<*>) it.savedAt else boshi }
+    }
+    val navbat by c.sv.offline.rows.collectAsState()
+    val navbatFakt = remember(navbat, o.id, nusxaVaqti) { navbatdagiFakt(navbat, o.id, nusxaVaqti) }
+    /** Still not on the server (without the delivered ones this copy has not read yet). */
+    val kutayotganSoni = remember(navbat, o.id) { navbatdagiFakt(navbat, o.id, Long.MAX_VALUE).size }
     // The object's markup context (site useUstamaliSumma): coefficients + podval + round svod. null after loading = unreadable -> markup shown as unknown.
     val ustamaYuk by produceState<Pair<Boolean, UstamaMalumot?>>(false to null, o.id, c.tick, bump, yangila) { value = true to runCatching { ustamaOqi(c.sv.api, c.place.companyId, o.id) }.getOrNull() }
     val ustama = ustamaYuk.second
@@ -211,6 +222,10 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<Pair<String, QTone>?>(null) }
     val find = remember { FocusRequester() }
+    val amal = remember(o.id) { BirAmal() }
+    // The queue delivered this object's entries: read again (not under the user's unsaved input, whose base already counts them).
+    val yetgan = if (nusxaVaqti == 0L) 0 else yangiYetganlar(navbat, o.id, nusxaVaqti)
+    LaunchedEffect(yetgan, kiritmalar.isEmpty()) { if (yetgan > 0 && kiritmalar.isEmpty()) bump++ }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val d: JurnalMalumot? = data.valueOrNull()
@@ -275,7 +290,7 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
             out.toList()
         }
         val ishSoni = satrlar.count { it is FIsh }
-        val faktlar = remember(d) { d.rows.associate { it.id to (holat[it.id]?.faktHajm ?: 0.0) } }
+        val faktlar = remember(d, navbatFakt) { d.rows.associate { it.id to (holat[it.id]?.faktHajm ?: 0.0) + (navbatFakt[it.id] ?: 0.0) } }
         val smetalar = remember(model) { (model.bolimIshlari.values.flatten() + model.ildizIshlari).flatMap { i -> listOf(i.q) + i.resurslar }.associate { it.id to it.smeta } }
         val konteksts = remember(model) { (model.bolimIshlari.values.flatten() + model.ildizIshlari).flatMap { i -> listOf(i.q) + i.resurslar }.associate { it.id to faktFormulaKonteksti(it) } }
         val paket = remember(kiritmalar, d) { jurnalPaket(kiritmalar.filterValues { it.qiymat.isNotBlank() }, faktlar, smetalar, konteksts) }
@@ -288,9 +303,15 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
             for (s in satrlar) { val q = s.qator() ?: continue; if (s is FResurs && s.avto) continue; if (!faktQoldaKiritiladimi(q.tur) || (q.smeta ?: 0.0) == 0.0) continue; yangi[q.id] = Kiritma(Rejim.Teng, "$p%") }
             qoy(yangi)
         }
+        /** These tools compute from the server's fakt: with volumes still in the queue they would write them a second time. */
+        fun navbatToxtatdi(): Boolean {
+            if (navbatFakt.isEmpty()) return false
+            if (kutayotganSoni > 0) { msg = NavbatTx.first to QTone.Warn; c.sv.offline.kick() } else { msg = NavbatTx.reread to QTone.Warn; bump++ }
+            return true
+        }
         /** "Fakt = F2": read the F2 prices / own fakt (a failed read must NOT open the dialog), build the plan with the ported faktF2Reja / obyektF2Reja. */
         fun tenglashOch(sarlavha: String, guruhlar: List<Pair<String, List<JurnalIsh>>>?, ishlar: List<JurnalIsh> = emptyList()) {
-            if (tenglashYuk) return
+            if (tenglashYuk || navbatToxtatdi()) return
             if (ozgarishSoni > 0) msg = tx("Saqlanmagan kiritmalar bor — qamrov serverdagi faktdan hisoblanadi; avval saqlang yoki tozalang.") to QTone.Warn
             tenglashYuk = true
             scope.launch {
@@ -305,8 +326,10 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
         /** Cancels the latest active "not done" mark of a row (site bajBekor): the same /api/sb-yoz amal bajarilmadi_bekor. */
         fun bajBekor(qatorId: Long) {
             val z = bajRoyxat.filter { it.qatorId == qatorId && it.holat == "faol" }.maxByOrNull { it.id } ?: return
+            if (bajarilmadiKutadi(navbat, belgiId = z.id)) { msg = NavbatTx.already to QTone.Warn; return }
             scope.launch {
-                val r = c.sv.api.bff("/api/sb-yoz", "POST", bajarilmadiBekorPayload(c.place.companyId, z.id, UUID.randomUUID().toString()))
+                val r = c.sv.sbYoz(bajarilmadiBekorPayload(c.place.companyId, z.id, UUID.randomUUID().toString()), o.id, o.nom, 1).javob
+                if (r == null) { msg = NavbatTx.saved to QTone.Warn; return@launch }
                 val out = parseFaktResult(r.body)
                 if (out?.ok == true) { msg = tx("Bajarilmaydi belgisi bekor qilindi") to QTone.Ok; bump++ }
                 else msg = (if (r.networkError) Tx.offlineWrite else bajarilmadiXato(r.code, out?.error)) to QTone.Danger
@@ -330,14 +353,15 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
         val matIshi = remember(keyingiMat) { buildMap<Long, Long> { for ((ish, ms) in keyingiMat) for (m in ms) put(m, ish) } }
         val jurnalById = remember(model) { (model.bolimIshlari.values.flatten() + model.ildizIshlari).flatMap { listOf(it.q) + it.resurslar + it.avtomatik }.associateBy { it.id } }
         fun samaraliFakt(q: JurnalQator): Double {
-            val k = kiritmalar[q.id] ?: return q.fakt
+            val fakt = q.fakt + (navbatFakt[q.id] ?: 0.0)
+            val k = kiritmalar[q.id] ?: return fakt
             val n = (kiritmaSoni(k.qiymat, q.smeta, faktFormulaKonteksti(q)) as? KiritmaSoni.Num)?.value
-            return if (n == null || !n.isFinite()) q.fakt else if (k.rejim == Rejim.Plus) q.fakt + n else n
+            return if (n == null || !n.isFinite()) fakt else if (k.rejim == Rejim.Plus) fakt + n else n
         }
         /** A proposal for a material that follows its work (at the work's share; the replaced / not-done part is subtracted). */
         fun matTaklifi(matId: Long): Double? {
             val ish = jurnalById[matIshi[matId] ?: return null] ?: return null; val m = jurnalById[matId] ?: return null
-            return materialTaklifi(samaraliFakt(ish), ish.smeta, m.smeta, m.fakt, (m.almashtirilgan ?: 0.0) + (m.bajarilmaydi ?: 0.0))
+            return materialTaklifi(samaraliFakt(ish), ish.smeta, m.smeta, m.fakt + (navbatFakt[m.id] ?: 0.0), (m.almashtirilgan ?: 0.0) + (m.bajarilmaydi ?: 0.0))
         }
         fun takliflarSoni(ishIdlar: List<Long>) = ishIdlar.sumOf { id -> keyingiMat[id].orEmpty().count { m -> kiritmalar[m]?.qiymat?.isBlank() != false && matTaklifi(m) != null } }
         /** Puts the proposals into the entry cells (nothing is written until the user saves: Ctrl+S). */
@@ -348,11 +372,11 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
             qoy(kiritmalar + yangi); msg = tx("{n} ta material taklifi kiritildi — tekshirib saqlang (Ctrl+S).", mapOf("n" to yangi.size)) to QTone.Ok
         }
         fun filtrQoy(f: HolatFiltr) { holatFiltr = f; if (f == HolatFiltr.Kiritilgan) kiritilganMuz = kiritmalar.filterValues { it.qiymat.isNotBlank() }.keys }
-        fun qamrovOch(sar: String, ishlar: List<JurnalIsh>) { if (ozgarishSoni > 0) msg = tx("Saqlanmagan kiritmalar bor — qamrov serverdagi faktdan hisoblanadi; avval saqlang yoki tozalang.") to QTone.Warn; qamrovOyna = sar to ishlar }
+        fun qamrovOch(sar: String, ishlar: List<JurnalIsh>) { if (navbatToxtatdi()) return; if (ozgarishSoni > 0) msg = tx("Saqlanmagan kiritmalar bor — qamrov serverdagi faktdan hisoblanadi; avval saqlang yoki tozalang.") to QTone.Warn; qamrovOyna = sar to ishlar }
         fun tenglashObyekt() = tenglashOch(tx("Butun obyekt (barcha bo‘limlar)"), model.bolimlar.map { it.nom to model.bolimIshlari[it.id].orEmpty() } + (tx("Bo‘limsiz") to model.ildizIshlari))
         /** «Fakt tiklash»: evidence (approved + draft F2) -> row-by-row proposals; BOTH reads must succeed, otherwise the dialog is not opened. */
         fun tiklashOch() {
-            if (tenglashYuk) return
+            if (tenglashYuk || navbatToxtatdi()) return
             tenglashYuk = true
             scope.launch {
                 val m = tenglashManbaOqi(c.sv.api, o.id); val q = tiklashQoralamaOqi(c.sv.api, o.id)
@@ -371,12 +395,15 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
             if (busy || ozgarishSoni == 0) return true
             if (!paket.ok) { msg = (if (paket.xatolar.isNotEmpty()) tx("{n} tasida xato — tuzating", mapOf("n" to paket.xatolar.size)) else tx("0 qo‘shilmaydi")) to QTone.Warn; return false }
             busy = true; msg = null
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", faktPayload(AMAL_FAKT, c.place.companyId, o.id, sana, paket.qatorlar.map { FaktLine(it.qatorId, it.hajm) }, UUID.randomUUID().toString()))
-            val out = parseFaktResult(r.body)
+            val qatorlar = paket.qatorlar.map { FaktLine(it.qatorId, it.hajm) }
+            val r = c.sv.sbYoz(faktPayload(AMAL_FAKT, c.place.companyId, o.id, sana, qatorlar, amal.id("$sana $qatorlar")), o.id, o.nom, qatorlar.size).javob
+            val out = parseFaktResult(r?.body)
             var ok = false
             msg = when {
+                // Saved on this computer, not on the server yet: not «written» for the twins, which need the server's fakt.
+                r == null -> { amal.tugadi(); kiritmalar = emptyMap(); tarix = emptyList(); NavbatTx.queued(qatorlar.size) to QTone.Warn }
                 r.networkError -> Tx.offlineWrite to QTone.Danger
-                out?.ok == true -> { ok = true; kiritmalar = emptyMap(); tarix = emptyList(); bump++; ("${out.raqam ?: ""} ${out.jami?.let { money(it) } ?: ""}".trim().ifEmpty { tx("saqlandi") }) to QTone.Ok }
+                out?.ok == true -> { ok = true; amal.tugadi(); kiritmalar = emptyMap(); tarix = emptyList(); bump++; ("${out.raqam ?: ""} ${out.jami?.let { money(it) } ?: ""}".trim().ifEmpty { tx("saqlandi") }) to QTone.Ok }
                 else -> (out?.error ?: r.code ?: "HTTP ${r.status}") to QTone.Danger
             }
             busy = false
@@ -418,7 +445,7 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
                         if (model.bolimlar.isNotEmpty() || model.ildizIshlari.isNotEmpty()) QButton(tx("Fakt = F2: obyekt") + " [Shift+F]", { tenglashObyekt() }, kind = QButtonKind.Secondary, enabled = !tenglashYuk)
                         if (model.bolimlar.isNotEmpty() || model.ildizIshlari.isNotEmpty()) QButton(tx("Fakt tiklash"), { tiklashOch() }, kind = QButtonKind.Secondary, enabled = !tenglashYuk)
                         if (tanlanganB != null && qq.isEmpty()) QButton(tx("Qamrov %") + " [%]", { qamrovOch(tanlanganB.nom, bolimIshlariYigish(tanlanganB.id, model.bolimIshlari, bolimBolalari, true)) }, kind = QButtonKind.Secondary)
-                        QButton(tx("Egizaklarga ham yozish"), { egizakOyna = true }, kind = QButtonKind.Secondary)
+                        QButton(tx("Egizaklarga ham yozish"), { if (!navbatToxtatdi()) egizakOyna = true }, kind = QButtonKind.Secondary)
                         QButton(tx("Smetadan tashqari ish"), { abcRejim = AbcRejim.Additional(if (aktiv == BOLIMSIZ) null else aktiv) }, kind = QButtonKind.Secondary, icon = QIcons.Plus)
                     }
                     // ---- «Bajarilish tahlili» (collapsible) ----
@@ -428,6 +455,7 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj, korinish: String, yangila: Int) {
                     }
                 }
                 msg?.let { QNote(it.first, tone = it.second) }
+                if (kutayotganSoni > 0) QNote(NavbatTx.waiting(kutayotganSoni), tone = QTone.Warn)
                 tenglash?.let { oy2 ->
                     FaktTenglashDialog(c, o.id, sana, oy2.sarlavha, oy2.reja, oy2.eskiAktlar, ustama, ustamaYuk.first, { tenglash = null }) { tenglash = null; msg = tx("Fakt = F2") + " ✓" to QTone.Ok; bump++ }
                 }
@@ -621,9 +649,11 @@ private fun BajarilmadiDialog(c: Ctx, obyektId: Long, sana: String, q: JurnalQat
         if (hajm.isNotBlank() && (n == null || !n.isFinite() || n <= 0)) { xato = t("Hajm musbat son bo‘lishi kerak"); return }
         if (hajm.isBlank() && taklif == null) { xato = t("Smeta hajmi noma’lum - bajarilmagan hajmni yozing."); return }
         if (sabab.kod == "boshqa" && izoh.isBlank()) { xato = t(bajarilmadiXato("SABAB_IZOH_MAJBURIY")); return }
+        if (bajarilmadiKutadi(c.sv.offline.rows.value, qatorId = q.id)) { xato = NavbatTx.already; return }
         band = true; xato = ""
         scope.launch {
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", bajarilmadiBelgilaPayload(c.place.companyId, obyektId, q.id, n, sabab.kod, izoh.trim(), sana, op))
+            val r = c.sv.sbYoz(bajarilmadiBelgilaPayload(c.place.companyId, obyektId, q.id, n, sabab.kod, izoh.trim(), sana, op), obyektId, objNom(c, obyektId), 1).javob
+            if (r == null) { onSaqlandi(NavbatTx.saved); return@launch }
             val out = parseFaktResult(r.body)
             if (out?.ok == true) onSaqlandi(t("Bajarilmaydi deb belgilandi (smeta o‘zgarmadi).")) else { xato = if (r.networkError) Tx.offlineWrite else t(bajarilmadiXato(r.code, out?.error)); band = false }
         }

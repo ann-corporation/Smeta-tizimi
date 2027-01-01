@@ -19,6 +19,9 @@ class RolUyiTest {
         assertTrue(web.contains("if (rol === 'usta' || rol === 'brigadir') return 'usta';"))
         assertTrue(web.contains("rol === 'qorovul' || rol === 'ishchi'"))
         assertTrue(web.contains("{ rol: 'usta', tugmalar: ['fakt', 'm29'"))
+        // The site shows «Your signature is needed» on the same screen (UstaImzo): only the two who sign have the button.
+        listOf("usta", "brigadir").forEach { assertTrue(it, RolTugma.IMZO in rolUyi(it)!!) }
+        listOf("qorovul", "ishchi").forEach { assertTrue(it, RolTugma.IMZO !in rolUyi(it)!!) }
         assertEquals(RolTugma.DARVOZA, rolUyi("qorovul")!!.first())
     }
 }

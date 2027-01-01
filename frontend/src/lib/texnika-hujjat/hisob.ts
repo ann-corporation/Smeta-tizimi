@@ -112,10 +112,16 @@ export type PutevoyModel = {
   sana: string; qatorlar: PutevoyQator[];
   jami: { km: number | null; quyildi: number | null; norma: number | null; fakt: number | null; farq: number | null };
   odometr: { chiqishda: number | null; qaytishda: number | null };
+  /** Moto-soat hisoblagichi va shu kungi ish soati (faqat ma'lum bo'lsa). */
+  moto: { chiqishda: number | null; qaytishda: number | null; soat: number | null };
   qoldiq: { chiqishda: number | null; qaytishda: number | null };
   haydovchi: string | null; haydovchiManba: 'reys' | 'mashina' | null;
   tushirilgan: number; yetishmaydi: Yetishmaydi[];
 };
+
+/** Ish hajmi km emas, moto-soat bilan o'lchanadigan mashinalar (t2_tr_mashina.turi). */
+const SOATLI = new Set(['kran', 'ekskavator', 'yuklagich', 'buldozer']);
+export const soatliMashinami = (turi: string | null | undefined) => SOATLI.has(turi ?? '');
 
 export function putevoyTuz(k: PutevoyKirish): PutevoyModel {
   const barcha = [...k.reyslar].sort(tartibla);
@@ -133,6 +139,8 @@ export function putevoyTuz(k: PutevoyKirish): PutevoyModel {
   };
   const chiqishda = qatorlar.length ? qatorlar[0].kmBoshi : null;
   const qaytishda = qatorlar.length ? qatorlar[qatorlar.length - 1].kmOxiri : null;
+  const soatlar = soatliMashinami(k.mashina?.turi) ? reyslar.map((r) => reysMiqdori(k.mashina, r).soat) : [];
+  const moto = { chiqishda: reyslar[0]?.moto_boshi ?? null, qaytishda: reyslar[reyslar.length - 1]?.moto_oxiri ?? null, soat: yigindi(soatlar) };
   const qoldiqQay = bor(k.qoldiqChiqishda) && qatorlar.length && hammasiBor(qatorlar.map((q) => q.quyildi)) && hammasiBor(qatorlar.map((q) => q.fakt))
     ? yaxlit2(k.qoldiqChiqishda + (jami.quyildi ?? 0) - (jami.fakt ?? 0)) : null;
 
@@ -156,8 +164,14 @@ export function putevoyTuz(k: PutevoyKirish): PutevoyModel {
   };
   kayd('Маршрут', 'не указан в рейсах', (q) => q.marshrut == null);
   kayd('Время выезда и возвращения', 'не указано в рейсах', (q) => q.chiqish == null || q.qaytish == null);
-  kayd('Показания спидометра', 'не указаны (начало / конец) в рейсах', (q) => q.kmBoshi == null || q.kmOxiri == null);
-  kayd('Пробег', 'не определён в рейсах', (q) => q.km == null);
+  if (soatliMashinami(m?.turi)) {
+    // Ekskavator, kran va h.k. uchun spidometr emas, ish soati majburiy.
+    const s = qisqaIdlar(reyslar, (i) => soatlar[i] == null);
+    if (s) y.push({ nom: 'Отработано часов', sabab: `не определено в рейсах: ${s}` });
+  } else {
+    kayd('Показания спидометра', 'не указаны (начало / конец) в рейсах', (q) => q.kmBoshi == null || q.kmOxiri == null);
+    kayd('Пробег', 'не определён в рейсах', (q) => q.km == null);
+  }
   kayd('Заправлено', 'не указано в рейсах', (q) => q.quyildi == null);
   kayd('Фактический расход', 'не указан в рейсах', (q) => q.fakt == null);
   const normaS = reyslar.map((r, i) => (qatorlar[i].norma == null ? `${raqamNomi(r)} (${normaSababi(m, reysMiqdori(m, r))})` : '')).filter(Boolean).join('; ');
@@ -165,7 +179,7 @@ export function putevoyTuz(k: PutevoyKirish): PutevoyModel {
   if (!bor(k.qoldiqChiqishda)) y.push({ nom: 'Остаток топлива при выезде', sabab: 'не указан — остаток при возвращении не рассчитывается' });
   else if (qoldiqQay == null && qatorlar.length) y.push({ nom: 'Остаток топлива при возвращении', sabab: 'не рассчитан: нет данных о заправке или фактическом расходе' });
   return {
-    sana: k.sana, qatorlar, jami, odometr: { chiqishda, qaytishda }, qoldiq: { chiqishda: bor(k.qoldiqChiqishda) ? k.qoldiqChiqishda : null, qaytishda: qoldiqQay },
+    sana: k.sana, qatorlar, jami, odometr: { chiqishda, qaytishda }, moto, qoldiq: { chiqishda: bor(k.qoldiqChiqishda) ? k.qoldiqChiqishda : null, qaytishda: qoldiqQay },
     haydovchi, haydovchiManba, tushirilgan: barcha.length - reyslar.length, yetishmaydi: y,
   };
 }

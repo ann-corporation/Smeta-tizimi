@@ -131,12 +131,12 @@ fun FaktXotiradanScreen(c: Ctx, obyektId: Long, d: JurnalMalumot, onChanged: () 
         if (paket.isEmpty() || saqlanmoqda) return
         saqlanmoqda = true; msg = null
         scope.launch {
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", tenglashPayload(c.place.companyId, obyektId, LocalDate.now().toString(), paket.map { FaktF2PaketQator(it.qatorId, it.hajm) }, operationId, "Xotiradan fakt: ${paket.size} qator"))
-            val out = parseFaktResult(r.body)
-            if (out?.ok == true) {
-                msg = t("Fakt saqlandi: {n} qator.", mapOf("n" to paket.size)) to QTone.Ok
+            val r = c.sv.sbYoz(tenglashPayload(c.place.companyId, obyektId, LocalDate.now().toString(), paket.map { FaktF2PaketQator(it.qatorId, it.hajm) }, operationId, "Xotiradan fakt: ${paket.size} qator"), obyektId, objNom(c, obyektId), paket.size).javob
+            val out = parseFaktResult(r?.body)
+            if (r == null || out?.ok == true) {
+                msg = if (r == null) NavbatTx.queued(paket.size) to QTone.Warn else t("Fakt saqlandi: {n} qator.", mapOf("n" to paket.size)) to QTone.Ok
                 operationId = UUID.randomUUID().toString(); savat = emptyList(); natijalar = emptyList(); ui = emptyMap(); matn = ""
-                onChanged()
+                if (r != null) onChanged()
             } else msg = (if (r.networkError) Tx.offlineWrite else (ziddiyatMatni(r) ?: out?.error ?: r.code ?: t("Fakt saqlanmadi."))) to QTone.Danger
             saqlanmoqda = false
         }

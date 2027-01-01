@@ -21,7 +21,8 @@ export function dalilReja(bogIds: readonly number[], m: DalilManba): { fotoDocId
   const ids = new Set(bogIds);
   return {
     fotoDocIdlar: m.fotolar.filter((f) => f.manba_turi === 'qator' && f.manba_id != null && ids.has(f.manba_id)).map((f) => f.document_id).slice(0, 20),
-    protokollar: m.protokollar.filter((p) => (p.qator_ids ?? []).some((q) => ids.has(q))),
+    /* Faqat «mos»: natijasi yomon, kutilayotgan yoki noma'lum bayonnoma yaxshi dalil sifatida ilova qilinmaydi. */
+    protokollar: m.protokollar.filter((p) => p.natija === 'mos' && (p.qator_ids ?? []).some((q) => ids.has(q))),
   };
 }
 

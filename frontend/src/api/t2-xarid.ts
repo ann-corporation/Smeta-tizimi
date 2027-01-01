@@ -37,7 +37,7 @@ export const XARID_XATOLAR: Readonly<Record<string, string>> = {
   XARID_YOQILMAGAN: 'Xarid oddiy yo‘li bu bazada hali yoqilmagan.',
   PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q.',
   NOT_MEMBER: 'Siz bu kompaniya a’zosi emassiz.',
-  OBYEKT_BEGONA: 'Obyekt tanlangan kompaniyaga tegishli emas.',
+  OBYEKT_BEGONA: 'Obyekt tanlangan kompaniyaga tegishli emas.', OBYEKT_DOIRA: 'Bu obyekt sizga biriktirilmagan.',
   ZAYAVKA_NOTOGRI: 'Material nomi va miqdorini to‘g‘ri yozing.',
   ZAYAVKA_TOPILMADI: 'So‘rov topilmadi.',
   XARID_TOPILMADI: 'Xarid topilmadi.',

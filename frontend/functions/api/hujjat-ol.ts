@@ -12,6 +12,7 @@ import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { hujjatTuri, legacyHujjatmi, pullikTurmi, tolovDalili, tolovRad } from '../_shared/hujjat-tolov';
 import { mazmunXeshi } from '../../src/api/mazmun-xesh';
+import { dalachimi, dalaHujjatlari } from '../_shared/dala-doira';
 
 /** Mazmun xeshi uchun baytlarni xotiraga o'qish chegarasi (hujjat-yukla CANONICAL_HASH_INLINE_LIMIT bilan bir xil). */
 const MAZMUN_CHEGARA = 25 * 1024 * 1024;
@@ -45,6 +46,12 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
 
     // Authorization + canonical row (RLS-equivalent check inside the RPC).
     let res = await rpc(ctx.env, 't2_document_canonical_get_v1', { p_actor_id: actorId, p_document_id: id });
+    // DALA ODAMI (usta, brigadir): a'zolikning o'zi yetmaydi - faqat o'zi yuklagan fayl yoki o'z obyektidagi ish surati. Quyidagi aniq hujjatga berilgan yo'llar ochiq qoladi.
+    if (res.httpOk && res.body?.ok === true && dalachimi(sess, Number(res.body.kompaniya_id))) {
+      const ruxsat = await dalaHujjatlari(ctx.env, Number(actorId), [id]);
+      if (!ruxsat) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', xato: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+      if (!ruxsat.has(id)) res = { httpOk: true, body: { ok: false, code: 'DOCUMENT_FORBIDDEN' }, raw: '' };
+    }
     // T2-ZAKAZCHIK-TOMON-001: hujjat egasi bo'lmagan, lekin unga TAQDIM qilingan hujjatning qabul qiluvchisi (faol aloqa) —
     // faqat shu aniq hujjat. Egalik tekshiruvi o'zgarmaydi: avval canonical yo'l, u rad etsagina tomon yo'li.
     if ((!res.httpOk || !res.body || res.body.ok !== true) && (!res.body || !['DOCUMENT_NOT_FOUND', 'CANONICAL_BINARY_MISSING'].includes(res.body.code))) {

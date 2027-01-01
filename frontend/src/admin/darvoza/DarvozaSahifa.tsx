@@ -1,24 +1,23 @@
 /**
  * «Darvoza» — rahbar, prorab, omborchi va logist ko'rinishi: bir jumla xulosa, kun tasmasi, kim ichkarida, propusklar va lenta.
- * Yozuvni faqat qorovul qo'shadi; bu yerdan propusk beriladi/bekor qilinadi va qorovul obyektga biriktiriladi.
+ * Yozuvni faqat qorovul qo'shadi; bu yerdan propusk beriladi/bekor qilinadi, qorovul obyektga biriktiriladi va aylanib chiqish vaqti belgilanadi.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, ShieldCheck } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
-import { darvozaXato, propuskBekor, propuskBer, qorovulBiriktir } from '../../api/t2-darvoza';
+import { aylanmaSozla, darvozaXato, propuskBekor, propuskBer, qorovulBiriktir } from '../../api/t2-darvoza';
 import { yangiOperationId } from '../../api/supabase';
 import { ModalOyna } from '../../components/pto-workspace/ModalOyna';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
-import { kunXulosasi, obyektXulosasi } from '../../lib/darvoza/mantiq';
-import type { DarvozaHolat } from '../../lib/darvoza/tur';
+import { aylanmaDavomi, aylanmaJumlasi, daqiqaMatni, kunSiljit, kunXulosasi, obyektXulosasi, SUKUT_AYLANMA } from '../../lib/darvoza/mantiq';
+import type { AylanmaSozlama, DarvozaHolat } from '../../lib/darvoza/tur';
 import { t } from '../../i18n/til';
 import DarvozaUyi from './DarvozaUyi';
 import { Blok, IchkaridaRasmi, Katta, KunTasmasi, Lenta } from './qismlar';
 import { useDarvoza, type Amal, type Javob } from './useDarvoza';
 
-const kunSiljit = (k: string, n: number) => new Date(Date.parse(k) + n * 86_400_000).toISOString().slice(0, 10);
 const kunMatni = (k: string) => k.split('-').reverse().join('.');
 
 export default function DarvozaSahifa() {
@@ -33,7 +32,7 @@ function Kuzatuv() {
   const xom = Number(params.get('obyekt')); const obyektId = Number.isSafeInteger(xom) && xom > 0 ? xom : null;
   const [kun, setKun] = useState<string | null>(null);
   const uy = useDarvoza(kid, uid, null); const d = useDarvoza(kid, uid, obyektId, kun);
-  const [propusk, setPropusk] = useState(false);
+  const [propusk, setPropusk] = useState(false); const [aylanma, setAylanma] = useState(false);
   const h = obyektId != null ? d.holat : uy.holat; const manba = obyektId != null ? d : uy;
   const tanla = (id: number | null) => { setKun(null); setParams((p) => { const n = new URLSearchParams(p); if (id == null) n.delete('obyekt'); else n.set('obyekt', String(id)); return n; }, { replace: true }); };
 
@@ -50,14 +49,15 @@ function Kuzatuv() {
             <li key={o.id}><button type="button" onClick={() => tanla(o.id)} className={`flex min-h-[72px] w-full items-center gap-3 rounded-[var(--radius-md)] border px-3 text-left ${x.ogir ? 'border-transparent bg-[var(--danger-soft)]' : 'border-border bg-surface hover:border-accent'}`}>
               {x.ogir ? <AlertTriangle size={24} className="shrink-0 text-danger" aria-hidden="true" /> : <ShieldCheck size={24} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />}
               <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-semibold text-text">{o.nom}</span><span className="block text-[13px] text-text-dim">{x.matn}</span></span><ChevronRight size={18} className="shrink-0 text-text-mute" aria-hidden="true" /></button></li>); })}</ul>)}
-        {h && kid != null && <Obyekt h={h} kid={kid} yangila={manba.yangila} kunTanla={(q) => { if (obyektId == null) tanla(h.obyekt.id); setKun(q); }} propuskOch={() => setPropusk(true)} />}
+        {h && kid != null && <Obyekt h={h} kid={kid} yangila={manba.yangila} kunTanla={(q) => { if (obyektId == null) tanla(h.obyekt.id); setKun(q); }} propuskOch={() => setPropusk(true)} aylanmaOch={() => setAylanma(true)} />}
         {propusk && h && kid != null && <PropuskOynasi kid={kid} obyektId={h.obyekt.id} yop={() => setPropusk(false)} tayyor={() => { setPropusk(false); void manba.yangila(); }} />}
+        {aylanma && h && kid != null && <AylanmaOynasi kid={kid} obyektId={h.obyekt.id} hozirgi={h.aylanma ?? SUKUT_AYLANMA} yop={() => setAylanma(false)} tayyor={() => { setAylanma(false); void manba.yangila(); }} />}
       </div>
     </Sahifa>
   );
 }
 
-function Obyekt({ h, kid, yangila, kunTanla, propuskOch }: { h: DarvozaHolat; kid: number; yangila: Amal; kunTanla: (k: string | null) => void; propuskOch: () => void }) {
+function Obyekt({ h, kid, yangila, kunTanla, propuskOch, aylanmaOch }: { h: DarvozaHolat; kid: number; yangila: Amal; kunTanla: (k: string | null) => void; propuskOch: () => void; aylanmaOch: () => void }) {
   const x = kunXulosasi(h, t); const bugunmi = h.kun === h.bugun;
   const bajar = async (p: Javob, ok: string) => { const r = await p; if (r.ok) { toast(ok, 'ok'); await yangila(); } else toast(t(darvozaXato(r.code ?? '')), 'danger'); };
   return <>
@@ -84,6 +84,9 @@ function Obyekt({ h, kid, yangila, kunTanla, propuskOch }: { h: DarvozaHolat; ki
                 {h.huquq.ruxsat && q.ruxsat && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void bajar(propuskBekor(kid, h.obyekt.id, q.id), t('Propusk bekor qilindi'))}>{t('Bekor')}</button>}</li>))}
           </ul>
         </Blok>
+        {/* Server sozlamani bilmasa (eski baza) — blok yo'q: avvalgi qoida o'zgarishsiz ishlaydi. */}
+        {h.aylanma && <Blok nom={t('Aylanib chiqish')} yon={h.huquq.biriktir ? <button type="button" className="fz-btn" onClick={aylanmaOch}>{t('O‘zgartirish')}</button> : undefined}>
+          <p data-testid="aylanma-jumla" className="m-0 text-[15px] text-text">{aylanmaJumlasi(h.aylanma, t)}{h.aylanma.kim && <span className="block text-[13px] text-text-dim">{t('belgilagan: {kim}', { kim: h.aylanma.kim })}</span>}</p></Blok>}
         {h.qorovullar && <Blok nom={t('Qorovullar')}>
           {h.qorovullar.length === 0 && <p className="m-0 text-[14px] text-text-dim">{t('Kompaniyada qorovul yo‘q. «Kompaniya» sahifasidan «Qorovul» roli bilan taklif yuboring.')}</p>}
           <ul className="m-0 flex list-none flex-col gap-1 p-0">{h.qorovullar.map((q) => (
@@ -115,4 +118,41 @@ function PropuskOynasi({ kid, obyektId, yop, tayyor }: { kid: number; obyektId: 
     <p className="m-0 text-[13px] text-text-dim">{t('Propusk bugun ishlaydi va bir marta ishlatiladi.')}</p>
     {xato && <p role="alert" className="m-0 text-[14px] text-danger">{xato}</p>}
     <Katta asosiy type="submit" disabled={!toliq || band}>{t('Berish')}</Katta></form></ModalOyna>;
+}
+
+const ORALIQLAR = [30, 60, 90, 120, 180, 240, 360];
+const daqiqaga = (m: string): number | null => { const x = /^(\d{2}):(\d{2})/.exec(m); return x ? Number(x[1]) * 60 + Number(x[2]) : null; };
+
+/** Qorovul bu obyektda qachon va necha soatda bir aylanadi. Sozlama qorovul telefoniga ro'yxat bilan birga boradi (internetsiz ham ishlaydi). */
+function AylanmaOynasi({ kid, obyektId, hozirgi, yop, tayyor }: { kid: number; obyektId: number; hozirgi: AylanmaSozlama; yop: () => void; tayyor: () => void }) {
+  const [faol, setFaol] = useState(hozirgi.faol);
+  const [boshi, setBoshi] = useState(daqiqaMatni(hozirgi.boshi)); const [oxiri, setOxiri] = useState(daqiqaMatni(hozirgi.oxiri)); const [oraliq, setOraliq] = useState(hozirgi.oraliq);
+  /* Bir xil sozlama qayta yuborilsa — bitta yozuv; o'zgartirilsa — yangi so'rov (javobi yo'qolgan eskisi «saqlandi» bo'lib ko'rinmasin). */
+  const op = useRef({ yuk: '', id: '' }); const [band, setBand] = useState(false); const [xato, setXato] = useState('');
+  const a = daqiqaga(boshi); const b = daqiqaga(oxiri);
+  const s: AylanmaSozlama | null = a != null && b != null ? { faol, boshi: a, oxiri: b, oraliq } : null;
+  const uzun = s != null && s.oraliq > aylanmaDavomi(s); const toliq = !faol || (s != null && !uzun);
+  const saqla = async () => {
+    setBand(true); setXato('');
+    const d = faol && s ? s : { faol, boshi: hozirgi.boshi, oxiri: hozirgi.oxiri, oraliq: hozirgi.oraliq }; const yuk = JSON.stringify(d);
+    if (op.current.yuk !== yuk) op.current = { yuk, id: yangiOperationId() };
+    const r = await aylanmaSozla(kid, obyektId, d, op.current.id);
+    setBand(false);
+    if (r.ok) { toast(t('Saqlandi: qorovul ekranida o‘zgaradi'), 'ok'); tayyor(); } else setXato(t(darvozaXato(r.code)));
+  };
+  const maydon = 'input h-12 w-full px-3 text-[18px] text-text';
+  return <ModalOyna sarlavha="Aylanib chiqish" yop={yop} kenglik={460}><form className="flex flex-col gap-3" data-testid="aylanma-shakl" onSubmit={(e) => { e.preventDefault(); if (toliq && !band) void saqla(); }}>
+    <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[16px] text-text"><input type="checkbox" className="h-5 w-5" checked={faol} onChange={(e) => setFaol(e.target.checked)} />{t('Qorovul hududni aylanib chiqadi')}</label>
+    {faol && <>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-[13px] text-text-dim">{t('Boshlanishi')}<input type="time" className={maydon} value={boshi} onChange={(e) => setBoshi(e.target.value)} /></label>
+        <label className="flex flex-col gap-1 text-[13px] text-text-dim">{t('Tugashi')}<input type="time" className={maydon} value={oxiri} onChange={(e) => setOxiri(e.target.value)} /></label>
+      </div>
+      <label className="flex flex-col gap-1 text-[13px] text-text-dim">{t('Qancha vaqtda bir marta')}<select className={maydon} value={oraliq} onChange={(e) => setOraliq(Number(e.target.value))}>
+        {[...new Set([...ORALIQLAR, hozirgi.oraliq])].sort((x, y) => x - y).map((x) => <option key={x} value={x}>{x % 60 === 0 ? t('{n} soat', { n: x / 60 }) : t('{n} daqiqa', { n: x })}</option>)}</select></label>
+      {s && !uzun && <p role="status" className="m-0 rounded-[var(--radius-md)] bg-surface-2 p-3 text-[15px] text-text">{aylanmaJumlasi(s, t)}<span className="block text-[13px] text-text-dim">{t('Jami {n} marta', { n: Math.ceil(aylanmaDavomi(s) / s.oraliq) })}</span></p>}
+      {uzun && <p role="alert" className="m-0 text-[14px] text-danger">{t(darvozaXato('SOZLAMA_ORALIQ'))}</p>}
+    </>}
+    {xato && <p role="alert" className="m-0 text-[14px] text-danger">{xato}</p>}
+    <Katta asosiy type="submit" disabled={!toliq || band}>{t('Saqlash')}</Katta></form></ModalOyna>;
 }

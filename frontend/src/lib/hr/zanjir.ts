@@ -158,7 +158,18 @@ export function taqsimVariantlari(jami: number | null, azolar: readonly TaqsimAz
   };
 }
 
-/* ───────── Tanlangan taqsimot (shu qurilmada, ko'rinish) ───────── */
+/* ───────── Tanlangan taqsimot: serverda (t2_maydon_naryad_taqsim); quyidagi qurilma xotirasi - faqat server hali yangilanmagan bo'lsa ───────── */
+/** Server yozuvlaridan oy bo'yicha kadr -> naryad ulushi yig'indisi. Eskirgani (naryad keyin o'zgargan) qo'shilmaydi: qayta saqlanguncha summasi noma'lum. Qabul qilinmagan naryad (`qabul: false`) ham daromad emas. */
+type ServerTaqsim = { oy: string; eskirgan?: boolean; qabul?: boolean; qatorlar: ReadonlyArray<{ kadr_id: number; summa: number }> };
+export function serverUlushlari(taqsimlar: ReadonlyArray<ServerTaqsim>, oy: string): Map<number, number> {
+  const m = new Map<number, number[]>();
+  for (const x of taqsimlar) if (x.oy === oy && !x.eskirgan && x.qabul !== false) for (const q of x.qatorlar) m.set(q.kadr_id, [...(m.get(q.kadr_id) ?? []), q.summa]);
+  return new Map([...m].map(([k, v]) => [k, yigindi2(v)]));
+}
+/** Shu oyda ulushi eskirgan (naryad summasi keyin o'zgargan) odamlar. */
+export const eskirganUlushlar = (taqsimlar: ReadonlyArray<ServerTaqsim>, oy: string): Set<number> =>
+  new Set(taqsimlar.filter((x) => x.oy === oy && x.eskirgan && x.qabul !== false).flatMap((x) => x.qatorlar.map((q) => q.kadr_id)));
+
 export type TaqsimYozuv = { oy: string; usul: TaqsimUsul; raqam: string; ulush: Record<string, number> };
 type Ombor = Pick<Storage, 'getItem' | 'setItem'> | null;
 const kalit = (kid: number) => `qurai.hr.taqsimot.${kid}`;
@@ -192,17 +203,17 @@ export type VaraqaQator = {
   ndfl: number | null; inps: number | null; sof: number | null; naryad_summa?: number | null;
 };
 
-/** Naryad puli: tanlangan taqsimot bo'lsa shu ulush, aks holda serverdagi (ustaga yozilgan) naryad summasi. */
-export const naryadUlushi = (q: VaraqaQator, ulush: number | null | undefined): number | null => ulush ?? q.naryad_summa ?? null;
+/** Naryad puli: tanlangan taqsimot bo'lsa shu ulush, aks holda serverdagi (ustaga yozilgan) naryad summasi. Taqsimot eskirgan bo'lsa butun naryad summasi uning o'rniga chiqmaydi: noma'lum. */
+export const naryadUlushi = (q: VaraqaQator, ulush: number | null | undefined, eskirgan = false): number | null => ulush ?? (eskirgan ? null : q.naryad_summa ?? null);
 
 /** Jami daromad = tabel bo'yicha hisoblangan + naryad puli. Tabel qismi noma'lum — jami ham noma'lum. */
-export const jamiDaromad = (q: VaraqaQator, ulush: number | null | undefined): number | null =>
-  (q.hisoblangan == null ? null : yigindi2([q.hisoblangan, naryadUlushi(q, ulush)]));
+export const jamiDaromad = (q: VaraqaQator, ulush: number | null | undefined, eskirgan = false): number | null =>
+  (q.hisoblangan == null ? null : yigindi2([q.hisoblangan, naryadUlushi(q, ulush, eskirgan)]));
 
 /** To'lov turi variantlari yonma-yon: vaqtbay (stavka × tabel), donabay (naryad), aralash (ikkalasi). Soliqsiz, hisoblangan summa. */
-export function tolovVariantlari(q: VaraqaQator, ulush: number | null | undefined): Array<{ kod: 'vaqtbay' | 'donabay' | 'aralash'; summa: number | null; joriy: boolean }> {
+export function tolovVariantlari(q: VaraqaQator, ulush: number | null | undefined, eskirgan = false): Array<{ kod: 'vaqtbay' | 'donabay' | 'aralash'; summa: number | null; joriy: boolean }> {
   const vaqt = q.baza_turi === 'donabay' ? null : q.baza;
-  const dona = naryadUlushi(q, ulush);
+  const dona = naryadUlushi(q, ulush, eskirgan);
   const joriy = q.baza_turi === 'donabay' ? 'donabay' : (dona ?? 0) > 0 ? 'aralash' : 'vaqtbay';
   return ([
     ['vaqtbay', vaqt], ['donabay', dona], ['aralash', vaqt == null || dona == null ? null : yigindi2([vaqt, dona])],

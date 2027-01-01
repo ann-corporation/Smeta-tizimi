@@ -428,7 +428,8 @@ export function F2TarixNative() {
   }
   /** Ro'yxatdagi tugma: rejim va joriy bosqichga qarab (yo'q bo'lsa — ko'rsatilmaydi). */
   const tugmaMatni = (akt: T2AktReestr) => f2QadamTugmasi(rejim, akt.lifecycle_status ?? 'draft');
-  const tugmaRuxsat = (akt: T2AktReestr) => rejim === 'korporativ' && f2KeyingiQadam(akt.lifecycle_status ?? 'draft') === 'submitted' ? true : mayApprove;
+  const tugmaRuxsat = (akt: T2AktReestr) => rejim === 'korporativ' && f2KeyingiQadam(akt.lifecycle_status ?? 'draft') === 'submitted' ? true
+    : rejim === 'shaxsiy' && ['draft', 'rejected'].includes(akt.lifecycle_status ?? 'draft') ? mayApprove && mayPrepare : mayApprove; // qoralama yo'li yuborishdan (f2.prepare) boshlanadi
   const holatYorligi = (akt: T2AktReestr) => (akt.lifecycle_status ? f2HolatYorligi(akt.lifecycle_status, rejim) : holatMatni[akt.holat]) || 'Noma’lum holat';
 
   const obyektNom = obyektlar.find((o) => o.id === obyektId)?.nom || '';

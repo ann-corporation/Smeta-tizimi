@@ -14,7 +14,8 @@ import java.nio.file.StandardCopyOption
 /*
  * Durable file-send queue (Windows): a confirmed send survives closing the app or losing the network. One folder per job, everything
  * encrypted at rest; the job id stays the idempotency key, so a retry resumes and never creates a second document. A job belongs to the
- * device credential it was created under: another sign-in neither sees nor sends it.
+ * device credential it was created under and to the person who queued it: another person's sign-in neither sees nor sends it, the same
+ * person's next sign-in does.
  */
 
 @Serializable
@@ -24,6 +25,8 @@ data class SkanNavbatYozuv(
     val rad: String? = null,
     /** Failed automatic-retry attempts, for the shared [RetryLimits] cap. */
     val urinish: Int = 0,
+    /** The person who queued it: after an expired sign-in the device id is new, the person is the same. Null = queued before this field existed. */
+    val kim: Long? = null,
 )
 
 /** Retry by itself: no network, server trouble, rate limit, expired sign-in. Everything else needs the user. */
@@ -32,7 +35,7 @@ fun skanKutadimi(r: ApiResult): Boolean = r.status == 0 || r.status == 401 || r.
 /** Parked after the shared retry cap: only the user may send it again or delete it. */
 const val URINISH_TUGADI = "URINISH_TUGADI"
 
-class SkanNavbat(private val papka: File, private val cipher: SecretCipher, private val soat: () -> Long = System::currentTimeMillis, private val egasi: () -> String?) {
+class SkanNavbat(private val papka: File, private val cipher: SecretCipher, private val soat: () -> Long = System::currentTimeMillis, private val kim: () -> Long? = { null }, private val egasi: () -> String?) {
     private val json = Json { ignoreUnknownKeys = true }
     private val qulf = Mutex()
 
@@ -65,7 +68,7 @@ class SkanNavbat(private val papka: File, private val cipher: SecretCipher, priv
     fun qosh(id: String, sarlavha: String, ish: SkanIsh, vaqt: Long = System.currentTimeMillis()): Boolean {
         val e = egasi() ?: return false
         jobPapka(id).mkdirs()
-        saqla(SkanNavbatYozuv(id, e, ish.kompaniyaId, sarlavha, ish.json(), vaqt))
+        saqla(SkanNavbatYozuv(id, e, ish.kompaniyaId, sarlavha, ish.json(), vaqt, kim = kim()))
         return true
     }
 
@@ -75,7 +78,8 @@ class SkanNavbat(private val papka: File, private val cipher: SecretCipher, priv
 
     fun royxat(): List<SkanNavbatYozuv> {
         val e = egasi() ?: return emptyList()
-        return papka.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull(::oqiYozuv).filter { it.egasi == e }.sortedBy { it.yaratildi }
+        val k = kim()
+        return papka.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull(::oqiYozuv).filter { it.egasi == e || (k != null && it.kim == k) }.sortedBy { it.yaratildi }
     }
 
     fun ochir(id: String) { jobPapka(id).deleteRecursively() }

@@ -1,5 +1,5 @@
 /**
- * Qo'lda yozuv / kassa orderi ogohlantirishlari (server: DUBLIKAT_OGOH, OYLIK_HISOBLANMAGAN, BANK_MANFIY_OGOH — tasdiq bilan o'tadi).
+ * Qo'lda yozuv / kassa orderi ogohlantirishlari (server: DUBLIKAT_OGOH, OYLIK_HISOBLANMAGAN, BANK_MANFIY_OGOH, kassirga BUXGALTER_OGOH — tasdiq bilan o'tadi).
  * Server hali bu kodlarni bermasa yoki kod notanish bo'lsa — natija o'zgarmay qaytadi (oddiy xato ko'rinishi).
  */
 import { t } from '../../i18n/til';
@@ -7,13 +7,18 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { MANBA_NOM } from '../../lib/buxgalteriya/hisob';
 import { bankManfiyMatni, type PulJavob } from '../../lib/buxgalteriya/pul';
 
-export type Javob = PulJavob & { ok: boolean; code?: string; hujjatlar?: unknown; hisoblangan_qoldiq?: unknown; bank_manfiy?: PulJavob };
+export type Javob = PulJavob & { ok: boolean; code?: string; hujjatlar?: unknown; hisoblangan_qoldiq?: unknown; bank_manfiy?: PulJavob; buxgalter_ogoh?: boolean };
 export type Mavjud = { manba_tur?: string; manba_id?: number; hujjat?: string | null };
 
 export const mavjudYozuvlar = (r: Javob): Mavjud[] => (r.code === 'DUBLIKAT_OGOH' && Array.isArray(r.hujjatlar) ? (r.hujjatlar as Mavjud[]) : []);
 
 export function ogohMatni(r: Javob): { sarlavha: string; matn: string } | null {
   const o = asosiyMatn(r);
+  // Kassirga buxgalterdagi ogohlantirishning o'zi aytilmaydi (summa va sabab yopiq), lekin so'roqsiz ham o'tmaydi.
+  if (!r.ok && r.buxgalter_ogoh) {
+    const matn = t('Bu order bo‘yicha buxgalterda ogohlantirish bor. Avval undan so‘rang, u rozi bo‘lsa saqlang.');
+    return o ? { ...o, matn: `${o.matn} ${matn}` } : { sarlavha: t('Buxgalterdan so‘rang'), matn };
+  }
   return o && r.bank_manfiy ? { ...o, matn: `${o.matn} ${bankManfiyMatni(r.bank_manfiy)}` } : o;
 }
 
@@ -21,6 +26,7 @@ function asosiyMatn(r: Javob): { sarlavha: string; matn: string } | null {
   if (r.ok) return null;
   if (r.code === 'DUBLIKAT_OGOH') {
     const h = mavjudYozuvlar(r);
+    if (h.length === 0) return { sarlavha: t('Bunday yozuv allaqachon bor'), matn: t('Shu sana va summada kassada boshqa yozuv bor. Avval buxgalterdan aniqlang; bu boshqa to‘lov bo‘lsagina yozing.') };
     const royxat = h.map((x) => `${MANBA_NOM[x.manba_tur ?? ''] ? t(MANBA_NOM[x.manba_tur ?? '']) : x.manba_tur ?? ''}: ${x.hujjat ?? `#${x.manba_id ?? '—'}`}`).join('; ') || '—';
     const qolda = h.length > 0 && h.every((x) => x.manba_tur === 'qolda' || x.manba_tur === 'kassa');
     return { sarlavha: t('Bunday yozuv allaqachon bor'), matn: qolda

@@ -59,7 +59,6 @@ import uz.anncorp.smeta.core.fakt.faktBelgilaV2Payload
 import uz.anncorp.smeta.core.fakt.tenglashPayload
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import java.time.LocalDate
-import java.util.UUID
 
 /*
  * «Daraxt» tab of the Fakt page = the site's SmetaTree: the RZ -> BL -> RS/MAT/OB tree (Nom/Birlik, Smeta, Fakt, F2 olingan, Bajarilish, F2 mumkin, Qoldiq, Narx holati and the
@@ -194,18 +193,23 @@ private fun DaraxtDrawer(c: Ctx, obyektId: Long, n: DaraxtNode, yol: List<String
     val scope = rememberCoroutineScope()
     val rz = n.tur == "rz"
 
+    val amal = remember(n.id) { BirAmal() }
     fun saqla() {
         val v = qiymat.trim().replace(',', '.').toDoubleOrNull()
         if (v == null || !v.isFinite()) { holat = t("Fakt hajmini raqam ko‘rinishida kiriting.") to QTone.Warn; return }
         if (saqlanmoqda) return
+        // A total is checked against the server's current fakt: with a queued volume of the same row it would be refused later.
+        if (rejim == "jami" && n.id in navbatdagiFakt(c.sv.offline.rows.value, obyektId, Long.MAX_VALUE)) { holat = NavbatTx.first to QTone.Warn; c.sv.offline.kick(); return }
         saqlanmoqda = true; holat = t("Saqlanmoqda…") to QTone.Warn
-        val sana = LocalDate.now().toString(); val op = UUID.randomUUID().toString()
+        val sana = LocalDate.now().toString(); val op = amal.id("$sana $rejim ${n.fakt} $v")
         scope.launch {
             val body = if (rejim == "jami") faktBelgilaV2Payload(c.place.companyId, obyektId, n.id, n.fakt ?: 0.0, v, sana, op, "Fakt daraxtidan kanonik jami tahriri")
             else tenglashPayload(c.place.companyId, obyektId, sana, listOf(FaktF2PaketQator(n.id, v)), op, "Fakt daraxtidan kanonik qo‘shish")
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", body)
+            val r = c.sv.sbYoz(body, obyektId, objNom(c, obyektId), 1).javob
+            if (r == null) { amal.tugadi(); holat = NavbatTx.saved to QTone.Warn; saqlanmoqda = false; return@launch }
             val out = parseFaktResult(r.body)
             val ok = out?.ok == true
+            if (ok) amal.tugadi()
             val conflict = r.code == "FAKT_CONFLICT" || out?.error?.contains("FAKT_CONFLICT") == true
             holat = when {
                 ok -> t("Saqlandi. Server qiymati yangilandi.") to QTone.Ok

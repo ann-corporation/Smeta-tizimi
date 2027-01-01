@@ -3,7 +3,7 @@
  * /api/hujjat-yarat (sayt, ilovalar) va fon yangilovchi (hujjat-yangila) SHU funksiyalarni chaqiradi - ikkinchi quruvchi yo'q.
  */
 import { sbT2KompaniyalarOl, sbT2ObyektlarOlKomp } from '../../src/api/supabase';
-import { Rad, type Tayyor } from './hujjat-f2';
+import { Rad, oqilmadiRad, type Tayyor } from './hujjat-f2';
 import { shartnomaSvodOl } from '../../src/api/t2-nakopitelniy';
 import { sotuvF3lar, type SvodShartnoma } from '../../src/lib/nakopitelniy-svod';
 import { f3ShaklTozala, forma3SotuvdanXlsx } from '../../src/lib/forma3-export';
@@ -17,7 +17,7 @@ import { NDS_SUKUT_FOIZ } from '../../src/lib/nakopitelniy-vedomost-export';
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
 export async function f3Yasa(kompaniyaId: number, obyektId: number, shartnomaId: number, f3Id: number, shakl: unknown): Promise<Tayyor> {
   const [svod, komp] = await Promise.all([shartnomaSvodOl(kompaniyaId), sbT2KompaniyalarOl()]);
-  if (!svod.ok) throw new Rad(502, 'SVOD_OQILMADI', 'Shartnoma svodi o‘qilmadi');
+  if (!svod.ok) throw oqilmadiRad(svod.code, 'SVOD_OQILMADI', 'Shartnoma svodi o‘qilmadi');
   const sh: SvodShartnoma | undefined = svod.natija.shartnomalar.find((x) => x.id === shartnomaId);
   if (!sh || !sh.obyektlar.some((o) => o.id === obyektId)) throw new Rad(404, 'SHARTNOMA_TOPILMADI', 'Shartnoma topilmadi');
   const tashkilot = (komp.qatorlar ?? []).find((k) => k.id === kompaniyaId)?.nom ?? null;
@@ -60,7 +60,7 @@ export type BoshqaSorov = { tur: BoshqaTur; manba_id: number; kompaniya_id: numb
 export async function boshqaYasa(q: BoshqaSorov): Promise<Tayyor> {
   if (q.tur === 'forma3') {
     const [svod, komp] = await Promise.all([shartnomaSvodOl(q.kompaniya_id), sbT2KompaniyalarOl()]);
-    if (!svod.ok) throw new Rad(502, 'SVOD_OQILMADI', "Shartnoma svodi o'qilmadi");
+    if (!svod.ok) throw oqilmadiRad(svod.code, 'SVOD_OQILMADI', "Shartnoma svodi o'qilmadi");
     const sh = svod.natija.shartnomalar.find((x) => sotuvF3lar(x).some((f) => f.id === q.manba_id) && (q.obyekt_id == null || x.obyektlar.some((o) => o.id === q.obyekt_id)));
     const obyektId = q.obyekt_id ?? sh?.obyektlar[0]?.id ?? null;
     if (!sh || !obyektId) throw new Rad(404, 'SHARTNOMA_TOPILMADI', 'F-3 sotuv shartnomasida topilmadi');

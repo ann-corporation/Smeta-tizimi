@@ -100,12 +100,43 @@ class FileOutboxStore(
 
     override suspend fun nextPending(): OutboxRow? = tx { rows -> null to rows.filter { it.state == OutboxState.PENDING }.minWithOrNull(ORDER) }
     override suspend fun get(id: String): OutboxRow? = tx { rows -> null to rows.firstOrNull { it.id == id } }
-    override suspend fun upsert(row: OutboxRow) = tx { rows -> (rows.filter { it.id != row.id } + row) to Unit }
+    /**
+     * Updates a stored row; a row that is no longer here is NOT brought back: the user discarded it while it was being sent, or another sign-in's file is
+     * open by now (the entry then stays in its own file and is replayed under its own operation id).
+     */
+    override suspend fun upsert(row: OutboxRow) = tx { rows -> (if (rows.none { it.id == row.id }) null else rows.filter { it.id != row.id } + row) to Unit }
     override suspend fun pauseAllPending() = tx { rows -> rows.map { if (it.state == OutboxState.PENDING) it.copy(state = OutboxState.PAUSED) else it } to Unit }
     override suspend fun purgeDoneBefore(before: Long) = tx { rows ->
         val kept = rows.filterNot { it.state == OutboxState.DONE && it.createdAt < before }
         (if (kept.size == rows.size) null else kept) to Unit
     }
+
+    /**
+     * Every sign-in gets a new device id, so the entries a person could not send before an expired sign-in (or a sign-out) sit in a file of their old
+     * device. This moves them here: only entries that carry [who] as their owner ([egaBilan]); another person's entries stay where they are. An entry is
+     * first written here, then removed there, so a crash in between leaves two copies of ONE operation id, never none. Returns how many were moved.
+     */
+    suspend fun takeOver(who: Long): Int = withContext(Dispatchers.IO) {
+        val own = device()
+        var moved = 0
+        for (f in directory.listFiles().orEmpty().filter { it.extension == "bin" && DEVICE.matches(it.nameWithoutExtension) && it.nameWithoutExtension != own }) {
+            val dev = f.nameWithoutExtension
+            // An unreadable file is kept for support.
+            val theirs = try { locked(dev) { load(f, dev).filter { it.state != OutboxState.DONE && owner(it) == who } } } catch (e: OutboxUnavailable) { continue }
+            if (theirs.isEmpty()) continue
+            val ids = theirs.map { it.id }.toSet()
+            tx { rows -> (rows + theirs.filter { t -> rows.none { it.id == t.id } }) to Unit }
+            locked(dev) { persist(f, dev, load(f, dev).filter { it.id !in ids }) }
+            moved += theirs.size
+        }
+        moved
+    }
+
+    private fun owner(r: OutboxRow): Long? = runCatching { egasi(json.parseToJsonElement(r.payloadJson)) }.getOrNull()
+
+    private fun <T> locked(device: String, action: () -> T): T = try {
+        FileChannel.open(File(directory, "$device.lock").toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { ch -> ch.lock().use { action() } }
+    } catch (e: OutboxUnavailable) { throw e } catch (e: Exception) { throw OutboxUnavailable("queue io: ${e.message}", e) }
 
     companion object {
         private val DEVICE = Regex("^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$", RegexOption.IGNORE_CASE)

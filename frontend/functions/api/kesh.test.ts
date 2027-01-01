@@ -85,7 +85,9 @@ describe('/api/kesh: 6 ta t2_kesh_* o\'ram, POST/RPC, actor sessiyadan', () => {
 describe('/api/kesh: siyosat va sb kafolati', () => {
   it('darvoza (SCOPED_APIS) va ruxsat: har o\'ram asl o\'qish ruxsatiga bog\'liq, hammasi ma\'lum capability', () => {
     expect(SCOPED_APIS.has('kesh')).toBe(true);
-    for (const nom of KESH_RPC) expect(PERMISSIONS).toContain(requestPermission('kesh', 'POST', { rpc: nom }, new URLSearchParams()));
+    for (const nom of KESH_RPC) for (const p of String(requestPermission('kesh', 'POST', { rpc: nom }, new URLSearchParams())).split('|')) expect(PERMISSIONS, nom).toContain(p);
+    // Obyekt daraxti buxgalterga ham: /api/sb dagi obyekt ro'yxati bilan bir xil qaror (20270303210990).
+    expect(requestPermission('kesh', 'POST', { rpc: 't2_kesh_iyerarxiya_v1' }, new URLSearchParams())).toBe(requestPermission('sb', 'POST', { jadval: 't2_obyekt' }, new URLSearchParams()));
     expect(requestPermission('kesh', 'POST', { rpc: 't2_kesh_akt_summa_v1' }, new URLSearchParams())).toBe(dataPermission('akt_summa_paket_v1', false));
     expect(requestPermission('kesh', 'POST', { rpc: 't2_kesh_rahbar_panel_v1' }, new URLSearchParams())).toBe(dataPermission('rahbar_panel_v1', false));
   });

@@ -10,16 +10,16 @@ export type IjaraAktHolat = 'qoralama' | 'yuborilgan' | 'qabul' | 'tuzatish';
 
 export type IjaraQisqa = {
   id: number; obyekt_id: number; obyekt_nom: string; mashina_nom: string; davlat_raqami: string | null;
-  tarif_birlik: IjaraTarif; narx: number; smena_soat: number; qqs_foiz: number; boshlanish: string; tugash: string | null; holat: 'faol' | 'yopilgan' | 'bekor';
+  tarif_birlik: IjaraTarif; /** null — bu rolga stavka ko'rsatilmaydi (mexanik). */ narx: number | null; smena_soat: number; qqs_foiz: number; boshlanish: string; tugash: string | null; holat: 'faol' | 'yopilgan' | 'bekor';
   ijarachi_nom: string; egasi_nom: string; tomon: 'ijarachi' | 'egasi'; kun_soni: number; imzosiz_soni: number;
 };
 export type IjaraKun = { id: number; sana: string; soat: number; izoh: string | null; yozgan_actor: number; imzolandi: string | null; imzolagan_actor: number | null };
 export type IjaraAkt = {
-  id: number; oy: string; soat_jami: number; kunlar: number; miqdor: number; tarif_birlik: IjaraTarif; narx: number;
-  summa_qqs_siz: number; qqs_foiz: number; holat: IjaraAktHolat; qaror_izoh: string | null;
+  id: number; oy: string; soat_jami: number; kunlar: number; miqdor: number; tarif_birlik: IjaraTarif; narx: number | null;
+  summa_qqs_siz: number | null; qqs_foiz: number; holat: IjaraAktHolat; qaror_izoh: string | null;
 };
 export type IjaraTafsilot = {
-  ijara: { id: number; obyekt_id: number; mashina_nom: string; tarif_birlik: IjaraTarif; narx: number; smena_soat: number; qqs_foiz: number; boshlanish: string; tugash: string | null; holat: string; tomon: 'ijarachi' | 'egasi' };
+  ijara: { id: number; obyekt_id: number; mashina_nom: string; tarif_birlik: IjaraTarif; narx: number | null; smena_soat: number; qqs_foiz: number; boshlanish: string; tugash: string | null; holat: string; tomon: 'ijarachi' | 'egasi' };
   kunlar: IjaraKun[]; aktlar: IjaraAkt[];
 };
 
@@ -43,4 +43,4 @@ export const ijaraKunImzo = (k: number, ijaraId: number, sanalar?: string[]) =>
 export const ijaraAktYoz = (k: number, ijaraId: number, oy: string) =>
   tomonYoz<{ id: number; soat_jami: number; miqdor: number; summa_qqs_siz: number; holat: IjaraAktHolat }>('texnika_akt_yoz', k, { ijara_id: ijaraId, oy });
 export const ijaraAktAmal = (k: number, aktId: number, amal: 'yubor' | 'qabul' | 'tuzatish', izoh?: string) =>
-  tomonYoz<{ holat: IjaraAktHolat; summa_qqs_siz?: number }>('texnika_akt_amal', k, { akt_id: aktId, amal, izoh: izoh || null });
+  tomonYoz<{ holat: IjaraAktHolat; summa_qqs_siz?: number }>('texnika_akt_amal', k, { akt_id: aktId, harakat: amal, izoh: izoh || null });
