@@ -40,11 +40,11 @@ async function ilovaTayyorla(f: File): Promise<Ilova> {
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return { nom: f.name, mimeType, data: btoa(s) };
 }
-import { manbaMaterialiniTekshir, suhbatJavobiniTekshir, type SuhbatXabari, type TanlovNomzodi, type TanlovSorovi } from '../../lib/smeta-ai/protokol';
+import { manbaMaterialiniTekshir, suhbatJavobiniTekshir, type SuhbatXabari, type TanlovSorovi } from '../../lib/smeta-ai/protokol';
 import { xotiraOl, xotiraSaqla, xotiraYoz } from '../../lib/smeta-ai/norm-xotira';
 import { StudioMoslashFonda } from '../../lib/smeta-ai/studio-moslash-fonda';
 import { friksiyaBoshla } from '../../lib/osuvchi/friksiya';
-import { birlashtir, katalogSahifasi, kichikNomzodlar, nomzodlarTopEski, smetagaQoshish, xotiraMatni, tanlovSorovi, tanlovDalili, tanlovZidmi, tasdiqKerak, type AiIsh, type AiKatalog, type IshMoslashSorovi } from '../../lib/smeta-ai/worker';
+import { birlashtir, kichikNomzodlar, nomzodlarTopEski, smetagaQoshish, xotiraMatni, tanlovSorovi, tanlovDalili, tanlovZidmi, tasdiqKerak, type AiIsh, type AiKatalog, type IshMoslashSorovi } from '../../lib/smeta-ai/worker';
 import { ifodaHisobla } from '../../lib/smeta-ai/ifoda';
 import { tezNiyat } from '../../lib/smeta-ai/tez-niyat';
 import { foundationReference } from '../../lib/smeta-ai/normative-reference';
@@ -53,6 +53,7 @@ import { includedWorkReviews } from '../../lib/smeta-ai/included-work';
 import { smetachiSuhbat, smetachiTanla, smetaResursAmaliyoti, smetaTajribaYoz, smetaXotirasi, smetaXotiraYoz, type XotiraDaraja, type XotiraYozuv } from '../../api/smeta-ai';
 import { ModelChip } from '../../umumiy/ui/ModelChip';
 import { AiOchiqXabar } from '../../umumiy/ui/AiOchiqXabar';
+import { KatalogQidiruv } from '../../components/smeta-studio-workspace/KatalogQidiruv';
 import { AgentAmallar, AgentQadamlar, AgentXabarlar } from '../../umumiy/ui/ai-yordamchi/AgentQismlar';
 
 const XATO: Record<string, string> = {
@@ -63,6 +64,8 @@ const XATO: Record<string, string> = {
 };
 const xato = (code: string, message?: string) => t(XATO[code] ?? message ?? 'AI hozir javob bermadi. Keyinroq qayta urinib ko‘ring.');
 const HOLAT_RANG: Record<AiIsh['holat'], string> = { TAYYOR: 'text-ok', HAJM_KERAK: 'text-warn', ANIQLASH_KERAK: 'text-warn' };
+/** Ishlar ro‘yxati sifatida AI’siz o‘qiladigan fayl turlari (rasm emas). */
+const ROYXAT_FAYLI = /\.(xlsx|xls|xlsm|docx|pdf)$/i;
 const saqlashKalit = (draftId: string) => `smeta-ai:${draftId}`;
 
 type SpeechRec = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };
@@ -86,12 +89,14 @@ export function SmetaAiChat(props: Omit<Parameters<typeof SmetaAiChatCore>[0], '
   return <SmetaAiChatCore key={`${scope}:${props.katalog?.manifest.revision ?? 'loading'}`} {...props} draft={draft} />;
 }
 
-function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich, selectedWorkId, draft }: {
+function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich, selectedWorkId, onRoyxat, draft }: {
   draft: DraftRef;
   doc: EstimateDoc; katalog: AiKatalog | null; kompaniyaId: number | null; command: (c: StudioCommand) => boolean; newId: () => string;
   /** Opens a studio step (pricing / documents) so the agent can run that step's action. */
   onBosqich?: (b: 'lrv' | 'narx' | 'res') => void;
   selectedWorkId?: string | null;
+  /** Biriktirilgan faylni ishlar ro‘yxati sifatida, modelsiz o‘qiydigan oynani ochadi. */
+  onRoyxat?: (f: File) => void;
 }) {
   // Studio agent: actions the model proposed for this turn; the user runs them (one undo step for document edits).
   const [koefCatalog,setKoefCatalog]=useState<readonly KoefKatalog[] | null>(null);
@@ -100,6 +105,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
   const needsLibrary = coefficientSources.some(s => libraryCoefficientKey(s) !== null);
   useEffect(()=>{let alive=true;setKoefCatalog(null);coefficientCatalogsForDoc(doc,koefKatalogi).then(k=>{if(alive)setKoefCatalog(k);}).catch(()=>{});return()=>{alive=false;};},[needsLegacy,needsLibrary]);
   const [ilova, setIlova] = useState<Ilova | null>(null);
+  const [royxatFayl, setRoyxatFayl] = useState<File | null>(null);
   // Company memory: lessons the model proposes after a correction; the user decides what is remembered.
   const [eslash, setEslash] = useState<string[]>([]);
   const [xotira, setXotira] = useState<XotiraYozuv[] | null>(null);
@@ -140,6 +146,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
   const [holat, setHolat] = useState('');
   /** Diskdan tanlangan fayl: kompyuterdan yuklangan fayl bilan bir xil yo'l (asl nusxa + AI ilovasi). */
   const diskFaylQabul = (f: File) => {
+    setRoyxatFayl(ROYXAT_FAYLI.test(f.name) ? f : null);
     void ilovaTayyorla(f).then(setIlova).catch((err) => setHolat(err instanceof Error && err.message === 'FAYL_KATTA' ? t('Fayl juda katta (7 MB gacha).') : t('Bu fayl turini o‘qib bo‘lmaydi (rasm, PDF, Excel, Word).')));
   };
   const [tinglash, setTinglash] = useState(false);
@@ -279,7 +286,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
     if (!m || band || executionLock.current) return;
     const yuborilganIlova = ilova ?? doimiy;
     if (ilova) setDoimiy(ilova);
-    setIlova(null);
+    setIlova(null); setRoyxatFayl(null);
     if (kompaniyaId == null) { setHolat(t('Avval yuqorida kompaniyani tanlang.')); return; }
     const kuzatuv = friksiyaBoshla('smeta-studio', 'suhbat-qidiruv', Date.now, kompaniyaId);
     const yangi = [...xabarlar, { rol: 'user' as const, matn: ilova ? `📎 ${ilova.nom}\n${m}` : m }];
@@ -468,6 +475,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
       <label className="fz-btn fz-btn--sm cursor-pointer" title={t('Loyiha, spetsifikatsiya yoki hajmlar jadvali (rasm, PDF, Excel, Word)')}>📎
         <input aria-label={t('Loyiha hujjati')} type="file" className="hidden" accept=".png,.jpg,.jpeg,.webp,.pdf,.xlsx,.xls,.xlsm,.docx"
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_boshqa' });
+          if (f) setRoyxatFayl(ROYXAT_FAYLI.test(f.name) ? f : null);
           if (f) void ilovaTayyorla(f).then(setIlova).catch(err => setHolat(err instanceof Error && err.message === 'FAYL_KATTA' ? t('Fayl juda katta (7 MB gacha).') : t('Bu fayl turini o‘qib bo‘lmaydi (rasm, PDF, Excel, Word).'))); }} /></label>
       <DiskdanTanlashTugma accept=".png,.jpg,.jpeg,.webp,.pdf,.xlsx,.xls,.xlsm,.docx" onFayllar={(fl) => { if (fl[0]) diskFaylQabul(fl[0]); }} onXato={setHolat} />
       <button type="submit" className="fz-btn fz-btn--sm fz-btn--primary ml-auto" disabled={!!band || (!matn.trim() && !ilova)}>{t('Yuborish')}</button>
@@ -503,7 +511,9 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
     </div>}
     {!ilova && doimiy && <p className="text-xs text-text-dim">📎 {doimiy.nom} — {t('suhbatga biriktirilgan, har xabarda AI ga beriladi')}
       <button type="button" className="ml-1 underline text-text-mute" onClick={() => setDoimiy(null)}>{t('olib tashlash')}</button></p>}
-    {ilova && <p className="text-xs text-accent">📎 {ilova.nom} <button type="button" className="ml-1 underline text-text-mute" onClick={() => setIlova(null)}>{t('olib tashlash')}</button></p>}
+    {ilova && <p className="text-xs text-accent">📎 {ilova.nom} <button type="button" className="ml-1 underline text-text-mute" onClick={() => { setIlova(null); setRoyxatFayl(null); }}>{t('olib tashlash')}</button></p>}
+    {onRoyxat && royxatFayl && <button type="button" className="fz-btn fz-btn--sm self-start" title={t('Token sarflanmaydi: fayl shu brauzerda o‘qiladi va ishlar normaga moslanadi')}
+      onClick={() => { onRoyxat(royxatFayl); setIlova(null); setRoyxatFayl(null); }}>{t('AI’siz ro‘yxat qilib o‘qish')}</button>}
     <AgentAmallar band={!!band} onBajar={() => void bajar()} onBekor={() => setAmallar([])}
       onTanla={(i, v) => setAmallar(l => l.map((x, j) => (j === i ? { ...x, tanlangan: v } : x)))}
       amallar={amallar.map(a => ({ nom: t(AMAL_NOMI[a.tur]), tafsilot: `${a.ish ? ` · ${a.ish}` : ''}${a.qiymat ? ` · ${a.qiymat}` : ''}${a.manba ? ` · ${a.manba}` : ''}`, izoh: a.izoh, ogoh: a.ogoh, tanlangan: a.tanlangan }))} />
@@ -607,29 +617,5 @@ function NormaTarkibi({ code }: { code: string }) {
     <ol className="ml-4 list-decimal">{ref.operations.map(op => <li key={op}>{t(op)}</li>)}</ol>
     <a className="text-accent underline" href={`${ref.url}#page=${ref.pdfPage}`} target="_blank" rel="noreferrer">{ref.document} · {ref.table} · {ref.printedPage}</a>
     <p className="text-warn">{t(ref.caution)}</p>
-  </details>;
-}
-
-function KatalogQidiruv({ katalog, onPick }: { katalog: AiKatalog; onPick: (n: TanlovNomzodi) => void }) {
-  const [query, setQuery] = useState('');
-  const [result, setResult] = useState<{ query: string; page: number; rows: TanlovNomzodi[]; total: number; hasNext: boolean; manoBoyicha?: boolean } | null>(null);
-  const search = (q: string, page: number) => setResult({ query: q, page, ...katalogSahifasi(katalog, q, page) });
-  return <details className="text-[11px] text-text-dim">
-    <summary>{t('Boshqa normani katalogdan qidirish')}</summary>
-    <div className="mt-1 flex gap-1">
-      <input aria-label={t('Norma kodi yoki nomi')} className="input h-7 flex-1" value={query} onChange={e => setQuery(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); search(query, 0); } }} />
-      <button type="button" className="fz-btn fz-btn--sm" onClick={() => search(query, 0)}>{t('Qidirish')}</button>
-    </div>
-    {result && <div className="space-y-1">
-      <p>{result.manoBoyicha ? t('Aynan mos yozuv yo‘q — ma’no bo‘yicha eng yaqin ishlar') : <>{t('Topildi')}: {result.total}</>} · {t('Sahifa')}: {result.page + 1}</p>
-      {result.rows.map(n => <button key={n.id} type="button" className="block w-full rounded border border-border p-1 text-left" onClick={() => onPick(n)}>
-        {n.kod} · {n.nom} · {n.birlik ?? '—'}
-      </button>)}
-      <div className="flex gap-1">
-        <button type="button" className="fz-btn fz-btn--sm" disabled={result.page === 0} onClick={() => search(result.query, result.page - 1)}>{t('Oldingi')}</button>
-        <button type="button" className="fz-btn fz-btn--sm" disabled={!result.hasNext} onClick={() => search(result.query, result.page + 1)}>{t('Keyingi')}</button>
-      </div>
-    </div>}
   </details>;
 }

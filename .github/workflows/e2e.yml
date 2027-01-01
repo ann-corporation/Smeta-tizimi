@@ -41,6 +41,16 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Smoke e2e
         run: npm run e2e
+        env:
+          STUDIO_EKRAN: ${{ github.workspace }}/frontend/e2e-ekran
+      # Soxta ma'lumotli skrinshotlar: ko'rib chiquvchi ekranni o'rnatmasdan ko'radi.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-ekranlar
+          path: frontend/e2e-ekran
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Rollar ekranlari (haqiqiy shlyuz + baza)
         if: ${{ !cancelled() }}
         run: |

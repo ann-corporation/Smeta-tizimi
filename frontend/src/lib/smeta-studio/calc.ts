@@ -8,6 +8,7 @@
 import { previewResourceAmount, previewResourceQuantity } from '../catalog-extraction/norm-catalog';
 import type { CatalogResource, CoefScope, EstimateDoc, Occurrence, PriceBasis } from './model';
 import { resourceFacts } from '../resource-semantics';
+import { mashinistMehnati } from '../narx-bildirishnoma';
 
 export type LineIssue = 'RESOURCE_UNRESOLVED' | 'NORM_UNKNOWN' | 'PRICE_MISSING' | 'QUANTITY_MISSING' | 'BASIS_UNCONFIRMED';
 export type LineCalc = {
@@ -61,6 +62,8 @@ export function coefficientFor(o: Occurrence, resource: CatalogResource | null):
   return k;
 }
 
+const operatorPaid = (resource: CatalogResource | null) => mashinistMehnati({ nom: resource?.name });
+
 export function calcOccurrence(o: Occurrence): OccurrenceCalc {
   const issues: LineIssue[] = [];
   if (o.quantity == null) issues.push('QUANTITY_MISSING');
@@ -79,14 +82,17 @@ export function calcOccurrence(o: Occurrence): OccurrenceCalc {
       quantity = previewResourceQuantity(o.quantity, coefficient ? mulDec(base, coefficient) : base, o.basis.scale, o.basis.evidence ?? '');
     }
     const price = ov.price?.value ?? null;
-    if (price == null) lineIssues.push('PRICE_MISSING');
+    // Owner rule (2026-10-08, estimates too since 2026-12-31): machinists' labour is paid inside the machine-hour price, so its own missing price is not a gap.
+    if (price == null && !operatorPaid(resource)) lineIssues.push('PRICE_MISSING');
     const amount = previewResourceAmount(quantity, price);
     const minus = o.ishora === -1;
     return { recipeId: r.recipeId, resource, original: r.resource, substituted: !!sub, norm, normOverridden: !!sub?.normOverride,
       quantity: minus ? manfiy(quantity) : quantity, price, priceBasis: ov.price?.basis ?? null, amount: minus ? manfiy(amount) : amount, issues: lineIssues, coefficient };
   });
   // A work without any recipe line has no computable cost: unknown, not zero.
-  const t = lines.length ? sum(lines.map(l => l.amount)) : { amount: null, knownAmount: '0.00', unresolved: 1 };
+  // Operator hours without a price add nothing and hide nothing; an unknown quantity, or a work made only of them, stays unknown.
+  const counted = lines.filter(l => !(l.amount == null && l.price == null && l.quantity != null && operatorPaid(l.resource)));
+  const t = counted.length ? sum(counted.map(l => l.amount)) : { amount: null, knownAmount: '0.00', unresolved: 1 };
   return { id: o.id, lines, issues, ...t };
 }
 
