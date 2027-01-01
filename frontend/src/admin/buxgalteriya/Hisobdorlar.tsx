@@ -10,6 +10,7 @@ import type { BuxHisob } from '../../api/t2-bux-hisob';
 import { hisobdorOl, hisobdorYoz, type HisobdorAmal, type HisobdorChekYuk } from '../../api/t2-bux-hisobdor';
 import { CHEK_TUR, hisobdorXato, kunOtdi, shubhaMatni, YANGI_KAT, type ChekTur, type Hisobdor, type HisobdorHisobot, type HisobdorXodim } from '../../lib/buxgalteriya/hisobdor';
 import { pulSon } from '../../lib/buxgalteriya/pul';
+import { ayirma2, yigindi2 } from '../../lib/hisob-yadro';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { hisobdorOrderYoz } from './hisobdorOrderYoz';
 import { Izoh, Son, XatoQator } from './umumiy';
@@ -146,8 +147,8 @@ function HisobotForma({ kid, x, d, hisoblar, onXato, onSaqlandi }: { kid: number
     return () => { tirik = false; };
   }, [kid]);
   const ozgar = (kalit: number, o: Partial<Qator>) => { op.current = yangiOperationId(); setQ((l) => l.map((z) => (z.kalit === kalit ? { ...z, ...o } : z))); };
-  const jami = Math.round(q.reduce((a, z) => a + (sonOl(z.summa) ?? 0), 0) * 100) / 100;
-  const qoladi = Math.round((x.qoldiq - jami) * 100) / 100;
+  const jami = yigindi2(q.map((z) => sonOl(z.summa)));
+  const qoladi = ayirma2(x.qoldiq, jami) ?? 0;
   const xarajatHisoblari = hisoblar.filter((h) => h.faol && /^(25|94)\d\d$/.test(h.kod));
   const yoz = async () => {
     onXato(null); setBand(true);
