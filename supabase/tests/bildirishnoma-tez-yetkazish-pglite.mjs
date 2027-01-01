@@ -71,6 +71,8 @@ try {
   assert.equal((await turt()).turtildi, false); ok('yuborilayotgan xabar qayta turtilmaydi');
   await db.exec(`update t2_bildirishnoma_tg set holat = 'xato', keyingi_urinish = now() + interval '10 minutes'`); assert.equal((await turt()).turtildi, false);
   await db.exec(`update t2_bildirishnoma_tg set keyingi_urinish = now() - interval '1 minute'`); assert.equal((await turt()).turtildi, true); ok('xato bo‘lgani faqat qayta urinish vaqti kelganda turtiladi');
+  await db.exec(`update t2_bildirishnoma_tg set yaratildi = now() - interval '4 days'`); assert.equal((await turt()).turtildi, false); ok('3 kundan beri ketmagan qator saytni cheksiz turtmaydi');
+  await db.exec(`update t2_bildirishnoma_tg set yaratildi = now()`);
   const c2 = (await sorovlar()).at(-1).headers['X-Yetkaz-Chipta'];
   await db.exec(`update t2_bildirishnoma_chipta set yaratildi = now() - interval '6 minutes'`); assert.equal((await ol(c2)).ok, false); ok('5 daqiqadan eski chipta o‘tmaydi');
   await db.exec(`update t2_bildirishnoma_tg set urinish = 3`); await db.exec(`update t2_bildirishnoma_chipta set yaratildi = now() - interval '2 days'`);

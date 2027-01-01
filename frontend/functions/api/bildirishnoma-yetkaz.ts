@@ -24,8 +24,10 @@ type Env = TgEnv & FcmEnv & NudgeEnv & { BILDIRISHNOMA_CRON_KALIT?: string };
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 const javob = (d: unknown, status = 200) => Response.json(d, { status, ...JAVOB });
 export const KALIT_MIN = 24;
-const PARTIYA = 50;
-const PUSH_PARTIYA = 25;
+/* Cloudflare bepul rejasida bitta chaqiruv 50 ta tashqi so'rovdan oshmaydi; oshsa xabar ketib, natijasi yozilmay qolardi. Telegram: 4 + 15 x 2, push: 4 + 10.
+   Turtki 5 daqiqada bir yurgani uchun kichik partiya navbatni ushlab qolmaydi. */
+export const PARTIYA = 15;
+export const PUSH_PARTIYA = 10;
 const MAX_URINISH = 3;
 
 /** Kalit tekshiruvi: sozlanmagan → 'sozlanmagan', mos emas → 'rad'. */

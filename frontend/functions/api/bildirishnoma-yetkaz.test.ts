@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequestPost } from './bildirishnoma-yetkaz';
+import { onRequestPost, PARTIYA, PUSH_PARTIYA } from './bildirishnoma-yetkaz';
 
 const KALIT = 'k'.repeat(32);
 const TOKEN = '123456:' + 'A'.repeat(30);
@@ -61,6 +61,23 @@ describe('/api/bildirishnoma-yetkaz', () => {
     expect(natijaYuki).toEqual([{ p_natijalar: [{ id: 1, holat: 'yuborildi' }, { id: 2, holat: 'otkazildi', xato: 'ULANMAGAN_YOKI_ROZI_EMAS' }], p_max_urinish: 3 }]);
     expect(JSON.stringify(d)).not.toContain(TOKEN);
     expect(JSON.stringify(d)).not.toContain('muddati');
+  });
+  it('to‘la partiya, har biri alohida odamga: tashqi so‘rovlar Cloudflare chegarasidan (50) oshmaydi', async () => {
+    const f = vi.fn(async (u: string, init?: RequestInit) => {
+      const url = String(u);
+      if (url.endsWith('/rpc/t2_bildirishnoma_tg_navbat_v1')) {
+        const { p_limit } = JSON.parse(String(init?.body)) as { p_limit: number };
+        return json({ ok: true, navbatga: 90, qatorlar: Array.from({ length: p_limit }, (_, i) => ({ id: i + 1, foydalanuvchi_id: i + 1, mavzu: 'hujjat.tasdiqlandi', parametrlar: { zanjir_id: 4 }, urinish: 1 })) });
+      }
+      if (url.endsWith('/rpc/t2_telegram_manzil_v1')) return json({ ok: true, yuborish: true, chat_id: 555, til: 'uz' });
+      if (url.startsWith('https://api.telegram.org/')) return json({ ok: true, result: {} });
+      if (url.endsWith('/rpc/t2_bildirishnoma_tg_natija_v1')) return json({ ok: true, yangilandi: PARTIYA });
+      return json({ ok: false });
+    });
+    vi.stubGlobal('fetch', f);
+    expect(await (await post()).json()).toMatchObject({ yuborildi: PARTIYA, yozildi: PARTIYA });
+    // Ustiga chipta (1) va push: navbat, sozlama, Google tokeni, natija (4) + har qurilmaga bittadan.
+    expect(f.mock.calls.length + 1 + 4 + PUSH_PARTIYA).toBeLessThanOrEqual(50);
   });
   it('navbat RPC xatosi — 502, Telegram chaqirilmaydi', async () => {
     const f = vi.fn(async () => new Response('x', { status: 500 })); vi.stubGlobal('fetch', f);

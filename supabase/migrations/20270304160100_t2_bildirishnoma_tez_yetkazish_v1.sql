@@ -23,6 +23,7 @@ alter table public.t2_bildirishnoma_chipta enable row level security;
 revoke all on public.t2_bildirishnoma_chipta from public, anon, authenticated;
 
 -- Navbatda hozir yuboriladigan narsa bormi (t2_bildirishnoma_{tg,push}_navbat_v1 shartlari bilan bir xil; hech narsani o'zgartirmaydi).
+-- 3 kundan eski qator turtmaydi: kanal o'chib qolsa sayt har 5 daqiqada bekorga chaqirilmasin.
 -- Push uchun qator ochilishini kutmaydi: qurilma sozlanmagan bo'lsa bekorga chaqirilmasin; yangi xabarda Telegram qatori baribir turtadi va push birga ketadi.
 create or replace function public._t2_bildirishnoma_navbat_bormi_v1() returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -30,9 +31,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
                   where b.yaratildi >= now() - interval '3 days' and b.oqildi is null and public.t2_bildirishnoma_yetkaz_mavzu_v1(b.mavzu)
                     and not exists (select 1 from public.t2_bildirishnoma_tg g where g.bildirishnoma_id = b.id))
       or exists (select 1 from public.t2_bildirishnoma_tg g
-                  where g.holat in ('navbat', 'xato') and g.urinish < 3 and (g.keyingi_urinish is null or g.keyingi_urinish <= now()))
+                  where g.holat in ('navbat', 'xato') and g.urinish < 3 and g.yaratildi >= now() - interval '3 days' and (g.keyingi_urinish is null or g.keyingi_urinish <= now()))
       or exists (select 1 from public.t2_bildirishnoma_push g
-                  where g.holat in ('navbat', 'xato') and g.urinish < 3 and (g.keyingi_urinish is null or g.keyingi_urinish <= now()))
+                  where g.holat in ('navbat', 'xato') and g.urinish < 3 and g.yaratildi >= now() - interval '3 days' and (g.keyingi_urinish is null or g.keyingi_urinish <= now()))
 $$;
 revoke all on function public._t2_bildirishnoma_navbat_bormi_v1() from public, anon, authenticated;
 
