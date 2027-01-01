@@ -83,3 +83,42 @@ describe('xatoJavobi', () => {
     expect(xatoJavobi(JSON.stringify({ code: 'XX000', message: 'select * from t2_xat' })).status).toBe(502);
   });
 });
+
+describe('ekspertiza raundi', () => {
+  const K = { kompaniya_id: 1, ekspertiza_id: 7, versiya: 3 };
+  it('whitelist va ruxsat: yozish document.write, o‘qish document.read', () => {
+    expect(OQISH.ekspertiza).toBe('t2_hujjat_ekspertiza_tafsilot_v1'); expect(YOZISH.ekspertiza_amal).toBe('t2_hujjat_ekspertiza_amal_v1');
+    const q = new URLSearchParams();
+    for (const amal of ['ekspertiza_saqla', 'ekspertiza_amal', 'ekspertiza_izoh']) expect(requestPermission('hujjat-aylanish', 'POST', { amal }, q)).toBe('document.write');
+    expect(oqishYuki('ekspertiza', new URLSearchParams('kompaniya_id=1'))).toMatch(/ekspertiza_id/);
+    expect(oqishYuki('ekspertizalar', new URLSearchParams('kompaniya_id=1&obyekt_id=x'))).toEqual({ p_kompaniya_id: 1, p_obyekt_id: null });
+  });
+  it('saqla: yangi yozuvga obyekt shart, ortiqcha maydon o‘tmaydi', () => {
+    expect(yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, nom: 'PD' })).toBe('obyekt_id kerak');
+    expect(yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, obyekt_id: 2, reja_sana: '1.2.2027' })).toMatch(/reja_sana/);
+    const y = yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, obyekt_id: 2, nom: ' Maktab ', holat: 'ijobiy', raund: 9, operation_id: U }) as { p_yuk: Record<string, unknown>; p_operation_id: string };
+    expect(y.p_yuk.nom).toBe('Maktab'); expect(y.p_operation_id).toBe(U); expect(y.p_yuk).not.toHaveProperty('holat'); expect(y.p_yuk).not.toHaveProperty('raund');
+    expect(y.p_yuk).not.toHaveProperty('joriy_muddat'); expect((yozishYuki('ekspertiza_saqla', { kompaniya_id: 1, ekspertiza_id: 7, joriy_muddat: '' }) as { p_yuk: Record<string, unknown> }).p_yuk.joriy_muddat).toBeNull();
+  });
+  it('amal: har harakatga faqat o‘z maydonlari', () => {
+    expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'ochir' })).toMatch(/harakat/);
+    expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'topshirildi', sana: 'bugun' })).toMatch(/sana/);
+    expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'topshirildi', sana: '2027-01-02', ochiq_bilan: 'ha', izohlar: [1] })).toEqual({ p_kompaniya_id: 1, p_ekspertiza_id: 7, p_amal: 'topshirildi',
+      p_yuk: { versiya: 3, sana: '2027-01-02', muddat: null, ochiq_bilan: false, izoh: null, document_id: null } });
+    expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'izoh_keldi', izohlar: [] })).toMatch(/1–300/);
+    expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'izoh_keldi', izohlar: [{ raqam: '1', matn: 'Yaxshi' }, { raqam: '', matn: 'x' }] })).toMatch(/^2-izohda/);
+    expect(yozishYuki('ekspertiza_amal', { ...K, harakat: 'izoh_keldi', qaytgan_idlar: [5, 'x'] })).toMatch(/qaytgan_idlar/);
+    expect((yozishYuki('ekspertiza_amal', { ...K, harakat: 'izoh_keldi', qaytgan_idlar: [5], izohlar: [{ raqam: 1, matn: ' Izoh ', holat: 'yopildi' }] }) as { p_yuk: unknown }).p_yuk)
+      .toEqual({ versiya: 3, sana: null, muddat: null, izohlar: [{ raqam: '1', matn: 'Izoh', bolim: '', varaq: null }], qaytgan_idlar: [5] });
+    expect((yozishYuki('ekspertiza_amal', { ...K, harakat: 'xulosa', natija: 'zo‘r', raqam: 'X-1' }) as { p_yuk: Record<string, unknown> }).p_yuk.natija).toBeNull();
+  });
+  it('izoh: berishda idlar va aloqa, qolganida bitta izoh', () => {
+    expect(yozishYuki('ekspertiza_izoh', { ...K, harakat: 'berish', izoh_idlar: [], aloqa_id: 1 })).toMatch(/izoh_idlar/);
+    expect(yozishYuki('ekspertiza_izoh', { ...K, harakat: 'berish', izoh_idlar: [1, 2], aloqa_id: 4, operation_id: U })).toEqual({ p_kompaniya_id: 1, p_ekspertiza_id: 7, p_amal: 'berish', p_yuk: { izoh_idlar: [1, 2], aloqa_id: 4, muddat: null }, p_operation_id: U });
+    expect(yozishYuki('ekspertiza_izoh', { ...K, harakat: 'javob', javob: 'x' })).toBe('izoh_id kerak');
+    expect(yozishYuki('ekspertiza_izoh', { ...K, harakat: 'qaytdi', izoh_id: 1 })).toMatch(/harakat/);
+  });
+  it('migratsiya hali qo‘llanmagan bo‘lsa — tushunarli javob', () => {
+    expect(xatoJavobi(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }))).toEqual({ status: 503, body: { ok: false, code: 'BAZADA_YOQ', error: 'Bu bo‘lim bazada hali yoqilmagan' } });
+  });
+});

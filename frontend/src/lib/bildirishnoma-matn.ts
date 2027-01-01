@@ -64,6 +64,8 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     if (xat) return `/admin/hujjat-aylanish?xat=${xat}`;
     const zanjir = musbatId(p.zanjir_id);
     if (zanjir) return `/admin/hujjat-aylanish?zanjir=${zanjir}`;
+    const ekspertiza = musbatId(p.ekspertiza_id);
+    if (ekspertiza) return `/admin/hujjat-aylanish?ekspertiza=${ekspertiza}`;
     if (musbatId(p.murojaat_id)) return '/admin/murojaatlar';
     return '/admin/hujjat-aylanish';
   }
