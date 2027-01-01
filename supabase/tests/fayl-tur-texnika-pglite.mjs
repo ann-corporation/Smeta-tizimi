@@ -1,4 +1,4 @@
-// 20270303211000: uch yangi hujjat turi fayl ruxsati ro'yxatida. 20270303210600 bor va yo'q bazada; sintetik, prodga ulanmaydi.
+// 20270303210995: uch yangi hujjat turi fayl ruxsati ro'yxatida. 20270303210600 bor va yo'q bazada; sintetik, prodga ulanmaydi.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/fayl-tur-texnika-pglite.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const RT = process.env.PGLITE_DIR;
 const { PGlite } = await import(RT ? pathToFileURL(resolve(RT, 'dist/index.js')).href : '@electric-sql/pglite');
-const url = (f) => new URL(`../migrations/${f}.sql`, import.meta.url); const N = '20270303211000_t2_fayl_tur_texnika_v1'; const mig = (q = '') => readFileSync(url(N + q), 'utf8');
+const url = (f) => new URL(`../migrations/${f}.sql`, import.meta.url); const N = '20270303210995_t2_fayl_tur_texnika_v1'; const mig = (q = '') => readFileSync(url(N + q), 'utf8');
 const db = new PGlite();
 await db.exec(mig()); await db.exec(mig('.acceptance')); await db.exec(mig('.rollback')); // ro'yxat funksiyasi yo'q baza: jim o'tadi
 // Haqiqiy ta'rif shu tarmoqda bo'lsa o'shandan, bo'lmasa bir xil shakldagi qisqa nusxadan.

@@ -1,4 +1,4 @@
--- Rollback 20270303211000: uch tur ro'yxatdan chiqadi.
+-- Rollback 20270303210995: uch tur ro'yxatdan chiqadi.
 begin;
 set local lock_timeout = '3s';
 do $yama$

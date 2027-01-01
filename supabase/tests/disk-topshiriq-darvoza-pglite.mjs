@@ -224,6 +224,8 @@ for (const [t, kim] of Object.entries(QKORADI)) for (const r of ROLLAR) {
   assert.equal(NEW[r]['kanon_' + t], ochiq || (t === 'shartnoma' && r === 'sotuvchi') ? 'ok' : 'DOCUMENT_FORBIDDEN', `hujjat-ol ${t}: ${r}`);
 }
 for (const r of ['usta', 'brigadir', 'mexanik', 'omborchi', 'laborant']) for (const t of ['smeta', 'f2', 'nakopitelniy']) assert.equal(OLD[r]['ol_' + t], 'ok', `eski: ${r} ${t} faylini ochardi`);
+// Katalogga keyin qo'shilgan uch tur (texnologik karta, nuqsonlar vedomosti, TO grafigi) o'z migratsiyasi bilan keladi: u ham prodda 210600 dan keyin yuradi.
+await db.exec(readFileSync(MIG_DIR + '20270303210995_t2_fayl_tur_texnika_v1.sql', 'utf8'));
 // ───── HAR TUR: hujjat katalogidagi hamma tur, eski yuklash turlari, prodda uchragan va noma'lum turlar. Kutilma toifadan olinadi, SQL ro'yxatidan emas ─────
 {
   const L = (f) => readFileSync(new URL('../../frontend/src/lib/' + f, import.meta.url), 'utf8');

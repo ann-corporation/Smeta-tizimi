@@ -1,4 +1,4 @@
--- 20270303211000 qabul tekshiruvi: FAQAT O'QISH.
+-- 20270303210995 qabul tekshiruvi: FAQAT O'QISH.
 do $a$
 declare x text;
 begin
