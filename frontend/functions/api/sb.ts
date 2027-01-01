@@ -183,9 +183,10 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      /* Pretenziya: middleware dagi umumiy document.read ustiga pretenziya yozadigan odam yoki financial.read (usta, ombor, laborant, ekspert matnni ko'rmaydi). */
+      /* Pretenziya: middleware dagi umumiy document.read ustiga document.write yoki financial.read (usta, ombor, mexanik matnni ko'rmaydi). */
       const permission=pretenziyaSoromi(so.soro)?PRETENZIYA_OQISH:so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
+      /* Yana tor: document.write laborant va ekspertda ham bor, shuning uchun faqat pretenziya yozadigan odam yoki financial.read. */
       if (pretenziyaSoromi(so.soro)) sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>pretenziyaOqiydimi(sess!.permissionsByCompany![a.kompaniya_id],a.rol))};
       if (pretenziyaSoromi(so.soro) && !sess.kompaniyalar?.some(a=>a.kompaniya_id===Number(so.kompaniya_id))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Pretenziyalarni ko‘rishga ruxsat yo‘q.' }, { status: 403 });
     }
