@@ -12,10 +12,12 @@ import { bzModRoyxat, bzModYashir, type ModElon } from '../../api/t2-bozor';
 export default function BozorModeratsiya() {
   const [royxat, setRoyxat] = useState<ModElon[] | null>(null);
   const [ruxsat, setRuxsat] = useState(true);
+  const [xato, setXato] = useState(false);
   const [sabab, setSabab] = useState<Record<number, string>>({});
   const yukla = useCallback(async () => {
     const r = await bzModRoyxat();
-    if (r.ok) setRoyxat(r.natija.elonlar); else { setRoyxat([]); setRuxsat(r.code !== 'PERMISSION_DENIED'); }
+    // O'qilmagan ro'yxat «shikoyat yo'q» emas: null qoladi, xato aytiladi.
+    if (r.ok) { setRoyxat(r.natija.elonlar); setXato(false); } else { setRuxsat(r.code !== 'PERMISSION_DENIED'); setXato(true); }
   }, []);
   useEffect(() => { void yukla(); }, [yukla]);
   const amal = async (id: number, yashir: boolean) => {
@@ -25,6 +27,7 @@ export default function BozorModeratsiya() {
   if (!ruxsat) return <Sahifa sarlavha={t('Bozor moderatsiyasi')}><p className="p-4">{t('Bu sahifa faqat platforma administratori uchun.')}</p></Sahifa>;
   return (
     <Sahifa sarlavha={t('Bozor moderatsiyasi')} tavsif={t('Shikoyat qilingan va yashirilgan e‘lonlar.')}>
+      {xato && <p role="alert" className="p-2 text-warn">{t('Ro‘yxat yuklanmadi.')} <button type="button" className="underline" onClick={() => void yukla()}>{t('Qayta urinish')}</button></p>}
       <ul className="flex flex-col gap-2 p-2">
         {(royxat ?? []).map((e) => (
           <li key={e.id} className="flex flex-col gap-2 rounded-xl border border-border p-3">

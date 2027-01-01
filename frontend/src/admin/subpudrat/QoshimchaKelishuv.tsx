@@ -12,6 +12,7 @@ import { qkJavob, qkYubor, yangiOperationId, type KirQator, type Param, type Tom
 import { ajratiladimi, daraxtQur, type Daraxt } from './daraxt';
 import { smetaBirlikNarxi, type SmetaFarq } from './tavsiya';
 import { ajratishDaraxtiOl } from './daraxtOl';
+import { FaqatBoshqaruv, useSubBoshqaradi } from './FaqatBoshqaruv';
 import { versiyaFarqi } from './farq';
 import { versiyaQqsBilan } from './jarayonHisob';
 import { sababMatni, xatoMatni } from './matn';
@@ -28,6 +29,7 @@ export function QkKutayotgan({ kid, qamrovId, joriy, taklif, usul, qqs, tomon, y
   const [izoh, setIzoh] = useState('');
   const [band, setBand] = useState(false);
   const meniki = taklif.kim_tomon === tomon;
+  const boshqaradi = useSubBoshqaradi();
   const f = versiyaFarqi(joriy, taklif);
   const eski = versiyaQqsBilan(joriy, usul, qqs);
   const yangi = versiyaQqsBilan(taklif, usul, qqs);
@@ -67,15 +69,15 @@ export function QkKutayotgan({ kid, qamrovId, joriy, taklif, usul, qqs, tomon, y
         ))}
       </ul>
       {taklif.izoh && <p className="m-0 text-[13px]">«{taklif.izoh}»</p>}
-      {!meniki && <input className="px-2 py-1 text-[13px]" maxLength={1000} placeholder={t('Izoh (ixtiyoriy)')} aria-label={t('Izoh')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />}
-      <div className="flex flex-wrap justify-end gap-2">
+      {!meniki && boshqaradi && <input className="px-2 py-1 text-[13px]" maxLength={1000} placeholder={t('Izoh (ixtiyoriy)')} aria-label={t('Izoh')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />}
+      <div className="flex flex-wrap justify-end gap-2"><FaqatBoshqaruv>
         {meniki ? <button type="button" className="fz-btn" disabled={band} onClick={() => void javob('bekor')}>{t('Taklifni qaytarib olish')}</button> : (
           <>
             <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void javob('rad')}>{t('Rad etaman')}</button>
             <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void javob('qabul')}>{t('Qabul qilaman')}</button>
           </>
         )}
-      </div>
+      </FaqatBoshqaruv></div>
     </section>
   );
 }

@@ -1,0 +1,17 @@
+{
+  "sana": "2026-12-31",
+  "sarlavha": "Subpudratchi: bugungi ish, qo‘shimcha subpudrat va ushlanma",
+  "bandlar": [
+    "Subpudratchi prorabi kelishilgan ishlarni bitta sahifada ko‘radi: kelishilgan, bajarilgan va bugungi hajm. «Bugungi ishni yozish» tugmasi to‘g‘ri obyektni ochadi.",
+    "Birinchi kelishuvdan keyin ham «Mening ishlarim» joyida qoladi.",
+    "Ishning bir qismini o‘z subpudratchingizga bersangiz, qancha pastga berilgani, qancha o‘zingiz bajarganingiz va qanchasi yuqoriga yuborishga tayyorligi ko‘rinadi. Boshqa kompaniyalarning narxi ko‘rinmaydi.",
+    "To‘lov holatida kafolat ushlanmasi, u qaytadigan sana, avans va har aktga to‘langan summa chiqadi. Noma’lum bo‘lsa sababi yoziladi. «To‘lov holatini so‘rash» tugmasi bosh pudratchiga savol ochadi.",
+    "Subpudratchiga berilgan avans har qabul qilingan aktdan shartnomadagi foiz bo‘yicha ayiriladi va qoldig‘idan oshmaydi. Har aktda «To‘lanadi» summasi chiqadi: akt, minus ushlanma, minus avans.",
+    "Ushlanma va avans foizini bosh pudratchining buxgalteri yoki direktori kelishuv sahifasining «Hisob-kitob» qismida yozadi. Foiz keyin almashsa, qabul qilingan aktlar eski foizda qoladi. Ayirilgan avans ham akt qabul qilingan kuni qotadi: keyin berilgan avans keyingi aktlardan ayiriladi.",
+    "Subpudratchi prorabi kelishilgan ishda faqat hajmni ko‘radi. Narxni ochish kerak bo‘lsa, rahbar unga moliyani ko‘rish ruxsatini beradi.",
+    "Subpudratchida ham, bosh pudratchida ham a’zo bo‘lgan odam subpudrat aktini o‘zi qabul qilmaydi: buni boshqa a’zo qiladi.",
+    "Bir nechta ish umumiy summaga topshirilsa, summa smeta puliga mutanosib bo‘linadi. Smetada narxi yo‘q ish bo‘lsa, dastur buni aytadi.",
+    "Hali to‘lov kiritilmagan aktda to‘liq qarz ko‘rinadi.",
+    "Prorabga faqat o‘zi bajara oladigan tugmalar chiqadi. Aktni yuborish va qabul qilishni rahbar yoki PTO bajaradi."
+  ]
+}

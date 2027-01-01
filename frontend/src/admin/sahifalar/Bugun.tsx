@@ -61,7 +61,7 @@ function BugunTugmalar() {
     }
   }
   /* Tezkor amallar: AMAL REESTRIDAN (Jarvis bilan bir xil), faqat ijrochisi bor va foydalanuvchi bajara oladiganlar. */
-  const tezkor = amalRoyxati({ permissions: k.joriy?.permissions ?? null, superadmin: !!k.superadmin }).filter((a) => IJROCHILAR[a.kalit]).slice(0, 4);
+  const tezkor = amalRoyxati({ permissions: k.joriy?.permissions ?? null, superadmin: !!k.superadmin, rol }).filter((a) => IJROCHILAR[a.kalit]).slice(0, 4);
   const ishJoylari = ishJoyiMenyu(navK).filter((b) => b.id !== 'bugun');
   /* Server-driven ish stoli: javob kelsa rol bo'limlari shundan chiziladi; kelmasa (offline/eski server) — yuqoridagi lokal ko'rinish. */
   const [kabinet, setKabinet] = useState<string | null>(null);

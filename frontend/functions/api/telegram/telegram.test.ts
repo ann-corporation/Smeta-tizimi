@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { imzola } from '../../_shared/auth';
 import { vakolatKeshTozala } from '../../_shared/role-authority';
-import { initDataImzola, initDataTekshir, tgT, ulashKodXesh, ulashKodYarat, ulashKodYaroqli, webhookSirTekshir } from '../../_shared/telegram';
+import { botBelgisi, initDataImzola, initDataTekshir, tgT, ulashKodXesh, ulashKodYarat, ulashKodYaroqli, webhookSirTekshir } from '../../_shared/telegram';
 import { onRequestPost as webhook, updateIshla, buyruqAjrat } from './webhook';
 import { onRequestPost as miniapp } from './miniapp';
 import { onRequestGet as holatGet, onRequestPost as telegramPost } from './index';
@@ -276,7 +276,7 @@ describe('Bildirishnoma: topshiriq berilganda ijrochiga (opt-in)', () => {
     let c = tarmoq({ t2_topshiriq_ber_v1: () => ({ ok: true, topshiriq_id: 1 }), t2_telegram_manzil_v1: () => ({ ok: true, yuborish: true, chat_id: 5550008, til: 'en' }) });
     expect((await ber(cookie)).status).toBe(200);
     expect(c.yuk.t2_telegram_manzil_v1).toEqual({ p_foydalanuvchi_id: 8, p_tur: 'topshiriq' });
-    expect(c.tg[0].yuk).toMatchObject({ chat_id: 5550008, text: 'New task for you: Beton qabul' });
+    expect(c.tg[0].yuk).toMatchObject({ chat_id: 5550008, text: 'New task for you: Beton qabul\n\n' + botBelgisi() });
     c = tarmoq({ t2_topshiriq_ber_v1: () => ({ ok: true, topshiriq_id: 2 }), t2_telegram_manzil_v1: () => ({ ok: true, yuborish: false }) });
     expect((await ber(cookie)).status).toBe(200); expect(c.tg).toEqual([]);
   });
