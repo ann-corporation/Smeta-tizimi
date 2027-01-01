@@ -43,13 +43,13 @@ export function IzohKiritish({ boshlangich, qaytganlar, raundi, band, saqla }: {
         <button type="button" className={tugma} onClick={() => setQ((x) => [...x, { raqam: '', bolim: x.at(-1)?.bolim ?? '', matn: '', varaq: '' }])}>{t('Qo‘lda qo‘shish')}</button></div>
       {tashlandi.length > 0 && <p className="text-xs text-warn">{t('Izoh deb olinmagan satrlar')}: {tashlandi.slice(0, 5).join(' / ')}{tashlandi.length > 5 ? ` (+${tashlandi.length - 5})` : ''}</p>}
       {q.length > 0 && <ul className="space-y-2" aria-label={t('Kiritiladigan izohlar')}>{q.map((i, n) => (
-        <li key={n} className={`grid gap-1 rounded border p-2 sm:grid-cols-[4rem_8rem_1fr_7rem_auto] ${xatolar.has(n) ? 'border-danger' : 'border-border'}`}>
-          <input aria-label={t('Raqam')} className={inp} maxLength={20} value={i.raqam} onChange={(e) => ol(n, { raqam: e.target.value })} />
-          <input aria-label={t('Bo‘lim')} className={inp} maxLength={80} placeholder={t('Bo‘lim')} value={i.bolim} onChange={(e) => ol(n, { bolim: e.target.value })} />
-          <textarea aria-label={t('Izoh matni')} className={`${inp} min-h-9`} rows={Math.min(4, Math.ceil(i.matn.length / 90) || 1)} maxLength={4000} value={i.matn} onChange={(e) => ol(n, { matn: e.target.value })} />
-          <input aria-label={t('Varaq')} className={inp} maxLength={120} placeholder={t('Varaq')} value={i.varaq} onChange={(e) => ol(n, { varaq: e.target.value })} />
+        <li key={n} className={`grid grid-cols-[3.5rem_1fr_1fr_auto] gap-1 rounded border p-2 sm:grid-cols-[4rem_8rem_1fr_7rem_auto] ${xatolar.has(n) ? 'border-danger' : 'border-border'}`}>
+          <input aria-label={t('Raqam')} placeholder={t('Raqam')} className={`${inp} min-w-0`} maxLength={20} value={i.raqam} onChange={(e) => ol(n, { raqam: e.target.value })} />
+          <input aria-label={t('Bo‘lim')} className={`${inp} min-w-0`} maxLength={80} placeholder={t('Bo‘lim')} value={i.bolim} onChange={(e) => ol(n, { bolim: e.target.value })} />
+          <textarea aria-label={t('Izoh matni')} className={`${inp} order-last col-span-4 max-h-60 min-h-9 [field-sizing:content] sm:order-none sm:col-span-1`} rows={Math.min(8, Math.ceil(i.matn.length / 38) || 1)} maxLength={4000} value={i.matn} onChange={(e) => ol(n, { matn: e.target.value })} />
+          <input aria-label={t('Varaq')} className={`${inp} min-w-0`} maxLength={120} placeholder={t('Varaq')} value={i.varaq} onChange={(e) => ol(n, { varaq: e.target.value })} />
           <button type="button" className={tugma} aria-label={t('Olib tashlash')} onClick={() => setQ((x) => x.filter((_, k) => k !== n))}><X size={13} aria-hidden="true" /></button>
-          {xatolar.has(n) && <span className="text-xs text-danger sm:col-span-5">{t(xatolar.get(n)!)}</span>}
+          {xatolar.has(n) && <span className="order-last col-span-4 text-xs text-danger sm:col-span-5">{t(xatolar.get(n)!)}</span>}
         </li>))}</ul>}
       {qaytganlar.length > 0 && <fieldset className="rounded border border-border p-2 text-xs"><legend className="px-1 text-text-dim">{t('Javobi qabul qilinmagan eski izohlar (belgilansa, yana ochiladi)')}</legend>
         <div className="max-h-40 space-y-1 overflow-auto">{qaytganlar.map((x) => (

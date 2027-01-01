@@ -130,7 +130,9 @@ for (const [nom, en, boy, yol] of [['telefon', 390, 844, '/admin/hujjat-aylanish
     await expect(k.getByLabel('Izoh matni')).toHaveCount(3); await expect(k.getByLabel('Raqam')).toHaveCount(3);
     await expect(k.getByLabel('Izoh matni').first()).toHaveValue(/200 мм$/);
     await expect(k.getByText(/Izoh deb olinmagan satrlar: Направляем/)).toBeVisible();
-    await k.getByLabel('Javob berish muddati').fill('2027-01-05'); await surat('ajratildi');
+    // Har izoh matni maydonida to'liq ko'rinsin: kesilib qolsa, odam xato ajralganini bilmaydi.
+    expect(await k.getByLabel('Izoh matni').evaluateAll((x) => x.filter((y) => y.scrollHeight > y.clientHeight + 2).length)).toBe(0);
+    await k.getByLabel('Javob berish muddati').fill('2027-01-05'); await k.getByLabel('Izoh matni').first().scrollIntoViewIfNeeded(); await surat('ajratildi');
     await tugma('3 ta izohni 1-raundga yozish', k).click();
 
     await expect(page.getByTestId('izoh-3')).toBeVisible(); await surat('izohlar');

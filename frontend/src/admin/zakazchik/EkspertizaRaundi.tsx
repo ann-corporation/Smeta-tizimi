@@ -232,18 +232,19 @@ function Tafsilot({ kompaniyaId, id, aloqalar, faylYukla, ozgardi }: { kompaniya
       </div>
       <p className="text-xs text-text-dim">{[e.obyekt_nom, e.tashkilot, t(BOSQICH_NOMI[e.bosqich]), e.ariza_raqam && `${t('Ariza raqami')}: ${e.ariza_raqam}`, e.masul_nom && `${t('Mas’ul')}: ${e.masul_nom}`].filter(Boolean).join(' · ')}</p>
       {tahrir && <Forma key={e.versiya} kompaniyaId={kompaniyaId} aloqalar={aloqalar} mavjud={e} yop={() => setTahrir(false)} tayyor={() => { setTahrir(false); void yangila(); }} />}
-      <div className="rounded border border-border p-3"><h3 className="mb-2 text-sm font-semibold">{t('Keyingi qadam')}</h3>
+      <div className="rounded border border-border p-3"><h3 className="mb-2 text-sm font-semibold">{e.holat === 'ijobiy' ? t('Xulosa') : t('Keyingi qadam')}</h3>
         <KeyingiQadam key={`${e.id}:${e.versiya}`} kompaniyaId={kompaniyaId} d={d} yur={yur} band={band} faylYukla={faylYukla} /></div>
       {d.izohlar.length > 0 && <EkspertizaIzohlar kompaniyaId={kompaniyaId} d={d} aloqalar={aloqalar} yangila={yangila} />}
       {d.raundlar.length > 1 && <details className="text-sm"><summary className="cursor-pointer">{t('Raundlar tarixi')} ({d.raundlar.length})</summary>
         <ul className="mt-2 space-y-1">{d.raundlar.map((r) => <li key={r.raund}>{r.raund}. {t('Topshirildi')}: <DateText value={r.topshirildi} />
           {r.izoh_sana && <> · {t('Izohlar keldi')}: <DateText value={r.izoh_sana} /> ({r.izoh_soni})</>}{r.natija && r.natija !== 'izoh' && <> · {t(EKSPERTIZA_HOLAT_NOMI[r.natija])}</>}</li>)}</ul></details>}
       {chop && <ChopOyna yorliq={t('Izohlarga javoblar')} testId="ekspertiza-javoblar" yotiq yop={yopChop}>
+        {/* Telefonda ustunlar harflab sinmasin: jadval yon tomonga suriladi. */}<div style={{ minWidth: 760 }}>
         <h2 style={{ textAlign: 'center', fontWeight: 700, margin: '0 0 12px' }}>{'ОТВЕТЫ на замечания экспертизы'}</h2>
         <table style={{ marginBottom: 12 }}><tbody>{javobBoshliq(e).map(([a, b]) => <tr key={a}><td style={{ fontWeight: 600, width: '24%' }}>{a}</td><td>{b}</td></tr>)}</tbody></table>
-        <table><thead><tr>{JAVOB_BOSHI.map((x) => <th key={x}>{x}</th>)}</tr></thead>
+        <table><thead><tr>{JAVOB_BOSHI.map((x, n) => <th key={x} style={{ width: ['6%', '10%', '40%', '30%', '14%'][n] }}>{x}</th>)}</tr></thead>
           <tbody>{javobJadvali(d.izohlar).map((q, i) => <tr key={i}>{q.map((x, n) => <td key={n}>{x}</td>)}</tr>)}</tbody></table>
-        <p style={{ marginTop: 24 }}>{'Главный инженер проекта ______________ (подпись, Ф.И.О.)'}</p>
+        <p style={{ marginTop: 24 }}>{'Главный инженер проекта ______________ (подпись, Ф.И.О.)'}</p></div>
       </ChopOyna>}
     </div>
   );
