@@ -12,9 +12,9 @@ export type SifatOqish<T> = { ok: true; data: T; tashlandi: number } | { ok: fal
 export const SIFAT_YOQ_SABAB = 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan (server yangilanishi kutilmoqda).';
 
 type Oqildi = { ok: true; natija: unknown } | { ok: false; yoq: boolean; sabab: string; code?: string | null };
-export async function sbOqish(soro: string, kompaniyaId: number, obyektId: number | null, yoqSabab = SIFAT_YOQ_SABAB): Promise<Oqildi> {
+export async function sbOqish(soro: string, kompaniyaId: number, obyektId: number | null, yoqSabab = SIFAT_YOQ_SABAB, qoshimcha: Record<string, unknown> = {}): Promise<Oqildi> {
   try {
-    const r = await fetch('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(obyektId == null ? {} : { obyekt_id: obyektId }) }) });
+    const r = await fetch('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(obyektId == null ? {} : { obyekt_id: obyektId }), ...qoshimcha }) });
     const j = await r.json().catch(() => null) as { ok?: unknown; code?: unknown; error?: unknown; natija?: unknown } | null;
     if (!j || j.ok !== true) {
       const yoq = j?.code === 'FUNKSIYA_YOQ';
@@ -60,7 +60,7 @@ export const SIFAT_XATO: Readonly<Record<string, string>> = {
   PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q (hujjat yozish huquqi kerak).',
 };
 
-export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean; /** Ko'plab qo'shishda: yozilgani va oldindan bori. */ qoshildi?: number; otkazildi?: number } | { ok: false; yoq: boolean; code: string | null; xato: string;
+export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean; /** Ko'plab qo'shishda: yozilgani va oldindan bori. */ qoshildi?: number; otkazildi?: number; /** Amalning o'z javobi (hajm hisobi, taklif). */ xom?: Record<string, unknown> } | { ok: false; yoq: boolean; code: string | null; xato: string;
   /** Tarmoq/server/sessiya sababli — keyinroq o'sha operation_id bilan qayta yuborsa bo'ladi. */ vaqtincha?: boolean };
 
 export async function sifatYoz(yuk: Record<string, unknown>, yoqSabab = SIFAT_YOQ_SABAB, xatolar: Readonly<Record<string, string>> = SIFAT_XATO): Promise<SifatYozNatija> {
@@ -76,7 +76,7 @@ export async function sifatYoz(yuk: Record<string, unknown>, yoqSabab = SIFAT_YO
     }
     const id = typeof n.id === 'number' && Number.isSafeInteger(n.id) ? n.id : null;
     const chetda = typeof n.chetda_soni === 'number' ? n.chetda_soni : null;
-    return { ok: true, id, ogoh: Array.isArray(n.ogoh) ? n.ogoh.filter((x): x is string => typeof x === 'string') : [], chetda, qayta: n.qayta === true || n.takror === true,
+    return { ok: true, id, ogoh: Array.isArray(n.ogoh) ? n.ogoh.filter((x): x is string => typeof x === 'string') : [], chetda, qayta: n.qayta === true || n.takror === true, xom: n,
       ...(typeof n.qoshildi === 'number' ? { qoshildi: n.qoshildi } : {}), ...(typeof n.otkazildi === 'number' ? { otkazildi: n.otkazildi } : {}) };
   } catch (e) { return { ok: false, yoq: false, code: null, vaqtincha: true, xato: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }

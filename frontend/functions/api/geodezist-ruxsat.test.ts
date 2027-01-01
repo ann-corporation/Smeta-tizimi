@@ -63,6 +63,9 @@ const chaqirildi = (nom: string) => rpclar.find((x) => x.nom === nom);
 
 const SXEMA = { amal: 'aosr_ijro_sxema_yoz_v1', obyekt_id: 21, qator_id: 5, malumot: { nom: 'Sxema', chizdi_fio: 'Sinov', chetlanishlar: [] } };
 const AKT = { amal: 'aosr_ijro_geodez_yoz_v1', obyekt_id: 21, malumot: { tur: 'syomka', raqam: 'IS-1', nuqtalar: [{ nom: 'A1', x_l: '1' }] } };
+const HAJM = { amal: 'aosr_ijro_hajm_yoz_v1', obyekt_id: 21, malumot: { raqam: 'H-1', sana: '2027-03-01', joy: 'Kotlovan', usul: 'setka', kiritma: { a: '10', b: '10', ustun: 2, qator: 2, tugunlar: [{ z1: '1', z2: '2' }, { z1: '1', z2: '2' }, { z1: '1', z2: '2' }, { tashqi: true }] } } };
+const HAJM_TAKLIF = { amal: 'aosr_ijro_hajm_holat_v1', hajm_id: 3, hajm_amal: 'taklif', malumot: { qator_id: 5, olchov: 'kesish' } };
+const CHOKISH = { amal: 'aosr_ijro_chokish_yoz_v1', obyekt_id: 21, chokish_amal: 'olchov', malumot: { sana: '2027-03-01', reper: 'Rp-1', olchovlar: [{ marka_id: 1, h: '100,1' }] } };
 const BEKOR = { amal: 'aosr_ijro_bekor_v1', tur: 'sxema', yozuv_id: 3, sabab: 'Xato o‘lchov' };
 
 describe('geodezist: mumkin', () => {
@@ -74,11 +77,16 @@ describe('geodezist: mumkin', () => {
     expect(rpclar.at(-1)!.args).toMatchObject({ p_obyekt_id: '21' });
     expect((await oqi({ soro: 'aosr_ijro_geodezist_reja_v1', kompaniya_id: 8, obyekt_id: 21 })).json.ok).toBe(true);
   });
+  it('hajm va cho‘kish o‘qiladi; yozuv_id faqat musbat butun son', async () => {
+    expect((await oqi({ soro: 'aosr_ijro_geodezist_hajm_v1', kompaniya_id: 8, obyekt_id: 21, yozuv_id: 4 })).json.ok).toBe(true); expect(rpclar.at(-1)!.args).toEqual({ p_actor_id: '7', p_kompaniya_id: '8', p_obyekt_id: '21', p_yozuv_id: '4' });
+    expect((await oqi({ soro: 'aosr_ijro_geodezist_chokish_v1', kompaniya_id: 8, obyekt_id: 21 })).json.ok).toBe(true);
+    rpclar = []; expect((await oqi({ soro: 'aosr_ijro_geodezist_hajm_v1', kompaniya_id: 8, obyekt_id: 21, yozuv_id: '4 or 1' })).json.ok).toBe(false); expect(chaqirildi('t2_aosr_ijro_geodezist_hajm_v1')).toBeUndefined();
+  });
   it('migratsiya qo‘llanmagan - sababli javob', async () => {
     funksiyaYoq = true;
     expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8 })).json.code).toBe('FUNKSIYA_YOQ');
   });
-  it.each([['sxema', SXEMA], ['geodezik akt', AKT], ['bekor', BEKOR]])('%s yozadi', async (_n, b) => {
+  it.each([['sxema', SXEMA], ['geodezik akt', AKT], ['bekor', BEKOR], ['hajm hisobi', HAJM], ['hajm taklifi', HAJM_TAKLIF], ['cho‘kish o‘lchovi', CHOKISH]])('%s yozadi', async (_n, b) => {
     const { status, json: j } = await yozish(b);
     expect([status, j.ok]).toEqual([200, true]);
     expect(chaqirildi('t2_' + b.amal)!.args).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8 });
@@ -107,21 +115,30 @@ describe('geodezist: mumkin emas', () => {
       expect(requestPermission(api, m, {}, new URLSearchParams())!.split('|').some((p) => GEODEZIST.includes(p)), api).toBe(false);
   });
   it('boshqa kompaniya obyekti va kompaniyasi', async () => {
-    expect((await yozish({ ...SXEMA, obyekt_id: 99 })).status).toBe(403); expect((await yozish({ ...SXEMA, kompaniya_id: 9 })).status).toBe(403);
+    for (const b of [SXEMA, HAJM, CHOKISH]) expect((await yozish({ ...b, obyekt_id: 99 })).status, b.amal).toBe(403); expect((await yozish({ ...SXEMA, kompaniya_id: 9 })).status).toBe(403);
     expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 9 })).status).toBe(403); expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8, obyekt_id: 99 })).status).toBe(403);
     expect(rpclar.some((x) => x.nom.includes('aosr_ijro'))).toBe(false);
   });
+  it.each(['laborant', 'yurist', 'ekspert', 'loyihachi', 'smetachi', 'mehnat_muhofaza'])('%s hajm va cho‘kish yozolmaydi (document.write yetmaydi), sxemani avvalgidek yozadi', async (r) => {
+    rol = r; for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) { const x = await yozish(b); expect([x.status, x.json.code], b.amal).toEqual([403, 'PERMISSION_DENIED']); }
+    expect(rpclar.some((x) => /hajm|chokish/.test(x.nom))).toBe(false); expect((await yozish(SXEMA)).status).toBe(200);
+  });
+  it.each(['pto', 'prorab', 'bosh_muhandis', 'boss'])('%s hajm va cho‘kishni yozadi', async (r) => {
+    rol = r; for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) expect((await yozish(b)).status, b.amal).toBe(200);
+  });
   it.each(['usta', 'omborchi', 'kuzatuvchi', 'qorovul'])('%s ekranni ham, yozuvni ham ololmaydi', async (r) => {
     rol = r; expect((await yozish(SXEMA)).status).toBe(403); expect((await oqi({ soro: 'aosr_ijro_geodezist_v1', kompaniya_id: 8 })).status).toBe(403);
+    for (const b of [HAJM, HAJM_TAKLIF, CHOKISH]) expect((await yozish(b)).status, b.amal).toBe(403);
+    for (const soro of ['aosr_ijro_geodezist_hajm_v1', 'aosr_ijro_geodezist_chokish_v1']) expect((await oqi({ soro, kompaniya_id: 8, obyekt_id: 21 })).status, soro).toBe(403);
   });
 });
 
 describe('geodezist: fayl', () => {
   const enc = new TextEncoder();
   const PDF = enc.encode('%PDF-1.7 sinov'), JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]), DWG = enc.encode('AC1032\0\0\0'), DXF = enc.encode('  0\r\nSECTION\r\n  2\r\nHEADER'), DXF9 = enc.encode('999\nSinov dastur\n0\nSECTION\n');
-  async function fayl(p: { turi?: string; bayt?: Uint8Array; obyekt?: number | null; kompaniya?: string; q?: Record<string, string> } = {}) {
+  async function fayl(p: { nom?: string; turi?: string; bayt?: Uint8Array; obyekt?: number | null; kompaniya?: string; q?: Record<string, string> } = {}) {
     const bayt = p.bayt ?? PDF; const f = new FormData(); const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bayt));
-    f.set('fayl', new File([bayt], 'a.bin')); f.set('kompaniya_id', p.kompaniya ?? '8'); f.set('turi', p.turi ?? 'ijro_sxema'); f.set('size', String(bayt.length));
+    f.set('fayl', new File([bayt], p.nom ?? 'a.bin')); f.set('kompaniya_id', p.kompaniya ?? '8'); f.set('turi', p.turi ?? 'ijro_sxema'); f.set('size', String(bayt.length));
     if (p.obyekt !== null) f.set('obyekt_id', String(p.obyekt ?? 21));
     f.set('operation_id', OP); f.set('sha256', [...h].map((x) => x.toString(16).padStart(2, '0')).join(''));
     for (const [k, v] of Object.entries(p.q ?? {})) f.set(k, v);
@@ -140,5 +157,9 @@ describe('geodezist: fayl', () => {
     const { status, json: j } = await fayl(p);
     expect([status, j.code]).toEqual([403, code]); expect(put).not.toHaveBeenCalled(); expect(chaqirildi('t2_document_canonical_reserve_v1')).toBeUndefined();
   });
+  const ZIP = new Uint8Array([0x50, 0x4b, 3, 4, 1]);
+  it.each([['Excel', { nom: 'syomka.xlsx', bayt: ZIP }], ['asbob matn fayli', { nom: 'M1.TXT', bayt: enc.encode('T1;0;0;100,5;101\nT2;10;0;100,4;101') }], ['CSV sarlavha bilan', { nom: 'a.csv', bayt: enc.encode('Marka,H\nM1,100.1234\n') }]] as [string, Parameters<typeof fayl>[0]][])('geodezik aktga o‘lchov jadvalining asli: %s', async (_n, p) => { expect((await fayl({ turi: 'geodezik_akt', ...p })).json.document_id).toBe(50); });
+  it.each([['sxema turiga', { turi: 'ijro_sxema', nom: 'a.xlsx', bayt: ZIP }], ['boshqa arxiv', { nom: 'a.zip', bayt: ZIP }], ['docx', { nom: 'a.docx', bayt: ZIP }], ['ichida HTML', { nom: 'a.csv', bayt: enc.encode('M1;100\n'.repeat(60) + '<script>1</script>') }], ['sonsiz matn', { nom: 'a.txt', bayt: enc.encode('salom dunyo') }], ['boshqa obyekt', { nom: 'a.xlsx', bayt: ZIP, obyekt: 22 }]] as [string, Parameters<typeof fayl>[0]][])('jadval rad: %s', async (_n, p) => {
+    expect((await fayl({ turi: 'geodezik_akt', ...p })).status).toBe(403); expect(put).not.toHaveBeenCalled(); });
   it('usta sxema yuklay olmaydi (qoidasi o‘zgarmagan)', async () => { rol = 'usta'; expect((await fayl({ bayt: JPEG })).json.code).toBe('OZ_ISH_FAQAT_SURAT'); });
 });

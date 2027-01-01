@@ -18,6 +18,9 @@ import { qidiruvdaBor } from '../../i18n/lotin-kirill';
 import { t } from '../../i18n/til';
 import { Blok, Katta } from '../darvoza/qismlar';
 import { GeodezForma, GeodezKarta, ishNomlari, NAVBAT_TUR, SxemaForma, SxemaKarta, type FormaBoshi, type GeodezHolati, type SxemaHolati } from './sifat-korinish';
+import { HajmBolimi, hajmShakliga, type HajmShakli } from './geodezist-hajm';
+import { ChokishBolimi, siklShakliga, type SiklShakli } from './geodezist-chokish';
+import { useAsboblar } from './useGeoMalumot';
 import { useGeodezist, type OchiqForma } from './useGeodezist';
 
 const BIRDAN = 5;
@@ -30,7 +33,7 @@ const Quti = ({ rang, children, rol = 'status', testid }: { rang: 'warn' | 'dang
 
 /** Rad etilgan yozuvni shaklga qaytarish («Tuzatish»). */
 function yozuvdanHolat(y: NavbatYozuv): FormaBoshi {
-  const p = yukOl(y); const fayl = y.foto ? (y.foto instanceof File ? y.foto : new File([y.foto], 'sxema', { type: y.foto.type })) : null;
+  const p = yukOl(y); if (p.shakl === 'hajm' || p.shakl === 'chokish') return {}; const fayl = y.foto ? (y.foto instanceof File ? y.foto : new File([y.foto], 'sxema', { type: y.foto.type })) : null;
   if (p.shakl === 'sxema') { const f = p.forma; return { nom: f.nom, raqam: f.raqam ?? '', varaq: f.varaq ?? '', sana: f.sana, chizdi: f.chizdi_fio, tekshirdi: f.tekshirdi_fio ?? '', qatorlar: f.chetlanishlar, fayl }; }
   const f = p.forma;
   return { tur: f.tur, raqam: f.raqam, sana: f.sana, joy: f.joy ?? '', asbob: { nom: f.asbob_nom, raqam: f.asbob_raqam ?? '', tekshiruv: f.asbob_tekshiruv_sana, amal: f.asbob_amal_gacha }, bajardi: f.bajardi_fio,
@@ -43,23 +46,33 @@ export default function GeodezistUyi() {
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const d = useGeodezist(kid, uid, tanlangan);
   const [och, setOch] = useState<(OchiqForma & { boshlangich: FormaBoshi; eskiYozuv?: string }) | null>(null);
+  /** Hajm hisobi yoki cho'kish kuzatuvi bo'limi (rad etilgan yozuv bo'lsa - shu yozuv bilan). */
+  const [bolim, setBolim] = useState<{ tur: 'hajm'; bosh?: HajmShakli } | { tur: 'chokish'; bosh?: SiklShakli } | null>(null);
   const [tanlash, setTanlash] = useState(false);
   const [hammasi, setHammasi] = useState(false);
   const [barcha, setBarcha] = useState(false);
   const taymer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bugun = bugunToshkent();
   const m = d.malumot; const ob = m?.obyekt ?? null;
+  const { asboblar, eslab } = useAsboblar(kid, uid, ob?.asboblar);
   const nom = m?.obyektlar.find((o) => o.id === ob?.id)?.nom ?? null;
   const navbat = useMemo(() => (ob ? geodezistNavbati({ bugun, grafik: d.reja, aosrlar: ob.aosrlar, aosrBog: ob.aosrBog, qamrov: ob.qamrov, ijro: ob.ijro }) : []), [ob, d.reja, bugun]);
 
   const ochish = (o: OchiqForma, boshlangich?: FormaBoshi, eskiYozuv?: string) => {
-    const q = d.qoralamalar[formaKaliti(o)]; const as = ob?.asboblar[0];
+    const q = d.qoralamalar[formaKaliti(o)]; const as = asboblar[0];
     /* Tayyor turadigan ma'lumot: ism akkauntdan, asbob oxirgi aktdan. Dopusk TAXMIN qilinmaydi. */
     const tayyor = { ...(ob?.men ? { chizdi: ob.men, bajardi: ob.men } : {}), ...(as ? { asbob: as } : {}) };
     setTanlash(false); setOch({ ...o, eskiYozuv, boshlangich: boshlangich ?? { ...tayyor, ...(q?.holat ?? {}) } });
     try { window.scrollTo({ top: 0 }); } catch { /* jsdom */ }
   };
   const navbatdan = (q: NavbatQator, shakl: OchiqForma['shakl']) => ochish({ kalit: q.kalit, shakl, tur: NAVBAT_TUR[q.tur].geodez ?? 'syomka', aosrId: q.aosrId, qatorId: q.qatorId, ish: (q.aosrId && ob?.aosrNom.get(q.aosrId)) || q.nom });
+  /** Hajm va cho'kish yozuvi o'z bo'limida ochiladi; markaga oid qisqa amal qayta kiritiladi. Rad etilgani ro'yxatdan olinadi: tuzatilgani yangi yozuv bo'lib ketadi. */
+  const tuzat = (y: NavbatYozuv) => {
+    const p = yukOl(y);
+    if (p.shakl === 'hajm') { setBolim({ tur: 'hajm', bosh: hajmShakliga(p.forma) }); void d.ochir(y.id); return; }
+    if (p.shakl === 'chokish') { setBolim({ tur: 'chokish', bosh: p.forma.amal === 'olchov' ? siklShakliga(p.forma.malumot) : undefined }); void d.ochir(y.id); return; }
+    ochish({ kalit: p.navbatKaliti, shakl: p.shakl, tur: p.shakl === 'geodez' ? p.forma.tur : 'syomka', aosrId: p.aosrId, qatorId: p.qatorId, ish: p.ish }, yozuvdanHolat(y), y.id);
+  };
   const yop = () => { if (taymer.current) clearTimeout(taymer.current); setOch(null); };
 
   const forma = () => {
@@ -82,7 +95,7 @@ export default function GeodezistUyi() {
         {o.shakl === 'sxema'
           ? <SxemaForma key={kalit} {...sahifa} ishNom={o.ish ?? ''} telefon={{ boshlangich, onHolat, yubor: (f, fayl) => yubor({ ...umumiy, shakl: 'sxema', forma: f }, fayl) }} />
           : <GeodezForma key={kalit} {...sahifa} tur={o.tur} ishNom={o.ish} mavjud={[...ob.ijro.geodez, ...d.navbat.map(yukOl).flatMap((p) => (p.shakl === 'geodez' ? [{ tur: p.forma.tur, raqam: p.forma.raqam }] : []))]}
-            telefon={{ boshlangich, onHolat, asboblar: ob.asboblar, imzochilar: ob.imzochilar, yubor: (f, fayl) => yubor({ ...umumiy, shakl: 'geodez', forma: f }, fayl) }} />}
+            telefon={{ boshlangich, onHolat, asboblar, imzochilar: ob.imzochilar, yubor: (f, fayl) => yubor({ ...umumiy, shakl: 'geodez', forma: f }, fayl) }} />}
       </section>
     );
   };
@@ -94,10 +107,18 @@ export default function GeodezistUyi() {
   else if (!ob && m.obyektlar.length === 0) mazmun = <Quti rang="oddiy">{t('Sizga hali obyekt biriktirilmagan. Rahbarga ayting: u sizni obyektga biriktiradi.')}</Quti>;
   else if (!ob) mazmun = <div className="flex flex-col gap-2"><p className="m-0 text-[16px] text-text">{t('Bugun qaysi obyektda ishlaysiz?')}</p>
     <IyerarxiyaTanlagich testid="geodezist-obyekt" yorliq={t('Obyekt')} bosMatn={t('Obyektni tanlang')} obyektlar={m.obyektlar} kompaniyaId={kid} qiymat={tanlangan} onTanla={setTanlangan} /></div>;
+  else if (bolim) {
+    const u = { kompaniyaId: kid, obyektId: ob.id, obyektNom: nom ?? '', uid, men: ob.men, asboblar, yozadi: true, yangilik: d.kutmoqda.length, yubor: async (y: Parameters<typeof d.bolimYoz>[1], fayl: File | null) => { const r = await d.bolimYoz(ob.id, y, fayl); if (r.t !== 'rad') eslab(y); return r; } };
+    mazmun = <section aria-label={bolim.tur === 'hajm' ? t('Syomkadan hajm') : t('Cho‘kish kuzatuvi')} className="flex flex-col gap-3">
+      <button type="button" onClick={() => setBolim(null)} className="flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-[var(--accent-text)]"><ChevronLeft size={20} aria-hidden="true" />{t('Orqaga')}</button>
+      <h2 className="m-0 text-[18px] font-bold text-text">{bolim.tur === 'hajm' ? t('Syomkadan hajm') : t('Cho‘kish kuzatuvi')}</h2>
+      {bolim.tur === 'hajm' ? <HajmBolimi key={ob.id} {...u} boshlangich={bolim.bosh} /> : <ChokishBolimi key={ob.id} {...u} boshlangich={bolim.bosh} />}
+    </section>;
+  }
   else if (och) mazmun = forma();
   else {
     const ishNomi = ishNomlari({ qamrov: ob.qamrov, aosrBog: ob.aosrBog }, d.reja ?? []);
-    const ogoh = asbobOgohlari(ob.asboblar, bugun); const qoralama = Object.entries(d.qoralamalar).sort((a, b) => b[1].vaqt - a[1].vaqt);
+    const ogoh = asbobOgohlari(asboblar, bugun); const qoralama = Object.entries(d.qoralamalar).sort((a, b) => b[1].vaqt - a[1].vaqt);
     const telefonda = new Set(d.navbat.map((y) => yukOl(y).navbatKaliti));
     const kutadi = navbat.filter((q) => !telefonda.has(q.kalit));
     const hujjatlar = [...ob.ijro.geodez.map((g) => ({ kalit: `g${g.id}`, sana: g.sana, id: g.id, g, s: null })), ...ob.ijro.sxemalar.map((s) => ({ kalit: `s${s.id}`, sana: s.sana, id: s.id, g: null, s }))].sort((a, b) => b.sana.localeCompare(a.sana) || b.id - a.id);
@@ -119,6 +140,7 @@ export default function GeodezistUyi() {
           </li>))}</ul>
         {kutadi.length > BIRDAN && <button type="button" className="fz-btn min-h-12" onClick={() => setHammasi((x) => !x)}>{hammasi ? t('Kamroq ko‘rsatish') : t('Yana {n} ta ish', { n: kutadi.length - BIRDAN })}</button>}
       </Blok>
+      <Blok nom={t('O‘lchov va hisob')}><div className="grid grid-cols-2 gap-2"><Katta onClick={() => setBolim({ tur: 'hajm' })}>{t('Syomkadan hajm')}</Katta><Katta onClick={() => setBolim({ tur: 'chokish' })}>{t('Cho‘kish kuzatuvi')}</Katta></div></Blok>
       <Blok nom={t('Yangi hujjat')}>
         {tanlash ? <IshTanlash ishlar={[...ob.aosrlar.filter((a) => !a.qoralama && a.holat !== 'bekor').map((a) => ({ kalit: `aosr:${a.id}`, nom: ob.aosrNom.get(a.id) ?? '—', izoh: `АОСР № ${a.raqam ?? '—'}`, aosrId: a.id, qatorId: null })),
           ...ob.qamrov.map((c) => ({ kalit: `q:${c.qator_id}`, nom: c.nom ?? `#${c.qator_id}`, izoh: c.kod ?? '', aosrId: null, qatorId: c.qator_id }))]}
@@ -142,15 +164,15 @@ export default function GeodezistUyi() {
       <header>
         <h1 className="m-0 text-[22px] font-bold text-text">{nom ?? t('Geodezist')}</h1>
         {nom && <p className="m-0 text-[13px] text-text-dim">{t('Geodezist')}</p>}
-        {tanlangan != null && !och && <button type="button" onClick={() => setTanlangan(null)} className="min-h-11 text-[14px] font-semibold text-[var(--accent-text)]">{t('Boshqa obyekt')}</button>}
+        {tanlangan != null && !och && !bolim && <button type="button" onClick={() => setTanlangan(null)} className="min-h-11 text-[14px] font-semibold text-[var(--accent-text)]">{t('Boshqa obyekt')}</button>}
       </header>
       {m && (!d.onlayn || d.eski != null) && <Quti rang="warn"><span className="flex items-center gap-2 text-[14px]"><WifiOff size={18} className="shrink-0" aria-hidden="true" /><span>{t('Internet yo‘q. Yozavering: hammasi telefonda saqlanadi va o‘zi ketadi.')}{d.eski != null && ` ${t('Ro‘yxat {s} dagi holat.', { s: soat(d.eski) })}`}</span></span></Quti>}
       {d.kutmoqda.length > 0 && <div role="status" data-testid="geodezist-navbat" className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface-2 p-3 text-[14px] text-text"><span className="flex items-center gap-2"><CloudOff size={18} aria-hidden="true" />{t('Hali ketmagan yozuv: {n} ta', { n: d.kutmoqda.length })}</span>
         <button type="button" className="fz-btn min-h-11" onClick={() => void d.yubor()}>{t('Hozir yuborish')}</button></div>}
       {!och && d.rad.map((y) => { const p = yukOl(y); return (
-        <Quti key={y.id} rang="danger" rol="alert" testid="geodezist-rad"><b>{p.shakl === 'sxema' ? t('Ijro sxemasi') : `${t('Geodezik akt')} № ${p.forma.raqam}`}{p.ish && `: ${p.ish}`} — {t('qabul qilinmadi')}</b><span className="text-[14px]">{t(y.xato ?? '')}</span>
+        <Quti key={y.id} rang="danger" rol="alert" testid="geodezist-rad"><b>{p.shakl === 'sxema' ? t('Ijro sxemasi') : p.shakl === 'hajm' ? `${t('Syomkadan hajm')} № ${p.forma.raqam}` : p.shakl === 'chokish' ? t('Cho‘kish kuzatuvi') : `${t('Geodezik akt')} № ${p.forma.raqam}`}{p.ish && `: ${p.ish}`} — {t('qabul qilinmadi')}</b><span className="text-[14px]">{t(y.xato ?? '')}</span>
           <span className="flex flex-wrap gap-2">
-            {ob && y.obyektId === ob.id && <button type="button" className="fz-btn fz-btn--primary min-h-11" onClick={() => ochish({ kalit: p.navbatKaliti, shakl: p.shakl, tur: p.shakl === 'geodez' ? p.forma.tur : 'syomka', aosrId: p.aosrId, qatorId: p.qatorId, ish: p.ish }, yozuvdanHolat(y), y.id)}>{t('Tuzatish')}</button>}
+            {ob && y.obyektId === ob.id && <button type="button" className="fz-btn fz-btn--primary min-h-11" onClick={() => tuzat(y)}>{t('Tuzatish')}</button>}
             <button type="button" className="fz-btn min-h-11" onClick={() => void d.qayta(y)}>{t('Qayta yuborish')}</button>
             <button type="button" className="fz-btn fz-btn--ghost min-h-11" onClick={() => void d.ochir(y.id)}>{t('Olib tashlash')}</button></span></Quti>); })}
       {mazmun}

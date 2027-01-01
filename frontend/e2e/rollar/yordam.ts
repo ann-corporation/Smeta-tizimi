@@ -94,3 +94,31 @@ export async function biriktir(k: Kuzatuv, S: Sahna, rol: string) {
   const r = await k.page.request.post('/api/sb-yoz', { data: { amal: 'mindmap_masul', kompaniya_id: S.K.id, operation_id: crypto.randomUUID(), obyekt_id: S.o, foydalanuvchi_id: id, ruxsat: 'write' } });
   expect((await r.json() as { ok?: boolean }).ok, `${rol} obyektga biriktirildi`).toBe(true);
 }
+
+/* ───── Telefon yo'llari (maydon.spec.ts, geodezist.spec.ts) ───── */
+export const TEL = { width: 390, height: 844 };
+type Odamlar = Record<string, number>;
+export const odamlar = (S: Sahna) => (S.K as unknown as { u: Odamlar }).u;
+export const bugun = (kun = 0) => new Date(Date.now() + 5 * 3600e3 + kun * 864e5).toISOString().slice(0, 10);
+
+let nn = 0;
+export async function surat(page: Page, nom: string, butunSahifa = false) { nn += 1; const b = await page.screenshot({ fullPage: butunSahifa, path: test.info().outputPath(`${String(nn).padStart(2, '0')}-${nom}.png`) }); await test.info().attach(nom, { body: b, contentType: 'image/png' }); }
+/** Telefon: sahifa yon tomonga surilmaydi, bosiladigan narsa ekrandan chiqib qolmaydi. */
+export async function sigadi(page: Page) {
+  const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, w: document.documentElement.clientWidth,
+    kesik: [...document.querySelectorAll<HTMLElement>('main :is(button, input, select), [role="dialog"] :is(button, input, select)')].filter((e) => { const r = e.getBoundingClientRect(); if (r.width === 0 || r.right <= innerWidth + 1) return false;
+      for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1 && p.tagName !== 'BODY' && p.tagName !== 'HTML') return false; return true; }).map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 40)) }));
+  expect.soft(o.s, 'sahifa ekrandan chiqmaydi').toBeLessThanOrEqual(o.w + 1); expect.soft(o.kesik, 'tugma va maydonlar ekranda').toEqual([]);
+}
+/** Rol nomidan o'qish/yozish (qadam natijasini server bilan solishtirish uchun). */
+export async function yoz(k: Kuzatuv, S: Sahna, amal: string, b: Record<string, unknown>) {
+  const r = await k.page.request.post('/api/sb-yoz', { data: { amal, kompaniya_id: S.K.id, operation_id: crypto.randomUUID(), ...b } }); const j = await r.json() as { ok?: boolean } & Record<string, unknown>;
+  expect(j.ok, `${amal}: ${JSON.stringify(j).slice(0, 300)}`).toBe(true); return j;
+}
+export async function soro(k: Kuzatuv, S: Sahna, nom: string, b: Record<string, unknown>) {
+  const j = await (await k.page.request.post('/api/sb', { data: { soro: nom, kompaniya_id: S.K.id, ...b } })).json() as { natija?: Record<string, unknown> }; return (j.natija ?? j) as Record<string, unknown>;
+}
+
+export async function soroJadval(k: Kuzatuv, S: Sahna, jadval: string, filtr: string, ustunlar: string) {
+  return (await (await k.page.request.post('/api/sb', { data: { jadval, filtr, ustunlar, kompaniya_id: S.K.id } })).json() as { qatorlar: Record<string, unknown>[] }).qatorlar;
+}

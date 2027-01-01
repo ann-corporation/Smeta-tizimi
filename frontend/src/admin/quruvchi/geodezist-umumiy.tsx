@@ -1,0 +1,74 @@
+/** Hajm va cho'kish bo'limlarining umumiy qismlari: asbob, saqlash yo'li, kichik bo'laklar. */
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { t } from '../../i18n/til';
+import { asbobYaroqli } from '../../lib/quruvchi/sifat';
+import { hujjatYukla } from '../../api/t2-hujjat-canonical';
+import { jadvalFayli } from './geodezist-turlar';
+import type { AsbobMalumot } from './sifat-korinish';
+
+export const lbl = 'flex min-w-0 flex-col gap-1 text-[13px] text-text-dim';
+export const inp = 'input h-12 w-full min-w-0 px-3 text-[16px] text-text';
+export const Maydon = ({ nom, izoh, className = '', ...p }: InputHTMLAttributes<HTMLInputElement> & { nom: string; izoh?: string }) => <label className={`${lbl} ${className}`}>{nom}<input className={inp} autoComplete="off" {...p} />{izoh && <span className="text-[12px] text-text-mute">{izoh}</span>}</label>;
+export const Belgi = ({ rang, children }: { rang: 'ok' | 'warn' | 'danger' | 'dim'; children: ReactNode }) => <span className={`inline-flex items-center rounded-[var(--radius-sm)] px-2 py-0.5 text-[12px] font-semibold text-text ${{ ok: 'bg-[var(--ok-soft)]', warn: 'bg-[var(--warn-soft)]', danger: 'bg-[var(--danger-soft)]', dim: 'bg-surface-2' }[rang]}`}>{children}</span>;
+const NF = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
+export const son = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? '—' : NF.format(x));
+export const kunMatn = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '—');
+
+export const asbobXatosi = (a: AsbobMalumot, bajardi: string, sana: string): string | null => {
+  const y = asbobYaroqli(a.tekshiruv || null, a.amal || null, sana);
+  return a.nom.trim().length < 2 ? 'Asbob nomini yozing' : y === null ? 'Asbob qiyoslash sanasi va muddatini yozing' : y === false ? 'Asbob qiyoslash muddati hujjat sanasida amal qilmaydi' : bajardi.trim().length < 2 ? 'Kim bajarganini yozing' : null;
+};
+export const asbobYuki = (a: AsbobMalumot, bajardi: string) => ({ asbob_nom: a.nom.trim(), ...(a.raqam.trim() ? { asbob_raqam: a.raqam.trim() } : {}), asbob_tekshiruv_sana: a.tekshiruv, asbob_amal_gacha: a.amal, bajardi_fio: bajardi.trim() });
+export const BOSH_ASBOB: AsbobMalumot = { nom: '', raqam: '', tekshiruv: '', amal: '' };
+/** Asbob va bajaruvchi: to'liq bo'lsa yig'ilgan turadi (oxirgi hujjatdan olingan). */
+export function AsbobQismi({ asbob, bajardi, sana, asboblar, onAsbob, onBajardi }: { asbob: AsbobMalumot; bajardi: string; sana: string; asboblar: readonly AsbobMalumot[]; onAsbob: (a: AsbobMalumot) => void; onBajardi: (v: string) => void }) {
+  const xato = asbobXatosi(asbob, bajardi, sana); const [ochiq, setOchiq] = useState(!!xato);
+  return (
+    <details className="rounded-[var(--radius-md)] border border-border p-3" open={ochiq || !!xato} onToggle={(e) => setOchiq(e.currentTarget.open)}>
+      <summary className="min-h-11 cursor-pointer text-[14px] text-text"><b className="block">{asbob.nom || t('Asbob')}{asbob.raqam ? ` № ${asbob.raqam}` : ''}</b><span className="text-[13px] text-text-dim">{xato ? t(xato) : `${t('qiyoslash')} ${kunMatn(asbob.tekshiruv)} – ${kunMatn(asbob.amal)} · ${bajardi}`}</span></summary>
+      <div className="mt-2 flex flex-col gap-2">
+        {asboblar.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label={t('Asbob')}>{asboblar.map((a) => { const shu = a.nom === asbob.nom && a.raqam === asbob.raqam; return <button key={`${a.nom}|${a.raqam}`} type="button" aria-pressed={shu} onClick={() => onAsbob({ ...a })} className={`fz-chip min-h-11 ${shu ? 'fz-chip--accent' : ''}`}>{a.nom}{a.raqam ? ` № ${a.raqam}` : ''}</button>; })}</div>}
+        <div className="grid grid-cols-2 gap-2">
+          <Maydon nom={t('Nomi (taxeometr, nivelir)')} value={asbob.nom} maxLength={200} onChange={(e) => onAsbob({ ...asbob, nom: e.target.value })} /><Maydon nom={t('Zavod raqami')} value={asbob.raqam} maxLength={100} onChange={(e) => onAsbob({ ...asbob, raqam: e.target.value })} />
+          <Maydon nom={t('Qiyoslangan sana')} type="date" value={asbob.tekshiruv} onChange={(e) => onAsbob({ ...asbob, tekshiruv: e.target.value })} /><Maydon nom={t('Amal qilish muddati')} type="date" value={asbob.amal} onChange={(e) => onAsbob({ ...asbob, amal: e.target.value })} />
+        </div>
+        <Maydon nom={t('Bajardi (geodezist)')} value={bajardi} maxLength={200} onChange={(e) => onBajardi(e.target.value)} />
+      </div>
+    </details>
+  );
+}
+
+/** O'qilgan jadvalning ASLI saqlanadi: odatda yozuvga biriktiriladi (navbat bilan ketadi). Yozuvga boshqa fayl biriktirilgan bo'lsa - alohida, shu yo'l bilan. */
+export const jadvalAsliniSaqla = (file: File, kompaniyaId: number, obyektId: number) => hujjatYukla({ file, kompaniyaId, obyektId, documentType: 'geodezik_akt' });
+export function JadvalOqish({ namuna, fayl, onMatn, onFayl }: { namuna: string; fayl: File | null; onMatn: (matn: string) => void; onFayl: (f: File) => void }) {
+  const [matn, setMatn] = useState(''); const [xato, setXato] = useState<string | null>(null);
+  return (
+    <details className="rounded-[var(--radius-md)] border border-border p-3">
+      <summary className="min-h-11 cursor-pointer text-[14px] font-semibold text-text">{t('Jadvaldan o‘qish (Excel, CSV, asbob fayli)')}</summary>
+      <div className="mt-2 flex flex-col gap-2">
+        <p className="m-0 text-[13px] text-text-dim">{t('Ustunlar tartibi')}: <span className="font-mono">{namuna}</span></p>
+        <textarea className="input min-h-28 w-full p-2 font-mono text-[14px] text-text" aria-label={t('Jadvalni shu yerga qo‘ying')} placeholder={t('Jadvalni shu yerga qo‘ying')} value={matn} onChange={(e) => setMatn(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="fz-btn min-h-12 flex-1" disabled={!matn.trim()} onClick={() => onMatn(matn)}>{t('O‘qish')}</button>
+          <label className="fz-btn flex min-h-12 flex-1 cursor-pointer items-center justify-center focus-within:outline focus-within:outline-2 focus-within:outline-accent">{t('Fayl tanlash')}
+            <input type="file" accept=".csv,.txt,.xlsx,.xls" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setXato(null); jadvalFayli(f).then((m) => { setMatn(m); onMatn(m); onFayl(f); }, () => setXato('Fayl o‘qilmadi. Jadvalni ko‘chirib qo‘ying.')); }} /></label>
+        </div>
+        {xato && <p role="alert" className="m-0 text-[13px] text-danger">{t(xato)}</p>}
+        {fayl && <p className="m-0 text-[13px] text-text-dim">{t('{nom} asl holida yozuv bilan saqlanadi.', { nom: fayl.name })}</p>}
+      </div>
+    </details>
+  );
+}
+/** Sabab bilan bekor qilish. */
+export function SababliAmal({ nom, savol, band, onTasdiq }: { nom: string; savol: string; band: boolean; onTasdiq: (sabab: string) => void }) {
+  const [och, setOch] = useState(false); const [s, setS] = useState('');
+  if (!och) return <button type="button" className="fz-btn fz-btn--ghost min-h-11" onClick={() => setOch(true)}>{nom}</button>;
+  return <span className="flex w-full flex-wrap gap-2"><input className={`${inp} flex-1`} aria-label={savol} placeholder={savol} value={s} maxLength={500} onChange={(e) => setS(e.target.value)} />
+    <button type="button" className="fz-btn min-h-12" disabled={band || s.trim().length < 3} onClick={() => onTasdiq(s.trim())}>{t('Tasdiqlash')}</button><button type="button" className="fz-btn fz-btn--ghost min-h-12" onClick={() => setOch(false)}>{t('Yopish')}</button></span>;
+}
+export const EskiOgoh = ({ xato, eski, onQayta }: { xato: string | null; eski: number | null; onQayta: () => void }) => {
+  if (!xato) return null;
+  return (
+  <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--warn-soft)] p-3 text-[14px] text-text"><span>{t(xato)}{eski != null && ` · ${t('Ro‘yxat {s} dagi holat.', { s: new Date(eski).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) })}`}</span>
+    <button type="button" className="fz-btn min-h-11" onClick={onQayta}>{t('Qayta urinish')}</button></div>);
+};

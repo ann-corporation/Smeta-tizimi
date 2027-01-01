@@ -304,7 +304,7 @@ export function KirishNazoratXulosa({ nazorat, obyektNom, son: s }: { nazorat: S
 
 /* ───── Telefon rejimi bo'laklari ───── */
 const inpT = 'input mt-1 block h-12 w-full px-3 text-[16px] text-text';
-function FaylKatta({ fayl, onFayl }: { fayl: File | null; onFayl: (f: File | null) => void }) {
+export function FaylKatta({ fayl, onFayl }: { fayl: File | null; onFayl: (f: File | null) => void }) {
   return (
     <div className="flex items-center gap-2">
       <label className="flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface px-3 text-center text-[15px] font-semibold text-text focus-within:outline focus-within:outline-2 focus-within:outline-accent">

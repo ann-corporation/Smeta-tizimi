@@ -289,6 +289,9 @@ export const onRequestPost: PagesFunction<{
         /* Geodezist ekrani (20270303202000): obyektlari + navbat manbalari (obyekt_id ixtiyoriy) va reja sanalari. stable; a'zolik, survey.write va biriktirish RPC ichida; pul yo'q. */
         aosr_ijro_geodezist_v1: 'kompaniya_actor',
         aosr_ijro_geodezist_reja_v1: 'obyekt_kompaniya_actor',
+        /* Syomkadan hajm (20270304120000; yozuv_id - bitta hisob kiritmasi bilan) va cho'kish kuzatuvi (20270304120100). stable; ruxsat va obyekt doirasi RPC ichida; pul yo'q. */
+        aosr_ijro_geodezist_hajm_v1: 'obyekt_kompaniya_actor',
+        aosr_ijro_geodezist_chokish_v1: 'obyekt_kompaniya_actor',
         /* Ijro reestri: aktlarga biriktirilgan fayllar (20270221153000) - stable; a'zolik + document.read bazada. */
         aosr_fayl_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
@@ -867,6 +870,12 @@ export const onRequestPost: PagesFunction<{
         const id = Number(so.obyekt_id);
         if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
         q.set('p_obyekt_id', String(id));
+      }
+      const yozuvId = (so as Record<string, unknown>).yozuv_id;
+      if (so.soro === 'aosr_ijro_geodezist_hajm_v1' && yozuvId != null) {
+        const id = Number(yozuvId);
+        if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "yozuv_id noto'g'ri" });
+        q.set('p_yozuv_id', String(id));
       }
       if (so.soro === 'rahbar_panel_v1') {
         if (so.obyekt_id != null && String(so.obyekt_id) !== '') {

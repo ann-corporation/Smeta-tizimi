@@ -6,9 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { geodezistRejaOl } from '../../api/t2-quruvchi';
 import { SIFAT_XATO, sbOqish } from '../../api/t2-sifat';
 import { geodezistOqi } from '../../lib/quruvchi/geodezist';
-import { geodezistYubor, ombor as omborOch, yangiGeodezYozuvi, yukOl, type GeodezYuk } from '../../lib/quruvchi/geodezist-navbat';
+import { geodezistYubor, OSHGAN, ombor as omborOch, yangiGeodezYozuvi, yukOl, type GeodezYuk } from '../../lib/quruvchi/geodezist-navbat';
 import type { GeodezTur, NavbatGrafik } from '../../lib/quruvchi/sifat';
 import { keshOqi, keshYoz, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
+import type { GeoYuk, SaqlashNatija } from './geodezist-turlar';
 import type { FormaBoshi } from './sifat-korinish';
 
 const QAYTA_MS = 30_000;
@@ -91,9 +92,10 @@ export function useGeodezist(kid: number | null, uid: number | null, tanlangan: 
   }, [qKalit]);
 
   /** Avval telefonga, keyin serverga. Natija: ketdimi, telefonda turibdimi yoki server rad etdimi. */
-  const yoz = useCallback(async (oid: number, yuk: Omit<GeodezYuk, 'aktorId'>, fayl: File | null): Promise<'ketdi' | 'telefonda' | 'rad'> => {
+  const yoz = useCallback(async (oid: number, yuk: Omit<GeodezYuk, 'aktorId'>, fayl: File | null, onYozuv?: (id: string) => void): Promise<'ketdi' | 'telefonda' | 'rad'> => {
     if (kid == null || uid == null) return 'telefonda';
     const y = yangiGeodezYozuvi({ kompaniyaId: kid, obyektId: oid, yuk: { ...yuk, aktorId: uid } as GeodezYuk, fayl });
+    onYozuv?.(y.id);
     await ombor.current!.qosh(y);
     const holat = async () => (await ombor.current!.hammasi()).find((x) => x.id === y.id);
     await yubor();
@@ -104,6 +106,16 @@ export function useGeodezist(kid: number | null, uid: number | null, tanlangan: 
   const ochir = useCallback(async (id: string) => { await ombor.current!.ochir(id); await navbatOqi(); }, [navbatOqi]);
   const qayta = useCallback(async (y: NavbatYozuv) => { await ombor.current!.yangila({ ...y, xato: null, urinish: 0, birinchiXato: undefined }); await navbatOqi(); void yubor(); }, [navbatOqi, yubor]);
 
+  /** Hajm va cho'kish bo'limlari uchun: rad sababi shu zahoti shaklga qaytadi, yozuv rad ro'yxatida turib qolmaydi. */
+  const bolimYoz = useCallback(async (oid: number, y: GeoYuk, fayl: File | null): Promise<SaqlashNatija> => {
+    let id = '';
+    const r = await yoz(oid, { ...y, aosrId: null, qatorId: null, ish: null, navbatKaliti: `${y.shakl}:${oid}` } as Omit<GeodezYuk, 'aktorId'>, fayl, (x) => { id = x; });
+    if (r === 'telefonda') return { t: 'telefonda' };
+    if (r === 'ketdi') { const oshgan = OSHGAN.get(id); OSHGAN.delete(id); return { t: 'ketdi', oshgan }; }
+    const xato = (await ombor.current!.hammasi()).find((x) => x.id === id)?.xato ?? 'Saqlanmadi'; await ombor.current!.ochir(id); await navbatOqi();
+    return { t: 'rad', xato };
+  }, [yoz, navbatOqi]);
+
   const joriy = navbat.filter((y) => y.obyektId === obyektId);
-  return { malumot, xato, eski, yuklanmoqda, reja, onlayn, navbat: joriy, kutmoqda, rad: navbat.filter((y) => !!y.xato), qoralamalar, qoralamaYoz, yoz, ochir, qayta, yubor, yangila: ol };
+  return { malumot, xato, eski, yuklanmoqda, reja, onlayn, navbat: joriy, kutmoqda, rad: navbat.filter((y) => !!y.xato), qoralamalar, qoralamaYoz, yoz, bolimYoz, ochir, qayta, yubor, yangila: ol };
 }

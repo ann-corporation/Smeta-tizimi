@@ -3,7 +3,8 @@
  * o'ziga biriktirilgan obyektga, tizim hujjati shaxsisiz, haqiqiy rasm. Kompaniya hujjati EMAS; document.write kengaytirilmaydi.
  * OMBOR/TA'MINOT (omborchi, ta'minotchi; document.write yo'q): faqat kirim hujjatining asl fayli - nakladnoy surati/PDF, ESF JSON, prixod Excel
  * (KIRIM_TURLAR). Smeta, shartnoma, F-2 va boshqa kompaniya hujjati - rad; tizim hujjati maydonlari - rad.
- * GEODEZIST (survey.write; document.write yo'q): faqat ijro sxemasi / geodezik akt fayli (GEODEZ_TURLAR) - rasm, PDF, DWG yoki DXF, faqat biriktirilgan obyektga.
+ * GEODEZIST (survey.write; document.write yo'q): faqat ijro sxemasi / geodezik akt fayli (GEODEZ_TURLAR) - rasm, PDF, DWG yoki DXF, faqat biriktirilgan obyektga;
+ *   geodezik aktga o'lchov jadvalining asli ham (Excel yoki asbobning matn fayli: sonli qatorlar, «<» belgisisiz).
  * Yozuv actor_id = sessiya egasi (reserve RPC); obyekt-kompaniya mosligini ham o'sha RPC tekshiradi.
  */
 import { supabaseBaseUrl } from './supabase-url';
@@ -31,6 +32,14 @@ const bosh = (b: Uint8Array) => String.fromCharCode(...b);
 const kirimFayliMi = (b: Uint8Array) => rasmmi(b) || bosh(b.slice(0, 5)) === '%PDF-' || (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4)
   || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) || /^(?:\xef\xbb\xbf)?\s*[[{]/.test(bosh(b));
 
+const GEODEZ_MATN_MAX = 5 * 1024 * 1024;
+/** O'lchov jadvali: Excel (xlsx/xls) yoki matn. Matn BUTUN o'qiladi: HTML/SVG niqobi (birinchi «<») va ikkilik fayl o'tmaydi, kamida bitta sonli qator bo'lishi shart. */
+async function olchovJadvaliMi(file: File, b: Uint8Array): Promise<boolean> {
+  if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4) return /\.xlsx$/i.test(file.name);
+  if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) return /\.xls$/i.test(file.name);
+  if (!/\.(?:csv|txt)$/i.test(file.name) || file.size > GEODEZ_MATN_MAX) return false;
+  const m = await file.text(); return !/[<\0]/.test(m) && /^[^\r\n]*[\s;,]-?\d+(?:[.,]\d+)?\s*$/m.test(m);
+}
 /** Rasm, PDF, DWG (AC10xx) yoki DXF (matnli / binar) - baytlar bo'yicha. */
 const sxemaFayliMi = (b: Uint8Array) => rasmmi(b) || bosh(b.slice(0, 5)) === '%PDF-' || /^AC10\d\d/.test(bosh(b.slice(0, 6)))
   || bosh(b).startsWith('AutoCAD Binary DXF') || /^\s*(?:999\r?\n[^\n]*\n\s*)*0\r?\n\s*SECTION/.test(bosh(b));
@@ -61,7 +70,8 @@ export async function ozIshTekshir(env: { SUPABASE_URL: string; SUPABASE_KEY: st
     if (!GEODEZ_TURLAR.has(p.turi) || !Number.isSafeInteger(p.obyektId) || (p.obyektId as number) <= 0) return faqatSxema();
     if (TAQIQ.some((k) => String(form.get(k) ?? '') !== '')) return faqatSxema();
     if (file.size > GEODEZ_MAX_BYTES) return rad('FILE_TOO_LARGE', 'Fayl juda katta.', 413);
-    if (!sxemaFayliMi(new Uint8Array(await file.slice(0, 256).arrayBuffer()))) return faqatSxema();
+    const b = new Uint8Array(await file.slice(0, 256).arrayBuffer());
+    if (!sxemaFayliMi(b) && !(p.turi === 'geodezik_akt' && await olchovJadvaliMi(file, b))) return faqatSxema();
     return biriktirishRadi(env, sess, p.obyektId as number);
   }
   if (!ruxsat?.includes('self.work.write') && KIRIM_RUXSAT.some((r) => ruxsat?.includes(r))) return rad('KIRIM_FAQAT_ASL_FAYL', 'Siz faqat kirim hujjatining asl faylini yuklay olasiz.');

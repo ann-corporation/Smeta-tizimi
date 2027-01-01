@@ -1237,6 +1237,18 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_aosr_ijro_bekor_v1"
     },
     {
+      "amal": "aosr_ijro_hajm_yoz_v1",
+      "rpc": "t2_aosr_ijro_hajm_yoz_v1"
+    },
+    {
+      "amal": "aosr_ijro_hajm_holat_v1",
+      "rpc": "t2_aosr_ijro_hajm_holat_v1"
+    },
+    {
+      "amal": "aosr_ijro_chokish_yoz_v1",
+      "rpc": "t2_aosr_ijro_chokish_yoz_v1"
+    },
+    {
       "amal": "aosr_jurnal_kun_yoz_v1",
       "rpc": "t2_aosr_jurnal_kun_yoz_v1"
     },

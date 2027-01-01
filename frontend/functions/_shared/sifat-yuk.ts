@@ -36,6 +36,44 @@ const PPR_KALIT = ['tur', 'nom', 'raqam', 'reviziya', 'izoh', 'tasdiqladi_fio', 
 const PPR_AMAL = ['saqla', 'reviziya', 'tasdiqla', 'bogla', 'bekor'];
 const NUQTA_KALITLARI = ['tur', 'nima', 'masul', 'dalil', 'talab', 'davriylik'] as const;
 const NUQTA_AMAL = ['qosh', 'tahrir', 'belgila', 'belgi_yech', 'bekor'];
+const HAJM_KALIT = ['raqam', 'sana', 'oldingi_sana', 'joy', 'usul', 'sirt_1', 'sirt_2', 'asbob_nom', 'asbob_raqam', 'asbob_tekshiruv_sana', 'asbob_amal_gacha', 'bajardi_fio', 'izoh'] as const;
+const HAJM_BOG_KALIT = ['sabab', 'qator_id', 'olchov', 'qism', 'zichlik', 'zichlik_manba'] as const;
+const MARKA_KALIT = ['id', 'nom', 'joy', 'chegara_mm', 'chegara_manba'] as const;
+const CHOKISH_KALIT = ['sana', 'reper', 'yuklama', 'asbob_nom', 'asbob_raqam', 'asbob_tekshiruv_sana', 'asbob_amal_gacha', 'bajardi_fio', 'izoh', 'sabab', 'yozuv_id', 'marka_id', 'holat'] as const;
+/** Har usulning kiritmasi: skalyar maydonlar va bitta ro'yxat. Boshqa hech narsa bazaga o'tmaydi. */
+const KIRITMA = {
+  setka: { skalyar: ['a', 'b', 'ustun', 'qator'], royxat: 'tugunlar', kalit: ['z1', 'z2', 'tashqi'], max: 2000 },
+  kesim: { skalyar: [], royxat: 'kesimlar', kalit: ['pk', 'f_kesish', 'f_tokish'], max: 300 },
+  qatlam: { skalyar: ['uzunlik', 'eni', 'maydon', 'loyiha_mm'], royxat: 'nuqtalar', kalit: ['nom', 'z1', 'z2', 'h_mm'], max: 500 },
+  dastur: { skalyar: ['dastur', 'kesish', 'tokish', 'maydon'], royxat: null, kalit: [], max: 0 },
+} as const;
+/** Ro'yxat to'liq o'tadi yoki umuman o'tmaydi: buzuq qator jimgina tashlansa hisob boshqa shaklniki bo'lib qolardi. */
+function qatorlar(x: unknown, kalitlar: readonly string[], max: number, n = 50): Yuk[] | null {
+  if (!Array.isArray(x) || x.length === 0 || x.length > max) return null;
+  const r = x.map((q) => oq(q, kalitlar, n));
+  return r.every((q): q is Yuk => !!q) ? (r as Yuk[]) : null;
+}
+
+/** Hajm hisobi kiritmasi oq ro'yxat bo'yicha; shakli buzuq bo'lsa null. Son va o'lchamni RPC tekshiradi. */
+export function hajmKiritma(usul: unknown, x: unknown): Yuk | null {
+  if (typeof usul !== 'string' || !Object.prototype.hasOwnProperty.call(KIRITMA, usul)) return null;
+  const s = KIRITMA[usul as keyof typeof KIRITMA]; const m = oq(x, s.skalyar, 100);
+  if (!m || !s.royxat) return m;
+  const xom = (x as So)[s.royxat]; const r = qatorlar(xom, s.kalit, s.max);
+  if (!r) return null;
+  if (usul === 'kesim') {
+    let jami = 0;
+    for (const [i, k] of (xom as So[]).entries()) {
+      if (k?.nuqtalar == null) continue;
+      const n = qatorlar(k.nuqtalar, ['o', 'z1', 'z2'], 100); jami += n?.length ?? 0;
+      if (!n || !r[i] || jami > 5000) return null;
+      r[i].nuqtalar = n;
+    }
+  }
+  m[s.royxat] = r;
+  return m;
+}
+
 const IMZO_ROLLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'texnadzor', 'loyihachi'] as const;
 
 export const SIFAT_AMALLAR = {
@@ -48,6 +86,9 @@ export const SIFAT_AMALLAR = {
   /* PPR reestri va sifat rejasi (20270303164000). */
   aosr_ijro_ppr_yoz_v1: 't2_aosr_ijro_ppr_yoz_v1',
   aosr_ijro_nuqta_yoz_v1: 't2_aosr_ijro_nuqta_yoz_v1',
+  aosr_ijro_hajm_yoz_v1: 't2_aosr_ijro_hajm_yoz_v1',
+  aosr_ijro_hajm_holat_v1: 't2_aosr_ijro_hajm_holat_v1',
+  aosr_ijro_chokish_yoz_v1: 't2_aosr_ijro_chokish_yoz_v1',
 } as const;
 export type SifatAmal = keyof typeof SIFAT_AMALLAR;
 export const sifatAmalmi = (a: string): a is SifatAmal => Object.prototype.hasOwnProperty.call(SIFAT_AMALLAR, a);
@@ -128,6 +169,29 @@ export function sifatYuk(amal: SifatAmal, so: So, actorId: number): Yuk | string
       if (!m) return 'Nuqta maydonlari kerak';
       return { ...bosh, p_obyekt_id: oid, p_amal: a, p_yozuv_id: yid, p_malumot: m, p_operation_id: op,
         p_qatorlar: a === 'qosh' ? (q as So[]).map((x) => ({ ...oq(x, [...NUQTA_KALITLARI, 'manba'], 500), qator_id: Number(x.qator_id) })) : null };
+    }
+    case 'aosr_ijro_hajm_yoz_v1': {
+      const oid = id(so.obyekt_id); const did = ixtiyoriyId(so.document_id); const m = oq(so.malumot, HAJM_KALIT, 1000);
+      if (!oid || did === undefined || !m) return 'obyekt_id va hajm hisobi maydonlari kerak';
+      const k = hajmKiritma(m.usul, (so.malumot as So).kiritma);
+      if (!k) return 'Usul (setka | kesim | qatlam | dastur) va o‘lchovlar kerak';
+      m.kiritma = k;
+      return { ...bosh, p_obyekt_id: oid, p_document_id: did, p_malumot: m, p_operation_id: op };
+    }
+    case 'aosr_ijro_hajm_holat_v1': {
+      const hid = id(so.hajm_id);
+      if (!hid || !['bogla', 'taklif', 'bekor'].includes(String(so.hajm_amal))) return 'Hajm hisobi va amal (bogla | taklif | bekor) kerak';
+      return { ...bosh, p_hajm_id: hid, p_amal: so.hajm_amal, p_malumot: oq(so.malumot, HAJM_BOG_KALIT, 1000) ?? {}, p_operation_id: op };
+    }
+    case 'aosr_ijro_chokish_yoz_v1': {
+      const oid = id(so.obyekt_id); const did = ixtiyoriyId(so.document_id); const m = oq(so.malumot, CHOKISH_KALIT, 1000); const a = String(so.chokish_amal);
+      if (!oid || did === undefined || !m || !['markalar', 'marka_holat', 'olchov', 'bekor'].includes(a)) return 'obyekt_id va amal (markalar | marka_holat | olchov | bekor) kerak';
+      if (a === 'markalar' || a === 'olchov') {
+        const r = a === 'markalar' ? qatorlar((so.malumot as So).markalar, MARKA_KALIT, 200, 300) : qatorlar((so.malumot as So).olchovlar, ['marka_id', 'h', 'izoh'], 200, 200);
+        if (!r) return a === 'markalar' ? 'Markalar: 1..200' : 'O‘lchovlar: 1..200';
+        m[a === 'markalar' ? 'markalar' : 'olchovlar'] = r;
+      }
+      return { ...bosh, p_obyekt_id: oid, p_document_id: did, p_amal: a, p_malumot: m, p_operation_id: op };
     }
   }
 }
