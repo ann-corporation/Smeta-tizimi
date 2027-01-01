@@ -9,6 +9,7 @@ vi.mock('../../api/t2-korrektirovka', () => ({ korrektirovkaOl: h.ol, nomzodlarO
 import { Korrektirovka } from './Korrektirovka';
 import { F2Ogohlar } from './F2Ogohlar';
 import { f2OgohTez, useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
+import namuna from '../../lib/korrektirovka/ogoh-namuna.json';
 
 /* Hamma ma'lumot o'ylab topilgan. */
 const HISOB = { qoshiladi: null, ayriladi: null, jami: null, narxsiz_soni: 0, smetasiz_soni: 0, toliq: false, qatorlar: {} };
@@ -98,6 +99,11 @@ describe('F-2 ogohlantirishlari', () => {
     h.ogoh.mockResolvedValue({ ok: true, natija: { akt_id: 30, shu_f2_qqs_bilan: 1, tekshirilmadi: [{ kod: 'SHARTNOMA_SUMMASI', sabab: 'SHARTNOMA_SUMMA_YOQ' }], ogohlar: [{ kod: 'KELISHUVSIZ_ISH', soni: 1, yangi_soni: 1, oshgan_soni: 0, kutilmoqda_soni: 0, yangi_qqs_bilan: 5, qatorlar: [] }] } });
     chizO(); expect(within(await screen.findByTestId('f2-ogoh-KELISHUVSIZ_ISH')).getByRole('link').getAttribute('href')).toBe('/admin/holat/9?korrektirovka=1');
     expect(screen.getByTestId('f2-ogoh-tekshirilmadi').textContent).toContain('summa kiritilmagan');
+  });
+  it('sahifa umumiy namunadagi matnni to‘liq ko‘rsatadi (Telegram va ilova bilan bir xil)', async () => {
+    h.ogoh.mockResolvedValue({ ok: true, natija: namuna.natija }); const r = chizO(); await screen.findByTestId('f2-ogoh-SHARTNOMA_SUMMASI');
+    for (const o of namuna.matnlar.uz.ogohlar) for (const x of [o.sarlavha, o.matn, o.qadam, ...o.qismlar, ...(o.manba ? [o.manba] : [])]) expect(r.container.textContent).toContain(x);
+    for (const x of namuna.matnlar.uz.tekshirilmadi) expect(r.container.textContent).toContain(x);
   });
   it('tasdiq oynasi kechikkan ogohlantirishni kutib qolmaydi', async () => {
     h.ogoh.mockReturnValue(new Promise(() => undefined)); expect(await f2OgohTez(7, 9, 30, 5)).toBeNull();

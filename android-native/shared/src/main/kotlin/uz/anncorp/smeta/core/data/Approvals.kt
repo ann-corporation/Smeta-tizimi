@@ -74,7 +74,11 @@ fun parseZanjir(body: JsonElement?): ApprovalDetail? {
 }
 
 /** What the person needs to recognise the document: type, number, object, date, total (the same five things the bot shows). */
-data class ApprovalDoc(val tur: String, val raqam: String?, val obyekt: String?, val sana: String?, val jami: Double?)
+data class ApprovalDoc(
+    val tur: String, val raqam: String?, val obyekt: String?, val sana: String?, val jami: Double?,
+    /** Set only when the document is an F-2 act: what the pre-approval warnings are read by ([F2OgohRepository]). */
+    val f2ObyektId: Long? = null, val f2AktId: Long? = null,
+)
 
 fun docTypeKey(hujjatTuri: String?, aktTur: String?): String = if (aktTur == "f2") "f2" else hujjatTuri.orEmpty()
 
@@ -214,6 +218,7 @@ class ApprovalsRepository(private val api: BffApi, private val cachedObjectName:
         val doc = ApprovalDoc(
             tur = docTypeKey(d.tur, akt?.get("tur").str()), raqam = akt?.get("raqam").str(), obyekt = objectName,
             sana = akt?.get("oy").str() ?: d.yaratildi?.take(10), jami = akt?.get("hujjat_jami").num(),
+            f2ObyektId = if (akt?.get("tur").str() == "f2") oid else null, f2AktId = if (akt?.get("tur").str() == "f2") d.manbaId else null,
         )
         return Triple(SyncResult.Ok, d, doc)
     }

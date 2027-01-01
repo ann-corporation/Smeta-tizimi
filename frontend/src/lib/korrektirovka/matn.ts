@@ -3,8 +3,12 @@
  * SHARTNOMA: hech qachon «chegara oshdi» deb hukm qilinmaydi. QURAI ga faqat oxirgi kelishuv kiritilgan bo'lishi mumkin, shuning uchun
  * qaysi qism olingani, qaysisi olinmagani va yetishmaganini kiritish yo'li aytiladi.
  */
-import { t } from '../../i18n/til';
-import type { F2Ogoh, KorrektirovkaHolat, KorrektirovkaTur, SababTur, ShartnomaQism } from '../../api/t2-korrektirovka';
+import { t as joriyTil } from '../../i18n/til';
+import type { F2Ogoh, F2OgohJavob, KorrektirovkaHolat, KorrektirovkaTur, SababTur, ShartnomaQism } from '../../api/t2-korrektirovka';
+
+/** Tarjimon: saytda joriy til, serverda (Telegram, ilova) so'rovchining tili. Matn uchala joyda shu fayldan chiqadi. */
+export type Tarjimon = (kalit: string, p?: Record<string, string | number>) => string;
+const t: Tarjimon = joriyTil;
 
 export const TUR_NOMI = (x: KorrektirovkaTur): string => ({
   qoshimcha: t('Smetada yo‘q ish'), zamena: t('Almashtirilgan ish'), oshgan: t('Hajmi oshgan ish'), kamaygan: t('Bajarilmagan ish'), yozma: t('Hali smetaga kiritilmagan'),
@@ -29,13 +33,13 @@ export const kunMatn = (s: string | null | undefined): string => (s && /^\d{4}-\
 const son = (x: unknown): number | null => { if (x == null || x === '') return null; const n = Number(x); return Number.isFinite(n) ? n : null; };
 
 /** «Qo‘shimcha kelishuv № 2 (15.06.2026): 156 000 000 so‘m». */
-export function qismMatni(q: ShartnomaQism): string {
+export function qismMatni(q: ShartnomaQism, t: Tarjimon = joriyTil): string {
   const nom = q.tur === 'ds' ? t('Qo‘shimcha kelishuv') : t('Shartnoma');
   const summa = son(q.jami_nds_bilan) == null ? t('summa kiritilmagan') : t('{s} so‘m', { s: pulMatn(q.jami_nds_bilan) });
   return `${nom} № ${q.raqam ?? '—'} (${kunMatn(q.sana)}): ${summa}${q.izoh ? `. ${t('Izohda')}: ${q.izoh.slice(0, 240)}` : ''}`;
 }
 /** Nega bu qism qo'shilmagani. */
-export function qismSababi(q: ShartnomaQism): string {
+export function qismSababi(q: ShartnomaQism, t: Tarjimon = joriyTil): string {
   if (q.olindi) return t('hisobga olindi');
   if (son(q.jami_nds_bilan) == null) return t('summasi yo‘q');
   if (q.tur === 'boshqa_shartnoma' || (q.tur === 'ds' && q.joriy)) return q.mos ? t('boshqa shartnoma, qo‘shilmadi') : t('buyurtmachi shartnomasi emas, qo‘shilmadi');
@@ -48,7 +52,7 @@ export const manbaMatni = (m: { fayl?: string | null; hujjat?: string | null; va
 
 export type OgohMatni = { kod: F2Ogoh['kod']; sarlavha: string; matn: string; manba: string | null; qadam: string; qismlar?: ShartnomaQism[] };
 
-export function ogohMatni(o: F2Ogoh): OgohMatni {
+export function ogohMatni(o: F2Ogoh, t: Tarjimon = joriyTil): OgohMatni {
   if (o.kod === 'SHARTNOMA_SUMMASI') {
     const boshqa = son(o.boshqa_nds_bilan) ?? 0; const kiritilgan = son(o.kiritilgan_qqs_bilan) ?? 0; const f2 = son(o.f2_jami_qqs_bilan) ?? 0;
     const sigadi = o.boshqa_soni > 0 && boshqa > 0 && f2 <= kiritilgan + boshqa;
@@ -88,7 +92,7 @@ export function ogohMatni(o: F2Ogoh): OgohMatni {
   };
 }
 
-export const TEKSHIRILMADI_MATN = (kod: string, sabab?: string | null, soni?: number): string | null => {
+export const TEKSHIRILMADI_MATN = (kod: string, sabab?: string | null, soni?: number, t: Tarjimon = joriyTil): string | null => {
   if (kod === 'HAJM_NOMALUM') return t('{n} ta ishning smeta hajmi yozilmagan, oshgan-oshmagani tekshirilmadi.', { n: String(soni ?? 1) });
   if (kod === 'PUL_YOPIQ') return t('Shartnoma va ekspertiza summalari sizga ochiq emas, shu qismi ko‘rsatilmadi.');
   if (kod !== 'SHARTNOMA_SUMMASI') return null;
@@ -96,3 +100,15 @@ export const TEKSHIRILMADI_MATN = (kod: string, sabab?: string | null, soni?: nu
   if (sabab === 'SHARTNOMA_SUMMA_YOQ') return t('Shartnoma summasi tekshirilmadi: shartnomaga summa kiritilmagan.');
   return t('Shartnoma summasi tekshirilmadi.');
 };
+
+export type F2OgohMatnlari = { ogohlar: Array<{ kod: F2Ogoh['kod']; sarlavha: string; matn: string; qismlar: string[]; manba: string | null; qadam: string }>; tekshirilmadi: string[] };
+/** Bitta javob — bitta matn: F-2 sahifasi, Telegram va ilova shu natijani ko'rsatadi, raqam yoki manba hech birida qayta yozilmaydi. */
+export function f2OgohMatnlari(d: Pick<F2OgohJavob, 'ogohlar' | 'tekshirilmadi'>, t: Tarjimon = joriyTil): F2OgohMatnlari {
+  return {
+    ogohlar: (d.ogohlar ?? []).map((o) => {
+      const m = ogohMatni(o, t);
+      return { kod: m.kod, sarlavha: m.sarlavha, matn: m.matn, manba: m.manba, qadam: m.qadam, qismlar: (m.qismlar ?? []).map((q) => `${qismMatni(q, t)} (${qismSababi(q, t)})`) };
+    }),
+    tekshirilmadi: (d.tekshirilmadi ?? []).map((x) => TEKSHIRILMADI_MATN(x.kod, x.sabab, x.soni, t)).filter((x): x is string => !!x),
+  };
+}

@@ -32,6 +32,7 @@ import { roleAuthority, ruxsatBormi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } f
 import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared/kalit-oraliq';
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
+import { f2OgohMatnBilan } from '../_shared/f2-ogoh-matn';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
 import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz } from '../_shared/dala-doira';
 import { pulYashirish, soroPulTozala } from '../_shared/pul-yashirish';
@@ -1259,6 +1260,8 @@ export const onRequestPost: PagesFunction<{
         const kid = await otaKompaniyasi(ctx.env, 't2_akt', Number((so as { akt_id?: unknown }).akt_id)).catch(() => null);
         if (kid == null || !pulKorinadi(sess, kid)) natija = jsonPulsiz(natija);
       }
+      /* F-2 ogohlantirishi: ilova va Telegram tayyor matn oladi (`matn_til`), F-2 sahifasi bilan bir xil yozuvdan. */
+      if (so.soro === 'f2_ogoh_v1') natija = await f2OgohMatnBilan(natija, (so as Record<string, unknown>).matn_til);
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 
